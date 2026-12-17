@@ -13,12 +13,12 @@
     "@lionlang/arch": "workspace:*",
     "@lionlang/cli": "workspace:*",
     "@lionlang/core": "workspace:*",
-    "effect": "catalog:",
     "typescript": "catalog:"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.2",
     "@types/node": "latest",
+    "effect": "catalog:",
     "vitest": "^5.0.1"
   },
   "exports": {

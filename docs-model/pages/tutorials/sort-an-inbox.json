@@ -2,1244 +2,666 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "sort-an-inbox",
-      "tutorials",
-      4,
-      "Sort an inbox",
+      "quote",
+      "sort-an-inbox"
+    ],
+    [
+      "quote",
+      "tutorials"
+    ],
+    4,
+    [
+      "quote",
+      "Sort an inbox"
+    ],
+    [
+      "quote",
       "Describe the orders you expect with a schema, find what is wrong with the ones that do not fit, and let rules take the good ones apart."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "sort-an-inbox",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "sort-an-inbox-section-1",
-          "program": [
+      "quote",
+      "sort-an-inbox"
+    ],
+    1,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "sort-an-inbox-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "In this tutorial we will sort an inbox of orders that arrive as JSON. Some are well formed and some are not. We will say what an order must be, see exactly where a bad one goes wrong, and write rules that keep the good ones and take them apart. We will build on the logic forms from [Build a family tree](#family-tree)."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 1: Say what an order is"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A schema says what a value must be, and anything can be one. Write the record we expect, with a schema in place of each value: a function such as `value/integer?` for a value it accepts, and `schema/anyOf` for a choice. `schema/fits?` asks whether a value fits:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "sort-an-inbox",
-      2,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A schema",
-          "program": [
-            "begin",
-            [
-              "define",
-              "Order",
               {
-                "id": "value/integer?",
-                "status": [
-                  "schema/anyOf",
-                  "open",
-                  "shipped"
-                ],
-                "lines": [
-                  "schema/arrayOf",
-                  {
-                    "sku": "value/string?",
-                    "qty": "value/integer?"
-                  }
+                "text": [
+                  "In this tutorial we will sort an inbox of orders that arrive as JSON. Some are well formed and some are not. We will say what an order must be, see exactly where a bad one goes wrong, and write rules that keep the good ones and take them apart. We will build on the logic forms from [Build a family tree](#family-tree)."
                 ]
               }
-            ],
-            [
-              "define",
-              "mail",
-              [
-                "quote",
-                {
-                  "id": 1,
-                  "status": "open",
-                  "lines": [
-                    {
-                      "sku": "tea",
-                      "qty": 2
-                    }
-                  ]
-                }
-              ]
-            ],
-            [
-              "schema/fits?",
-              "mail",
-              "Order"
             ]
           ],
-          "source": "[\"begin\",\n  [\"define\", \"Order\",\n    {\"id\": \"value/integer?\",\n     \"status\": [\"schema/anyOf\", \"open\", \"shipped\"],\n     \"lines\": [\"schema/arrayOf\",\n       {\"sku\": \"value/string?\", \"qty\": \"value/integer?\"}]}],\n  [\"define\", \"mail\",\n    [\"quote\", {\"id\": 1, \"status\": \"open\", \"lines\": [{\"sku\": \"tea\", \"qty\": 2}]}]],\n  [\"schema/fits?\", \"mail\", \"Order\"]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "sort-an-inbox",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "sort-an-inbox-section-3",
-          "program": [
-            "ui/prose",
+          [
+            "ui/heading",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "The order fits: it has the three keys, and each value fits the schema under its key."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 2: Find what is wrong"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "The next order in the mail is a mess. `schema/problems` lists every place where a value does not fit:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "sort-an-inbox",
-      4,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Problems",
-          "program": [
-            "begin",
-            [
-              "define",
-              "Order",
               {
-                "id": "value/integer?",
-                "status": [
-                  "schema/anyOf",
-                  "open",
-                  "shipped"
-                ],
-                "lines": [
-                  "schema/arrayOf",
-                  {
-                    "sku": "value/string?",
-                    "qty": "value/integer?"
-                  }
-                ]
+                "level": 2,
+                "text": "Step 1: Say what an order is"
               }
-            ],
-            [
-              "define",
-              "mail",
-              [
-                "quote",
-                {
-                  "id": "2",
-                  "status": "opne",
-                  "lines": [
-                    {
-                      "sku": "tea"
-                    }
-                  ],
-                  "gift": true
-                }
-              ]
-            ],
-            [
-              "schema/problems",
-              "mail",
-              "Order"
             ]
           ],
-          "source": "[\"begin\",\n  [\"define\", \"Order\",\n    {\"id\": \"value/integer?\",\n     \"status\": [\"schema/anyOf\", \"open\", \"shipped\"],\n     \"lines\": [\"schema/arrayOf\",\n       {\"sku\": \"value/string?\", \"qty\": \"value/integer?\"}]}],\n  [\"define\", \"mail\",\n    [\"quote\", {\"id\": \"2\", \"status\": \"opne\", \"lines\": [{\"sku\": \"tea\"}], \"gift\": true}]],\n  [\"schema/problems\", \"mail\", \"Order\"]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "sort-an-inbox",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "sort-an-inbox-section-5",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "There are four. Each has the `path` to the part that is wrong. The `id` and the `status` have the wrong value, so they show what was `expected` and what was `found`. The first line has no `qty`, so it shows only what was expected. And `gift` is a key the schema does not name, so it shows only what was found: a record fits a record with the same keys."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 3: Give the schemas names"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`schema` declares a schema under a name, the way `relation` declares a relation. The name is then a predicate, and other schemas can use it. Let us also ask for more: a quantity must be above zero, which a lambda can say, and an order may have a note, which `schema/optional` allows:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "A schema says what a value must be, and anything can be one. Write the record we expect, with a schema in place of each value: a function such as `value/integer?` for a value it accepts, and `schema/anyOf` for a choice. `schema/fits?` asks whether a value fits:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "sort-an-inbox",
-      6,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Named schemas",
-          "program": [
-            "begin",
+      "quote",
+      "sort-an-inbox"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A schema",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"Order\",\n      [\n        \"quote\",\n        [\n          \"obj\",\n          {\n            \"id\": \"int\",\n            \"status\": [\n              \"enum\",\n              \"open\",\n              \"shipped\"\n            ],\n            \"lines\": [\n              \"arr\",\n              [\n                \"obj\",\n                {\n                  \"sku\": \"str\",\n                  \"qty\": [\n                    \"and\",\n                    \"int\",\n                    [\n                      \"range\",\n                      1,\n                      10000\n                    ]\n                  ]\n                }\n              ]\n            ]\n          }\n        ]\n      ]\n    ],\n    [\n      \"mail\",\n      [\n        \"quote\",\n        {\n          \"id\": 1,\n          \"status\": \"open\",\n          \"lines\": [\n            {\n              \"sku\": \"tea\",\n              \"qty\": 2\n            }\n          ]\n        }\n      ]\n    ]\n  ],\n  [\n    \"fits?\",\n    \"mail\",\n    \"Order\"\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "sort-an-inbox"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "sort-an-inbox-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
             [
-              "schema",
-              "Line",
+              "quote",
               {
-                "sku": "value/string?",
-                "qty": [
-                  "schema/allOf",
-                  "value/integer?",
-                  [
-                    "lambda",
-                    [
-                      "n"
-                    ],
-                    [
-                      "number/greaterThan",
-                      "n",
-                      0
-                    ]
-                  ]
+                "text": [
+                  "The order fits: it has the three keys, and each value fits the schema under its key."
                 ]
               }
-            ],
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "schema",
-              "Order",
+              "quote",
               {
-                "id": "value/integer?",
-                "status": [
-                  "schema/anyOf",
-                  "open",
-                  "shipped"
-                ],
-                "lines": [
-                  "schema/arrayOf",
-                  "Line"
-                ],
-                "note": [
-                  "schema/optional",
-                  "value/string?"
+                "level": 2,
+                "text": "Step 2: Find what is wrong"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "The next order in the mail is a mess. `schema/problems` lists every place where a value does not fit:"
                 ]
               }
-            ],
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "sort-an-inbox"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Problems",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"Order\",\n      [\n        \"quote\",\n        [\n          \"obj\",\n          {\n            \"id\": \"int\",\n            \"status\": [\n              \"enum\",\n              \"open\",\n              \"shipped\"\n            ],\n            \"lines\": [\n              \"arr\",\n              [\n                \"obj\",\n                {\n                  \"sku\": \"str\",\n                  \"qty\": [\n                    \"and\",\n                    \"int\",\n                    [\n                      \"range\",\n                      1,\n                      10000\n                    ]\n                  ]\n                }\n              ]\n            ]\n          }\n        ]\n      ]\n    ],\n    [\n      \"badMail\",\n      [\n        \"quote\",\n        {\n          \"id\": \"2\",\n          \"status\": \"opne\",\n          \"lines\": [\n            {\n              \"sku\": \"tea\"\n            }\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"fitsOrder\": [\n      \"fits?\",\n      \"badMail\",\n      \"Order\"\n    ],\n    \"fitsId\": [\n      \"fits?\",\n      [\n        \"get\",\n        \"badMail\",\n        [\n          \"quote\",\n          \"id\"\n        ]\n      ],\n      [\n        \"quote\",\n        \"int\"\n      ]\n    ],\n    \"fitsStatus\": [\n      \"fits?\",\n      [\n        \"get\",\n        \"badMail\",\n        [\n          \"quote\",\n          \"status\"\n        ]\n      ],\n      [\n        \"quote\",\n        [\n          \"enum\",\n          \"open\",\n          \"shipped\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "sort-an-inbox"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "sort-an-inbox-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "There are four. Each has the `path` to the part that is wrong. The `id` and the `status` have the wrong value, so they show what was `expected` and what was `found`. The first line has no `qty`, so it shows only what was expected. And `gift` is a key the schema does not name, so it shows only what was found: a record fits a record with the same keys."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 3: Give the schemas names"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`schema` declares a schema under a name, the way `relation` declares a relation. The name is then a predicate, and other schemas can use it. Let us also ask for more: a quantity must be above zero, which a lambda can say, and an order may have a note, which `schema/optional` allows:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "sort-an-inbox"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Named schemas",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"OrderWithOpt\",\n      [\n        \"quote\",\n        [\n          \"obj\",\n          {\n            \"id\": \"int\",\n            \"status\": [\n              \"enum\",\n              \"open\",\n              \"shipped\"\n            ],\n            \"lines\": [\n              \"arr\",\n              [\n                \"obj\",\n                {\n                  \"sku\": \"str\",\n                  \"qty\": [\n                    \"and\",\n                    \"int\",\n                    [\n                      \"range\",\n                      1,\n                      10000\n                    ]\n                  ]\n                }\n              ]\n            ],\n            \"note\": [\n              \"opt\",\n              \"str\"\n            ]\n          }\n        ]\n      ]\n    ]\n  ],\n  {\n    \"withNote\": [\n      \"fits?\",\n      [\n        \"quote\",\n        {\n          \"id\": 1,\n          \"status\": \"open\",\n          \"lines\": [],\n          \"note\": \"gift\"\n        }\n      ],\n      \"OrderWithOpt\"\n    ],\n    \"zeroQty\": [\n      \"fits?\",\n      [\n        \"quote\",\n        {\n          \"id\": 1,\n          \"status\": \"open\",\n          \"lines\": [\n            {\n              \"sku\": \"tea\",\n              \"qty\": 0\n            }\n          ]\n        }\n      ],\n      \"OrderWithOpt\"\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "sort-an-inbox"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "sort-an-inbox-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Change the `0` to a `3`, and the second order fits too."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 4: Keep the orders that fit"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Now put the mail in a relation, one document per row. A relation call takes a schema for each column, so `[\"inbox\", \"Order\"]` would ask for the rows that are orders. We want more than that: the id and the status of each. A logic variable in a schema takes the value it meets, so a record with variables in it is a pattern. `schema/allOf` asks for both at once, and `schema/open` lets the pattern name only the keys it wants:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "sort-an-inbox"
+    ],
+    8,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A rule that sorts",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"inbox\",\n    [\n      \"quote\",\n      [\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"valid_order\",\n    [\n      \"quote\",\n      [\n        \"int\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"inbox\",\n    [\n      \"quote\",\n      {\n        \"id\": 1,\n        \"status\": \"open\",\n        \"lines\": [\n          {\n            \"sku\": \"tea\",\n            \"qty\": 2\n          },\n          {\n            \"sku\": \"cup\",\n            \"qty\": 1\n          }\n        ]\n      }\n    ]\n  ],\n  [\n    \"fact\",\n    \"inbox\",\n    [\n      \"quote\",\n      {\n        \"id\": 2,\n        \"status\": \"opne\",\n        \"lines\": []\n      }\n    ]\n  ],\n  [\n    \"fact\",\n    \"inbox\",\n    [\n      \"quote\",\n      {\n        \"id\": 3,\n        \"status\": \"shipped\",\n        \"lines\": [\n          {\n            \"sku\": \"tea\",\n            \"qty\": 5\n          }\n        ]\n      }\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-sort-orders\",\n    [\n      \"valid_order\",\n      \"?id\",\n      \"?status\"\n    ],\n    [\n      \"inbox\",\n      \"?doc\"\n    ],\n    [\n      \"when\",\n      [\n        \"fits?\",\n        \"?doc\",\n        [\n          \"quote\",\n          [\n            \"obj\",\n            {\n              \"id\": \"int\",\n              \"status\": [\n                \"enum\",\n                \"open\",\n                \"shipped\"\n              ],\n              \"lines\": [\n                \"arr\",\n                [\n                  \"obj\",\n                  {\n                    \"sku\": \"str\",\n                    \"qty\": [\n                      \"and\",\n                      \"int\",\n                      [\n                        \"range\",\n                        1,\n                        10000\n                      ]\n                    ]\n                  }\n                ]\n              ]\n            }\n          ]\n        ]\n      ]\n    ],\n    [\n      \"bind\",\n      \"?id\",\n      [\n        \"get\",\n        \"?doc\",\n        [\n          \"quote\",\n          \"id\"\n        ]\n      ]\n    ],\n    [\n      \"bind\",\n      \"?status\",\n      [\n        \"get\",\n        \"?doc\",\n        [\n          \"quote\",\n          \"status\"\n        ]\n      ]\n    ]\n  ],\n  [\n    \"query\",\n    [\n      \"valid_order\",\n      \"?id\",\n      \"?status\"\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "sort-an-inbox"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "sort-an-inbox-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Orders 1 and 3 are kept. Order 2 says `\"opne\"`, so it is not an order, and the rule passes over it."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 5: Say why the rest was rejected"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A document that was passed over should not vanish. `schema/problems` gives a list, and `in` turns a list into rows, so a second rule records each problem of each document:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "sort-an-inbox"
+    ],
+    10,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A rule that explains",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"inbox\",\n    [\n      \"quote\",\n      [\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"rejected\",\n    [\n      \"quote\",\n      [\n        \"int\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"inbox\",\n    [\n      \"quote\",\n      {\n        \"id\": 1,\n        \"status\": \"open\",\n        \"lines\": [\n          {\n            \"sku\": \"tea\",\n            \"qty\": 2\n          }\n        ]\n      }\n    ]\n  ],\n  [\n    \"fact\",\n    \"inbox\",\n    [\n      \"quote\",\n      {\n        \"id\": 2,\n        \"status\": \"opne\",\n        \"lines\": []\n      }\n    ]\n  ],\n  [\n    \"fact\",\n    \"inbox\",\n    [\n      \"quote\",\n      {\n        \"id\": 4,\n        \"status\": \"open\",\n        \"lines\": [\n          {\n            \"sku\": \"tea\",\n            \"qty\": 0\n          }\n        ]\n      }\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-rejected\",\n    [\n      \"rejected\",\n      \"?id\",\n      \"?status\"\n    ],\n    [\n      \"inbox\",\n      \"?doc\"\n    ],\n    [\n      \"when\",\n      [\n        \"not\",\n        [\n          \"fits?\",\n          \"?doc\",\n          [\n            \"quote\",\n            [\n              \"obj\",\n              {\n                \"id\": \"int\",\n                \"status\": [\n                  \"enum\",\n                  \"open\",\n                  \"shipped\"\n                ],\n                \"lines\": [\n                  \"arr\",\n                  [\n                    \"obj\",\n                    {\n                      \"sku\": \"str\",\n                      \"qty\": [\n                        \"and\",\n                        \"int\",\n                        [\n                          \"range\",\n                          1,\n                          10000\n                        ]\n                      ]\n                    }\n                  ]\n                ]\n              }\n            ]\n          ]\n        ]\n      ]\n    ],\n    [\n      \"bind\",\n      \"?id\",\n      [\n        \"get\",\n        \"?doc\",\n        [\n          \"quote\",\n          \"id\"\n        ]\n      ]\n    ],\n    [\n      \"bind\",\n      \"?status\",\n      [\n        \"get\",\n        \"?doc\",\n        [\n          \"quote\",\n          \"status\"\n        ]\n      ]\n    ]\n  ],\n  [\n    \"query\",\n    [\n      \"rejected\",\n      \"?id\",\n      \"?status\"\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "sort-an-inbox"
+    ],
+    11,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "sort-an-inbox-section-11",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Order 1 has no problems, so it has no rows. Here `schema/fits?` is a goal of its own: it checks a value that another goal bound, and binds `?id` from it."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 6: Take the lines apart"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Each order holds a list of lines. The element of `in` can be a pattern too, so one goal takes the list out of the order and the next takes each line apart. With the lines as rows, an aggregate can total the units of each product:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "sort-an-inbox"
+    ],
+    12,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Lines as rows",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"Order\",\n      [\n        \"quote\",\n        [\n          \"obj\",\n          {\n            \"id\": \"int\",\n            \"status\": [\n              \"enum\",\n              \"open\",\n              \"shipped\"\n            ],\n            \"lines\": [\n              \"arr\",\n              [\n                \"obj\",\n                {\n                  \"sku\": \"str\",\n                  \"qty\": [\n                    \"and\",\n                    \"int\",\n                    [\n                      \"range\",\n                      1,\n                      10000\n                    ]\n                  ]\n                }\n              ]\n            ]\n          }\n        ]\n      ]\n    ],\n    [\n      \"inbox\",\n      [\n        \"quote\",\n        [\n          {\n            \"id\": 1,\n            \"status\": \"open\",\n            \"lines\": [\n              {\n                \"sku\": \"tea\",\n                \"qty\": 2\n              },\n              {\n                \"sku\": \"cup\",\n                \"qty\": 1\n              }\n            ]\n          },\n          {\n            \"id\": 2,\n            \"status\": \"opne\",\n            \"lines\": []\n          },\n          {\n            \"id\": 3,\n            \"status\": \"shipped\",\n            \"lines\": [\n              {\n                \"sku\": \"tea\",\n                \"qty\": 5\n              }\n            ]\n          }\n        ]\n      ]\n    ],\n    [\n      \"valid\",\n      [\n        \"filter\",\n        [\n          \"fn\",\n          [\n            \"d\"\n          ],\n          [\n            \"fits?\",\n            \"d\",\n            \"Order\"\n          ]\n        ],\n        \"inbox\"\n      ]\n    ],\n    [\n      \"allLines\",\n      [\n        \"fold\",\n        [\n          \"fn\",\n          [\n            \"acc\",\n            \"d\"\n          ],\n          [\n            \"concat\",\n            \"acc\",\n            [\n              \"get\",\n              \"d\",\n              [\n                \"quote\",\n                \"lines\"\n              ]\n            ]\n          ]\n        ],\n        [\n          \"quote\",\n          []\n        ],\n        \"valid\"\n      ]\n    ],\n    [\n      \"teaTotal\",\n      [\n        \"fold\",\n        [\n          \"fn\",\n          [\n            \"acc\",\n            \"l\"\n          ],\n          [\n            \"if\",\n            [\n              \"=\",\n              [\n                \"get\",\n                \"l\",\n                [\n                  \"quote\",\n                  \"sku\"\n                ]\n              ],\n              [\n                \"quote\",\n                \"tea\"\n              ]\n            ],\n            [\n              \"+\",\n              \"acc\",\n              [\n                \"get\",\n                \"l\",\n                [\n                  \"quote\",\n                  \"qty\"\n                ]\n              ]\n            ],\n            \"acc\"\n          ]\n        ],\n        0,\n        \"allLines\"\n      ]\n    ]\n  ],\n  {\n    \"validCount\": [\n      \"len\",\n      \"valid\"\n    ],\n    \"lineCount\": [\n      \"len\",\n      \"allLines\"\n    ],\n    \"teaUnits\": \"teaTotal\"\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "sort-an-inbox"
+    ],
+    13,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "sort-an-inbox-section-13",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 7: Guard the shelf"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "The sorted orders live in a relation of their own. To make sure nothing else ever puts a bad row there, give the relation a schema. Every row, taken as a record of its columns, must then fit it, and a change that would add a row that does not is refused:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "sort-an-inbox"
+    ],
+    14,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A guarded relation",
+        "expect": "error",
+        "program": [
+          "begin",
+          [
+            "schema",
+            "Shelved",
             {
-              "with a note": [
-                "Order",
-                [
-                  "quote",
-                  {
-                    "id": 1,
-                    "status": "open",
-                    "lines": [],
-                    "note": "gift"
-                  }
-                ]
-              ],
-              "no tea": [
-                "Order",
-                [
-                  "quote",
-                  {
-                    "id": 1,
-                    "status": "open",
-                    "lines": [
-                      {
-                        "sku": "tea",
-                        "qty": 0
-                      }
-                    ]
-                  }
-                ]
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"schema\", \"Line\",\n    {\"sku\": \"value/string?\",\n     \"qty\": [\"schema/allOf\", \"value/integer?\",\n       [\"lambda\", [\"n\"], [\"number/greaterThan\", \"n\", 0]]]}],\n  [\"schema\", \"Order\",\n    {\"id\": \"value/integer?\",\n     \"status\": [\"schema/anyOf\", \"open\", \"shipped\"],\n     \"lines\": [\"schema/arrayOf\", \"Line\"],\n     \"note\": [\"schema/optional\", \"value/string?\"]}],\n  {\"with a note\": [\"Order\",\n     [\"quote\", {\"id\": 1, \"status\": \"open\", \"lines\": [], \"note\": \"gift\"}]],\n   \"no tea\": [\"Order\",\n     [\"quote\", {\"id\": 1, \"status\": \"open\", \"lines\": [{\"sku\": \"tea\", \"qty\": 0}]}]]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "sort-an-inbox",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "sort-an-inbox-section-7",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Change the `0` to a `3`, and the second order fits too."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 4: Keep the orders that fit"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Now put the mail in a relation, one document per row. A relation call takes a schema for each column, so `[\"inbox\", \"Order\"]` would ask for the rows that are orders. We want more than that: the id and the status of each. A logic variable in a schema takes the value it meets, so a record with variables in it is a pattern. `schema/allOf` asks for both at once, and `schema/open` lets the pattern name only the keys it wants:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "sort-an-inbox",
-      8,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A rule that sorts",
-          "program": [
-            "begin",
-            [
-              "schema",
-              "Line",
-              {
-                "sku": "value/string?",
-                "qty": [
-                  "schema/allOf",
-                  "value/integer?",
-                  [
-                    "lambda",
-                    [
-                      "n"
-                    ],
-                    [
-                      "number/greaterThan",
-                      "n",
-                      0
-                    ]
-                  ]
-                ]
-              }
-            ],
-            [
-              "schema",
-              "Order",
-              {
-                "id": "value/integer?",
-                "status": [
-                  "schema/anyOf",
-                  "open",
-                  "shipped"
-                ],
-                "lines": [
-                  "schema/arrayOf",
-                  "Line"
-                ]
-              }
-            ],
-            [
-              "relation",
-              "inbox",
-              [
-                "doc"
-              ]
-            ],
-            [
-              "relation",
-              "order",
-              [
-                "id",
-                "status"
-              ],
-              {
-                "key": "id"
-              }
-            ],
-            [
-              "fact",
-              [
-                "inbox",
-                [
-                  "quote",
-                  {
-                    "id": 1,
-                    "status": "open",
-                    "lines": [
-                      {
-                        "sku": "tea",
-                        "qty": 2
-                      },
-                      {
-                        "sku": "cup",
-                        "qty": 1
-                      }
-                    ]
-                  }
-                ]
-              ],
-              [
-                "inbox",
-                [
-                  "quote",
-                  {
-                    "id": 2,
-                    "status": "opne",
-                    "lines": []
-                  }
-                ]
-              ],
-              [
-                "inbox",
-                [
-                  "quote",
-                  {
-                    "id": 3,
-                    "status": "shipped",
-                    "lines": [
-                      {
-                        "sku": "tea",
-                        "qty": 5
-                      }
-                    ]
-                  }
-                ]
-              ]
-            ],
-            [
-              "rule",
-              [
-                "order",
-                "?id",
-                "?status"
-              ],
-              [
-                "inbox",
-                [
-                  "schema/allOf",
-                  "Order",
-                  [
-                    "schema/open",
-                    {
-                      "id": "?id",
-                      "status": "?status"
-                    }
-                  ]
-                ]
-              ]
-            ],
-            [
-              "query",
-              [
-                "order",
-                "?id",
-                "?status"
-              ],
-              {
-                "order": "id"
-              }
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"schema\", \"Line\",\n    {\"sku\": \"value/string?\",\n     \"qty\": [\"schema/allOf\", \"value/integer?\",\n       [\"lambda\", [\"n\"], [\"number/greaterThan\", \"n\", 0]]]}],\n  [\"schema\", \"Order\",\n    {\"id\": \"value/integer?\",\n     \"status\": [\"schema/anyOf\", \"open\", \"shipped\"],\n     \"lines\": [\"schema/arrayOf\", \"Line\"]}],\n  [\"relation\", \"inbox\", [\"doc\"]],\n  [\"relation\", \"order\", [\"id\", \"status\"], {\"key\": \"id\"}],\n  [\"fact\",\n    [\"inbox\", [\"quote\", {\"id\": 1, \"status\": \"open\",\n      \"lines\": [{\"sku\": \"tea\", \"qty\": 2}, {\"sku\": \"cup\", \"qty\": 1}]}]],\n    [\"inbox\", [\"quote\", {\"id\": 2, \"status\": \"opne\", \"lines\": []}]],\n    [\"inbox\", [\"quote\", {\"id\": 3, \"status\": \"shipped\",\n      \"lines\": [{\"sku\": \"tea\", \"qty\": 5}]}]]],\n  [\"rule\", [\"order\", \"?id\", \"?status\"],\n    [\"inbox\", [\"schema/allOf\", \"Order\",\n      [\"schema/open\", {\"id\": \"?id\", \"status\": \"?status\"}]]]],\n  [\"query\", [\"order\", \"?id\", \"?status\"], {\"order\": \"id\"}]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "sort-an-inbox",
-      9,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "sort-an-inbox-section-9",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Orders 1 and 3 are kept. Order 2 says `\"opne\"`, so it is not an order, and the rule passes over it."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 5: Say why the rest was rejected"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A document that was passed over should not vanish. `schema/problems` gives a list, and `in` turns a list into rows, so a second rule records each problem of each document:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "sort-an-inbox",
-      10,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A rule that explains",
-          "program": [
-            "begin",
-            [
-              "schema",
-              "Line",
-              {
-                "sku": "value/string?",
-                "qty": [
-                  "schema/allOf",
-                  "value/integer?",
-                  [
-                    "lambda",
-                    [
-                      "n"
-                    ],
-                    [
-                      "number/greaterThan",
-                      "n",
-                      0
-                    ]
-                  ]
-                ]
-              }
-            ],
-            [
-              "schema",
-              "Order",
-              {
-                "id": "value/integer?",
-                "status": [
-                  "schema/anyOf",
-                  "open",
-                  "shipped"
-                ],
-                "lines": [
-                  "schema/arrayOf",
-                  "Line"
-                ]
-              }
-            ],
-            [
-              "relation",
-              "inbox",
-              [
-                "doc"
-              ]
-            ],
-            [
-              "relation",
-              "rejected",
-              [
-                "id",
-                "where"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "inbox",
-                [
-                  "quote",
-                  {
-                    "id": 1,
-                    "status": "open",
-                    "lines": [
-                      {
-                        "sku": "tea",
-                        "qty": 2
-                      },
-                      {
-                        "sku": "cup",
-                        "qty": 1
-                      }
-                    ]
-                  }
-                ]
-              ],
-              [
-                "inbox",
-                [
-                  "quote",
-                  {
-                    "id": 2,
-                    "status": "opne",
-                    "lines": []
-                  }
-                ]
-              ],
-              [
-                "inbox",
-                [
-                  "quote",
-                  {
-                    "id": 4,
-                    "status": "open",
-                    "lines": [
-                      {
-                        "sku": "tea",
-                        "qty": 0
-                      }
-                    ]
-                  }
-                ]
-              ]
-            ],
-            [
-              "rule",
-              [
-                "rejected",
-                "?id",
-                [
-                  "object/get",
-                  "?problem",
-                  "path"
-                ]
-              ],
-              [
-                "inbox",
-                "?doc"
-              ],
-              [
-                "schema/fits?",
-                "?doc",
-                [
-                  "schema/open",
-                  {
-                    "id": "?id"
-                  }
-                ]
-              ],
-              [
-                "in",
-                "?problem",
-                [
-                  "schema/problems",
-                  "?doc",
-                  "Order"
-                ]
-              ]
-            ],
-            [
-              "query",
-              [
-                "rejected",
-                "?id",
-                "?where"
-              ],
-              {
-                "order": "id"
-              }
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"schema\", \"Line\",\n    {\"sku\": \"value/string?\",\n     \"qty\": [\"schema/allOf\", \"value/integer?\",\n       [\"lambda\", [\"n\"], [\"number/greaterThan\", \"n\", 0]]]}],\n  [\"schema\", \"Order\",\n    {\"id\": \"value/integer?\",\n     \"status\": [\"schema/anyOf\", \"open\", \"shipped\"],\n     \"lines\": [\"schema/arrayOf\", \"Line\"]}],\n  [\"relation\", \"inbox\", [\"doc\"]],\n  [\"relation\", \"rejected\", [\"id\", \"where\"]],\n  [\"fact\",\n    [\"inbox\", [\"quote\", {\"id\": 1, \"status\": \"open\",\n      \"lines\": [{\"sku\": \"tea\", \"qty\": 2}, {\"sku\": \"cup\", \"qty\": 1}]}]],\n    [\"inbox\", [\"quote\", {\"id\": 2, \"status\": \"opne\", \"lines\": []}]],\n    [\"inbox\", [\"quote\", {\"id\": 4, \"status\": \"open\",\n      \"lines\": [{\"sku\": \"tea\", \"qty\": 0}]}]]],\n  [\"rule\", [\"rejected\", \"?id\", [\"object/get\", \"?problem\", \"path\"]],\n    [\"inbox\", \"?doc\"],\n    [\"schema/fits?\", \"?doc\", [\"schema/open\", {\"id\": \"?id\"}]],\n    [\"in\", \"?problem\", [\"schema/problems\", \"?doc\", \"Order\"]]],\n  [\"query\", [\"rejected\", \"?id\", \"?where\"], {\"order\": \"id\"}]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "sort-an-inbox",
-      11,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "sort-an-inbox-section-11",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Order 1 has no problems, so it has no rows. Here `schema/fits?` is a goal of its own: it checks a value that another goal bound, and binds `?id` from it."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 6: Take the lines apart"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Each order holds a list of lines. The element of `in` can be a pattern too, so one goal takes the list out of the order and the next takes each line apart. With the lines as rows, an aggregate can total the units of each product:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "sort-an-inbox",
-      12,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Lines as rows",
-          "program": [
-            "begin",
-            [
-              "schema",
-              "Line",
-              {
-                "sku": "value/string?",
-                "qty": [
-                  "schema/allOf",
-                  "value/integer?",
-                  [
-                    "lambda",
-                    [
-                      "n"
-                    ],
-                    [
-                      "number/greaterThan",
-                      "n",
-                      0
-                    ]
-                  ]
-                ]
-              }
-            ],
-            [
-              "schema",
-              "Order",
-              {
-                "id": "value/integer?",
-                "status": [
-                  "schema/anyOf",
-                  "open",
-                  "shipped"
-                ],
-                "lines": [
-                  "schema/arrayOf",
-                  "Line"
-                ]
-              }
-            ],
-            [
-              "relation",
-              "inbox",
-              [
-                "doc"
-              ]
-            ],
-            [
-              "relation",
-              "line",
-              [
-                "order",
-                "sku",
-                "qty"
-              ]
-            ],
-            [
-              "relation",
-              "units",
-              [
-                "sku",
-                "total"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "inbox",
-                [
-                  "quote",
-                  {
-                    "id": 1,
-                    "status": "open",
-                    "lines": [
-                      {
-                        "sku": "tea",
-                        "qty": 2
-                      },
-                      {
-                        "sku": "cup",
-                        "qty": 1
-                      }
-                    ]
-                  }
-                ]
-              ],
-              [
-                "inbox",
-                [
-                  "quote",
-                  {
-                    "id": 2,
-                    "status": "opne",
-                    "lines": []
-                  }
-                ]
-              ],
-              [
-                "inbox",
-                [
-                  "quote",
-                  {
-                    "id": 3,
-                    "status": "shipped",
-                    "lines": [
-                      {
-                        "sku": "tea",
-                        "qty": 5
-                      }
-                    ]
-                  }
-                ]
-              ]
-            ],
-            [
-              "rule",
-              [
-                "line",
-                "?order",
-                "?sku",
-                "?qty"
-              ],
-              [
-                "inbox",
-                [
-                  "schema/allOf",
-                  "Order",
-                  [
-                    "schema/open",
-                    {
-                      "id": "?order",
-                      "lines": "?lines"
-                    }
-                  ]
-                ]
-              ],
-              [
-                "in",
-                {
-                  "sku": "?sku",
-                  "qty": "?qty"
-                },
-                "?lines"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "units",
-                "?sku",
-                [
-                  "aggregate/sum",
-                  "?qty"
-                ]
-              ],
-              [
-                "line",
-                "?order",
-                "?sku",
-                "?qty"
-              ]
-            ],
-            {
-              "lines": [
-                "find",
-                [
-                  "array/make",
-                  "?order",
-                  "?sku",
-                  "?qty"
-                ],
-                [
-                  "line",
-                  "?order",
-                  "?sku",
-                  "?qty"
-                ]
-              ],
-              "units": [
-                "query",
-                [
-                  "units",
-                  "?sku",
-                  "?total"
-                ],
-                {
-                  "order": "sku"
-                }
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"schema\", \"Line\",\n    {\"sku\": \"value/string?\",\n     \"qty\": [\"schema/allOf\", \"value/integer?\",\n       [\"lambda\", [\"n\"], [\"number/greaterThan\", \"n\", 0]]]}],\n  [\"schema\", \"Order\",\n    {\"id\": \"value/integer?\",\n     \"status\": [\"schema/anyOf\", \"open\", \"shipped\"],\n     \"lines\": [\"schema/arrayOf\", \"Line\"]}],\n  [\"relation\", \"inbox\", [\"doc\"]],\n  [\"relation\", \"line\", [\"order\", \"sku\", \"qty\"]],\n  [\"relation\", \"units\", [\"sku\", \"total\"]],\n  [\"fact\",\n    [\"inbox\", [\"quote\", {\"id\": 1, \"status\": \"open\",\n      \"lines\": [{\"sku\": \"tea\", \"qty\": 2}, {\"sku\": \"cup\", \"qty\": 1}]}]],\n    [\"inbox\", [\"quote\", {\"id\": 2, \"status\": \"opne\", \"lines\": []}]],\n    [\"inbox\", [\"quote\", {\"id\": 3, \"status\": \"shipped\",\n      \"lines\": [{\"sku\": \"tea\", \"qty\": 5}]}]]],\n  [\"rule\", [\"line\", \"?order\", \"?sku\", \"?qty\"],\n    [\"inbox\", [\"schema/allOf\", \"Order\",\n      [\"schema/open\", {\"id\": \"?order\", \"lines\": \"?lines\"}]]],\n    [\"in\", {\"sku\": \"?sku\", \"qty\": \"?qty\"}, \"?lines\"]],\n  [\"rule\", [\"units\", \"?sku\", [\"aggregate/sum\", \"?qty\"]],\n    [\"line\", \"?order\", \"?sku\", \"?qty\"]],\n  {\"lines\": [\"find\", [\"array/make\", \"?order\", \"?sku\", \"?qty\"],\n     [\"line\", \"?order\", \"?sku\", \"?qty\"]],\n   \"units\": [\"query\", [\"units\", \"?sku\", \"?total\"], {\"order\": \"sku\"}]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "sort-an-inbox",
-      13,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "sort-an-inbox-section-13",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 7: Guard the shelf"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "The sorted orders live in a relation of their own. To make sure nothing else ever puts a bad row there, give the relation a schema. Every row, taken as a record of its columns, must then fit it, and a change that would add a row that does not is refused:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "sort-an-inbox",
-      14,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A guarded relation",
-          "expect": "error",
-          "program": [
-            "begin",
-            [
-              "schema",
-              "Shelved",
-              {
-                "id": "value/integer?",
-                "status": [
-                  "schema/anyOf",
-                  "open",
-                  "shipped"
-                ]
-              }
-            ],
-            [
-              "relation",
-              "order",
-              [
-                "id",
-                "status"
-              ],
-              {
-                "key": "id",
-                "schema": "Shelved"
-              }
-            ],
-            [
-              "fact",
-              [
-                "order",
-                1,
-                "open"
-              ],
-              [
-                "order",
-                3,
+              "id": "value/integer?",
+              "status": [
+                "schema/anyOf",
+                "open",
                 "shipped"
               ]
+            }
+          ],
+          [
+            "relation",
+            "order",
+            [
+              "id",
+              "status"
+            ],
+            {
+              "key": "id",
+              "schema": "Shelved"
+            }
+          ],
+          [
+            "fact",
+            [
+              "order",
+              1,
+              "open"
             ],
             [
-              "fact",
-              [
-                "order",
-                2,
-                "opne"
-              ]
+              "order",
+              3,
+              "shipped"
             ]
           ],
-          "source": "[\"begin\",\n  [\"schema\", \"Shelved\",\n    {\"id\": \"value/integer?\", \"status\": [\"schema/anyOf\", \"open\", \"shipped\"]}],\n  [\"relation\", \"order\", [\"id\", \"status\"], {\"key\": \"id\", \"schema\": \"Shelved\"}],\n  [\"fact\", [\"order\", 1, \"open\"], [\"order\", 3, \"shipped\"]],\n  [\"fact\", [\"order\", 2, \"opne\"]]]"
-        }
-      ]
+          [
+            "fact",
+            [
+              "order",
+              2,
+              "opne"
+            ]
+          ]
+        ],
+        "source": "[\n  \"begin\",\n  [\n    [\n      \"quote\",\n      \"schema\"\n    ],\n    [\n      \"quote\",\n      \"Shelved\"\n    ],\n    {\n      \"id\": [\n        \"quote\",\n        \"value/integer?\"\n      ],\n      \"status\": [\n        [\n          \"quote\",\n          \"schema/anyOf\"\n        ],\n        [\n          \"quote\",\n          \"open\"\n        ],\n        [\n          \"quote\",\n          \"shipped\"\n        ]\n      ]\n    }\n  ],\n  [\n    \"rel\",\n    \"order\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    1,\n    [\n      \"quote\",\n      \"open\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    3,\n    [\n      \"quote\",\n      \"shipped\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    2,\n    [\n      \"quote\",\n      \"opne\"\n    ]\n  ]\n]"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "sort-an-inbox",
-      15,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "sort-an-inbox-section-15",
-          "program": [
+      "quote",
+      "sort-an-inbox"
+    ],
+    15,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "sort-an-inbox-section-15",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "text": [
+                  "The message says which row does not fit, and where. Nothing changed: orders 1 and 3 are still on the shelf, and order 2 was not added."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "The message says which row does not fit, and where. Nothing changed: orders 1 and 3 are still on the shelf, and order 2 was not added."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "text": "What we built"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "What we built"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "We described an order with a schema, listed the problems of one that did not fit, named our schemas, kept the documents that fit with a rule, recorded why the others were rejected, took a list inside each order apart into rows, and guarded a relation with a schema.",
-                    "To use these features in your own project, see [Check the shape of data](#check-data) and [Take data apart](#take-data-apart). For every rule in one place, read [What fits a schema](#schema-fitting) and [Patterns](#logic-patterns) in the reference. To understand why checking and taking apart are one thing, read [One set of rules for every feature](#consistent-semantics)."
-                  ]
-                }
-              ]
+              "quote",
+              {
+                "text": [
+                  "We described an order with a schema, listed the problems of one that did not fit, named our schemas, kept the documents that fit with a rule, recorded why the others were rejected, took a list inside each order apart into rows, and guarded a relation with a schema.",
+                  "To use these features in your own project, see [Check the shape of data](#check-data) and [Take data apart](#take-data-apart). For every rule in one place, read [What fits a schema](#schema-fitting) and [Patterns](#logic-patterns) in the reference. To understand why checking and taking apart are one thing, read [One set of rules for every feature](#consistent-semantics)."
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ]
 ]

@@ -1,636 +1,383 @@
 /**
- * Formal UI/UX Datalog craft verification rules for @lionlang/ui.
+ * Formal UI/UX Datalog craft verification rules for `@lionlang/ui`
+ * compiled directly onto `@lionlang/core`'s `DatalogEngine`.
  */
 
-import type { UiNode } from "./types.ts";
+import type { DatalogRule } from "@lionlang/core";
+import {
+  anyCols,
+  c,
+  neg,
+  numOf,
+  pos,
+  type RelDecl,
+  rule,
+  strOf,
+  v,
+  when,
+} from "./datalog-helpers.ts";
 
-export interface FontTokensSpec {
-  readonly body?: string;
-  readonly display?: string;
-  readonly mono?: string;
-}
+export {
+  type ColorStrategy,
+  type ConcentricRadiiSpec,
+  type CraftBudgetsSpec,
+  containsEmoji,
+  type DesignIntentSpec,
+  emitCraftNodeFacts,
+  type FontTokensSpec,
+  isClicheDisplayFont,
+  isLayoutAnimatedProperty,
+  isPureNeutralHex,
+  type LineHeightTokensSpec,
+  lowerCraftBudgetsToFacts,
+  lowerCraftTokensToFacts,
+  type MotionKind,
+  type MotionSpec,
+  type MotionTransitionSpec,
+  type RuleWaiverSpec,
+  type SurfaceMode,
+  UNIFIED_CRAFT_DEFAULT_BUDGETS,
+} from "./craft-lower.ts";
 
-export interface LineHeightTokensSpec {
-  readonly body?: number;
-  readonly heading?: number;
-}
-
-export interface ConcentricRadiiSpec {
-  readonly containerPadding: number;
-  readonly inner: number;
-  readonly outer: number;
-}
-
-export interface DesignIntentSpec {
-  readonly aesthetic?: string;
-  readonly colorStrategy?: ColorStrategy;
-  readonly surfaceMode?: SurfaceMode;
-  readonly themeRationale?: string;
-}
-
-export interface MotionTransitionSpec {
-  readonly durationMs: number;
-  readonly easing: string;
-  readonly id: string;
-  readonly kind?: MotionKind;
-  readonly properties: readonly string[];
-  readonly scaleFrom?: number;
-}
-
-export interface MotionSpec {
-  readonly reducedMotionSupported?: boolean;
-  readonly transitions: readonly MotionTransitionSpec[];
-}
-
-export interface RuleWaiverSpec {
-  readonly reason: string;
-  readonly rule: string;
-  readonly target: string;
-}
-
-export interface CraftBudgetsSpec {
-  readonly banClicheDisplayFonts?: boolean;
-  readonly banEmojiIcons?: boolean;
-  readonly banPureNeutrals?: boolean;
-  readonly maxBottomNavItems?: number;
-  readonly maxModalMotionMs?: number;
-  readonly maxMotionMs?: number;
-  readonly maxPaletteColors?: number;
-  readonly minBodyLineHeight?: number;
-  readonly minInteractiveGap?: number;
-  readonly minMotionMs?: number;
-  readonly requireDesignStrategy?: boolean;
-}
-
-export type ColorStrategy =
-  | "committed"
-  | "drenched"
-  | "full-palette"
-  | "restrained";
-
-export type SurfaceMode = "experience" | "operate" | "persuade" | "read";
-
-export type MotionKind =
-  | "button"
-  | "dropdown"
-  | "general"
-  | "modal"
-  | "tooltip";
-
-export const UNIFIED_CRAFT_DEFAULT_BUDGETS: Readonly<
-  Required<CraftBudgetsSpec>
-> = {
-  banClicheDisplayFonts: true,
-  banEmojiIcons: true,
-  banPureNeutrals: true,
-  maxBottomNavItems: 5,
-  maxModalMotionMs: 500,
-  maxMotionMs: 300,
-  maxPaletteColors: 12,
-  minBodyLineHeight: 1.5,
-  minInteractiveGap: 8,
-  minMotionMs: 150,
-  requireDesignStrategy: true,
-};
-
-const PURE_NEUTRAL_RE = /^#(?:000|000000|fff|ffffff)$/i;
-
-const EMOJI_RE = /\p{Extended_Pictographic}/u;
-
-const CLICHE_DISPLAY_FONTS = new Set([
-  "arial",
-  "helvetica",
-  "inter",
-  "roboto",
-  "sans-serif",
-  "system-ui",
-]);
-
-const LAYOUT_ANIM_PROPS = new Set([
-  "border-width",
-  "bottom",
-  "font-size",
-  "height",
-  "left",
-  "margin",
-  "margin-bottom",
-  "margin-left",
-  "margin-right",
-  "margin-top",
-  "padding",
-  "padding-bottom",
-  "padding-left",
-  "padding-right",
-  "padding-top",
-  "right",
-  "top",
-  "width",
-]);
-
-const FORM_INPUT_KINDS = new Set(["input", "number", "select", "textarea"]);
-
-const ICON_GUARDED_KINDS = new Set([
-  "button",
-  "heading",
-  "link",
-  "nav",
-  "tabs",
-]);
-
-const STATUS_KINDS = new Set(["alert", "badge"]);
-
-const SEMANTIC_TONES = new Set(["error", "ok", "warn"]);
-
-const ANTI_SLOP_FLAGS: readonly (readonly [string, string])[] = [
-  ["sideAccentBorder", "Decorative side-tab accent border anti-pattern."],
-  ["gradientText", "Clipped gradient heading text reduces legibility."],
-  [
-    "decorativeBlurBlob",
-    "Floating decorative background blur blob anti-pattern.",
-  ],
-  ["clicheGradient", "Generic purple/blue or cyan-on-dark AI gradient cliché."],
+export const CRAFT_RELATION_DECLS: readonly RelDecl[] = [
+  ["palette_count", anyCols(1)],
+  ["pure_neutral_token", anyCols(2)],
+  ["display_font_status", anyCols(2)],
+  ["body_line_height", anyCols(1)],
+  ["concentric_radii", anyCols(3)],
+  ["design_intent", anyCols(2)],
+  ["layout_gap", anyCols(1)],
+  ["motion_config", anyCols(2)],
+  ["motion_transition", anyCols(5)],
+  ["motion_prop", anyCols(3)],
+  ["ui_placeholder_only", anyCols(2)],
+  ["ui_emoji_icon", anyCols(2)],
+  ["ui_color_only_status", anyCols(3)],
+  ["ui_bottom_nav", anyCols(3)],
+  ["ui_ai_slop", anyCols(4)],
+  ["rule_waiver", anyCols(3)],
+  ["has_rule_waiver", anyCols(2)],
+  ["raw_ux_violation", anyCols(4)],
+  ["raw_violation_on", anyCols(2)],
+  ["waived_violation", anyCols(4)],
 ];
 
-const normalizeFontFamily = (raw: string | undefined): string => {
-  if (!raw) {
-    return "";
-  }
-  const first = raw.split(",")[0] ?? "";
-  return first.replaceAll('"', "").replaceAll("'", "").trim().toLowerCase();
-};
-
-export const isPureNeutralHex = (hex: string): boolean =>
-  PURE_NEUTRAL_RE.test(hex.trim());
-
-export const containsEmoji = (text: string): boolean => EMOJI_RE.test(text);
-
-export const isLayoutAnimatedProperty = (prop: string): boolean =>
-  LAYOUT_ANIM_PROPS.has(prop.trim().toLowerCase());
-
-export const isClicheDisplayFont = (font: string | undefined): boolean => {
-  const primary = normalizeFontFamily(font);
-  return primary.length === 0 || CLICHE_DISPLAY_FONTS.has(primary);
-};
-
-export const lowerCraftBudgetsToFacts = (
-  budgets: CraftBudgetsSpec | undefined,
-  layoutGap: number | undefined,
-  facts: unknown[]
-): void => {
-  facts.push(
-    ["budget", "banPureNeutrals", budgets?.banPureNeutrals ? 1 : 0],
-    ["budget", "banEmojiIcons", budgets?.banEmojiIcons ? 1 : 0],
-    ["budget", "banClicheDisplayFonts", budgets?.banClicheDisplayFonts ? 1 : 0],
-    ["budget", "requireDesignStrategy", budgets?.requireDesignStrategy ? 1 : 0],
-    ["budget", "maxBottomNavItems", budgets?.maxBottomNavItems ?? 5],
-    ["budget", "maxMotionMs", budgets?.maxMotionMs ?? 300],
-    ["budget", "maxModalMotionMs", budgets?.maxModalMotionMs ?? 500],
-    ["budget", "minMotionMs", budgets?.minMotionMs ?? 100],
-    ["budget", "minBodyLineHeight", budgets?.minBodyLineHeight ?? 1.4],
-    ["budget", "minInteractiveGap", budgets?.minInteractiveGap ?? 0],
-    ["budget", "maxPaletteColors", budgets?.maxPaletteColors ?? 0]
-  );
-  if (layoutGap !== undefined) {
-    facts.push(["layout_gap", layoutGap]);
-  }
-};
-
-const lowerMotionToFacts = (
-  motion: MotionSpec | undefined,
-  facts: unknown[]
-): void => {
-  if (motion === undefined) {
-    return;
-  }
-  const hasTransitions = motion.transitions.length > 0 ? 1 : 0;
-  const reducedOk = motion.reducedMotionSupported === false ? 0 : 1;
-  facts.push(["motion_config", hasTransitions, reducedOk]);
-  for (const tr of motion.transitions) {
-    const kind = tr.kind ?? "general";
-    const isEaseIn = tr.easing.trim().toLowerCase() === "ease-in" ? 1 : 0;
-    const scaleFrom = tr.scaleFrom ?? -1;
-    facts.push([
-      "motion_transition",
-      tr.id,
-      kind,
-      tr.durationMs,
-      isEaseIn,
-      scaleFrom,
-    ]);
-    for (const prop of tr.properties) {
-      facts.push([
-        "motion_prop",
-        tr.id,
-        prop,
-        isLayoutAnimatedProperty(prop) ? 1 : 0,
-      ]);
-    }
-  }
-};
-
-export const lowerCraftTokensToFacts = (
-  opts: {
-    readonly colors: Readonly<Record<string, string>>;
-    readonly design?: DesignIntentSpec;
-    readonly fonts?: FontTokensSpec;
-    readonly lineHeight?: LineHeightTokensSpec;
-    readonly motion?: MotionSpec;
-    readonly radii?: ConcentricRadiiSpec;
-    readonly themes?: Readonly<
-      Record<string, Readonly<Record<string, string>>>
-    >;
-    readonly waivers?: readonly RuleWaiverSpec[];
-  },
-  facts: unknown[]
-): void => {
-  const baseKeys = Object.keys(opts.colors);
-  let maxPalette = baseKeys.length;
-  for (const [name, hex] of Object.entries(opts.colors)) {
-    if (isPureNeutralHex(hex)) {
-      facts.push(["pure_neutral_token", name, hex]);
-    }
-  }
-  for (const [themeName, themeColors] of Object.entries(opts.themes ?? {})) {
-    const mergedCount = new Set([...baseKeys, ...Object.keys(themeColors)])
-      .size;
-    if (mergedCount > maxPalette) {
-      maxPalette = mergedCount;
-    }
-    for (const [name, hex] of Object.entries(themeColors)) {
-      if (isPureNeutralHex(hex)) {
-        facts.push(["pure_neutral_token", `${themeName}:${name}`, hex]);
-      }
-    }
-  }
-  facts.push(["palette_count", maxPalette]);
-  facts.push([
-    "display_font_status",
-    opts.fonts?.display ?? "",
-    isClicheDisplayFont(opts.fonts?.display) ? 1 : 0,
-  ]);
-  if (opts.lineHeight?.body !== undefined) {
-    facts.push(["body_line_height", opts.lineHeight.body]);
-  }
-  if (opts.radii !== undefined) {
-    facts.push([
-      "concentric_radii",
-      opts.radii.outer,
-      opts.radii.inner,
-      opts.radii.containerPadding,
-    ]);
-  }
-  facts.push([
-    "design_intent",
-    opts.design?.colorStrategy ?? "",
-    opts.design?.surfaceMode ?? "",
-  ]);
-  lowerMotionToFacts(opts.motion, facts);
-  for (const w of opts.waivers ?? []) {
-    facts.push(["rule_waiver", w.rule, w.target, w.reason]);
-  }
-};
-
-const emitInputAndIconCraftFacts = (
-  viewId: string,
-  nodeId: string,
-  node: UiNode,
-  accessibleName: string,
-  facts: unknown[]
-): void => {
-  if (FORM_INPUT_KINDS.has(node.$ui)) {
-    const hasVisibleLabel =
-      typeof node.props.label === "string" &&
-      node.props.label.trim().length > 0;
-    const hasPlaceholder =
-      typeof node.props.placeholder === "string" &&
-      node.props.placeholder.trim().length > 0;
-    if (!hasVisibleLabel && hasPlaceholder) {
-      facts.push(["ui_placeholder_only", viewId, nodeId]);
-    }
-  }
-  if (ICON_GUARDED_KINDS.has(node.$ui)) {
-    const iconText = typeof node.props.icon === "string" ? node.props.icon : "";
-    if (containsEmoji(accessibleName) || containsEmoji(iconText)) {
-      facts.push(["ui_emoji_icon", viewId, nodeId]);
-    }
-  }
-};
-
-export const emitCraftNodeFacts = (
-  viewId: string,
-  nodeId: string,
-  node: UiNode,
-  accessibleName: string,
-  facts: unknown[]
-): void => {
-  emitInputAndIconCraftFacts(viewId, nodeId, node, accessibleName, facts);
-  if (STATUS_KINDS.has(node.$ui)) {
-    const tone = typeof node.props.tone === "string" ? node.props.tone : "";
-    if (SEMANTIC_TONES.has(tone) && accessibleName.length === 0) {
-      facts.push(["ui_color_only_status", viewId, nodeId, tone]);
-    }
-  }
-  if (node.$ui === "nav" && node.props.placement === "bottom") {
-    const directItems = node.children.filter(
-      (c) => typeof c === "object" && c !== null
-    ).length;
-    facts.push(["ui_bottom_nav", viewId, nodeId, directItems]);
-  }
-  for (const [flag, message] of ANTI_SLOP_FLAGS) {
-    if (node.props[flag] === true) {
-      facts.push(["ui_ai_slop", viewId, nodeId, flag, message]);
-    }
-  }
-};
-
-export const CRAFT_RELATION_DECLS: readonly unknown[] = [
-  ["relation", "palette_count", ["n"]],
-  ["relation", "pure_neutral_token", ["name", "hex"]],
-  ["relation", "display_font_status", ["font", "is_cliche"]],
-  ["relation", "body_line_height", ["ratio"]],
-  ["relation", "concentric_radii", ["outer", "inner", "padding"]],
-  ["relation", "design_intent", ["color_strategy", "surface_mode"]],
-  ["relation", "layout_gap", ["px"]],
-  ["relation", "motion_config", ["has_transitions", "reduced_ok"]],
-  [
-    "relation",
-    "motion_transition",
-    ["id", "kind", "duration_ms", "is_ease_in", "scale_from"],
-  ],
-  ["relation", "motion_prop", ["id", "prop", "is_layout"]],
-  ["relation", "ui_placeholder_only", ["view", "id"]],
-  ["relation", "ui_emoji_icon", ["view", "id"]],
-  ["relation", "ui_color_only_status", ["view", "id", "tone"]],
-  ["relation", "ui_bottom_nav", ["view", "id", "items"]],
-  ["relation", "ui_ai_slop", ["view", "id", "flag", "message"]],
-  ["relation", "rule_waiver", ["rule", "target", "reason"]],
-  ["relation", "raw_ux_violation", ["rule", "view", "node", "message"]],
-  ["relation", "waived_violation", ["rule", "view", "node", "reason"]],
-];
-
-export const CRAFT_DATALOG_RULES: readonly unknown[] = [
-  [
-    "rule",
+export const CRAFT_DATALOG_RULES: readonly DatalogRule[] = [
+  rule(
+    "motion/no-scale-zero",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "motion/no-scale-zero",
-      "motion",
-      "?id",
-      "Entrance animation scales from below 0.9 (scale(0) feels unnatural; start at 0.90–0.97).",
+      c("motion/no-scale-zero"),
+      c("motion"),
+      v("?id"),
+      c(
+        "Entrance animation scales from below 0.9 (scale(0) feels unnatural; start at 0.90–0.97)."
+      ),
     ],
-    ["motion_transition", "?id", "?_", "?_", "?_", "?sc"],
-    ["number/greaterThanOrEqualTo", "?sc", 0],
-    ["number/lessThan", "?sc", 0.9],
-  ],
-  [
-    "rule",
+    pos("motion_transition", v("?id"), v("?_"), v("?_"), v("?_"), v("?sc")),
+    when(["?sc"], (e) => {
+      const sc = numOf(e, "?sc");
+      return sc >= 0 && sc < 0.9;
+    })
+  ),
+  rule(
+    "motion/no-ease-in",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "motion/no-ease-in",
-      "motion",
-      "?id",
-      "UI interaction uses ease-in easing (delays initial feedback; use strong ease-out).",
+      c("motion/no-ease-in"),
+      c("motion"),
+      v("?id"),
+      c(
+        "UI interaction uses ease-in easing (delays initial feedback; use strong ease-out)."
+      ),
     ],
-    ["motion_transition", "?id", "?_", "?_", 1, "?_"],
-  ],
-  [
-    "rule",
+    pos("motion_transition", v("?id"), v("?_"), v("?_"), c(1), v("?_"))
+  ),
+  rule(
+    "motion/duration-too-long-general",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "motion/duration-too-long",
-      "motion",
-      "?id",
-      "UI transition duration exceeds maxMotionMs (keep standard interactions <= 300ms).",
+      c("motion/duration-too-long"),
+      c("motion"),
+      v("?id"),
+      c(
+        "UI transition duration exceeds maxMotionMs (keep standard interactions <= 300ms)."
+      ),
     ],
-    ["motion_transition", "?id", "?kind", "?ms", "?_", "?_"],
-    ["not", ["=", "?kind", "modal"]],
-    ["budget", "maxMotionMs", "?max"],
-    ["number/greaterThan", "?ms", "?max"],
-  ],
-  [
-    "rule",
+    pos("motion_transition", v("?id"), v("?kind"), v("?ms"), v("?_"), v("?_")),
+    pos("budget", c("maxMotionMs"), v("?max")),
+    when(
+      ["?kind", "?ms", "?max"],
+      (e) => strOf(e, "?kind") !== "modal" && numOf(e, "?ms") > numOf(e, "?max")
+    )
+  ),
+  rule(
+    "motion/duration-too-long-modal",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "motion/duration-too-long",
-      "motion",
-      "?id",
-      "Modal/drawer transition duration exceeds maxModalMotionMs (<= 500ms).",
+      c("motion/duration-too-long"),
+      c("motion"),
+      v("?id"),
+      c(
+        "Modal/drawer transition duration exceeds maxModalMotionMs (<= 500ms)."
+      ),
     ],
-    ["motion_transition", "?id", "modal", "?ms", "?_", "?_"],
-    ["budget", "maxModalMotionMs", "?max"],
-    ["number/greaterThan", "?ms", "?max"],
-  ],
-  [
-    "rule",
+    pos("motion_transition", v("?id"), c("modal"), v("?ms"), v("?_"), v("?_")),
+    pos("budget", c("maxModalMotionMs"), v("?max")),
+    when(["?ms", "?max"], (e) => numOf(e, "?ms") > numOf(e, "?max"))
+  ),
+  rule(
+    "motion/duration-too-short",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "motion/duration-too-short",
-      "motion",
-      "?id",
-      "Animated transition duration is below minMotionMs (avoid jarring instant state flashes).",
+      c("motion/duration-too-short"),
+      c("motion"),
+      v("?id"),
+      c(
+        "Animated transition duration is below minMotionMs (avoid jarring instant state flashes)."
+      ),
     ],
-    ["motion_transition", "?id", "?_", "?ms", "?_", "?_"],
-    ["budget", "minMotionMs", "?min"],
-    ["number/lessThan", "?ms", "?min"],
-  ],
-  [
-    "rule",
+    pos("motion_transition", v("?id"), v("?_"), v("?ms"), v("?_"), v("?_")),
+    pos("budget", c("minMotionMs"), v("?min")),
+    when(["?ms", "?min"], (e) => numOf(e, "?ms") < numOf(e, "?min"))
+  ),
+  rule(
+    "motion/layout-property-animated",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "motion/layout-property-animated",
-      "motion",
-      "?id",
-      "Animation mutates layout-shifting property instead of GPU composite transform/opacity.",
+      c("motion/layout-property-animated"),
+      c("motion"),
+      v("?id"),
+      c(
+        "Animation mutates layout-shifting property instead of GPU composite transform/opacity."
+      ),
     ],
-    ["motion_prop", "?id", "?_", 1],
-  ],
-  [
-    "rule",
+    pos("motion_prop", v("?id"), v("?_"), c(1))
+  ),
+  rule(
+    "motion/missing-reduced-motion",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "motion/missing-reduced-motion",
-      "motion",
-      "prefers-reduced-motion",
-      "Spec defines animations without prefers-reduced-motion support.",
+      c("motion/missing-reduced-motion"),
+      c("motion"),
+      c("prefers-reduced-motion"),
+      c("Spec defines animations without prefers-reduced-motion support."),
     ],
-    ["motion_config", 1, 0],
-  ],
-  [
-    "rule",
+    pos("motion_config", c(1), c(0))
+  ),
+  rule(
+    "color/pure-black-or-white",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "color/pure-black-or-white",
-      "tokens",
-      "?name",
-      "Pure #000000 or #ffffff neutral banned; tint neutrals subtly toward the brand hue.",
+      c("color/pure-black-or-white"),
+      c("tokens"),
+      v("?name"),
+      c(
+        "Pure #000000 or #ffffff neutral banned; tint neutrals subtly toward the brand hue."
+      ),
     ],
-    ["budget", "banPureNeutrals", 1],
-    ["pure_neutral_token", "?name", "?_"],
-  ],
-  [
-    "rule",
+    pos("budget", c("banPureNeutrals"), c(1)),
+    pos("pure_neutral_token", v("?name"), v("?_"))
+  ),
+  rule(
+    "layout/nested-radius-mismatch",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "layout/nested-radius-mismatch",
-      "tokens",
-      "radii",
-      "Nested border radii violate concentric geometry (outer must be >= inner + containerPadding).",
+      c("layout/nested-radius-mismatch"),
+      c("tokens"),
+      c("radii"),
+      c(
+        "Nested border radii violate concentric geometry (outer must be >= inner + containerPadding)."
+      ),
     ],
-    ["concentric_radii", "?outer", "?inner", "?pad"],
-    ["number/lessThan", "?outer", ["number/add", "?inner", "?pad"]],
-  ],
-  [
-    "rule",
+    pos("concentric_radii", v("?outer"), v("?inner"), v("?pad")),
+    when(
+      ["?outer", "?inner", "?pad"],
+      (e) => numOf(e, "?outer") < numOf(e, "?inner") + numOf(e, "?pad")
+    )
+  ),
+  rule(
+    "design/missing-strategy",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "design/missing-strategy",
-      "design",
-      "strategy",
-      "Spec must declare explicit colorStrategy and surfaceMode commitment.",
+      c("design/missing-strategy"),
+      c("design"),
+      c("strategy"),
+      c("Spec must declare explicit colorStrategy and surfaceMode commitment."),
     ],
-    ["budget", "requireDesignStrategy", 1],
-    ["design_intent", "?cs", "?sm"],
-    ["or", ["=", "?cs", ""], ["=", "?sm", ""]],
-  ],
-  [
-    "rule",
-    ["raw_ux_violation", "craft/ai-slop-tell", "?v", "?id", "?msg"],
-    ["ui_ai_slop", "?v", "?id", "?_", "?msg"],
-  ],
-  [
-    "rule",
+    pos("budget", c("requireDesignStrategy"), c(1)),
+    pos("design_intent", v("?cs"), v("?sm")),
+    when(
+      ["?cs", "?sm"],
+      (e) => strOf(e, "?cs") === "" || strOf(e, "?sm") === ""
+    )
+  ),
+  rule(
+    "craft/ai-slop-tell",
+    "raw_ux_violation",
+    [c("craft/ai-slop-tell"), v("?v"), v("?id"), v("?msg")],
+    pos("ui_ai_slop", v("?v"), v("?id"), v("?_"), v("?msg"))
+  ),
+  rule(
+    "icons/emoji-as-ui-icon",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "icons/emoji-as-ui-icon",
-      "?v",
-      "?id",
-      "Functional UI control uses a raw Unicode emoji instead of a vector/SVG icon.",
+      c("icons/emoji-as-ui-icon"),
+      v("?v"),
+      v("?id"),
+      c(
+        "Functional UI control uses a raw Unicode emoji instead of a vector/SVG icon."
+      ),
     ],
-    ["budget", "banEmojiIcons", 1],
-    ["ui_emoji_icon", "?v", "?id"],
-  ],
-  [
-    "rule",
+    pos("budget", c("banEmojiIcons"), c(1)),
+    pos("ui_emoji_icon", v("?v"), v("?id"))
+  ),
+  rule(
+    "a11y/placeholder-only-input",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "a11y/placeholder-only-input",
-      "?v",
-      "?id",
-      "Form control relies on placeholder instead of a persistent visible label.",
+      c("a11y/placeholder-only-input"),
+      v("?v"),
+      v("?id"),
+      c(
+        "Form control relies on placeholder instead of a persistent visible label."
+      ),
     ],
-    ["ui_placeholder_only", "?v", "?id"],
-  ],
-  [
-    "rule",
+    pos("ui_placeholder_only", v("?v"), v("?id"))
+  ),
+  rule(
+    "a11y/color-only-status",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "a11y/color-only-status",
-      "?v",
-      "?id",
-      "Status alert/badge communicates state with color alone without text.",
+      c("a11y/color-only-status"),
+      v("?v"),
+      v("?id"),
+      c("Status alert/badge communicates state with color alone without text."),
     ],
-    ["ui_color_only_status", "?v", "?id", "?_"],
-  ],
-  [
-    "rule",
+    pos("ui_color_only_status", v("?v"), v("?id"), v("?_"))
+  ),
+  rule(
+    "tokens/line-height-too-tight",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "tokens/line-height-too-tight",
-      "tokens",
-      "lineHeight",
-      "Body line-height is below minimum readable floor.",
+      c("tokens/line-height-too-tight"),
+      c("tokens"),
+      c("lineHeight"),
+      c("Body line-height is below minimum readable floor."),
     ],
-    ["body_line_height", "?lh"],
-    ["budget", "minBodyLineHeight", "?min"],
-    ["number/lessThan", "?lh", "?min"],
-  ],
-  [
-    "rule",
+    pos("body_line_height", v("?lh")),
+    pos("budget", c("minBodyLineHeight"), v("?min")),
+    when(["?lh", "?min"], (e) => numOf(e, "?lh") < numOf(e, "?min"))
+  ),
+  rule(
+    "tokens/micro-typography",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "tokens/micro-typography",
-      "tokens",
-      "?slot",
-      "Typography slot is below 12px micro-typography floor.",
+      c("tokens/micro-typography"),
+      c("tokens"),
+      v("?slot"),
+      c("Typography slot is below 12px micro-typography floor."),
     ],
-    ["token_type", "?slot", "?px"],
-    ["number/lessThan", "?px", 12],
-  ],
-  [
-    "rule",
+    pos("token_type", v("?slot"), v("?px")),
+    when(["?px"], (e) => numOf(e, "?px") < 12)
+  ),
+  rule(
+    "ia/too-many-bottom-nav-items",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "ia/too-many-bottom-nav-items",
-      "?v",
-      "?id",
-      "Bottom navigation exceeds maxBottomNavItems (<= 5).",
+      c("ia/too-many-bottom-nav-items"),
+      v("?v"),
+      v("?id"),
+      c("Bottom navigation exceeds maxBottomNavItems (<= 5)."),
     ],
-    ["ui_bottom_nav", "?v", "?id", "?items"],
-    ["budget", "maxBottomNavItems", "?max"],
-    ["number/greaterThan", "?items", "?max"],
-  ],
-  [
-    "rule",
+    pos("ui_bottom_nav", v("?v"), v("?id"), v("?items")),
+    pos("budget", c("maxBottomNavItems"), v("?max")),
+    when(["?items", "?max"], (e) => numOf(e, "?items") > numOf(e, "?max"))
+  ),
+  rule(
+    "layout/touch-spacing-too-tight",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "layout/touch-spacing-too-tight",
-      "layout",
-      "gap",
-      "Interactive spacing gap is below minInteractiveGap (>= 8px).",
+      c("layout/touch-spacing-too-tight"),
+      c("layout"),
+      c("gap"),
+      c("Interactive spacing gap is below minInteractiveGap (>= 8px)."),
     ],
-    ["layout_gap", "?g"],
-    ["budget", "minInteractiveGap", "?min"],
-    ["number/greaterThan", "?min", 0],
-    ["number/lessThan", "?g", "?min"],
-  ],
-  [
-    "rule",
+    pos("layout_gap", v("?g")),
+    pos("budget", c("minInteractiveGap"), v("?min")),
+    when(
+      ["?g", "?min"],
+      (e) => numOf(e, "?min") > 0 && numOf(e, "?g") < numOf(e, "?min")
+    )
+  ),
+  rule(
+    "typography/cliche-display-font",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "typography/cliche-display-font",
-      "tokens",
-      "fonts.display",
-      "Display font is missing or falls back to a generic cliché default (Inter/Roboto/Arial/system-ui).",
+      c("typography/cliche-display-font"),
+      c("tokens"),
+      c("fonts.display"),
+      c(
+        "Display font is missing or falls back to a generic cliché default (Inter/Roboto/Arial/system-ui)."
+      ),
     ],
-    ["budget", "banClicheDisplayFonts", 1],
-    ["display_font_status", "?_", 1],
-  ],
-  [
-    "rule",
+    pos("budget", c("banClicheDisplayFonts"), c(1)),
+    pos("display_font_status", v("?_"), c(1))
+  ),
+  rule(
+    "tokens/palette-sprawl",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "tokens/palette-sprawl",
-      "tokens",
-      "colors",
-      "Color palette exceeds cohesive maxPaletteColors limit.",
+      c("tokens/palette-sprawl"),
+      c("tokens"),
+      c("colors"),
+      c("Color palette exceeds cohesive maxPaletteColors limit."),
     ],
-    ["palette_count", "?n"],
-    ["budget", "maxPaletteColors", "?max"],
-    ["number/greaterThan", "?max", 0],
-    ["number/greaterThan", "?n", "?max"],
-  ],
-  [
-    "rule",
-    ["waived_violation", "?rule", "?v", "?node", "?reason"],
-    ["raw_ux_violation", "?rule", "?v", "?node", "?_"],
-    ["rule_waiver", "?rule", "?node", "?reason"],
-  ],
-  [
-    "rule",
-    ["ux_violation", "?rule", "?v", "?node", "?msg"],
-    ["raw_ux_violation", "?rule", "?v", "?node", "?msg"],
-    ["not", ["rule_waiver", "?rule", "?node", "?_"]],
-  ],
-  [
-    "rule",
+    pos("palette_count", v("?n")),
+    pos("budget", c("maxPaletteColors"), v("?max")),
+    when(
+      ["?n", "?max"],
+      (e) => numOf(e, "?max") > 0 && numOf(e, "?n") > numOf(e, "?max")
+    )
+  ),
+  rule(
+    "waiver/index",
+    "has_rule_waiver",
+    [v("?rule"), v("?node")],
+    pos("rule_waiver", v("?rule"), v("?node"), v("?_"))
+  ),
+  rule(
+    "violation/index",
+    "raw_violation_on",
+    [v("?rule"), v("?node")],
+    pos("raw_ux_violation", v("?rule"), v("?_"), v("?node"), v("?_"))
+  ),
+  rule(
+    "waiver/applied",
+    "waived_violation",
+    [v("?rule"), v("?v"), v("?node"), v("?reason")],
+    pos("raw_ux_violation", v("?rule"), v("?v"), v("?node"), v("?_")),
+    pos("rule_waiver", v("?rule"), v("?node"), v("?reason"))
+  ),
+  rule(
+    "violation/unwaived",
+    "ux_violation",
+    [v("?rule"), v("?v"), v("?node"), v("?msg")],
+    pos("raw_ux_violation", v("?rule"), v("?v"), v("?node"), v("?msg")),
+    neg("has_rule_waiver", v("?rule"), v("?node"))
+  ),
+  rule(
+    "governance/stale-waiver",
+    "ux_violation",
     [
-      "ux_violation",
-      "governance/stale-waiver",
-      "waivers",
-      "?target",
-      "Declared rule waiver is stale: the waived rule no longer triggers on this target.",
+      c("governance/stale-waiver"),
+      c("waivers"),
+      v("?target"),
+      c(
+        "Declared rule waiver is stale: the waived rule no longer triggers on this target."
+      ),
     ],
-    ["rule_waiver", "?rule", "?target", "?_"],
-    ["not", ["raw_ux_violation", "?rule", "?_", "?target", "?_"]],
-  ],
+    pos("rule_waiver", v("?rule"), v("?target"), v("?_")),
+    neg("raw_violation_on", v("?rule"), v("?target"))
+  ),
 ];

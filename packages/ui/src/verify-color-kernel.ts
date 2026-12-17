@@ -1,4 +1,3 @@
-// Generated from specs/ui/verify-color-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Verified WCAG 2.1 contrast thresholds, touch-target floor, and responsive grid-fit invariants for @lionlang/ui/verify.
  *

@@ -1,18 +1,153 @@
 [
   "begin",
-  ["relation","expected_practice",["id"]],
-  ["relation","accounting_gap",["id"]],
-  ["fact",["task_snapshot","deep","a","b","r","high",true],["attempt","deep",0,"review","b","r",false],["attempt","deep",1,"verify","b","r",false],["expected_practice","purpose"],["expected_practice","assumptions"],["expected_practice","diagnosis"],["expected_practice","forecast"],["expected_practice","alternatives"],["expected_practice","competitor"],["expected_practice","existence"],["expected_practice","limitations"],["expected_practice","contracts"],["expected_practice","composition"],["expected_practice","structure"],["expected_practice","property"],["expected_practice","prevention"],["expected_practice","consistency"],["expected_practice","integration"],["expected_practice","intent-fit"],["expected_practice","adversarial"],["expected_practice","trade-off"],["expected_practice","completeness"],["expected_practice","proof-integrity"],["expected_practice","outcome"],["expected_practice","provenance"],["expected_practice","learning"]],
-  ["rule",["accounting_gap","?i"],["expected_practice","?i"],["not",["required_practice","deep","?i","?_"]]],
-  ["rule",["accounting_gap","?i"],["required_practice","deep","?i","?_"],["not",["expected_practice","?i"]]],
-  ["rule",["accounting_gap","?i"],["dependency","?i","?i"]],
-  ["rule",["accounting_gap","?i"],["dependency","?_","?i"],["not",["expected_practice","?i"]]],
-  ["rule",["accounting_gap","?i"],["dependency","?i","?_"],["not",["expected_practice","?i"]]],
-  ["rule",["accounting_gap","?i"],["unresolved","deep","?i"],["not",["follow_up","deep","?i","?_","?_","?_"]],["not",["blocked_by","deep","?i","?_"]]],
-  ["define","coverage",["proof/prove",["not",["accounting_gap","?i"]]]],
-  ["define","control",["why",["failure_seen","deep"]]],
-  ["fact",["task_snapshot","ordered","start","end","context","low",true],["attempt","ordered",0,"triage","start","context",true],["attempt","ordered",1,"spec","start","context",true],["attempt","ordered",2,"implement","end","context",true],["attempt","ordered",3,"review","end","context",true],["attempt","ordered",4,"verify","end","context",true],["trace_summary","ordered","end","digest"]],
-  ["define","pathEvidence",["why",["controller_checked","ordered","end"]]],
-  ["define","denied",["proof/prove",["not",["controller_checked","deep","b"]]]],
-  {"complete":["object/get","coverage","proved"],"valid":["proof/valid?","coverage"],"vacuous":["object/get","coverage","vacuous",false],"witness":["proof/valid?","control"],"gaps":["find","?i",["accounting_gap","?i"]],"blocked":["find","?i",["blocked_by","deep","?i","purpose"]],"ready":["find","?i",["follow_up","deep","?i","?_","?_","?_"]],"omission":["assuming",["retract",["attempt","deep",0,"review","b","r",false]],["retract",["attempt","deep",1,"verify","b","r",false]],["fact",["attempt","deep",1,"verify","b","r",true]],["find","?i",["accounting_gap","?i"]]],"witnessPath":["proof/valid?","pathEvidence"],"denied":["and",["object/get","denied","proved"],["proof/valid?","denied"],["not",["object/get","denied","vacuous",false]]],"without":["assuming",["retract",["trace_summary","ordered","end","digest"]],["find","?t",["controller_checked","?t","?_"]]]}
+  ["rel", "expected_practice", ["quote", ["any"]]],
+  ["rel", "accounting_gap", ["quote", ["any"]]],
+  ["rel", "has_required_practice", ["quote", ["any", "any"]]],
+  ["rel", "has_follow_up", ["quote", ["any", "any"]]],
+  ["rel", "has_blocked_by", ["quote", ["any", "any"]]],
+  ["fact", "task_snapshot", ["quote", "deep"], ["quote", "a"], ["quote", "b"], ["quote", "r"], ["quote", "high"], true],
+  ["fact", "attempt", ["quote", "deep"], 0, ["quote", "review"], ["quote", "b"], ["quote", "r"], false],
+  ["fact", "attempt", ["quote", "deep"], 1, ["quote", "verify"], ["quote", "b"], ["quote", "r"], false],
+  ["fact", "expected_practice", ["quote", "purpose"]],
+  ["fact", "expected_practice", ["quote", "assumptions"]],
+  ["fact", "expected_practice", ["quote", "diagnosis"]],
+  ["fact", "expected_practice", ["quote", "forecast"]],
+  ["fact", "expected_practice", ["quote", "alternatives"]],
+  ["fact", "expected_practice", ["quote", "competitor"]],
+  ["fact", "expected_practice", ["quote", "existence"]],
+  ["fact", "expected_practice", ["quote", "limitations"]],
+  ["fact", "expected_practice", ["quote", "contracts"]],
+  ["fact", "expected_practice", ["quote", "composition"]],
+  ["fact", "expected_practice", ["quote", "structure"]],
+  ["fact", "expected_practice", ["quote", "property"]],
+  ["fact", "expected_practice", ["quote", "prevention"]],
+  ["fact", "expected_practice", ["quote", "consistency"]],
+  ["fact", "expected_practice", ["quote", "integration"]],
+  ["fact", "expected_practice", ["quote", "intent-fit"]],
+  ["fact", "expected_practice", ["quote", "adversarial"]],
+  ["fact", "expected_practice", ["quote", "trade-off"]],
+  ["fact", "expected_practice", ["quote", "completeness"]],
+  ["fact", "expected_practice", ["quote", "proof-integrity"]],
+  ["fact", "expected_practice", ["quote", "outcome"]],
+  ["fact", "expected_practice", ["quote", "provenance"]],
+  ["fact", "expected_practice", ["quote", "learning"]],
+  ["fact", "task_snapshot", ["quote", "ordered"], ["quote", "start"], ["quote", "end"], ["quote", "context"], ["quote", "low"], true],
+  ["fact", "attempt", ["quote", "ordered"], 0, ["quote", "triage"], ["quote", "start"], ["quote", "context"], true],
+  ["fact", "attempt", ["quote", "ordered"], 1, ["quote", "spec"], ["quote", "start"], ["quote", "context"], true],
+  ["fact", "attempt", ["quote", "ordered"], 2, ["quote", "implement"], ["quote", "end"], ["quote", "context"], true],
+  ["fact", "attempt", ["quote", "ordered"], 3, ["quote", "review"], ["quote", "end"], ["quote", "context"], true],
+  ["fact", "attempt", ["quote", "ordered"], 4, ["quote", "verify"], ["quote", "end"], ["quote", "context"], true],
+  ["fact", "trace_summary", ["quote", "ordered"], ["quote", "end"], ["quote", "digest"]],
+  ["rule", "r_has_required_practice", ["has_required_practice", "?t", "?i"], ["required_practice", "?t", "?i", "?_"]],
+  ["rule", "r_has_follow_up", ["has_follow_up", "?t", "?i"], ["follow_up", "?t", "?i", "?_", "?_", "?_"]],
+  ["rule", "r_has_blocked_by", ["has_blocked_by", "?t", "?i"], ["blocked_by", "?t", "?i", "?_"]],
+  ["rule", "r_gap_missing", ["accounting_gap", "?i"], ["expected_practice", "?i"], ["not", ["has_required_practice", ["quote", "deep"], "?i"]]],
+  ["rule", "r_gap_extra", ["accounting_gap", "?i"], ["required_practice", ["quote", "deep"], "?i", "?_"], ["not", ["expected_practice", "?i"]]],
+  ["rule", "r_gap_self_dep", ["accounting_gap", "?i"], ["dependency", "?i", "?i"]],
+  ["rule", "r_gap_dep_rhs", ["accounting_gap", "?i"], ["dependency", "?_", "?i"], ["not", ["expected_practice", "?i"]]],
+  ["rule", "r_gap_dep_lhs", ["accounting_gap", "?i"], ["dependency", "?i", "?_"], ["not", ["expected_practice", "?i"]]],
+  ["rule", "r_gap_untracked", ["accounting_gap", "?i"], ["unresolved", ["quote", "deep"], "?i"], ["not", ["has_follow_up", ["quote", "deep"], "?i"]], ["not", ["has_blocked_by", ["quote", "deep"], "?i"]]],
+  [
+    "let",
+    [
+      ["gapRows", ["query", ["accounting_gap", "?i"]]],
+      ["expRows", ["query", ["expected_practice", "?i"]]],
+      ["gaps", ["arr/sort", ["map", ["fn", ["r"], ["get", "r", ["quote", "?i"]]], "gapRows"]]],
+      [
+        "covProof",
+        [
+          "prove",
+          {
+            "kind": ["quote", "lia"],
+            "sys": [
+              "list",
+              { "coeffs": ["quote", [1]], "rhs": ["len", "gaps"] },
+              { "coeffs": ["quote", [-1]], "rhs": -1 }
+            ]
+          }
+        ]
+      ],
+      ["covProved", ["=", ["get", "covProof", ["quote", "status"]], ["quote", "unsat"]]],
+      ["covVacuous", ["=", ["len", "expRows"], 0]],
+      ["covValid", ["if", "covProved", ["get", ["verify", ["get", "covProof", ["quote", "certId"]]], ["quote", "ok"]], false]],
+      ["failProof", ["prove", { "kind": ["quote", "wfs"], "rel": ["quote", "failure_seen"], "args": ["quote", ["deep"]] }]],
+      ["failValid", ["if", ["=", ["get", "failProof", ["quote", "status"]], ["quote", "proved"]], ["get", ["verify", ["get", "failProof", ["quote", "certId"]]], ["quote", "ok"]], false]],
+      ["pathProof", ["prove", { "kind": ["quote", "wfs"], "rel": ["quote", "controller_checked"], "args": ["quote", ["ordered", "end"]] }]],
+      ["pathValid", ["if", ["=", ["get", "pathProof", ["quote", "status"]], ["quote", "proved"]], ["get", ["verify", ["get", "pathProof", ["quote", "certId"]]], ["quote", "ok"]], false]],
+      ["deepChecked", ["query", ["controller_checked", ["quote", "deep"], ["quote", "b"]]]],
+      [
+        "deniedProof",
+        [
+          "prove",
+          {
+            "kind": ["quote", "lia"],
+            "sys": [
+              "list",
+              { "coeffs": ["quote", [1]], "rhs": ["len", "deepChecked"] },
+              { "coeffs": ["quote", [-1]], "rhs": -1 }
+            ]
+          }
+        ]
+      ],
+      ["deniedOk", ["if", ["=", ["get", "deniedProof", ["quote", "status"]], ["quote", "unsat"]], ["get", ["verify", ["get", "deniedProof", ["quote", "certId"]]], ["quote", "ok"]], false]],
+      ["blocked", ["arr/sort", ["arr/unique", ["map", ["fn", ["r"], ["get", "r", ["quote", "?i"]]], ["query", ["blocked_by", ["quote", "deep"], "?i", ["quote", "purpose"]]]]]]],
+      ["ready", ["arr/sort", ["arr/unique", ["map", ["fn", ["r"], ["get", "r", ["quote", "?i"]]], ["query", ["follow_up", ["quote", "deep"], "?i", "?_", "?_", "?_"]]]]]],
+      [
+        "omission",
+        [
+          "arr/sort",
+          [
+            "arr/unique",
+            [
+              "map",
+              ["fn", ["r"], ["get", "r", ["quote", "?i"]]],
+              [
+                "db/assume",
+                [
+                  "quote",
+                  [
+                    ["retract", "attempt", ["quote", "deep"], 0, ["quote", "review"], ["quote", "b"], ["quote", "r"], false],
+                    ["retract", "attempt", ["quote", "deep"], 1, ["quote", "verify"], ["quote", "b"], ["quote", "r"], false],
+                    ["fact", "attempt", ["quote", "deep"], 1, ["quote", "verify"], ["quote", "b"], ["quote", "r"], true]
+                  ]
+                ],
+                ["quote", ["query", ["accounting_gap", "?i"]]]
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "without",
+        [
+          "arr/sort",
+          [
+            "arr/unique",
+            [
+              "map",
+              ["fn", ["r"], ["get", "r", ["quote", "?t"]]],
+              [
+                "db/assume",
+                ["quote", [["retract", "trace_summary", ["quote", "ordered"], ["quote", "end"], ["quote", "digest"]]]],
+                ["quote", ["query", ["controller_checked", "?t", "?_"]]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    {
+      "complete": "covProved",
+      "valid": "covValid",
+      "vacuous": "covVacuous",
+      "witness": "failValid",
+      "gaps": "gaps",
+      "blocked": "blocked",
+      "ready": "ready",
+      "omission": "omission",
+      "witnessPath": "pathValid",
+      "denied": "deniedOk",
+      "without": "without"
+    }
+  ]
 ]

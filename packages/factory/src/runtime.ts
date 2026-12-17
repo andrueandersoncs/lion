@@ -6,34 +6,33 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  analyzeCalm,
-  type CalmAnalysis,
-  evalLion,
-  MemoryJournalStore,
-  openJournal,
-  previewProposedActs,
-  safeStdlib,
-} from "@lionlang/core";
-import {
-  type JournaledDatabase,
-  ObjectStoreJournalStore,
-  type ProofEnvelope,
-  type ProposedAct,
-  reconcileOnce,
-  type SigningKeyPair,
-  viewDatabaseAsOf,
-} from "@lionlang/core/logic";
 import { FsObjectStore } from "@lionlang/store";
-import { Effect } from "effect";
 import {
   createMockHarness,
   type StageRunResult,
   type WorkerHarness,
 } from "./harness.ts";
 import {
+  analyzeCalm,
+  type CalmAnalysis,
+  type JournaledDatabase,
+  MemoryJournalStore,
+  ObjectStoreJournalStore,
+  openJournal,
+  type ProposedAct,
+  previewProposedActs,
+  reconcileOnce,
+  viewDatabaseAsOf,
+} from "./lion-journal.ts";
+import {
+  type JsonExpr,
+  type ProofEnvelope,
+  queryDb,
+  quoteFactExpr,
+  type SigningKeyPair,
+} from "./lion-runtime.ts";
+import {
   type FactoryStagePolicy,
-  quoteFactTuple,
   readPolicies,
   validatePolicies,
 } from "./ofs-loader.ts";
@@ -202,9 +201,7 @@ export const openFactoryRuntime = async (options?: {
     options?.storeDir === undefined
       ? new MemoryJournalStore()
       : new ObjectStoreJournalStore(new FsObjectStore(options.storeDir));
-  const journal = await Effect.runPromise(
-    openJournal(store, { ...safeStdlib })
-  );
+  const journal = await openJournal(store);
   const policies = validatePolicies(
     structuredClone(options?.policies ?? readPolicies(options?.factoryDir))
   );
@@ -244,20 +241,15 @@ export const openFactoryRuntime = async (options?: {
     const rules = JSON.parse(
       readFileSync(RECONCILE_RULES_PATH, "utf8")
     ) as readonly unknown[];
-    const policyFacts = policies.map((p) => quoteFactTuple(policyTuple(p)));
-    await Effect.runPromise(
-      journal.commit(
-        [
-          "begin",
-          ...rules.slice(1),
-          [
-            "fact",
-            quoteFactTuple(["trace_policy", revision, JSON.stringify(machine)]),
-            ...policyFacts,
-          ],
-        ],
-        { idempotencyKey: "bootstrap:reconcile-rules:v2" }
-      )
+    const policyFacts = policies.map((p) => quoteFactExpr(policyTuple(p)));
+    await journal.commit(
+      [
+        "begin",
+        ...(rules.slice(1) as JsonExpr[]),
+        quoteFactExpr(["trace_policy", revision, JSON.stringify(machine)]),
+        ...policyFacts,
+      ],
+      { idempotencyKey: "bootstrap:reconcile-rules:v2" }
     );
   }
   let history = await loadHistory(journal.database);
@@ -293,9 +285,8 @@ export const openFactoryRuntime = async (options?: {
         existing ?? history.trace.length,
         key
       );
-      return (
-        await Effect.runPromise(journal.commit(facts, { idempotencyKey: key }))
-      ).revision;
+      return (await journal.commit(facts as JsonExpr, { idempotencyKey: key }))
+        .revision;
     });
   return {
     approveGate: (taskId, gateName, headSha, decision) =>
@@ -323,33 +314,33 @@ export const openFactoryRuntime = async (options?: {
     },
 
     inspectAsOf: async (revision) => {
-      const historical = viewDatabaseAsOf(journal.database, revision);
-      return (await evalLion(
-        [
-          "find",
-          { taskId: "?id", stage: "?st", status: "?s" },
-          ["run_task", "?id", "?st", "?_", "?_", "?_", "?_", "?s"],
-        ],
-        { database: historical }
-      )) as readonly unknown[];
+      const historical = await viewDatabaseAsOf(journal, revision);
+      return queryDb(historical, [
+        "run_task",
+        "?id",
+        "?st",
+        "?_",
+        "?_",
+        "?_",
+        "?_",
+        "?s",
+      ]).map((r) => ({ taskId: r.id, stage: r.st, status: r.s }));
     },
 
     journal,
 
-    previewNextActs: async () => {
+    previewNextActs: () => {
       if (!matchesPolicy()) {
-        return [];
+        return Promise.resolve([]);
       }
-      const preview = await Effect.runPromise(
-        previewProposedActs(journal.database, {
-          protocol: {
-            doneRelation: "act_done",
-            failedRelation: "act_failed",
-            wantRelation: "want_act",
-          },
-        })
-      );
-      return preview.all;
+      const preview = previewProposedActs(journal.database, {
+        protocol: {
+          doneRelation: "act_done",
+          failedRelation: "act_failed",
+          wantRelation: "want_act",
+        },
+      });
+      return Promise.resolve(preview.all);
     },
 
     recordReviewVerdict: (taskId, headSha, verdict) =>
@@ -357,32 +348,27 @@ export const openFactoryRuntime = async (options?: {
     recordScore: async (i) => {
       current();
       return (
-        await Effect.runPromise(
-          journal.commit(
-            [
-              "fact",
-              quoteFactTuple([
-                "score_record",
-                i.taskId,
-                i.slug,
-                i.stage,
-                i.attempt ?? 0,
-                i.label,
-                i.score,
-                i.passed,
-                i.scoredAt,
-              ]),
-            ],
-            {
-              idempotencyKey: JSON.stringify([
-                "score",
-                i.taskId,
-                i.slug,
-                i.stage,
-                i.attempt ?? 0,
-              ]),
-            }
-          )
+        await journal.commit(
+          quoteFactExpr([
+            "score_record",
+            i.taskId,
+            i.slug,
+            i.stage,
+            i.attempt ?? 0,
+            i.label,
+            i.score,
+            i.passed,
+            i.scoredAt,
+          ]),
+          {
+            idempotencyKey: JSON.stringify([
+              "score",
+              i.taskId,
+              i.slug,
+              i.stage,
+              i.attempt ?? 0,
+            ]),
+          }
         )
       ).revision;
     },
@@ -390,85 +376,80 @@ export const openFactoryRuntime = async (options?: {
     step: () =>
       write(async () => {
         let seq = history.trace.length;
-        const result = await Effect.runPromise(
-          reconcileOnce(
-            journal,
-            {
-              dispatch_stage: (payload, { id }) =>
-                Effect.tryPromise(async () => {
-                  const { taskId, stage, worker, headSha, attempt } =
-                    payload as {
-                      taskId: string;
-                      stage: string;
-                      worker: string;
-                      headSha: string;
-                      attempt: number;
-                    };
-                  const prior = history.tasks.get(taskId)?.state;
-                  requireCondition(
-                    prior &&
-                      prior.stage === stage &&
-                      prior.status === "running" &&
-                      attempt === prior.retries &&
-                      canDispatchStage(
-                        prior.gateRequired,
-                        prior.gateApproved,
-                        attempt,
-                        maxRetries,
-                        prior.headSha === headSha
-                      ),
-                    "Dispatch guard rejected act"
-                  );
-                  return await harness.executeStage({
-                    taskId,
-                    stage,
-                    worker,
-                    headSha,
+        const result = await reconcileOnce(
+          journal,
+          {
+            dispatch_stage: async (payload, { id }) => {
+              const { taskId, stage, worker, headSha, attempt } = payload as {
+                taskId: string;
+                stage: string;
+                worker: string;
+                headSha: string;
+                attempt: number;
+              };
+              const prior = history.tasks.get(taskId)?.state;
+              requireCondition(
+                prior &&
+                  prior.stage === stage &&
+                  prior.status === "running" &&
+                  attempt === prior.retries &&
+                  canDispatchStage(
+                    prior.gateRequired,
+                    prior.gateApproved,
                     attempt,
-                    idempotencyKey: id,
-                    ...(options?.factoryDir === undefined
-                      ? {}
-                      : { factoryDir: options.factoryDir }),
-                    scopeWorker: "foreman",
-                    prompt: `Execute factory stage ${stage} for task ${taskId}. Delivery key ${id}`,
-                    ...(options?.repoRoot === undefined
-                      ? {}
-                      : { repoRoot: options.repoRoot }),
-                  });
-                }),
-              open_gate: () => Effect.succeed(true),
-              emit_handoff: () => Effect.succeed(true),
+                    maxRetries,
+                    prior.headSha === headSha
+                  ),
+                "Dispatch guard rejected act"
+              );
+              return await harness.executeStage({
+                taskId,
+                stage,
+                worker,
+                headSha,
+                attempt,
+                idempotencyKey: id,
+                ...(options?.factoryDir === undefined
+                  ? {}
+                  : { factoryDir: options.factoryDir }),
+                scopeWorker: "foreman",
+                prompt: `Execute factory stage ${stage} for task ${taskId}. Delivery key ${id}`,
+                ...(options?.repoRoot === undefined
+                  ? {}
+                  : { repoRoot: options.repoRoot }),
+              });
             },
-            {
-              onResult: (outcome) => {
-                const { taskId } = outcome.payload as { taskId: string };
-                const prior = history.tasks.get(taskId)?.state;
-                requireCondition(prior, "Unknown action owner");
-                const event =
-                  outcome.kind === "dispatch_stage"
-                    ? dispatchEvent(
-                        prior,
-                        policies.some(
-                          (p) =>
-                            p.stage === prior.stage &&
-                            p.routes.answered === "end"
-                        ),
-                        outcome
-                      )
-                    : { action: outcome.kind as "open_gate" | "emit_handoff" };
-                const program = transitionFacts(
-                  machine,
-                  prior,
-                  event,
-                  taskId,
-                  seq,
-                  outcome.id
-                );
-                seq += 1;
-                return program;
-              },
-            }
-          )
+            open_gate: () => Promise.resolve(true),
+            emit_handoff: () => Promise.resolve(true),
+          },
+          {
+            onResult: (outcome) => {
+              const { taskId } = outcome.payload as { taskId: string };
+              const prior = history.tasks.get(taskId)?.state;
+              requireCondition(prior, "Unknown action owner");
+              const event =
+                outcome.kind === "dispatch_stage"
+                  ? dispatchEvent(
+                      prior,
+                      policies.some(
+                        (p) =>
+                          p.stage === prior.stage && p.routes.answered === "end"
+                      ),
+                      outcome
+                    )
+                  : { action: outcome.kind as "open_gate" | "emit_handoff" };
+              const program = transitionFacts(
+                machine,
+                prior,
+                event,
+                taskId,
+                seq,
+                outcome.id
+              );
+              seq += 1;
+              return program as JsonExpr;
+            },
+          }
         );
         requireCondition(
           !result.pending.length,

@@ -1,4 +1,3 @@
-// Generated from specs/ui/types.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Verified pure JSON-serializable UI node types, guards, and child normalization kernel for @lionlang/ui.
  *

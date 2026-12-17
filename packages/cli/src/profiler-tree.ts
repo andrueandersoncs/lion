@@ -1,8 +1,9 @@
 /**
- * DuckDB-inspired framed Unicode EXPLAIN ANALYZE query-stats tree profiler with timing-heat classification, folding, and monotonic progress bar integration for @lionlang/cli.
+ * DuckDB-inspired framed Unicode EXPLAIN ANALYZE query-stats tree profiler with
+ * timing-heat classification, folding, and monotonic progress bar integration
+ * for `@lionlang/cli`.
  */
 
-import type { ClauseStats, QueryStatsReport } from "@lionlang/core/logic";
 import {
   type ProfilerTreeNodeView,
   type ProfilerTreeSummary,
@@ -26,6 +27,29 @@ export {
   type ProgressBarState,
   renderMonotonicProgressBar,
 } from "@lionlang/ui/duckbox";
+
+export interface ClauseStats {
+  readonly bindsIn: readonly string[];
+  readonly bindsOut: readonly string[];
+  readonly clause: string;
+  readonly expansion: number;
+  readonly ms: number;
+  readonly rowsIn: number;
+  readonly rowsOut: number;
+}
+
+export interface QueryStatsWarning {
+  readonly clause: string;
+  readonly message: string;
+}
+
+export interface QueryStatsReport {
+  readonly clauses: readonly ClauseStats[];
+  readonly resultCount: number;
+  readonly topExpansions: readonly ClauseStats[];
+  readonly totalMs: number;
+  readonly warnings: readonly QueryStatsWarning[];
+}
 
 export interface ProfilerTreeOptions {
   readonly ascii?: boolean | undefined;
@@ -58,7 +82,7 @@ export const DEFAULT_FOLD_MAX_DEPTH: number = 12;
 
 export const DEFAULT_FOLD_MIN_SHARE_PCT: number = 2;
 
-/** Classifies a Lion Datalog clause into DuckDB-style operator buckets (scan, join, aggregate, filter, order, project). */
+/** Classifies a Lion Datalog clause into DuckDB-style operator buckets (`scan`, `join`, `aggregate`, `filter`, `order`, `project`). */
 export const classifyClauseOperator = (
   clause: string,
   bindsInCount: number
@@ -77,9 +101,10 @@ export const classifyClauseOperator = (
   }
   if (
     lc.startsWith("(not ") ||
-    lc.includes("number/") ||
-    lc.includes("string/") ||
+    lc.startsWith('["not"') ||
+    lc.startsWith('["when"') ||
     lc.startsWith("(=") ||
+    lc.startsWith('["="') ||
     lc.startsWith("(<") ||
     lc.startsWith("(>")
   ) {
@@ -91,7 +116,7 @@ export const classifyClauseOperator = (
   return "scan";
 };
 
-/** Type guard identifying a { rows, stats: QueryStatsReport } result produced by Lion `query(..., { stats: true })`. */
+/** Type guard identifying a `{ rows, stats: QueryStatsReport }` query profile result. */
 export const isQueryStatsEnvelope = (
   value: unknown
 ): value is QueryStatsEnvelope => {
@@ -120,11 +145,11 @@ const HEAT_ANSI_CODE_TABLE: Readonly<Record<string, string>> = {
   moderate: "36",
 };
 
-/** Maps TimingHeat to ANSI SGR foreground color codes (critical=red bold, high=yellow bold, moderate=cyan, low=dim). */
+/** Maps `TimingHeat` to ANSI SGR foreground color codes. */
 export const heatAnsiCode = (heat: TimingHeat): string =>
   HEAT_ANSI_CODE_TABLE[heat] ?? "2";
 
-/** Clips a line to innerWidth characters using an ellipsis when needed. */
+/** Clips a line to `innerWidth` characters using an ellipsis when needed. */
 export const clipToWidth = (
   text: string,
   innerWidth: number,
@@ -167,10 +192,10 @@ export const renderFramedBox = (
   const botBar = hasBottomPin
     ? `${ld}${hCh.repeat(leftSpan)}${bPin}${hCh.repeat(rightSpan)}${rd}`
     : `${ld}${hCh.repeat(totalSpan)}${rd}`;
-  const out = [topBar] as string[];
+  const out: string[] = [topBar];
   for (let idx = 0; idx < bodyLines.length; idx += 1) {
     const clipped = clipToWidth(bodyLines[idx] ?? "", innerWidth, ascii);
-    const padded = `${clipped}${(" ").repeat(innerWidth - clipped.length)}`;
+    const padded = `${clipped}${" ".repeat(innerWidth - clipped.length)}`;
     const styled =
       idx === 0 && headerAnsi.length > 0
         ? styleAnsi(padded, headerAnsi, color)
@@ -181,7 +206,7 @@ export const renderFramedBox = (
   return out;
 };
 
-/** Transforms a QueryStatsReport into structured ProfilerTreeNodeView nodes with timing heat and folding flags. */
+/** Transforms a `QueryStatsReport` into structured `ProfilerTreeNodeView` nodes with timing heat and folding flags. */
 export const buildProfilerTreeSummary = (
   report: QueryStatsReport,
   options?: ProfilerTreeOptions | undefined
@@ -196,11 +221,11 @@ export const buildProfilerTreeSummary = (
     sumClauseMs += c.ms;
   }
   const denomMs = report.totalMs > 0 ? report.totalMs : sumClauseMs;
-  const warningByClause = new Map();
+  const warningByClause = new Map<string, string>();
   for (const w of report.warnings) {
     warningByClause.set(w.clause, w.message);
   }
-  const nodes = [] as ProfilerTreeNodeView[];
+  const nodes: ProfilerTreeNodeView[] = [];
   let foldedCount = 0;
   for (let i = 0; i < clauses.length; i += 1) {
     const cl = clauses[i] as ClauseStats;
@@ -232,7 +257,7 @@ export const buildProfilerTreeSummary = (
       rowsIn: cl.rowsIn,
       rowsOut: cl.rowsOut,
       sharePct,
-      warning: warnMsg as string | undefined,
+      warning: warnMsg,
     });
   }
   return {
@@ -262,7 +287,7 @@ export const renderQueryStatsTree = (
   const sepLine = (ascii ? "-" : "─").repeat(innerWidth);
   const connPad = " ".repeat(1 + Math.floor((innerWidth + 2) / 2));
   const connLine = `${connPad}${ascii ? "|" : "│"}`;
-  const lines = [] as string[];
+  const lines: string[] = [];
   const headerLines = [
     "QUERY PLAN PROFILE",
     sepLine,
@@ -290,14 +315,14 @@ export const renderQueryStatsTree = (
     }
     const hasNext = idx + 1 < totalRenderedBoxes;
     lines.push(connLine);
-    const nodeLines = [
+    const nodeLines: string[] = [
       `${node.operatorKind.toUpperCase()} [${node.heat} ${node.sharePct.toFixed(1)}%]`,
       node.clause,
       sepLine,
       `Time:  ${node.ms.toFixed(2)} ms`,
       `Rows:  ${node.rowsIn} -> ${node.rowsOut} (x${node.expansion.toFixed(2)})`,
       `Binds: [${node.bindsIn.join(", ")}] -> [${node.bindsOut.join(", ")}]`,
-    ] as string[];
+    ];
     if (node.warning !== undefined) {
       nodeLines.push(`WARN:  ${node.warning}`);
     }
@@ -331,7 +356,12 @@ export const renderQueryStatsTree = (
       lines.push(fl);
     }
   }
-  const heatCounts = { critical: 0, high: 0, low: 0, moderate: 0 };
+  const heatCounts: Record<TimingHeat, number> = {
+    critical: 0,
+    high: 0,
+    low: 0,
+    moderate: 0,
+  };
   for (const n of summary.nodes) {
     heatCounts[n.heat] += 1;
   }

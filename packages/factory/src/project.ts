@@ -1,4 +1,5 @@
 /** One Lion checkpoint. Private worktree transactions extend it without entering Git. */
+import { createHash } from "node:crypto";
 import {
   closeSync,
   existsSync,
@@ -11,14 +12,16 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import type { LiveFactoryTask } from "./factory-types.ts";
 import {
   evalLionSync,
-  type LogicDatabase,
-  loadDatabase,
-  snapshot,
-} from "@lionlang/core";
-import { formatSnapshot } from "@lionlang/core/logic";
-import type { LiveFactoryTask } from "./factory-types.ts";
+  type FactoryDatabase,
+  type JsonExpr,
+  loadFactoryDb,
+  queryDb,
+  quoteArgExpr,
+  snapshotDb,
+} from "./lion-runtime.ts";
 
 type Form = readonly unknown[];
 export const readRevision = (path: string) =>
@@ -66,15 +69,15 @@ const forms = (text: string): Form[] => {
 type ProjectText = readonly [kind: "goal" | "task", id: string, text: string];
 
 const hasProjectSchema = (program: readonly Form[]) =>
-  program.some(([op, name]) => op === "relation" && name === "project_item");
+  program.some(([op, name]) => op === "rel" && name === "project_item");
 
 export const requireDefinitions = (program: readonly Form[]) => {
   if (
     !program.some(
-      ([op, goal]) =>
-        op === "invariant" &&
-        Array.isArray(goal) &&
-        goal[0] === "project_undefined"
+      ([op, id]) =>
+        op === "rule" &&
+        typeof id === "string" &&
+        id.includes("project_undefined")
     )
   ) {
     throw new Error("Missing project definition checks");
@@ -95,20 +98,25 @@ export const validateProjectText = (
   }
   requireDefinitions(program);
   const proposed = entries.map((entry) => [
+    "fact",
     "project_text",
     ...entry.map((value) => ["quote", value]),
   ]);
-  evalLionSync(["begin", ...program, ["fact", ...proposed]]);
+  evalLionSync(["begin", ...program, ...proposed]);
 };
 
 const intentSchema = forms(
   readFileSync(join(import.meta.dirname, "lion/intent-rules.json"), "utf8")
 );
-const intentRelations = new Set(
-  intentSchema.filter((f) => f[0] === "relation").map((f) => f[1])
+const intentRelations = new Set<unknown>(
+  intentSchema
+    .filter(
+      (f) => f[0] === "rel" && typeof f[1] === "string" && !f[1].startsWith("$")
+    )
+    .map((f) => f[1])
 );
-const intentFact = (row: unknown) =>
-  Array.isArray(row) && intentRelations.has(row[0]);
+const isIntentFactForm = (form: Form) =>
+  form[0] === "fact" && intentRelations.has(form[1]);
 
 // Prompt selection and revision hashing must read the same projection. Keep
 // transient request facts and unrelated project data out of the intent writer.
@@ -124,7 +132,7 @@ const derivedContext = new Set<unknown>([
   "agent_path",
   "agent_request",
 ]);
-const promptRelations = new Set([
+const promptRelations = new Set<unknown>([
   "knowledge_rule",
   ...intentRelations,
   ...derivedContext,
@@ -135,44 +143,198 @@ const promptRelations = new Set([
   "agent_scope",
 ]);
 
-const projectRelations = (revision: string, names: ReadonlySet<unknown>) => {
-  const selected: Form[] = [];
-  const includes = (row: unknown) => Array.isArray(row) && names.has(row[0]);
-  const shared = forms(revision);
-  for (const form of shared) {
-    const [op, head] = form;
-    if (op === "fact") {
-      const rows = form.slice(1).filter(includes);
-      if (rows.some((r) => Array.isArray(r) && derivedContext.has(r[0]))) {
-        throw new Error("Worker context must be derived for each request");
-      }
-      if (rows.length) {
-        selected.push(["fact", ...rows]);
-      }
-    } else if (
-      (op === "relation" && names.has(head)) ||
-      (op === "rule" && includes(head)) ||
-      (op === "invariant" && includes(head))
-    ) {
-      selected.push(form);
+const unquoteStr = (v: unknown): string | undefined => {
+  if (typeof v === "string") {
+    return v;
+  }
+  if (
+    Array.isArray(v) &&
+    v.length === 2 &&
+    v[0] === "quote" &&
+    typeof v[1] === "string"
+  ) {
+    return v[1];
+  }
+  return undefined;
+};
+
+const ruleHeadRel = (form: Form): string | undefined => {
+  if (form[0] !== "rule" || form.length < 3 || !Array.isArray(form[2])) {
+    return undefined;
+  }
+  const head = form[2];
+  return typeof head[0] === "string" ? head[0] : undefined;
+};
+
+const collectBodyRels = (goals: readonly unknown[], out: Set<string>): void => {
+  for (const g of goals) {
+    if (!Array.isArray(g) || typeof g[0] !== "string") {
+      continue;
+    }
+    if (g[0] === "not" && Array.isArray(g[1]) && typeof g[1][0] === "string") {
+      out.add(g[1][0]);
+    } else if (g[0] !== "=" && g[0] !== "when" && g[0] !== "bind") {
+      out.add(g[0]);
     }
   }
-  if (!selected.some((f) => f[0] === "relation" && f[1] === "intent_record")) {
+};
+
+const deriveSpecHead = (form: Form): string | undefined => {
+  if (form[0] !== "fact" || form[1] !== "$derive") {
+    return undefined;
+  }
+  const raw =
+    Array.isArray(form[3]) && form[3][0] === "quote" ? form[3][1] : form[3];
+  if (
+    raw &&
+    typeof raw === "object" &&
+    "head" in raw &&
+    Array.isArray((raw as { head: unknown }).head) &&
+    typeof (raw as { head: unknown[] }).head[0] === "string"
+  ) {
+    return (raw as { head: string[] }).head[0];
+  }
+  return undefined;
+};
+
+const collectDeriveBodyRels = (form: Form, out: Set<string>): void => {
+  const raw =
+    Array.isArray(form[3]) && form[3][0] === "quote" ? form[3][1] : form[3];
+  if (!raw || typeof raw !== "object") {
+    return;
+  }
+  const spec = raw as {
+    baseBody?: unknown[];
+    body?: unknown[];
+    postBody?: unknown[];
+    aggs?: { body?: unknown[] }[];
+  };
+  if (Array.isArray(spec.baseBody)) {
+    collectBodyRels(spec.baseBody, out);
+  }
+  if (Array.isArray(spec.body)) {
+    collectBodyRels(spec.body, out);
+  }
+  if (Array.isArray(spec.postBody)) {
+    collectBodyRels(spec.postBody, out);
+  }
+  if (Array.isArray(spec.aggs)) {
+    for (const a of spec.aggs) {
+      if (Array.isArray(a.body)) {
+        collectBodyRels(a.body, out);
+      }
+    }
+  }
+};
+
+const isHelperRel = (name: string): boolean =>
+  name.startsWith("__aux_") ||
+  name.startsWith("__proj_") ||
+  name.startsWith("__unnest_");
+
+const isAgentOmissionInv = (form: Form): boolean =>
+  form[0] === "rule" &&
+  typeof form[1] === "string" &&
+  form[1].includes("agent_omission");
+
+const projectRelations = (revision: string, names: ReadonlySet<unknown>) => {
+  const shared = forms(revision);
+  const included = new Set<unknown>(names);
+
+  // Close over auxiliary helper relations (`__aux_*`, `__proj_*`, `__unnest_*`) referenced
+  // by rules or `$derive` specs belonging to `included` (or the `agent_omission` invariant).
+  let expanded = true;
+  while (expanded) {
+    expanded = false;
+    for (const form of shared) {
+      if (form[0] === "rule") {
+        const head = ruleHeadRel(form);
+        const includeRule =
+          (head !== undefined && included.has(head)) ||
+          (names === promptRelations && isAgentOmissionInv(form));
+        if (includeRule) {
+          const refs = new Set<string>();
+          collectBodyRels(form.slice(3), refs);
+          for (const r of refs) {
+            if (isHelperRel(r) && !included.has(r)) {
+              included.add(r);
+              expanded = true;
+            }
+          }
+        }
+      } else if (form[0] === "fact" && form[1] === "$derive") {
+        const head = deriveSpecHead(form);
+        if (head !== undefined && included.has(head)) {
+          const refs = new Set<string>();
+          collectDeriveBodyRels(form, refs);
+          for (const r of refs) {
+            if (isHelperRel(r) && !included.has(r)) {
+              included.add(r);
+              expanded = true;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const selected: Form[] = [];
+  for (const form of shared) {
+    const [op, arg1] = form;
+    if (op === "rel") {
+      if (
+        included.has(arg1) ||
+        arg1 === "$rel_key" ||
+        arg1 === "$derive" ||
+        (names === promptRelations && arg1 === "__inv_violation")
+      ) {
+        selected.push(form);
+      }
+    } else if (op === "fact") {
+      if (arg1 === "$rel_key") {
+        const target = unquoteStr(form[2]);
+        if (target !== undefined && included.has(target)) {
+          selected.push(form);
+        }
+      } else if (arg1 === "$derive") {
+        const head = deriveSpecHead(form);
+        if (head !== undefined && included.has(head)) {
+          selected.push(form);
+        }
+      } else if (included.has(arg1)) {
+        if (derivedContext.has(arg1)) {
+          throw new Error("Worker context must be derived for each request");
+        }
+        selected.push(form);
+      }
+    } else if (op === "rule") {
+      const head = ruleHeadRel(form);
+      if (
+        (head !== undefined && included.has(head)) ||
+        (names === promptRelations && isAgentOmissionInv(form))
+      ) {
+        selected.push(form);
+      }
+    }
+  }
+  if (!selected.some((f) => f[0] === "rel" && f[1] === "intent_record")) {
     throw new Error("Project lacks intent relations");
   }
   if (
     names === promptRelations &&
     hasProjectSchema(shared) &&
-    !selected.some(
-      ([op, name]) =>
-        op === "invariant" &&
-        Array.isArray(name) &&
-        name[0] === "agent_omission"
-    )
+    !selected.some(isAgentOmissionInv)
   ) {
     throw new Error("Project lacks agent prompt selection");
   }
   return ["begin", ...selected];
+};
+
+const formatProjectProgram = (program: readonly unknown[]): string => {
+  const body = program.slice(1);
+  return `[\n  "begin",\n${body
+    .map((f, i) => `  ${JSON.stringify(f)}${i < body.length - 1 ? "," : ""}`)
+    .join("\n")}\n]\n`;
 };
 
 export const intentProjection = (revision: string | undefined) =>
@@ -185,39 +347,38 @@ export const promptProjection = (revision: string) =>
 export const writeIntents = (
   path: string,
   revision: string | undefined,
-  database: LogicDatabase
+  database: FactoryDatabase
 ) => {
   const preserved: Form[] = [];
   for (const form of revision === undefined ? intentSchema : forms(revision)) {
-    if (form[0] !== "fact") {
-      preserved.push(form);
+    if (isIntentFactForm(form)) {
       continue;
     }
-    const other = form.slice(1).filter((row) => !intentFact(row));
-    if (other.length) {
-      preserved.push(["fact", ...other]);
-    }
+    preserved.push(form);
   }
-  const saved = snapshot(database) as Form;
-  const rows: unknown[][] = saved
-    .filter(Array.isArray)
-    .flatMap((f) => (f[0] === "fact" ? f.slice(1).filter(intentFact) : []));
-  // Fresh values can shadow relation names outside the intent projection.
-  const quoted = rows.map(([name, ...args]) => [
-    name,
-    ...args.map((value: unknown) =>
-      typeof value === "string" ? ["quote", value] : value
-    ),
-  ]);
+  const saved = snapshotDb(database) as Form;
+  const quoted = saved
+    .slice(1)
+    .filter((f): f is Form => Array.isArray(f) && isIntentFactForm(f))
+    .map(([op, rel, ...args]) => [
+      op,
+      rel,
+      ...args.map((value: unknown) =>
+        Array.isArray(value) && value[0] === "quote"
+          ? value
+          : quoteArgExpr(value)
+      ),
+    ]);
   if (quoted.length) {
     // Cross-collection invariants must see the replacement intents on reload.
     const lastFact = preserved.findLastIndex(([op]) => op === "fact");
-    preserved.splice(lastFact < 0 ? preserved.length : lastFact + 1, 0, [
-      "fact",
-      ...quoted,
-    ]);
+    preserved.splice(
+      lastFact < 0 ? preserved.length : lastFact + 1,
+      0,
+      ...quoted
+    );
   }
-  const next = formatSnapshot(["begin", ...preserved]);
+  const next = formatProjectProgram(["begin", ...preserved]);
   if (hasProjectSchema(preserved)) {
     requireDefinitions(preserved);
     evalLionSync(JSON.parse(next));
@@ -226,6 +387,7 @@ export const writeIntents = (
 };
 
 const taskFact = ({ id, ...record }: LiveFactoryTask) => [
+  "fact",
   "task",
   ["quote", id],
   ["quote", record],
@@ -264,44 +426,64 @@ const readTransaction = (revision: string | undefined) => {
     return [];
   }
   const tx: unknown = JSON.parse(revision);
-  if (!Array.isArray(tx) || tx[0] !== "fact") {
+  if (!Array.isArray(tx) || tx[0] !== "begin") {
     throw new Error("Invalid project transaction");
   }
   return taskRows(
     tx.slice(1).map((row) => {
       if (
         !Array.isArray(row) ||
-        row.length !== 3 ||
-        row[0] !== "task" ||
-        !Array.isArray(row[1]) ||
+        row.length !== 4 ||
+        row[0] !== "fact" ||
+        row[1] !== "task" ||
         !Array.isArray(row[2]) ||
-        row[1].length !== 2 ||
+        !Array.isArray(row[3]) ||
         row[2].length !== 2 ||
-        row[1][0] !== "quote" ||
+        row[3].length !== 2 ||
         row[2][0] !== "quote" ||
-        !row[2][1] ||
-        typeof row[2][1] !== "object" ||
-        "id" in row[2][1]
+        row[3][0] !== "quote" ||
+        !row[3][1] ||
+        typeof row[3][1] !== "object" ||
+        "id" in row[3][1]
       ) {
         throw new Error("Invalid task fact");
       }
-      return { id: row[1][1], ...row[2][1] };
+      return { id: row[2][1], ...row[3][1] };
     })
   );
+};
+
+const checkpointCache = new Map<
+  string,
+  { readonly db: FactoryDatabase; readonly hash: string }
+>();
+
+const loadCachedCheckpoint = (checkpoint: string): FactoryDatabase => {
+  const raw = readFileSync(checkpoint, "utf8");
+  const digest = createHash("sha256").update(raw).digest("hex");
+  const hit = checkpointCache.get(checkpoint);
+  if (hit && hit.hash === digest) {
+    return hit.db.clone();
+  }
+  const shared = forms(raw);
+  requireDefinitions(shared);
+  const db = loadFactoryDb(["begin", ...(shared as JsonExpr[])]);
+  checkpointCache.set(checkpoint, { db, hash: digest });
+  return db.clone();
 };
 
 export const openProjectDatabase = (
   checkpoint: string,
   runtimeDir = join(dirname(checkpoint), "../.lion/factory")
-) => {
+): Promise<FactoryDatabase> => {
   const rows = readTransaction(readRevision(transactionPath(runtimeDir)));
-  const shared = forms(readFileSync(checkpoint, "utf8"));
-  requireDefinitions(shared);
-  const program = ["begin", ...shared];
-  if (rows.length) {
-    program.push(["fact", ...rows.map(taskFact)]);
+  const db = loadCachedCheckpoint(checkpoint);
+  if (rows.length > 0) {
+    evalLionSync(["begin", ...(rows.map(taskFact) as JsonExpr[])], {
+      database: db,
+    });
   }
-  return loadDatabase(program);
+  return Promise.resolve(db);
 };
 
 /** Factory owns the private task records. Shared tasks stay in the checkpoint. */
@@ -314,14 +496,12 @@ export const openProjectTasks = (checkpoint: string, runtimeDir: string) => {
   const project = existsSync(checkpoint)
     ? forms(readFileSync(checkpoint, "utf8"))
     : [];
-  const schema = project.find(
-    (f) => f[0] === "relation" && f[1] === "task"
-  ) ?? ["relation", "task", ["id", "record"], { key: "id" }];
-  const shared = project.flatMap((f) =>
-    f[0] === "fact"
-      ? f.slice(1).filter((row) => Array.isArray(row) && row[0] === "task")
-      : []
-  );
+  const schema = project.find((f) => f[0] === "rel" && f[1] === "task") ?? [
+    "rel",
+    "task",
+    ["quote", ["any", "any"]],
+  ];
+  const shared = project.filter((f) => f[0] === "fact" && f[1] === "task");
   const taskText = ({
     id,
     title,
@@ -355,12 +535,18 @@ export const openProjectTasks = (checkpoint: string, runtimeDir: string) => {
       return [];
     }
     validate(tasks.flatMap(taskText));
-    const rows = evalLionSync([
+    const db = loadFactoryDb([
       "begin",
+      ["rel", "$rel_key", ["quote", ["str", "any"]]],
       schema,
-      ["fact", ...shared, ...tasks.map(taskFact)],
-      ["query", ["task", "?id", "?record"]],
-    ]) as { id: string; record: object }[];
+      ["fact", "$rel_key", ["quote", "task"], ["quote", [0]]],
+      ...shared,
+      ...tasks.map(taskFact),
+    ]);
+    const rows = queryDb(db, ["task", "?id", "?record"]) as readonly {
+      id: string;
+      record: object;
+    }[];
     const ids = new Set(tasks.map((t) => t.id));
     if (rows.length !== shared.length + tasks.length) {
       throw new Error("Conflicting project task identity");
@@ -376,7 +562,7 @@ export const openProjectTasks = (checkpoint: string, runtimeDir: string) => {
     revision = replaceRevision(
       path,
       revision,
-      JSON.stringify(["fact", ...rows.map(taskFact)])
+      JSON.stringify(["begin", ...rows.map(taskFact)])
     );
   };
   if (existsSync(legacy)) {

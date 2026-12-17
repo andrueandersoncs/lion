@@ -117,7 +117,7 @@ const collectLionDbForms = (
     }
     return;
   }
-  if (head === "relation") {
+  if (head === "rel" || head === "relation") {
     const relName = unwrapQuoteString(form[1]);
     if (relName !== null && relName.length > 0) {
       declaredRelations.add(relName);
@@ -125,6 +125,10 @@ const collectLionDbForms = (
     return;
   }
   if (head === "fact") {
+    if (typeof form[1] === "string") {
+      indexFactAtom(form.slice(1), factIdsByRelation);
+      return;
+    }
     for (let i = 1; i < form.length; i += 1) {
       indexFactAtom(form[i], factIdsByRelation);
     }

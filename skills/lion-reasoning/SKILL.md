@@ -5,7 +5,7 @@ description: Keep a Lion logic model of what you have observed and what you beli
 
 # Reasoning with a Lion model
 
-Lion is a JSON-based Lisp with a Datalog logic layer: facts, rules, queries, schemas, aggregates, graph algorithms, and an explanation for every derived answer. This skill uses it as the working memory of your reasoning while you do a task.
+Lion is a JSON-based Lisp powered by the unified 5-in-1 `@lionlang/core` v0.29.0 kernel: exact rational arithmetic, 3-valued Well-Founded Semantics (WFS) Datalog+-, a De Bruijn proof kernel (`prove`/`verify`), TLA+ temporal checking (`check-system`) with active `disambiguate`, and bitemporal/Merkle storage. This skill uses Lion's Datalog layer as the working memory of your reasoning while you do a task.
 
 You keep a **model**: what you saw, with the words that showed it, and what you believe, with what each belief predicts. Rules derive the rest. The model then tells you things you would otherwise have to remember to check:
 
@@ -27,7 +27,15 @@ Do not use it for a task that a few tool calls settle, or for a question you can
 
 ## Before you start
 
-You need `node` or `bun`, and network access the first time, since the scripts run the published Lion CLI (`bunx @lionlang/cli@latest`, or `npx` without bun). They never use a copy of Lion in the project, so the checker keeps working even while you change Lion itself. `LION_CLI` names another command.
+You need `node` or `bun`. Run the Lion CLI (`lion`, `bun run packages/cli/src/bin.ts`, or `bunx @lionlang/cli@latest`) — set `LION_CLI` to point scripts at a specific binary. Key canonical CLI commands for inspecting and checking models are:
+
+```bash
+lion check steps/00-core.json                 # static lint with JSON Pointer paths
+lion inspect model.json --derived             # relations, schemas, Merkle root, derived counts
+lion diff model.json --apply next.json --derived --format markdown
+lion --read-only --database model.json --max-steps 500000 -e '["query", ["holds", "?b"]]'
+lion fmt steps/02-rules.json                  # deterministic canonical formatting
+```
 
 The scripts live in this skill's `scripts/` folder; below, `<skill>` is this skill's folder. Run them with `node`. Read [references/lion.md](references/lion.md) before you write your first rule, and [references/patterns.md](references/patterns.md) for tested rules for debugging, verifying a change, audits, and dependencies.
 
@@ -214,7 +222,7 @@ After an early exit that cut the comparisons to 27 but failed a test, the standi
    {"direction": "early-exit", "why": {"missed in a row": 1}}]}
 ```
 
-The 27 does not count, the best is still insertion's 117, and the early exit used up its patience. Binary search then brought the best to 62, and when the user said "No built-ins, please", `built-in` moved from waiting to ruled out: `{"needs": {"may use built-ins": "sort.mjs"}, "to be": true, "but is": false}`. `why` on a payoff ends in the runs it compared: `["why", ["paid_off", "binary", "v0004", ["quote", {"comparisons": "bench.mjs"}]]]` reaches the observations of 62 and 117 and the check `["number/lessThan", 62, 117]`.
+The 27 does not count, the best is still insertion's 117, and the early exit missed. Binary search then brought the best to 62, and when the user said "No built-ins, please", `built-in` moved from waiting to ruled out: `{"needs": {"may use built-ins": "sort.mjs"}, "to be": true, "but is": false}`. `why` on a payoff traces back to the runs it compared: `["why", ["paid_off", ["quote", "binary"], ["quote", "v0004"], ["quote", {"comparisons": "bench.mjs"}]]]` reaches the observations of 62 and 117 and the rule `improved-lower`.
 
 "Where should the next experiment go?" lists the live directions for a given score, those that paid off most first, then those tried least. Explain any departure from this advice. Use AG.18 to choose which research question deserves attention in the first place.
 
@@ -257,7 +265,7 @@ The eval then printed `pass: double spaces` and `fail: trailing mark`, and the s
  "Which beliefs does the evidence contradict?": [{"belief": "collapse-1", "witness": "t2-mark"}]}
 ```
 
-The score went from 3 to 4, and the experiment fixed `spaces`, so it paid off twice over, and half of what it was expected to do did not happen. Both stay in the model with the run that showed them, so the next idea for `mark` starts from what was tried. `["why", ["unfixed", "collapse", "v0002", "mark", "fail", "t2-mark"]]` ends in the prediction, the problem, and the quote `fail: trailing mark`.
+The score went from 3 to 4, and the experiment fixed `spaces`, so it paid off twice over, and half of what it was expected to do did not happen. Both stay in the model with the run that showed them, so the next idea for `mark` starts from what was tried. `["why", ["unfixed", ["quote", "collapse"], ["quote", "v0002"], ["quote", "mark"], ["quote", "fail"], ["quote", "t2-mark"]]]` traces back to the prediction, the problem, and the quote `fail: trailing mark`.
 
 ### A new model, benchmark, or machine
 
@@ -336,7 +344,7 @@ Record what you observe before you change what it depends on. `see.mjs` hashes t
    With no argument it runs `checks.json`, the standing questions, against the project as it is now. A question can also be a file or JSON given on the command line:
 
    ```bash
-   node <skill>/scripts/ask.mjs '["query", ["answer", {"failing tests": "?pkg"}, "?n", "?_"]]'
+   node <skill>/scripts/ask.mjs '["query", ["answer", ["quote", {"failing tests": "core"}], "?n", "?_"]]'
    ```
 
    A question never changes the model, so a question that adds facts asks "what if" and is forgotten.
@@ -367,8 +375,7 @@ Before you tell the user what you found or did:
 2. **Answer from the model.** Every finding you state should be a row the model derives now. Run `why` on each one you lead with, and cite what is at its leaves:
 
    ```bash
-   node <skill>/scripts/ask.mjs '["why", ["settled", "lambda-first", "cycle"]]' \
-     | jq -c '.. | objects | select(.given) | .fact'
+   node <skill>/scripts/ask.mjs '["why", ["settled", ["quote", "lambda-first"], ["quote", "cycle"]]]'
    ```
 
 3. **State the limits the model shows**: stale evidence you did not observe again, predictions still untested, problems not settled, what rests on hearsay, what was overruled, what `open` still lists, and what the user has not decided or what was decided for them (`undecided`, `presumed`). "Not verified since the last edit" is a fact worth stating. For scores, give the best and the version that holds it, how many runs each figure rests on, the directions still live, and those set aside with why, what each experiment was expected to fix and did not, and the directions whose record is only carried over to a score.

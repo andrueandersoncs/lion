@@ -2,7 +2,6 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { evalLionSync, loadDatabase } from "@lionlang/core";
 import { Effect, Schema } from "effect";
 import {
   engineeringPlan,
@@ -18,6 +17,13 @@ import {
   type Judgment,
   recordExperiment,
 } from "../judgment.ts";
+import {
+  evalLionSync,
+  loadFactoryDb,
+  queryDb,
+  quoteFactExpr,
+  whyDb,
+} from "../lion-runtime.ts";
 
 const subject = (goal: string): LiveFactoryTask => ({
   ...buildInitialFactoryTask({
@@ -391,37 +397,29 @@ it.effect.prop(
             }),
           ])
         );
-        const database = await loadDatabase(
+        const database = loadFactoryDb(
           JSON.parse(readFileSync(join(directory, "engineering.json"), "utf8"))
         );
         expect(
-          evalLionSync(
-            [
-              "find",
-              "?d",
-              ["allocation", "change", 0, "structure", 0, false, "?d"],
-            ],
-            { database }
-          )
+          queryDb(database, [
+            "allocation",
+            ["quote", "change"],
+            0,
+            ["quote", "structure"],
+            0,
+            false,
+            "?d",
+          ]).map((r) => r.d)
         ).toEqual([choose(judgment, "structure")]);
         expect(
-          evalLionSync(
-            [
-              "proof/valid?",
-              [
-                "why",
-                [
-                  "practice_audit",
-                  "change",
-                  0,
-                  "structure",
-                  "unrequested work",
-                ],
-              ],
-            ],
-            { database }
-          )
-        ).toBe(true);
+          whyDb(database, [
+            "practice_audit",
+            ["quote", "change"],
+            0,
+            ["quote", "structure"],
+            ["quote", "unrequested work"],
+          ])
+        ).toMatchObject({ valid: true });
       } finally {
         rmSync(directory, { recursive: true, force: true });
       }
@@ -445,29 +443,28 @@ it.prop(
       leak: { depth: 2, proved: false },
       stale: { depth: 4, proved: false },
     });
-    const model = catalog("judgment-model");
-    const changed = model.map((x) =>
-      Array.isArray(x) && x[1] === "nextStep"
-        ? [
-            "define",
-            "nextStep",
-            [
-              "lambda",
-              ["s", "n"],
-              [
-                "or",
-                x[2][2],
-                [
-                  "and",
-                  ["=", ["object/get", "s", "phase"], bypass ? 1 : 3],
-                  ["=", ["object/get", "n", "phase"], bypass ? 3 : 4],
-                  ["=", ["object/get", "n", "replicated"], bypass ? 0 : 1],
-                ],
-              ],
-            ],
-          ]
-        : x
-    );
+    const model = catalog("judgment-model") as [
+      string,
+      [string, unknown][],
+      unknown,
+    ];
+    const changed = [
+      model[0],
+      model[1].map(([k, v]) => {
+        if (k !== "sys") {
+          return [k, v];
+        }
+        const sysVal = (v as [string, { step: Record<string, string[]> }])[1];
+        const nextStep: Record<string, string[]> = { ...sysVal.step };
+        if (bypass) {
+          nextStep.p1_r0 = [...(nextStep.p1_r0 ?? []), "p3_r0"];
+        } else {
+          nextStep.p3_r1 = [...(nextStep.p3_r1 ?? []), "p4_r1"];
+        }
+        return [k, ["quote", { ...sysVal, step: nextStep }]];
+      }),
+      model[2],
+    ];
     expect(evalLionSync(changed)).toMatchObject({
       safety: false,
       bounded: false,
@@ -518,33 +515,29 @@ it.prop(
     const prefix = [
       ...catalog("engineering"),
       ...catalog("judgment").slice(1),
-      [
-        "fact",
+      ...[
         ["task_snapshot", "t", "base", "head", "rev", "low", true],
         ["scope", "t", "implement", false],
         ["material", "goal", `recursive tree ${n}`],
-      ],
+      ].map(quoteFactExpr),
     ];
     const faults = [
       [
-        '["array/map","choices","explain"]',
-        '["array/concat",["array/map","choices","explain"],["array/map","choices","explain"]]',
+        '["map","explain","choices"]',
+        '["concat",["map","explain","choices"],["map","explain","choices"]]',
       ],
-      ['"cost":["object/get","item","cost"]', '"cost":0'],
-      ['"action":["object/get","item","action"]', '"action":""'],
-      ['"check":["object/get","item","check"]', '"check":""'],
+      ['"cost":["get","item",["quote","cost"]]', '"cost":0'],
+      ['"action":["get","item",["quote","action"]]', '"action":["quote",""]'],
+      ['"check":["get","item",["quote","check"]]', '"check":["quote",""]'],
       ['"counterfactual":"other"', '"counterfactual":null'],
-      ['["array/includes?","chosen","id"]', "false"],
+      ['["arr/includes?","chosen","id"]', "false"],
+      ['["+",["if","required",1,0],["if","extra",1,0]]', "1"],
       [
-        '["number/add",["cond",["required",1],["else",0]],["cond",["extra",1],["else",0]]]',
-        "1",
-      ],
-      [
-        '["number/subtract",["object/get","item","benefit"],["object/get","item","cost"]]',
+        '["-",["get","item",["quote","benefit"]],["get","item",["quote","cost"]]]',
         "-30",
       ],
       [
-        '["array/concat","plans",["array/flat-map","plans",["lambda",["plan"],["extend","plan","item"]]]]',
+        '["concat","plans",["fold",["fn",["acc","plan"],["concat","acc",["extend","plan","item"]]],["quote",[]],"plans"]]',
         '"plans"',
       ],
     ] as const;

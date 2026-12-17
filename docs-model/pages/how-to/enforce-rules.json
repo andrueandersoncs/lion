@@ -2,865 +2,604 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "enforce-rules",
-      "how-to",
-      14,
-      "Enforce rules on your data",
+      "quote",
+      "enforce-rules"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    14,
+    [
+      "quote",
+      "Enforce rules on your data"
+    ],
+    [
+      "quote",
       "State conditions your data must always meet, and have the database refuse any change that would break them."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "enforce-rules",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "enforce-rules-section-1",
-          "program": [
+      "quote",
+      "enforce-rules"
+    ],
+    1,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "enforce-rules-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "text": [
+                  "This guide shows how to keep a logic database consistent with invariants. An invariant is a query assertion the database keeps: after every change, it asks the question again, and a change that breaks the answer is refused."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "This guide shows how to keep a logic database consistent with invariants. An invariant is a query assertion the database keeps: after every change, it asks the question again, and a change that breaks the answer is refused."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "text": "Forbid a situation"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Forbid a situation"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Write a goal that describes the bad situation, and assert it has `\"none\"` answers:"
-                  ]
-                }
-              ]
+              "quote",
+              {
+                "text": [
+                  "Write a goal that describes the bad situation, and assert it has `\"none\"` answers:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "enforce-rules",
-      2,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Forbid",
-          "expect": "error",
-          "program": [
-            "begin",
+      "quote",
+      "enforce-rules"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Forbid",
+        "expect": "error",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"order\",\n    [\n      \"quote\",\n      [\n        \"int\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"cancelled\",\n    [\n      \"quote\",\n      [\n        \"int\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    1,\n    [\n      \"quote\",\n      \"shipped\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"cancelled\",\n    1\n  ],\n  [\n    \"if\",\n    [\n      \">\",\n      [\n        \"len\",\n        [\n          \"query\",\n          [\n            \"order\",\n            \"?id\",\n            [\n              \"quote\",\n              \"shipped\"\n            ]\n          ],\n          [\n            \"cancelled\",\n            \"?id\"\n          ]\n        ]\n      ],\n      0\n    ],\n    [\n      \"raise\",\n      [\n        \"quote\",\n        \"Forbidden: shipped order is also cancelled\"\n      ]\n    ],\n    true\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "enforce-rules"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "enforce-rules-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
             [
-              "relation",
-              "order",
-              [
-                "id",
-                "status"
-              ],
+              "quote",
               {
-                "key": "id"
+                "text": [
+                  "The error names the invariant and one answer that breaks it, here order 2."
+                ]
               }
-            ],
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "relation",
-              "cancelled",
-              [
-                "id"
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "text": "Require something to exist"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "fact",
-              [
-                "order",
-                1,
-                "open"
-              ],
-              [
-                "order",
-                2,
-                "shipped"
-              ]
-            ],
+              "quote",
+              {
+                "text": [
+                  "Assert `\"some\"` to require at least one answer at all times, such as at least one admin:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "enforce-rules"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Require",
+        "expect": "error",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"role\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"role\",\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    [\n      \"quote\",\n      \"admin\"\n    ]\n  ],\n  [\n    \"retract\",\n    \"role\",\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    [\n      \"quote\",\n      \"admin\"\n    ]\n  ],\n  [\n    \"if\",\n    [\n      \"=\",\n      [\n        \"len\",\n        [\n          \"query\",\n          [\n            \"role\",\n            \"?u\",\n            [\n              \"quote\",\n              \"admin\"\n            ]\n          ]\n        ]\n      ],\n      0\n    ],\n    [\n      \"raise\",\n      [\n        \"quote\",\n        \"Required: at least one admin must remain\"\n      ]\n    ],\n    true\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "enforce-rules"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "enforce-rules-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
             [
-              "invariant",
-              [
-                "and",
-                [
-                  "order",
-                  "?id",
+              "quote",
+              {
+                "text": [
+                  "Retracting Ana's role is fine; retracting the last admin is refused."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Check derived data"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "An invariant can ask anything a query can, including relations that rules derive, `not`, aggregates, and graph algorithms. Here no customer may owe more than 100:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "enforce-rules"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Derived",
+        "expect": "error",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"order\",\n    [\n      \"quote\",\n      [\n        \"int\",\n        \"str\",\n        \"int\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    1,\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    80\n  ],\n  [\n    \"fact\",\n    \"order\",\n    2,\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    50\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"total\",\n        [\n          \"fold\",\n          [\n            \"fn\",\n            [\n              \"a\",\n              \"r\"\n            ],\n            [\n              \"+\",\n              \"a\",\n              [\n                \"get\",\n                \"r\",\n                [\n                  \"quote\",\n                  \"?amt\"\n                ]\n              ]\n            ]\n          ],\n          0,\n          [\n            \"query\",\n            [\n              \"order\",\n              \"?_\",\n              [\n                \"quote\",\n                \"ana\"\n              ],\n              \"?amt\"\n            ]\n          ]\n        ]\n      ]\n    ],\n    [\n      \"if\",\n      [\n        \">\",\n        \"total\",\n        100\n      ],\n      [\n        \"raise\",\n        [\n          \"quote\",\n          \"Credit limit exceeded for ana\"\n        ]\n      ],\n      \"total\"\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "enforce-rules"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "enforce-rules-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Make changes that only hold together"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Each `fact`, `retract`, or `rule` form is checked once it has made all of its changes. Put changes that only satisfy the invariants together in one form:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "enforce-rules"
+    ],
+    8,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Together",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"employee\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"manager\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"employee\",\n    [\n      \"quote\",\n      \"ana\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"employee\",\n    [\n      \"quote\",\n      \"bo\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"manager\",\n    [\n      \"quote\",\n      \"bo\"\n    ],\n    [\n      \"quote\",\n      \"ana\"\n    ]\n  ],\n  [\n    \"query\",\n    [\n      \"employee\",\n      \"?e\"\n    ],\n    [\n      \"manager\",\n      \"?e\",\n      \"?m\"\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "enforce-rules"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "enforce-rules-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Separate forms in a `begin` are separate changes, each checked on its own."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Check the shape of each row"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A condition on a single row, such as \"the status is one of these\", is a schema. The relation option `\"schema\"` keeps it as an invariant for you; see [Check the shape of data](#check-data). Checking a write costs what its new rows cost: an invariant is asked again only after a change to a relation it reads, and one that says no row of a relation fails a test is asked about the new rows alone. An invariant that calls a function from the host is asked in full every time, unless the function [says it reads only its arguments](#extend-with-host-code)."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "enforce-rules"
+    ],
+    10,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A schema for each row",
+        "expect": "error",
+        "program": [
+          "begin",
+          [
+            "schema",
+            "Order",
+            [
+              "schema/open",
+              {
+                "id": "value/integer?",
+                "status": [
+                  "schema/anyOf",
+                  "open",
+                  "paid",
                   "shipped"
-                ],
-                [
-                  "cancelled",
-                  "?id"
                 ]
-              ],
-              {
-                "assert": "none"
               }
-            ],
-            [
-              "fact",
-              [
-                "cancelled",
-                2
-              ]
             ]
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"status\"], {\"key\": \"id\"}],\n  [\"relation\", \"cancelled\", [\"id\"]],\n  [\"fact\", [\"order\", 1, \"open\"], [\"order\", 2, \"shipped\"]],\n  [\"invariant\",\n    [\"and\", [\"order\", \"?id\", \"shipped\"], [\"cancelled\", \"?id\"]],\n    {\"assert\": \"none\"}],\n  [\"fact\", [\"cancelled\", 2]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "enforce-rules",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "enforce-rules-section-3",
-          "program": [
-            "ui/prose",
+          [
+            "relation",
+            "order",
             [
-              "quote",
-              {}
+              "id",
+              "customer",
+              "status"
             ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "The error names the invariant and one answer that breaks it, here order 2."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Require something to exist"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Assert `\"some\"` to require at least one answer at all times, such as at least one admin:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "enforce-rules",
-      4,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Require",
-          "expect": "error",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "role",
-              [
-                "user",
-                "name"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "role",
-                "ana",
-                "admin"
-              ],
-              [
-                "role",
-                "bo",
-                "admin"
-              ]
-            ],
-            [
-              "invariant",
-              [
-                "role",
-                "?_",
-                "admin"
-              ],
-              {
-                "assert": "some"
-              }
-            ],
-            [
-              "retract",
-              [
-                "role",
-                "ana",
-                "admin"
-              ]
-            ],
-            [
-              "retract",
-              [
-                "role",
-                "bo",
-                "admin"
-              ]
-            ]
+            {
+              "key": "id",
+              "schema": "Order"
+            }
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"role\", [\"user\", \"name\"]],\n  [\"fact\", [\"role\", \"ana\", \"admin\"], [\"role\", \"bo\", \"admin\"]],\n  [\"invariant\", [\"role\", \"?_\", \"admin\"], {\"assert\": \"some\"}],\n  [\"retract\", [\"role\", \"ana\", \"admin\"]],\n  [\"retract\", [\"role\", \"bo\", \"admin\"]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "enforce-rules",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "enforce-rules-section-5",
-          "program": [
-            "ui/prose",
+          [
+            "fact",
             [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Retracting Ana's role is fine; retracting the last admin is refused."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Check derived data"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "An invariant can ask anything a query can, including relations that rules derive, `not`, aggregates, and graph algorithms. Here no customer may owe more than 100:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "enforce-rules",
-      6,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Derived",
-          "expect": "error",
-          "program": [
-            "begin",
-            [
-              "relation",
               "order",
-              [
-                "id",
-                "customer",
-                "amount"
-              ]
-            ],
-            [
-              "relation",
-              "owed",
-              [
-                "customer",
-                "total"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "owed",
-                "?c",
-                [
-                  "aggregate/sum",
-                  "?a"
-                ]
-              ],
-              [
-                "order",
-                "?_",
-                "?c",
-                "?a"
-              ]
-            ],
-            [
-              "invariant",
-              [
-                "and",
-                [
-                  "owed",
-                  "?c",
-                  "?total"
-                ],
-                [
-                  "number/greaterThan",
-                  "?total",
-                  100
-                ]
-              ],
-              {
-                "assert": "none"
-              }
-            ],
-            [
-              "fact",
-              [
-                "order",
-                1,
-                "ana",
-                60
-              ]
-            ],
-            [
-              "fact",
-              [
-                "order",
-                2,
-                "ana",
-                50
-              ]
+              1,
+              "ana",
+              "open"
             ]
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"customer\", \"amount\"]],\n  [\"relation\", \"owed\", [\"customer\", \"total\"]],\n  [\"rule\", [\"owed\", \"?c\", [\"aggregate/sum\", \"?a\"]], [\"order\", \"?_\", \"?c\", \"?a\"]],\n  [\"invariant\",\n    [\"and\", [\"owed\", \"?c\", \"?total\"], [\"number/greaterThan\", \"?total\", 100]],\n    {\"assert\": \"none\"}],\n  [\"fact\", [\"order\", 1, \"ana\", 60]],\n  [\"fact\", [\"order\", 2, \"ana\", 50]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "enforce-rules",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "enforce-rules-section-7",
-          "program": [
-            "ui/prose",
+          [
+            "fact",
             [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Make changes that only hold together"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Each `fact`, `retract`, or `rule` form is checked once it has made all of its changes. Put changes that only satisfy the invariants together in one form:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "enforce-rules",
-      8,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Together",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "employee",
-              [
-                "name"
-              ]
-            ],
-            [
-              "relation",
-              "manager",
-              [
-                "employee",
-                "manager"
-              ],
-              {
-                "key": "employee"
-              }
-            ],
-            [
-              "invariant",
-              [
-                "and",
-                [
-                  "employee",
-                  "?e"
-                ],
-                [
-                  "not",
-                  [
-                    "manager",
-                    "?e",
-                    "?_"
-                  ]
-                ],
-                [
-                  "not",
-                  [
-                    "manager",
-                    "?_",
-                    "?e"
-                  ]
-                ]
-              ],
-              {
-                "assert": "none"
-              }
-            ],
-            [
-              "fact",
-              [
-                "employee",
-                "ana"
-              ],
-              [
-                "employee",
-                "bo"
-              ],
-              [
-                "manager",
-                "bo",
-                "ana"
-              ]
-            ],
-            [
-              "query",
-              [
-                "manager",
-                "?employee",
-                "?manager"
-              ]
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"employee\", [\"name\"]],\n  [\"relation\", \"manager\", [\"employee\", \"manager\"], {\"key\": \"employee\"}],\n  [\"invariant\",\n    [\"and\", [\"employee\", \"?e\"], [\"not\", [\"manager\", \"?e\", \"?_\"]], [\"not\", [\"manager\", \"?_\", \"?e\"]]],\n    {\"assert\": \"none\"}],\n  [\"fact\", [\"employee\", \"ana\"], [\"employee\", \"bo\"], [\"manager\", \"bo\", \"ana\"]],\n  [\"query\", [\"manager\", \"?employee\", \"?manager\"]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "enforce-rules",
-      9,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "enforce-rules-section-9",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Separate forms in a `begin` are separate changes, each checked on its own."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Check the shape of each row"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A condition on a single row, such as \"the status is one of these\", is a schema. The relation option `\"schema\"` keeps it as an invariant for you; see [Check the shape of data](#check-data). Checking a write costs what its new rows cost: an invariant is asked again only after a change to a relation it reads, and one that says no row of a relation fails a test is asked about the new rows alone. An invariant that calls a function from the host is asked in full every time, unless the function [says it reads only its arguments](#extend-with-host-code)."
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "enforce-rules",
-      10,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A schema for each row",
-          "expect": "error",
-          "program": [
-            "begin",
-            [
-              "schema",
-              "Order",
-              [
-                "schema/open",
-                {
-                  "id": "value/integer?",
-                  "status": [
-                    "schema/anyOf",
-                    "open",
-                    "paid",
-                    "shipped"
-                  ]
-                }
-              ]
-            ],
-            [
-              "relation",
               "order",
-              [
-                "id",
-                "customer",
-                "status"
-              ],
-              {
-                "key": "id",
-                "schema": "Order"
-              }
-            ],
-            [
-              "fact",
-              [
-                "order",
-                1,
-                "ana",
-                "open"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "order",
-                2,
-                "bo",
-                "lost"
-              ]
+              2,
+              "bo",
+              "lost"
             ]
-          ],
-          "source": "[\"begin\",\n  [\"schema\", \"Order\",\n    [\"schema/open\", {\"id\": \"value/integer?\", \"status\": [\"schema/anyOf\", \"open\", \"paid\", \"shipped\"]}]],\n  [\"relation\", \"order\", [\"id\", \"customer\", \"status\"], {\"key\": \"id\", \"schema\": \"Order\"}],\n  [\"fact\", [\"order\", 1, \"ana\", \"open\"]],\n  [\"fact\", [\"order\", 2, \"bo\", \"lost\"]]]"
-        }
-      ]
+          ]
+        ],
+        "source": "[\n  \"begin\",\n  [\n    [\n      \"quote\",\n      \"schema\"\n    ],\n    [\n      \"quote\",\n      \"Order\"\n    ],\n    [\n      [\n        \"quote\",\n        \"schema/open\"\n      ],\n      {\n        \"id\": [\n          \"quote\",\n          \"value/integer?\"\n        ],\n        \"status\": [\n          [\n            \"quote\",\n            \"schema/anyOf\"\n          ],\n          [\n            \"quote\",\n            \"open\"\n          ],\n          [\n            \"quote\",\n            \"paid\"\n          ],\n          [\n            \"quote\",\n            \"shipped\"\n          ]\n        ]\n      }\n    ]\n  ],\n  [\n    \"rel\",\n    \"order\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    1,\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    [\n      \"quote\",\n      \"open\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    2,\n    [\n      \"quote\",\n      \"bo\"\n    ],\n    [\n      \"quote\",\n      \"lost\"\n    ]\n  ]\n]"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "enforce-rules",
-      11,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "enforce-rules-section-11",
-          "program": [
+      "quote",
+      "enforce-rules"
+    ],
+    11,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "enforce-rules-section-11",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Enforce transitions between states"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Enforce transitions between states"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Inside an invariant, `[\"was\", goal]` reads `goal` in the state before the change while plain goals read the state after, expressing two-state action invariants such as monotonic epochs or finite-state machine transitions:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "enforce-rules",
-      12,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Monotonic epoch",
-          "expect": "error",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "epoch",
-              [
-                "k",
-                "n"
-              ],
               {
-                "key": "k"
-              }
-            ],
-            [
-              "fact",
-              [
-                "epoch",
-                "node-1",
-                5
-              ]
-            ],
-            [
-              "invariant",
-              [
-                "and",
-                [
-                  "was",
-                  [
-                    "epoch",
-                    "?k",
-                    "?old"
-                  ]
-                ],
-                [
-                  "epoch",
-                  "?k",
-                  "?new"
-                ],
-                [
-                  "number/lessThan",
-                  "?new",
-                  "?old"
+                "text": [
+                  "Inside an invariant, `[\"was\", goal]` reads `goal` in the state before the change while plain goals read the state after, expressing two-state action invariants such as monotonic epochs or finite-state machine transitions:"
                 ]
-              ],
-              {
-                "assert": "none"
               }
-            ],
-            [
-              "fact",
-              [
-                "epoch",
-                "node-1",
-                7
-              ]
-            ],
-            [
-              "fact",
-              [
-                "epoch",
-                "node-1",
-                4
-              ]
             ]
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"epoch\", [\"k\", \"n\"], {\"key\": \"k\"}],\n  [\"fact\", [\"epoch\", \"node-1\", 5]],\n  [\"invariant\",\n    [\"and\",\n      [\"was\", [\"epoch\", \"?k\", \"?old\"]],\n      [\"epoch\", \"?k\", \"?new\"],\n      [\"number/lessThan\", \"?new\", \"?old\"]],\n    {\"assert\": \"none\"}],\n  [\"fact\", [\"epoch\", \"node-1\", 7]],\n  [\"fact\", [\"epoch\", \"node-1\", 4]]]"
-        }
-      ]
+          ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "enforce-rules",
-      13,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "enforce-rules-section-13",
-          "program": [
+      "quote",
+      "enforce-rules"
+    ],
+    12,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Monotonic epoch",
+        "expect": "error",
+        "source": "[\n  \"begin\",\n  [\n    \"store/commit\",\n    [\n      \"store/rev\"\n    ],\n    {\n      \"epoch\": 2\n    }\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"prev\",\n        [\n          \"store/get\",\n          [\n            \"quote\",\n            \"epoch\"\n          ]\n        ]\n      ],\n      [\n        \"next\",\n        1\n      ]\n    ],\n    [\n      \"if\",\n      [\n        \"<\",\n        \"next\",\n        \"prev\"\n      ],\n      [\n        \"raise\",\n        [\n          \"quote\",\n          \"Monotonicity violation: epoch decreased\"\n        ]\n      ],\n      true\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "enforce-rules"
+    ],
+    13,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "enforce-rules-section-13",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "text": [
+                  "Advancing from 5 to 7 passes; regressing from 7 to 4 fails and rolls back so `\"node-1\"` stays at 7."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Advancing from 5 to 7 passes; regressing from 7 to 4 fails and rolls back so `\"node-1\"` stays at 7."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "text": "Keep invariants across runs"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Keep invariants across runs"
-                }
-              ]
-            ],
+              "quote",
+              {
+                "text": [
+                  "Invariants live in the database, so they persist wherever it does: in a shared `LogicDatabase` from TypeScript, and in a `--database` file on the command line. Snapshots save them, and running a setup again adds no second copy."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Invariants live in the database, so they persist wherever it does: in a shared `LogicDatabase` from TypeScript, and in a `--database` file on the command line. Snapshots save them, and running a setup again adds no second copy."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "text": "Related"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Related"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "[`invariant`](#form-invariant) in the reference.",
-                    "[One set of rules for every feature](#consistent-semantics) explains why changes are all or nothing."
-                  ]
-                }
-              ]
+              "quote",
+              {
+                "items": [
+                  "[`invariant`](#form-invariant) in the reference.",
+                  "[One set of rules for every feature](#consistent-semantics) explains why changes are all or nothing."
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ]
 ]

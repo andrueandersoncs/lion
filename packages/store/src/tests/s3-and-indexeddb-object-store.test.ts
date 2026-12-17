@@ -1,18 +1,9 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation";
-import {
-  CachedBlockStore,
-  DistributedSnapshot,
-  LogicDatabase,
-  ObjectStoreBlockStore,
-  openDistributedStore,
-  sliceByteRange,
-  TieredBlockStore,
-} from "@lionlang/core/logic";
-import { safeStdlib } from "@lionlang/core/modules";
-import { Arbitrary, Effect, Exit, Schema } from "effect";
+import { encodeWire, vStr } from "@lionlang/core";
+import { Arbitrary, Effect, Schema } from "effect";
+import { openDistributedStore } from "../distributed-store.ts";
 import {
   type IdbCursorLike,
   type IdbDatabaseLike,
@@ -23,6 +14,7 @@ import {
   type IdbTransactionLike,
   IndexedDBObjectStore,
 } from "../indexeddb-object-store.ts";
+import { ConflictError, StoreError, sliceByteRange } from "../object-store.ts";
 import { S3ObjectStore, signAwsV4Request } from "../s3-object-store.ts";
 import { openStoreFromSpec } from "../storage.ts";
 
@@ -59,9 +51,6 @@ const createInMemoryIdb = (): {
       result: T;
       _finish: () => void;
     } = {
-      onerror: null,
-      onsuccess: null,
-      result: undefined as T,
       _finish: () => {
         try {
           req.result = runFn();
@@ -71,6 +60,9 @@ const createInMemoryIdb = (): {
           req.onerror?.({});
         }
       },
+      onerror: null,
+      onsuccess: null,
+      result: undefined as T,
     };
     return req;
   };
@@ -365,22 +357,21 @@ const startMockS3Server = async (
   const addr = server.address() as AddressInfo;
   return {
     authCount: () => authHeaderCount,
-    keys: () => [...objects.keys()],
     close: () =>
       new Promise<void>((resolve, reject) =>
         server.close((err) => (err ? reject(err) : resolve()))
       ),
     endpoint: `http://127.0.0.1:${addr.port}`,
+    keys: () => [...objects.keys()],
   };
 };
 
-describe("S3ObjectStore (SigV4 S3/R2), IndexedDBObjectStore, and browser TieredBlockStore DIS", () => {
+describe("S3ObjectStore (SigV4 S3/R2), IndexedDBObjectStore, and DistributedStore parity", () => {
   it.effect.prop(
     "signAwsV4Request matches AWS S3 SigV4 Example 1, code-point query sorting (?Z=1&a=1), and sessionToken signing",
     { tokenSuffix: intBetween(1, 999) },
     ({ tokenSuffix }) =>
       Effect.promise(async () => {
-        // Official AWS S3 SigV4 Example 1: GET /test.txt with Range: bytes=0-9
         const signed = await signAwsV4Request({
           accessKeyId: "AKIAIOSFODNN7EXAMPLE",
           headers: { range: "bytes=0-9" },
@@ -397,7 +388,6 @@ describe("S3ObjectStore (SigV4 S3/R2), IndexedDBObjectStore, and browser TieredB
         expect(signed.authorization).toBe(
           "AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20130524/us-east-1/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41"
         );
-        // AWS SigV4 requires UTF-16/ASCII code-point query sorting ("Z" < "a", NOT localeCompare!)
         const mixedQuery = await signAwsV4Request({
           accessKeyId: "AKIAIOSFODNN7EXAMPLE",
           method: "GET",
@@ -409,7 +399,6 @@ describe("S3ObjectStore (SigV4 S3/R2), IndexedDBObjectStore, and browser TieredB
         expect(mixedQuery.authorization).toContain(
           "Signature=c8b0d7189384f175f7328e6fa56a9b36dcebccba188906eb5bbdb5fda1ea10e9"
         );
-        // Session token must be included in x-amz-security-token and SignedHeaders
         const withToken = await signAwsV4Request({
           accessKeyId: "AKIAIOSFODNN7EXAMPLE",
           method: "GET",
@@ -426,7 +415,7 @@ describe("S3ObjectStore (SigV4 S3/R2), IndexedDBObjectStore, and browser TieredB
   );
 
   it.effect.prop(
-    "S3ObjectStore + IndexedDBObjectStore support CAS, byte-range, paginated list, and end-to-end L1/L2-IDB/L3-S3 TieredBlockStore DIS reads",
+    "S3ObjectStore + IndexedDBObjectStore support CAS, byte-range, paginated list, and end-to-end DistributedStore",
     {
       payload: Arbitrary.array(intBetween(0, 255), {
         maxLength: 80,
@@ -455,100 +444,70 @@ describe("S3ObjectStore (SigV4 S3/R2), IndexedDBObjectStore, and browser TieredB
           });
           const bytes = new Uint8Array(payload);
 
-          // Both S3ObjectStore and IndexedDBObjectStore enforce putIfNotExists CAS, getRange, stat, list, delete.
           for (const store of [s3Store, idbStore]) {
-            await Effect.runPromise(store.putIfNotExists("cas/a&b.bin", bytes));
-            const dup = await Effect.runPromiseExit(
-              store.putIfNotExists("cas/a&b.bin", bytes)
-            );
-            expect(Exit.isFailure(dup)).toBe(true);
-            expect(await Effect.runPromise(store.get("cas/a&b.bin"))).toEqual(
-              bytes
-            );
+            await store.putIfAbsent("cas/a&b.bin", bytes);
+            await expect(
+              store.putIfAbsent("cas/a&b.bin", bytes)
+            ).rejects.toThrow(ConflictError);
+            expect(await store.get("cas/a&b.bin")).toEqual(bytes);
             const s = rangeStart % bytes.byteLength;
             const e = Math.min(bytes.byteLength, s + 8);
-            const expected = await Effect.runPromise(
-              sliceByteRange(bytes, s, e)
+            const expected = sliceByteRange(bytes, s, e);
+            expect(await store.getRange("cas/a&b.bin", s, e)).toEqual(expected);
+            expect(await store.getRange("cas/a&b.bin", s, s)).toEqual(
+              new Uint8Array(0)
             );
-            expect(
-              await Effect.runPromise(store.getRange("cas/a&b.bin", s, e))
-            ).toEqual(expected);
-            expect(
-              await Effect.runPromise(store.getRange("cas/a&b.bin", s, s))
-            ).toEqual(new Uint8Array(0));
-            expect(
-              await Effect.runPromise(store.getRange("cas/a&b.bin", -0.5))
-            ).toEqual(new Uint8Array(0));
-            await Effect.runPromise(store.put("cas/k1.bin", bytes));
-            await Effect.runPromise(store.put("cas/k2.bin", bytes));
-            await Effect.runPromise(store.put("other/x.bin", bytes));
-            // Paginated ListObjectsV2 (pageSize=2 across 3 keys!) and IDBKeyRange prefix scan match identically.
-            expect(await Effect.runPromise(store.list("cas/"))).toEqual([
+            expect(await store.getRange("cas/a&b.bin", -0.5)).toEqual(
+              new Uint8Array(0)
+            );
+            await store.put("cas/k1.bin", bytes);
+            await store.put("cas/k2.bin", bytes);
+            await store.put("other/x.bin", bytes);
+            expect(await store.list("cas/")).toEqual([
               "cas/a&b.bin",
               "cas/k1.bin",
               "cas/k2.bin",
             ]);
-            expect(
-              (await Effect.runPromise(store.stat("cas/a&b.bin")))?.size
-            ).toBe(bytes.byteLength);
-            await Effect.runPromise(store.delete("cas/a&b.bin"));
-            expect(
-              await Effect.runPromise(store.get("cas/a&b.bin"))
-            ).toBeUndefined();
+            expect((await store.stat("cas/a&b.bin"))?.size).toBe(
+              bytes.byteLength
+            );
+            await store.delete("cas/a&b.bin");
+            expect(await store.get("cas/a&b.bin")).toBeUndefined();
           }
 
-          // Non-ConstraintError (e.g., QuotaExceededError) in IndexedDB putIfNotExists must fail with LogicError, never silently resolve.
-          const quotaExit = await Effect.runPromiseExit(
-            idbStore.putIfNotExists("__quota_fail__", bytes)
-          );
-          expect(Exit.isFailure(quotaExit)).toBe(true);
-          if (Exit.isFailure(quotaExit)) {
-            expect(String(quotaExit.cause)).toContain("QuotaExceededError");
-          }
+          // Non-ConstraintError (e.g., QuotaExceededError) in IndexedDB putIfAbsent must reject with StoreError, never silently resolve.
+          await expect(
+            idbStore.putIfAbsent("__quota_fail__", bytes)
+          ).rejects.toThrow(/QuotaExceededError/);
 
-          // End-to-end DistributedStore on S3 + browser local-first TieredBlockStore(L1 -> L2 IndexedDB -> L3 S3)!
-          const dis = openDistributedStore(s3Store);
-          const db = new LogicDatabase();
-          await Effect.runPromise(
-            run(
-              [
-                "begin",
-                ["relation", "item", ["id", "qty"], { key: ["id"] }],
-                ["fact", ["item", "sku1", val], ["item", "sku2", val + 1]],
-              ],
-              safeStdlib,
-              { database: db }
-            )
-          );
-          const commit = await Effect.runPromise(
-            dis.commit(db, { branch: "main" })
-          );
-
-          const l3S3Blocks = new ObjectStoreBlockStore(
-            s3Store,
-            `${dis.prefix}blocks/`
-          );
-          const l2IdbBlocks = new ObjectStoreBlockStore(
-            idbStore,
-            `${dis.prefix}blocks/`
-          );
-          const l1Hot = new CachedBlockStore(l2IdbBlocks, 64);
-          const tiered = new TieredBlockStore({
-            cold: l3S3Blocks,
-            hot: l1Hot,
-            warm: l2IdbBlocks,
+          // End-to-end DistributedStore on S3 + local-first mirror into IndexedDBObjectStore!
+          const s3Dis = openDistributedStore(s3Store);
+          const idbDis = openDistributedStore(idbStore);
+          const program = [
+            "begin",
+            ["rel", "item", ["quote", ["str", "int"]]],
+            ["fact", "item", ["quote", "sku1"], val],
+            ["fact", "item", ["quote", "sku2"], val + 1],
+          ];
+          const s3Commit = await s3Dis.commit("main", program);
+          const idbCommit = await idbDis.commit("main", program, {
+            timestampMs: s3Commit.timestampMs,
           });
-          const snap = new DistributedSnapshot(commit, tiered, safeStdlib);
-          const rows = await Effect.runPromise(
-            snap.query(["item", "sku1", "?q"])
-          );
-          expect(rows).toEqual([{ q: val }]);
-          // Read-through populated L2 IndexedDB so offline reads succeed directly from L2 without touching S3!
-          expect(
-            await Effect.runPromise(
-              l2IdbBlocks.has(commit.relationRoots.item?.hash as string)
-            )
-          ).toBe(true);
+          expect(idbCommit.commitId).toBe(s3Commit.commitId);
+          expect(idbCommit.merkleRoot).toBe(s3Commit.merkleRoot);
+
+          const snap = await idbDis.loadSnapshot("main");
+          const rows = snap.query({
+            args: [
+              { tag: "val", value: vStr("sku1") },
+              { name: "?q", tag: "var" },
+            ],
+            rel: "item",
+          });
+          expect(rows.map((r) => encodeWire(r.get("?q") ?? vStr("")))).toEqual([
+            val,
+          ]);
+          expect((await s3Dis.audit("main", { deep: true })).ok).toBe(true);
           expect(s3Mock.authCount()).toBeGreaterThan(5);
         } finally {
           await idbStore.close();
@@ -568,32 +527,42 @@ it.effect.prop(
         const server = await startMockS3Server("lion-dis-bucket", 2, supported);
         const s3 = {
           accessKeyId: "test",
-          secretAccessKey: "sample-secret",
-          region: "auto",
           endpoint: server.endpoint,
+          region: "auto",
+          secretAccessKey: "sample-secret",
         };
         const uri = `s3://lion-dis-bucket/tenant-${tenant}/data`;
         try {
-          const reader = await Effect.runPromise(
-            openStoreFromSpec(uri, { replica: true, s3 })
-          );
+          const reader = await openStoreFromSpec(uri, { replica: true, s3 });
           expect(reader.objectStore).toBeInstanceOf(S3ObjectStore);
           expect(server.authCount()).toBe(0);
-          const writer = await Effect.runPromiseExit(
-            openStoreFromSpec(uri, { s3 })
-          );
-          expect(Exit.isSuccess(writer)).toBe(supported);
-          expect(server.authCount()).toBeGreaterThanOrEqual(3);
+
           if (!supported) {
+            await expect(openStoreFromSpec(uri, { s3 })).rejects.toThrow(
+              StoreError
+            );
+            expect(server.authCount()).toBeGreaterThanOrEqual(3);
             expect(server.keys()).toEqual([]);
             continue;
           }
-          expect(server.keys()).toHaveLength(1);
-          expect(server.keys()[0]).toMatch(`tenant-${tenant}/data/manifest/`);
+
+          const writer = await openStoreFromSpec(uri, { s3 });
+          expect(server.authCount()).toBeGreaterThanOrEqual(3);
+          const commit = await writer.distributed.commit("main", [
+            "begin",
+            ["rel", "tenant_info", ["quote", ["int"]]],
+            ["fact", "tenant_info", tenant],
+          ]);
           expect(
-            (await Effect.runPromise(reader.journalStore.readLatestManifest()))
-              .writerEpoch
-          ).toBe(1);
+            server.keys().every((k) => k.startsWith(`tenant-${tenant}/data/`))
+          ).toBe(true);
+          const readDb = await reader.distributed.loadSnapshot(commit.commitId);
+          expect(
+            readDb.query({
+              args: [{ name: "?t", tag: "var" }],
+              rel: "tenant_info",
+            })
+          ).toHaveLength(1);
         } finally {
           await server.close();
         }

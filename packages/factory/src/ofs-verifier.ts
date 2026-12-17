@@ -5,30 +5,31 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { completeEvidence, factoryRequirements } from "./evidence.ts";
 import {
   analyzeCalm,
   type CalmAnalysis,
-  evalLion,
-  type LogicDatabase,
-  query,
-  why,
   type ZSetDeltaReport,
   zsetDelta,
-} from "@lionlang/core";
-import type { ExecutionLimits } from "@lionlang/core/evaluation";
+} from "./lion-journal.ts";
 import {
   createProofEnvelope,
+  type ExecutionLimits,
+  evalLion,
+  type FactoryDatabase,
+  type JsonExpr,
   type ProofEnvelope,
+  queryDb,
+  quoteFactExpr,
+  quoteFactTuple,
   type SigningKeyPair,
   verifyProofEnvelope,
-} from "@lionlang/core/logic";
-import { Effect } from "effect";
-import { completeEvidence, factoryRequirements } from "./evidence.ts";
+  whyDb,
+} from "./lion-runtime.ts";
 import {
   collectFactoryFacts,
   DEFAULT_FACTORY_LIMITS,
   loadFactoryDatabase,
-  quoteFactTuple,
 } from "./ofs-loader.ts";
 
 export interface OfsViolation {
@@ -87,7 +88,7 @@ const TRACKED_DIFF_RELATIONS: readonly string[] = [
   "scope_reaches_end",
 ];
 
-/** Verifies an Open Factory Spec directory tree and returns both the verified report and live LogicDatabase. */
+/** Verifies an Open Factory Spec directory tree and returns both the verified report and live FactoryDatabase. */
 export const verifyFactoryTreeWithDatabase = (
   rootDir: string,
   options?: {
@@ -95,7 +96,7 @@ export const verifyFactoryTreeWithDatabase = (
     readonly limits?: ExecutionLimits;
   }
 ): Promise<{
-  readonly database: LogicDatabase;
+  readonly database: FactoryDatabase;
   readonly report: OfsVerificationReport;
 }> => {
   return verifyLoaded(rootDir, options);
@@ -138,20 +139,18 @@ const verifyLoaded = async (
   const ok = rawResult.violations.length === 0 && allValid;
   let envelope: ProofEnvelope | undefined;
   if (options?.keyPair !== undefined) {
-    envelope = await Effect.runPromise(
-      createProofEnvelope({
-        claim: ["ofs/verified", rootDir, ok],
-        database,
-        issuer: "@lionlang/factory",
-        keyPair: options.keyPair,
-        query: ["not", ["ofs_violation", "?c", "?s", "?d"]],
-        result: {
-          obligations: rawResult.obligations,
-          ok,
-          violationCount: rawResult.violations.length,
-        },
-      })
-    );
+    envelope = await createProofEnvelope({
+      database: database.engine,
+      issuer: "@lionlang/factory",
+      keyPair: options.keyPair,
+      meta: { claim: ["ofs/verified", rootDir, ok] },
+      query: ["not", ["ofs_violation", "?c", "?s", "?d"]],
+      result: {
+        obligations: rawResult.obligations,
+        ok,
+        violationCount: rawResult.violations.length,
+      },
+    });
   }
   return {
     database,
@@ -183,7 +182,8 @@ export const explainFactoryFact = async (
   goal: unknown
 ): Promise<unknown> => {
   const { database } = await loadFactoryDatabase(rootDir);
-  return why(database, goal);
+  const g = Array.isArray(goal) ? quoteFactTuple(goal) : goal;
+  return whyDb(database, g);
 };
 
 /** Queries any OFS base or derived relation (e.g., effective_worker_secret, stage_dominator) in a Factory tree. */
@@ -192,7 +192,7 @@ export const queryFactory = async (
   goal: unknown
 ): Promise<readonly Record<string, unknown>[]> => {
   const { database } = await loadFactoryDatabase(rootDir);
-  return (await query(database, goal)) as readonly Record<string, unknown>[];
+  return queryDb(database, goal);
 };
 
 /** Computes a counterfactual semantic blast-radius diff between two Open Factory Spec trees via computeZSetDelta. */
@@ -206,14 +206,14 @@ export const diffFactoryTrees = async (
   const candFactKeys = new Set(candidate.facts.map((f) => JSON.stringify(f)));
   const retractions = baseline.facts
     .filter((f) => !candFactKeys.has(JSON.stringify(f)))
-    .map((f) => ["retract", quoteFactTuple(f as readonly unknown[])]);
+    .map((f) => {
+      const q = quoteFactTuple(f as readonly unknown[]);
+      return ["retract", ...q] as JsonExpr;
+    });
   const assertions = candidate.facts
     .filter((f) => !baseFactKeys.has(JSON.stringify(f)))
-    .map((f) => quoteFactTuple(f as readonly unknown[]));
-  const candidateChanges: unknown[] = ["begin", ...retractions];
-  if (assertions.length > 0) {
-    candidateChanges.push(["fact", ...assertions]);
-  }
+    .map((f) => quoteFactExpr(f as readonly unknown[]));
+  const candidateChanges: JsonExpr = ["begin", ...retractions, ...assertions];
   const delta = await zsetDelta(baseline.database, candidateChanges, {
     explain: true,
     relations: TRACKED_DIFF_RELATIONS,
@@ -258,4 +258,4 @@ export const diffFactoryTrees = async (
 
 /** Verifies an Ed25519-signed factory ProofEnvelope offline. */
 export const verifyFactoryEnvelope = (envelope: ProofEnvelope) =>
-  Effect.runPromise(verifyProofEnvelope(envelope));
+  verifyProofEnvelope(envelope);

@@ -1,5 +1,10 @@
-/** Reconstruct DEC-AUDIT-FACTORY-004 in memory. No live policy or intent writes. */
-import type { MakeTrueProblem } from "@lionlang/core";
+/**
+ * Reconstruct DEC-AUDIT-FACTORY-004 in memory using migrated `@lionlang/factory`
+ * (`discoverIntent`, `answerIntent`, `openIntentDatabase`) and `@lionlang/core`
+ * (`findDistinguishingProbe`). No live policy or intent writes.
+ */
+
+import { findDistinguishingProbe, type Hypothesis } from "@lionlang/core";
 import {
   answerIntent,
   classifyChangeRisk,
@@ -8,55 +13,128 @@ import {
   openIntentDatabase,
 } from "@lionlang/factory";
 
-const { entries }: { entries: { spec: string; target: string }[] } =
-  await Bun.file(
-    new URL("../../policy/spec-targets.json", import.meta.url)
-  ).json();
-const mapped = entries
-  .filter(({ target }) => isProtectedPath(target))
-  .map(({ spec }) => spec);
-const future = "specs/new-area/new-kernel.lion.json";
+type FactoryProblem = Parameters<typeof discoverIntent>[2];
+
+const trackedKernelModules = [
+  "packages/core/src/proof-kernel.ts",
+  "packages/core/src/datalog.ts",
+  "packages/core/src/temporal.ts",
+  "packages/core/src/storage.ts",
+];
+const mapped = trackedKernelModules.filter((path) => isProtectedPath(path));
+const future = "packages/core/src/new-checker.ts";
 if (!mapped.length || mapped.includes(future)) {
-  throw new Error("Expected mapped sources and one unmapped candidate");
+  throw new Error("Expected protected kernel modules and one new candidate");
 }
+
+// 1. Active disambiguation via `@lionlang/core`'s Decision #10 minimax probe selector.
+const hypotheses: readonly Hypothesis<string, string>[] = [
+  {
+    id: "mapped-only",
+    predict: (probe) => (probe === future ? "skip-review" : "require-review"),
+  },
+  {
+    id: "all-specs",
+    predict: () => "require-review",
+  },
+];
+const probeSelection = findDistinguishingProbe(
+  hypotheses,
+  [mapped[0] as string, future],
+  []
+);
+if (
+  probeSelection.status !== "probe" ||
+  probeSelection.probe !== future ||
+  probeSelection.worstCaseRemaining !== 1
+) {
+  throw new Error(
+    "Expected active disambiguation to isolate the unmapped spec"
+  );
+}
+console.log(
+  "Active disambiguation probe:",
+  probeSelection.probe,
+  "separates",
+  probeSelection.witnessPair
+);
+
+// 2. Full intent discovery & verified persistence via `@lionlang/factory`.
 const domain = "spec-review";
-const problem: MakeTrueProblem = {
+const problem: FactoryProblem = {
   revision: "before-policy-choice",
   program: [
     "begin",
-    ["relation", "mapped", ["path"]],
-    ["relation", "policy", ["name"]],
-    ["relation", "review", ["path"]],
-    ["relation", "candidate", ["path"]],
-    ["fact", ...mapped.map((path) => ["mapped", path]), ["candidate", future]],
+    ["rel", "mapped", ["quote", ["str"]]],
+    ["rel", "policy", ["quote", ["str"]]],
+    ["rel", "review", ["quote", ["str"]]],
+    ["rel", "candidate", ["quote", ["str"]]],
+    ["rel", "unreviewed_mapped", ["quote", ["str"]]],
+    ["rel", "any_unreviewed", ["quote", ["int"]]],
+    ["rel", "scope", ["quote", ["int"]]],
+    ["rel", "all_mapped_reviewed", ["quote", ["int"]]],
+    ["fact", "scope", 1],
+    ...mapped.map((path) => ["fact", "mapped", ["quote", path]]),
+    ["fact", "candidate", ["quote", future]],
     [
       "rule",
+      "r-mapped-only",
       ["review", "?path"],
-      ["policy", "mapped-only"],
+      ["policy", ["quote", "mapped-only"]],
       ["mapped", "?path"],
     ],
-    ["rule", ["review", "?path"], ["policy", "all-specs"], ["mapped", "?path"]],
     [
       "rule",
+      "r-all-mapped",
       ["review", "?path"],
-      ["policy", "all-specs"],
+      ["policy", ["quote", "all-specs"]],
+      ["mapped", "?path"],
+    ],
+    [
+      "rule",
+      "r-all-candidate",
+      ["review", "?path"],
+      ["policy", ["quote", "all-specs"]],
       ["candidate", "?path"],
     ],
+    [
+      "rule",
+      "r-unreviewed",
+      ["unreviewed_mapped", "?path"],
+      ["mapped", "?path"],
+      ["not", ["review", "?path"]],
+    ],
+    [
+      "rule",
+      "r-any-unreviewed",
+      ["any_unreviewed", 1],
+      ["unreviewed_mapped", "?_"],
+    ],
+    [
+      "rule",
+      "r-all-covered",
+      ["all_mapped_reviewed", "?s"],
+      ["scope", "?s"],
+      ["not", ["any_unreviewed", "?s"]],
+    ],
   ],
-  goal: ["forall", ["?p"], ["implies", ["mapped", "?p"], ["review", "?p"]]],
+  goal: ["all_mapped_reviewed", 1],
   actions: ["mapped-only", "all-specs"].map((id) => ({
     id,
     cost: 1,
-    edit: ["fact", ["policy", id]],
+    edit: ["fact", ["policy", id]] as const,
   })),
   preserve: [],
   observe: [["review", future]],
-  budget: 5,
+  budget: 16,
 };
+
 const db = await openIntentDatabase();
 const comparison = await discoverIntent(db, domain, problem);
 if (comparison.status !== "question") {
-  throw new Error("Expected two equally cheap review policies");
+  throw new Error(
+    `Expected two equally cheap review policies, got ${comparison.status}`
+  );
 }
 const { question, first, alternative } = comparison;
 console.log(
@@ -70,8 +148,8 @@ for (const { proposal } of [first, alternative]) {
     proposal.witness?.steps[0]?.observed
   );
 }
-// Simulated human response for this isolated example only. The real decision
-// was agent-inferred. Never use a prediction or an inferred choice as consent.
+
+// Simulated human response for this isolated example only.
 await answerIntent(db, domain, problem, {
   id: question.id,
   holds: true,
@@ -86,6 +164,7 @@ await answerIntent(db, domain, problem, {
     gitBranch: "simulation",
   },
 });
+
 const later = await discoverIntent(db, domain, {
   ...problem,
   revision: "after-policy-choice",
@@ -97,6 +176,16 @@ if (
 ) {
   throw new Error("Saved answer disagrees with Factory");
 }
+
+const resolved = findDistinguishingProbe(
+  hypotheses,
+  [future],
+  [{ probe: future, outcome: "require-review" }]
+);
+if (resolved.status !== "resolved" || resolved.winner.id !== "all-specs") {
+  throw new Error("Expected active disambiguation to resolve to all-specs");
+}
+
 console.log(
   "Fresh plan",
   later.status,

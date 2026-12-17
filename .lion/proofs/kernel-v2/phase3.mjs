@@ -10,8 +10,13 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { evalLion, evalLionSync } from "../../../packages/core/src/index.ts";
+import {
+  createKernel,
+  isDataVal,
+  valToJson,
+} from "../../../packages/core/src/index.ts";
 import { openProjectDatabase } from "../../../packages/factory/src/index.ts";
+import { evalLion } from "../../../packages/factory/src/lion-runtime.ts";
 
 const base = ".lion/proofs/kernel-v2";
 const env = {
@@ -58,12 +63,22 @@ const checked = {};
 try {
   for (const file of leanSources) {
     const name = basename(file, ".lean");
-    const out = run("lean", ["-o", join(directory, `${name}.olean`), file], leanEnv).trim();
+    const out = run(
+      "lean",
+      ["-o", join(directory, `${name}.olean`), file],
+      leanEnv
+    ).trim();
     const lines = out ? out.split("\n") : [];
     for (const line of lines) {
       ok(!line.includes("sorryAx"), `Unexpected sorryAx in ${file}: ${line}`);
-      ok(!line.includes("Lean.ofReduceBool"), `Unexpected ofReduceBool in ${file}: ${line}`);
-      ok(!line.includes("Lean.trustCompiler"), `Unexpected trustCompiler in ${file}: ${line}`);
+      ok(
+        !line.includes("Lean.ofReduceBool"),
+        `Unexpected ofReduceBool in ${file}: ${line}`
+      );
+      ok(
+        !line.includes("Lean.trustCompiler"),
+        `Unexpected trustCompiler in ${file}: ${line}`
+      );
     }
     if (phase3Names.has(name)) {
       checked[name] = lines;
@@ -79,9 +94,16 @@ try {
       env: leanEnv,
       encoding: "utf8",
     });
-    equal(r.status, 1, `Expected Lean to reject mutation ${label}, got status ${r.status}`);
+    equal(
+      r.status,
+      1,
+      `Expected Lean to reject mutation ${label}, got status ${r.status}`
+    );
     const diag = `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
-    ok(!diag.includes("unexpected token"), `Mutation ${label} caused syntax error instead of proof failure`);
+    ok(
+      !diag.includes("unexpected token"),
+      `Mutation ${label} caused syntax error instead of proof failure`
+    );
     return { label, file, rejected: true };
   }
 
@@ -126,9 +148,19 @@ try {
   ];
 
   // Executable Lion witness proof (exact Q, schema fitting, exists chase,
-  // live Datalog + Nelson-Oppen LRA/EUF + SOS + CDCL RUP proof/prove & proof/valid?).
+  // live Datalog WFS + LRA Farkas + SOS + CDCL RUP prove & verify).
   const witnessPath = `${base}/phase3-evidence.lion.json`;
-  const answer = evalLionSync(JSON.parse(read(witnessPath)));
+  const runWitness = (expr) => {
+    const out = createKernel().eval(expr);
+    equal(
+      out.tag,
+      "ok",
+      out.tag === "err" ? out.error : `Witness halted (${out.tag})`
+    );
+    ok(isDataVal(out.value), "Witness must return canonical data value");
+    return valToJson(out.value);
+  };
+  const answer = runWitness(JSON.parse(read(witnessPath)));
   equal(answer, {
     verified: true,
     vacuous: false,
@@ -140,13 +172,21 @@ try {
   const results = {
     leanZeroSorry:
       Object.keys(checked).length === 5 &&
-      Object.values(checked).every((ls) => ls.length > 0 && ls.every((l) => !l.includes("sorryAx"))),
+      Object.values(checked).every(
+        (ls) => ls.length > 0 && ls.every((l) => !l.includes("sorryAx"))
+      ),
     canonicalDataAndSchema:
       checked.CanonicalData.some((l) => l.includes("QRat.reduce_equiv")) &&
       checked.CanonicalData.some((l) => l.includes("canonFields_idempotent")) &&
-      checked.CanonicalData.some((l) => l.includes("canonFields_swap_distinct")) &&
-      checked.CanonicalData.some((l) => l.includes("schema_consistent_everywhere")) &&
-      checked.CanonicalData.some((l) => l.includes("evalLogic_complete_eq_plain")),
+      checked.CanonicalData.some((l) =>
+        l.includes("canonFields_swap_distinct")
+      ) &&
+      checked.CanonicalData.some((l) =>
+        l.includes("schema_consistent_everywhere")
+      ) &&
+      checked.CanonicalData.some((l) =>
+        l.includes("evalLogic_complete_eq_plain")
+      ),
     chaseAndEufUnified:
       checked.ChaseEUF.some((l) => l.includes("cong_sound")) &&
       checked.ChaseEUF.some((l) => l.includes("checkCong_semantic_sound")) &&
@@ -158,36 +198,68 @@ try {
       checked.CalmZSet.some((l) => l.includes("zAdd_neg_right")) &&
       checked.CalmZSet.some((l) => l.includes("zJoin_bilinear")) &&
       checked.CalmZSet.some((l) => l.includes("calm_monotone_confluent")) &&
-      checked.CalmZSet.some((l) => l.includes("Controls.nonmonotone_needs_coordination")),
+      checked.CalmZSet.some((l) =>
+        l.includes("Controls.nonmonotone_needs_coordination")
+      ),
     allNineCheckersSound:
       checked.DeBruijnKernel.some((l) => l.includes("checkDeriv_sound")) &&
       checked.DeBruijnKernel.some((l) => l.includes("checkRUP_sound")) &&
-      checked.DeBruijnKernel.some((l) => l.includes("checkFarkasSplit_sound")) &&
+      checked.DeBruijnKernel.some((l) =>
+        l.includes("checkFarkasSplit_sound")
+      ) &&
       checked.DeBruijnKernel.some((l) => l.includes("checkSOS_sound")) &&
-      checked.DeBruijnKernel.some((l) => l.includes("checkFinInvariant_sound")) &&
+      checked.DeBruijnKernel.some((l) =>
+        l.includes("checkFinInvariant_sound")
+      ) &&
       checked.DeBruijnKernel.some((l) => l.includes("checkFinRanking_sound")) &&
-      checked.DeBruijnKernel.some((l) => l.includes("checkFinRefinement_sound")) &&
+      checked.DeBruijnKernel.some((l) =>
+        l.includes("checkFinRefinement_sound")
+      ) &&
       checked.DeBruijnKernel.some((l) => l.includes("checkUnified_sound")),
-    packagedAsProofKernel:
-      checked.BridgeAlgebra.some((l) => l.includes("canonical_kernel_transports_along_id")),
+    packagedAsProofKernel: checked.BridgeAlgebra.some((l) =>
+      l.includes("canonical_kernel_transports_along_id")
+    ),
     negativeControlsRejected:
-      checked.CanonicalData.some((l) => l.includes("Controls.unbound_var_must_wait")) &&
-      checked.ChaseEUF.some((l) => l.includes("Controls.forged_congruence_rejected")) &&
-      checked.CalmZSet.some((l) => l.includes("Controls.nonmonotone_needs_coordination")) &&
-      checked.DeBruijnKernel.some((l) => l.includes("Controls.paradoxical_self_neg_never_certifiable")) &&
-      checked.DeBruijnKernel.some((l) => l.includes("Controls.stratified_contradiction_never_certifiable")) &&
-      checked.DeBruijnKernel.some((l) => l.includes("Controls.phantom_action_ranking_rejected")) &&
-      checked.DeBruijnKernel.some((l) => l.includes("Controls.forged_rup_rejected")) &&
-      checked.DeBruijnKernel.some((l) => l.includes("Controls.forged_farkas_negative_weight_rejected")) &&
-      checked.DeBruijnKernel.some((l) => l.includes("Controls.forged_sos_negative_coeff_rejected")) &&
-      checked.BridgeAlgebra.some((l) => l.includes("AllNineControls.stale_deriv_rejected")) &&
-      checked.BridgeAlgebra.some((l) => l.includes("AllNineControls.vacuous_invariant_rejected")),
+      checked.CanonicalData.some((l) =>
+        l.includes("Controls.unbound_var_must_wait")
+      ) &&
+      checked.ChaseEUF.some((l) =>
+        l.includes("Controls.forged_congruence_rejected")
+      ) &&
+      checked.CalmZSet.some((l) =>
+        l.includes("Controls.nonmonotone_needs_coordination")
+      ) &&
+      checked.DeBruijnKernel.some((l) =>
+        l.includes("Controls.paradoxical_self_neg_never_certifiable")
+      ) &&
+      checked.DeBruijnKernel.some((l) =>
+        l.includes("Controls.stratified_contradiction_never_certifiable")
+      ) &&
+      checked.DeBruijnKernel.some((l) =>
+        l.includes("Controls.phantom_action_ranking_rejected")
+      ) &&
+      checked.DeBruijnKernel.some((l) =>
+        l.includes("Controls.forged_rup_rejected")
+      ) &&
+      checked.DeBruijnKernel.some((l) =>
+        l.includes("Controls.forged_farkas_negative_weight_rejected")
+      ) &&
+      checked.DeBruijnKernel.some((l) =>
+        l.includes("Controls.forged_sos_negative_coeff_rejected")
+      ) &&
+      checked.BridgeAlgebra.some((l) =>
+        l.includes("AllNineControls.stale_deriv_rejected")
+      ) &&
+      checked.BridgeAlgebra.some((l) =>
+        l.includes("AllNineControls.vacuous_invariant_rejected")
+      ),
     algebraIslandsBridged: [
       "bridge1_observe_zset",
       "bridge2_signs_farkas",
       "bridge3_domain_deferral",
       "bridge4_cell_bind",
-    ].filter((sym) => checked.BridgeAlgebra.some((l) => l.includes(sym))).length,
+    ].filter((sym) => checked.BridgeAlgebra.some((l) => l.includes(sym)))
+      .length,
     mutationsRejected: mutations.filter((m) => m.rejected).length,
     lionWitnessValid:
       answer.verified === true &&
@@ -197,30 +269,73 @@ try {
       answer.violations.length === 0,
   };
 
-  const trackedPaths = [
-    ...leanSources,
-    witnessPath,
-    `${base}/phase3.mjs`,
-  ];
+  const trackedPaths = [...leanSources, witnessPath, `${base}/phase3.mjs`];
   const inputs = Object.fromEntries(
-    trackedPaths.map((p) => [p, createHash("sha256").update(read(p)).digest("hex")])
+    trackedPaths.map((p) => [
+      p,
+      createHash("sha256").update(read(p)).digest("hex"),
+    ])
   );
-  const receipt = { study: "KERNEL.P3", inputs, results, mutations, answer, checked };
+  const receipt = {
+    study: "KERNEL.P3",
+    inputs,
+    results,
+    mutations,
+    answer,
+    checked,
+  };
   const log = `${JSON.stringify(receipt)}\n`;
 
   if (process.argv.includes("--emit")) {
     process.stdout.write(log);
   } else {
-    equal(log, read(`${base}/phase3-transcript.jsonl`), "Receipt mismatch vs phase3-transcript.jsonl");
+    equal(
+      log,
+      read(`${base}/phase3-transcript.jsonl`),
+      "Receipt mismatch vs phase3-transcript.jsonl"
+    );
     const database = await openProjectDatabase("factory/project.json");
     const audit = await evalLion(
       {
         missing: ["query", ["project_undefined", "?id"]],
-        forecasts: ["query", ["predicts", "KERNEL.P3", "?q", "?value"]],
-        answers: ["query", ["answer", "?q", "?value", "kernel_p3_result"]],
-        claim: ["query", ["claim", "kernel_p3_result", "kernel_p3_report", "?quote", "?facts"]],
-        review: ["query", ["research_review", "KERNEL.P3", "kernel_p3_result", "?learned", "?next"]],
-        goal: ["query", ["project_link", ["quote", "goal"], "KERNEL.V2", ["quote", "research"], "KERNEL.P3.result"]],
+        forecasts: [
+          "query",
+          ["predicts", ["quote", "KERNEL.P3"], "?q", "?value"],
+        ],
+        answers: [
+          "query",
+          ["answer", "?q", "?value", ["quote", "kernel_p3_result"]],
+        ],
+        claim: [
+          "query",
+          [
+            "claim",
+            ["quote", "kernel_p3_result"],
+            ["quote", "kernel_p3_report"],
+            "?quote",
+            "?facts",
+          ],
+        ],
+        review: [
+          "query",
+          [
+            "research_review",
+            ["quote", "KERNEL.P3"],
+            ["quote", "kernel_p3_result"],
+            "?learned",
+            "?next",
+          ],
+        ],
+        goal: [
+          "query",
+          [
+            "project_link",
+            ["quote", "goal"],
+            ["quote", "KERNEL.V2"],
+            ["quote", "research"],
+            ["quote", "KERNEL.P3.result"],
+          ],
+        ],
       },
       { database }
     );
@@ -228,17 +343,26 @@ try {
     equal(audit.review.length, 1);
     equal(audit.goal, [{}]);
     equal(audit.claim.length, 1);
-    equal(audit.claim[0].facts, results);
-    ok(read(".lion/research/kernel-v2/phase3.md").includes(audit.claim[0].quote));
+    equal(audit.claim[0]["?facts"], results);
+    ok(
+      read(".lion/research/kernel-v2/phase3.md").includes(
+        audit.claim[0]["?quote"]
+      )
+    );
     const expected = Object.entries(results).map(([metric, value]) => ({
-      q: { experiment: "KERNEL.P3", metric },
-      value,
+      "?q": { experiment: "KERNEL.P3", metric },
+      "?value": value,
     }));
     equal(audit.forecasts.length, expected.length);
     equal(audit.answers.length, expected.length);
     equal(new Set(audit.forecasts), new Set(expected));
     equal(new Set(audit.answers), new Set(expected));
-    console.log({ study: "KERNEL.P3", forecasts: expected.length, missed: {}, results });
+    console.log({
+      study: "KERNEL.P3",
+      forecasts: expected.length,
+      missed: {},
+      results,
+    });
   }
 } finally {
   rmSync(directory, { recursive: true, force: true });

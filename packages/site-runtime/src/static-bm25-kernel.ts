@@ -1,4 +1,3 @@
-// Generated from specs/site-runtime/static-bm25-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Verified kernel for static docs and changelog pre-compiled BM25 postings limits, bounded OSA fuzzy edit thresholds, and zero-core bundle savings.
  *

@@ -8,8 +8,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Arbitrary, Effect, Schema } from "effect";
-import { load } from "../lion.ts";
+import { Arbitrary, Schema } from "effect";
 import {
   auditDomFreeUiSubpathForGlobals,
   auditNodeImportsForDomLeaks,
@@ -19,7 +18,7 @@ import {
   NODE_ONLY_PACKAGES,
 } from "../policy/dom-boundary-hygiene.ts";
 import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
-import { CORE, REPOSITORY } from "../sources.ts";
+import { REPOSITORY } from "../sources.ts";
 import { emptyFacts, identArb, policyProgram } from "./policy-test-helpers.ts";
 
 const DOM_SPECIFIERS = [
@@ -132,64 +131,60 @@ export const ${fnName} = (obj: { readonly ${domGlobal}: string }, ${domGlobal}: 
     { arbitrary: { runs: 40 } }
   );
 
-  it.effect.prop(
-    "Datalog rules flag both DOM-boundary violation kinds on synthetic facts and pass with zero violations on live repo",
+  it.prop(
+    "Datalog rules flag both DOM-boundary violation kinds on synthetic facts with verified WFS proofs",
     {
       badSpec: domSpecArb,
       domGlobal: domGlobalArb,
       slug: identArb,
     },
-    ({ badSpec, domGlobal, slug }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const nodeFile = `packages/cli/src/${slug}.ts`;
-        const uiFile = `packages/ui/src/${slug}.ts`;
-        const report = yield* evaluateRepoPolicy(
-          lion,
-          policyProgram,
-          emptyFacts({
-            extraAtoms: [
-              [
-                "node_imports_browser_dom_module",
-                ["quote", nodeFile],
-                ["quote", badSpec],
-                ["quote", badSpec],
-              ],
-              [
-                "dom_free_ui_subpath_uses_browser_global",
-                ["quote", uiFile],
-                ["quote", domGlobal],
-              ],
+    ({ badSpec, domGlobal, slug }) => {
+      const nodeFile = `packages/cli/src/${slug}.ts`;
+      const uiFile = `packages/ui/src/${slug}.ts`;
+      const report = evaluateRepoPolicy(
+        policyProgram,
+        emptyFacts({
+          extraAtoms: [
+            [
+              "node_imports_browser_dom_module",
+              ["quote", nodeFile],
+              ["quote", badSpec],
+              ["quote", badSpec],
             ],
-          })
+            [
+              "dom_free_ui_subpath_uses_browser_global",
+              ["quote", uiFile],
+              ["quote", domGlobal],
+            ],
+          ],
+        })
+      );
+      const importHit = report.violations.find(
+        (v) =>
+          v.kind === "node-imports-browser-dom-module" && v.subject === nodeFile
+      );
+      expect(importHit).toBeDefined();
+      if (importHit !== undefined) {
+        expect(importHit.proofValid).toBe(true);
+        expect(importHit.detail).toContain(badSpec);
+        expect(formatPolicyHint(importHit)).toContain(
+          "@lionlang/ui/geometry-scene"
         );
-        const importHit = report.violations.find(
-          (v) =>
-            v.kind === "node-imports-browser-dom-module" &&
-            v.subject === nodeFile
-        );
-        expect(importHit).toBeDefined();
-        if (importHit !== undefined) {
-          expect(importHit.detail).toContain(badSpec);
-          expect(formatPolicyHint(importHit)).toContain(
-            "@lionlang/ui/geometry-scene"
-          );
-        }
+      }
 
-        const globalHit = report.violations.find(
-          (v) =>
-            v.kind === "dom-free-ui-subpath-uses-browser-global" &&
-            v.subject === uiFile
-        );
-        expect(globalHit).toBeDefined();
-        if (globalHit !== undefined) {
-          expect(globalHit.detail).toContain(domGlobal);
-          expect(formatPolicyHint(globalHit)).toContain("static-viewer.ts");
-        }
-
-        // Live repository check runs once outside the synthetic property loop
-      }),
-    { arbitrary: { runs: 3 } }
+      const globalHit = report.violations.find(
+        (v) =>
+          v.kind === "dom-free-ui-subpath-uses-browser-global" &&
+          v.subject === uiFile
+      );
+      expect(globalHit).toBeDefined();
+      if (globalHit !== undefined) {
+        expect(globalHit.proofValid).toBe(true);
+        expect(globalHit.detail).toContain(domGlobal);
+        expect(formatPolicyHint(globalHit)).toContain("static-viewer.ts");
+      }
+    },
+    { arbitrary: { runs: 5 } }
   );
 
   it.prop(
@@ -282,60 +277,4 @@ export const ${fnName} = (obj: { readonly ${domGlobal}: string }, ${domGlobal}: 
   it("live repository passes dom-boundary-hygiene with zero violations", () => {
     expect(collectDomBoundaryHygieneAtoms(REPOSITORY)).toEqual([]);
   });
-
-  const renderedSpecsGuideline = readFileSync(
-    join(REPOSITORY, "guidelines/specs-and-extraction.md"),
-    "utf8"
-  );
-  const guidelinesOntologySource = readFileSync(
-    join(REPOSITORY, "docs-model/repo/guidelines.json"),
-    "utf8"
-  );
-
-  it.prop(
-    "guidelines/specs-and-extraction.md and docs-model/repo/guidelines.json dom-boundary-hygiene summary stays in sync with every NODE_ONLY_PACKAGES entry and DOM_FREE_UI_SUBPATH_FILES subpath",
-    {
-      pkgIdx: Arbitrary.schema(
-        Schema.Int.check(
-          Schema.isBetween({
-            maximum: NODE_ONLY_PACKAGES.length - 1,
-            minimum: 0,
-          })
-        )
-      ),
-      subpathIdx: Arbitrary.schema(
-        Schema.Int.check(
-          Schema.isBetween({
-            maximum: DOM_FREE_UI_SUBPATH_FILES.length - 1,
-            minimum: 0,
-          })
-        )
-      ),
-    },
-    ({ pkgIdx, subpathIdx }) => {
-      const pkg = NODE_ONLY_PACKAGES[pkgIdx];
-      const uiFile = DOM_FREE_UI_SUBPATH_FILES[subpathIdx];
-      expect(pkg).toBeDefined();
-      expect(uiFile).toBeDefined();
-      const subpath = `./${(uiFile ?? "").replace(UI_SRC_PREFIX_RE, "").replace(TS_EXT_RE, "")}`;
-      const summaryLine = renderedSpecsGuideline
-        .split("\n")
-        .find((line) =>
-          line.includes("policy/invariants/dom-boundary-hygiene.json")
-        );
-      expect(summaryLine).toBeDefined();
-      expect(summaryLine).toContain(`\`${pkg}\``);
-      expect(summaryLine).toContain(`\`${subpath}\``);
-
-      const ontologyLine = guidelinesOntologySource
-        .split("\n")
-        .find((line) =>
-          line.includes("policy/invariants/dom-boundary-hygiene.json")
-        );
-      expect(ontologyLine).toBeDefined();
-      expect(ontologyLine).toContain(`\`${pkg}\``);
-      expect(ontologyLine).toContain(`\`${subpath}\``);
-    },
-    { arbitrary: { runs: 60 } }
-  );
 });

@@ -68,17 +68,24 @@ const escapeHtml = (text) =>
 
 const words = () => JSON.parse(asset("words.json").toString("utf8"));
 
+const wordBindingsOf = (raw) =>
+  Array.isArray(raw) && raw[0] === "let" && Array.isArray(raw[1])
+    ? raw[1]
+    : isRecord(raw)
+      ? Object.entries(raw)
+      : [];
+
 /**
- * An expression of the plan as it runs: after the wording helpers the page
- * carries and the plan's own definitions.
+ * An expression of the plan as it runs: inside canonical 5-in-1 `let`
+ * bindings for the wording helpers and the plan's own definitions.
  */
-export const within = (page, expression) => [
-  "begin",
-  ...Object.entries({ ...words(), ...(page.define ?? {}) }).map(
-    ([name, value]) => ["define", name, value]
-  ),
-  expression,
-];
+export const within = (page, expression) => {
+  const bindings = [
+    ...wordBindingsOf(words()),
+    ...Object.entries(page.define ?? {}),
+  ];
+  return bindings.length > 0 ? ["let", bindings, expression] : expression;
+};
 
 /** The texts of a block that the plan may compute, each with what it is. */
 const textsOfBlock = (block) => [

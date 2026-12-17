@@ -1,10 +1,5 @@
-// Generated from specs/repl/editor-fixtures-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified pure fixture depth and leaf-partitioning kernel for @lionlang/repl.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] deepFixtureLayers stays in [1, 100] for all totalNodes >= 2 (proved: true, proof/valid?: true)
- * - [prove] deepFixtureLeafCount returns exact balanced leaf counts for 100, 1000, and 5000 nodes (proved: true, proof/valid?: true)
+ * Pure fixture depth and leaf-partitioning helpers for @lionlang/repl.
  */
 
 /** Computes the bounded layer count (1..100) for a deep synthetic fixture of totalNodes >= 2. */

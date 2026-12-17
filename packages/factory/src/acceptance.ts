@@ -83,7 +83,7 @@ const controllerInputs = [
   "packages/factory/src/scout.ts",
   "packages/factory/src/lion/improvement.json",
   "packages/factory/src/evidence.ts",
-  "specs/factory/runtime-kernel.lion.json",
+  "packages/factory/src/runtime-kernel.ts",
 ];
 const runCheck = (cwd: string, args: string[]) => {
   const res = spawnSync("bun", args, {

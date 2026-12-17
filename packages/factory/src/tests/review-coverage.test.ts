@@ -15,6 +15,7 @@ import { assembleStagePrompt } from "../factory-prompts.ts";
 import { buildInitialFactoryTask } from "../factory-types.ts";
 import { buildSanitizedGitEnv } from "../harness.ts";
 import { scanLocalAgentTranscripts } from "../intent-extract.ts";
+import { quoteFactExpr } from "../lion-runtime.ts";
 
 it.effect.prop(
   "reviews the complete patch and skills without prior reasoning and refuses a missing base",
@@ -67,22 +68,23 @@ it.effect.prop(
             "utf8"
           )
         );
-        database.push([
-          "fact",
-          ...ids.map((id) => [
-            "intent_record",
-            id,
-            "user",
-            id,
-            "factory",
-            "must",
-            `retain ${id} here`,
-            "user_explicit",
-            9000,
-            "2026",
-            false,
-          ]),
-        ]);
+        database.push(
+          ...ids.map((id) =>
+            quoteFactExpr([
+              "intent_record",
+              id,
+              "user",
+              id,
+              "factory",
+              "must",
+              `retain ${id} here`,
+              "user_explicit",
+              9000,
+              "2026",
+              false,
+            ])
+          )
+        );
         writeFileSync(projectDbPath, JSON.stringify(database));
         const prompt = await assembleStagePrompt({
           projectDbPath,

@@ -1,4 +1,3 @@
-// Generated from specs/site-runtime/evaluate-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Verified output truncation, inline pretty-print width decision, and log-line budget kernel for @lionlang/site-runtime.
  *

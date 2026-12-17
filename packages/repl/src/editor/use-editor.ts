@@ -1,33 +1,30 @@
+/**
+ * Reactive browser editor controller for `@lionlang/repl` backed by the unified
+ * 5-in-1 `@lionlang/core` kernel, typed-hole preview, De Bruijn proof inspection,
+ * and synchronous `@lionlang/ui/why-answers` explanations/planning.
+ */
+
+import type { JsonExpr } from "@lionlang/core";
+import { parseJsonExact } from "@lionlang/ui/why-answers";
+import { CanonicalDocument, StaleEditError, valueAtPath } from "./document";
+import { runEditorEvaluation } from "./editor-eval";
+import { createEditorFileManager, STARTER_SOURCE } from "./editor-files";
 import {
-  type IncompleteEvalOptions,
-  readJson,
-  run,
-} from "@lionlang/core/evaluation";
-import { LogicDatabase } from "@lionlang/core/logic";
+  assertRunnableProjection,
+  type EditorController,
+  type EditorStateSnapshot,
+  type EvaluationState,
+  formatEditorError,
+  INITIAL_EVALUATION,
+  initialLivePreference,
+  shouldSkipEvaluation,
+} from "./editor-state";
 import {
-  explainEvaluation,
-  planSnapshot,
-  type WhyAnswer,
-} from "@lionlang/ui/why-answers";
-import { Effect } from "effect";
-import {
-  CanonicalDocument,
-  InvalidEditError,
-  StaleEditError,
-  valueAtPath,
-} from "./document";
-import {
-  makeEvaluationEnvironment,
-  renderResult,
   sourceUsesTypeSafeBindings,
   usesTypeSafeBindings,
 } from "./environment";
 import { analyzeSource } from "./parse";
 import { shouldAllowPreviewRun } from "./typed-hole-kernel";
-import {
-  evaluateWithTypedHolePreview,
-  type TypedHolePreviewReport,
-} from "./typed-hole-preview";
 import type {
   DocumentProjection,
   DocumentSnapshot,
@@ -41,238 +38,20 @@ import {
   type EditorWorkerClient,
 } from "./worker-client";
 
-export const STARTER_SOURCE = `[
-	"number/add",
-	1,
-	2
-]
-`;
-
-export const JEV_STARTER_SOURCE = `[
-	"typesafe/system-one",
-	{
-		"model": "jev-latest",
-		"state": {
-			"ticket": {
-				"subject": "Duplicate charge",
-				"message": "Help! I was charged twice and need this fixed today."
-			}
-		},
-		"questions": {
-			"urgent": [
-				"typesafe/noul",
-				"Does ticket.message convey urgency?",
-				{
-					"true": "The customer explicitly needs prompt action",
-					"false": "The customer does not indicate urgency"
-				}
-			],
-			"department": [
-				"typesafe/choice",
-				"Which team should handle this ticket?",
-				{
-					"billing": "Payments, charges, invoices, and refunds",
-					"technical": "Bugs, outages, and integrations",
-					"sales": "Pricing, upgrades, and new accounts"
-				}
-			],
-			"frustration": [
-				"typesafe/score",
-				"How frustrated is the customer?",
-				[
-					"quote",
-					[
-						"Calm or neutral",
-						"Concerned",
-						"Clearly frustrated",
-						"Extremely angry"
-					]
-				]
-			]
-		}
-	}
-]
-`;
-
-export interface FileIdentity {
-  readonly direct: boolean;
-  readonly lastModified: number | null;
-  readonly name: string;
-}
-
-interface WritableLike {
-  close(): Promise<void>;
-  write(data: string): Promise<void>;
-}
-
-export interface LionFileHandle {
-  createWritable(): Promise<WritableLike>;
-  getFile(): Promise<File>;
-  readonly name: string;
-  queryPermission?(options: {
-    readonly mode: "readwrite";
-  }): Promise<PermissionState>;
-  requestPermission?(options: {
-    readonly mode: "readwrite";
-  }): Promise<PermissionState>;
-}
-
-interface LionWindow extends Window {
-  showOpenFilePicker?(options: unknown): Promise<readonly LionFileHandle[]>;
-  showSaveFilePicker?(options: unknown): Promise<LionFileHandle>;
-}
-
-export type EvaluationStatus =
-  | "idle"
-  | "scheduled"
-  | "running"
-  | "succeeded"
-  | "failed"
-  | "canceled";
-
-export interface EvaluationState {
-  /** The answers of the program's last query, each with why it holds. */
-  readonly derivations: readonly WhyAnswer[];
-  readonly error: string | null;
-  readonly holeReport?: TypedHolePreviewReport | null;
-  readonly plan?: () => readonly unknown[];
-  readonly rendered: string;
-  readonly result: unknown;
-  readonly revision: number | null;
-  readonly stale: boolean;
-  readonly status: EvaluationStatus;
-  readonly target: {
-    readonly label: string;
-    readonly pointer: string;
-  } | null;
-  readonly transcript: readonly string[];
-}
-
-export class MissingJevApiKeyError extends Error {
-  constructor() {
-    super("Add a TypeSafe API key before running this Jev program.");
-    this.name = "MissingJevApiKeyError";
-  }
-}
-
-export interface JevState {
-  readonly active: boolean;
-  readonly configured: boolean;
-}
-
-export interface EditorStateSnapshot {
-  readonly evaluation: EvaluationState;
-  readonly fileIdentity: FileIdentity;
-  readonly graphProjection: DocumentProjection | null;
-  readonly graphStale: boolean;
-  readonly holePreview?: boolean;
-  readonly jev: JevState;
-  readonly live: boolean;
-  readonly projection: DocumentProjection;
-  readonly selectedId: string | null;
-  readonly selectedNode: IndexedSemanticNode | null;
-  readonly selectionHistory: readonly string[];
-  readonly selectionIndex: number;
-  readonly snapshot: DocumentSnapshot;
-  readonly workerError: string | null;
-}
-
-export interface EditorController extends EditorStateSnapshot {
-  readonly applyIntent: (intent: EditIntent) => void;
-  readonly dispose: () => void;
-  readonly download: () => void;
-  readonly getState: () => EditorStateSnapshot;
-  readonly layout: (
-    nodes: readonly GraphLayoutNode[]
-  ) => Promise<
-    Readonly<Record<string, { readonly x: number; readonly y: number }>>
-  >;
-  readonly loadFile: (
-    file: File,
-    handle?: LionFileHandle | null
-  ) => Promise<void>;
-  readonly loadJevExample: () => void;
-  readonly navigateSelection: (direction: -1 | 1) => void;
-  readonly newDocument: () => void;
-  readonly openFile: () => Promise<boolean>;
-  readonly redo: () => void;
-  readonly reloadFile: () => Promise<void>;
-  readonly replaceSource: (sourceText: string) => void;
-  readonly restartWorker: () => void;
-  readonly runEvaluation: (source?: "explicit" | "live") => Promise<void>;
-  readonly runExpression: (node: IndexedSemanticNode) => Promise<void>;
-  readonly save: (overwrite?: boolean) => Promise<"download" | "saved">;
-  readonly saveAs: () => Promise<"download" | "saved">;
-  readonly setExtraBindings: (bindings: readonly string[]) => void;
-  readonly setHolePreview: (next: boolean) => void;
-  readonly setJevApiKey: (apiKey: string | null) => void;
-  readonly setLive: (next: boolean) => void;
-  readonly setSelectedId: (id: string | null, recordHistory?: boolean) => void;
-  readonly subscribe: (listener: () => void) => () => void;
-  readonly undo: () => void;
-}
-
-const INITIAL_EVALUATION: EvaluationState = {
-  derivations: [],
-  error: null,
-  holeReport: null,
-  rendered: "",
-  result: null,
-  revision: null,
-  stale: false,
-  status: "idle",
-  target: null,
-  transcript: [],
-};
-
-const assertRunnableProjection = (
-  projection: DocumentProjection,
-  revision: number,
-  holePreview: boolean
-) => {
-  if (
-    !shouldAllowPreviewRun(projection.status, holePreview) ||
-    projection.revision !== revision
-  ) {
-    throw new InvalidEditError(
-      holePreview
-        ? "Hole Preview requires parseable JSON at the current revision."
-        : "Run requires a valid current Lion document."
-    );
-  }
-};
-
-const shouldSkipEvaluation = (
-  source: "explicit" | "live",
-  usesJev: boolean,
-  apiKey: string | null,
-  revision: number,
-  lastEvaluationRevision: number | null
-) => {
-  if (usesJev && !apiKey) {
-    throw new MissingJevApiKeyError();
-  }
-  return source === "live" && (usesJev || lastEvaluationRevision === revision);
-};
-
-const errorMessage = (error: unknown) => {
-  if (error instanceof Error) {
-    const tagged = error as Error & { _tag?: unknown };
-    const tag = typeof tagged._tag === "string" ? tagged._tag : error.name;
-    if (error.message) {
-      return tag && tag !== "Error" && !error.message.includes(tag)
-        ? `${tag}: ${error.message}`
-        : error.message;
-    }
-    return tag || "Error";
-  }
-  return String(error);
-};
-
-const initialLivePreference = () =>
-  typeof localStorage === "undefined"
-    ? true
-    : localStorage.getItem("lion-editor-live") !== "false";
+export {
+  type FileIdentity,
+  JEV_STARTER_SOURCE,
+  type LionFileHandle,
+  STARTER_SOURCE,
+} from "./editor-files";
+export {
+  type EditorController,
+  type EditorStateSnapshot,
+  type EvaluationState,
+  type EvaluationStatus,
+  type JevState,
+  MissingJevApiKeyError,
+} from "./editor-state";
 
 /** Editor controller for a standalone example or the current Factory snapshot. */
 export function createEditorController(
@@ -297,12 +76,6 @@ export function createEditorController(
   let evaluation: EvaluationState = INITIAL_EVALUATION;
   let holePreview = true;
   let live = initialLivePreference();
-  let fileIdentity: FileIdentity = {
-    direct: false,
-    lastModified: null,
-    name: "untitled.lion.json",
-  };
-  let fileHandle: LionFileHandle | null = null;
   let requestIdSeq = 0;
   let worker: EditorWorkerClient | null = createEditorWorkerClient();
   let evaluationIdSeq = 0;
@@ -400,10 +173,9 @@ export function createEditorController(
   };
 
   const onBeforeUnload = (event: BeforeUnloadEvent) => {
-    if (!editorDocument.snapshot.dirty) {
-      return;
+    if (editorDocument.snapshot.dirty) {
+      event.preventDefault();
     }
-    event.preventDefault();
   };
   if (typeof window !== "undefined") {
     window.addEventListener("beforeunload", onBeforeUnload);
@@ -425,13 +197,8 @@ export function createEditorController(
     commitSnapshot(editorDocument.applyIntent(intent, snapshot.revision));
   };
 
-  const undo = () => {
-    commitSnapshot(editorDocument.undo());
-  };
-
-  const redo = () => {
-    commitSnapshot(editorDocument.redo());
-  };
+  const undo = () => commitSnapshot(editorDocument.undo());
+  const redo = () => commitSnapshot(editorDocument.redo());
 
   const setSelectedId = (id: string | null, recordHistory = true) => {
     selectedId = id;
@@ -464,9 +231,9 @@ export function createEditorController(
   ): Promise<void> => {
     assertRunnableProjection(projection, snapshot.revision, holePreview);
     const revision = snapshot.revision;
-    const value = target
-      ? valueAtPath(snapshot.sourceText, target.path)
-      : Effect.runSync(readJson(snapshot.sourceText));
+    const value: JsonExpr = target
+      ? (valueAtPath(snapshot.sourceText, target.path) as JsonExpr)
+      : parseJsonExact(snapshot.sourceText);
     const evaluationUsesJev = usesTypeSafeBindings(value);
     if (
       shouldSkipEvaluation(
@@ -490,6 +257,7 @@ export function createEditorController(
       derivations: [],
       error: null,
       holeReport: null,
+      proofInspection: null,
       rendered: "",
       result: null,
       revision,
@@ -500,59 +268,22 @@ export function createEditorController(
     };
     notify();
     try {
-      const environment = makeEvaluationEnvironment(
+      const nextEval = await runEditorEvaluation({
         evaluationUsesJev,
+        holePreview,
+        isSubexpression: target !== undefined,
         jevApiKey,
-        transcript
-      );
-      const database = new LogicDatabase();
-      let scope = environment;
-      const onTopEnvironment: NonNullable<
-        IncompleteEvalOptions["onTopEnvironment"]
-      > = (top) => {
-        scope = Object.fromEntries(top.bindings);
-      };
-      const capture = { database, onTopEnvironment };
-      const report = holePreview
-        ? await evaluateWithTypedHolePreview(
-            value,
-            environment,
-            Object.fromEntries(
-              projection.nodes
-                .filter((n) => n.kind === "invalid-call")
-                .map((n) => [n.pointer, n.diagnostic ?? "Invalid Lion call."])
-            ),
-            undefined,
-            capture
-          )
-        : null;
-      const result = report
-        ? report.partialResult
-        : await Effect.runPromise(run(value, environment, capture));
-      const skip = evaluationUsesJev
-        ? "Explanations are unavailable for external calls."
-        : report && !report.complete
-          ? "Complete the holes before requesting an explanation."
-          : undefined;
-      const derivations = await Effect.runPromise(
-        explainEvaluation(value, result, database, scope, skip)
-      );
+        projection,
+        revision,
+        staleCheck: () => editorDocument.snapshot.revision !== revision,
+        target: evaluationTarget,
+        transcript,
+        value,
+      });
       if (evaluationId !== evaluationIdSeq) {
         return;
       }
-      evaluation = {
-        derivations,
-        ...(skip ? {} : { plan: () => planSnapshot(database) }),
-        error: null,
-        holeReport: report,
-        rendered: renderResult(result),
-        result,
-        revision,
-        stale: editorDocument.snapshot.revision !== revision,
-        status: "succeeded",
-        target: evaluationTarget,
-        transcript: [...transcript],
-      };
+      evaluation = nextEval;
       notify();
     } catch (error) {
       if (evaluationId !== evaluationIdSeq) {
@@ -560,8 +291,9 @@ export function createEditorController(
       }
       evaluation = {
         derivations: [],
-        error: errorMessage(error),
+        error: formatEditorError(error),
         holeReport: null,
+        proofInspection: null,
         rendered: "",
         result: null,
         revision,
@@ -609,161 +341,21 @@ export function createEditorController(
   };
 
   const setJevApiKey = (apiKey: string | null) => {
-    const normalized = apiKey?.trim() ?? "";
-    jevApiKey = normalized || null;
+    jevApiKey = apiKey?.trim() || null;
     notify();
   };
 
-  const loadFile = async (
-    file: File,
-    handle: LionFileHandle | null = null
-  ): Promise<void> => {
-    if (file.size > 10 * 1024 * 1024) {
-      throw new Error("This file exceeds the 10 MB local editor limit.");
-    }
-    const sourceText = await file.text();
-    if (sourceText.includes("\uFFFD")) {
-      throw new Error(
-        "The file contains invalid UTF-8 bytes. Re-export it as UTF-8 before editing."
-      );
-    }
-    fileHandle = handle;
-    fileIdentity = {
-      direct: handle !== null,
-      lastModified: file.lastModified || null,
-      name: file.name || handle?.name || "untitled.lion.json",
-    };
-    selectedId = "$";
-    commitSnapshot(editorDocument.reset(sourceText, true));
-  };
-
-  const newDocument = () => {
-    fileHandle = null;
-    fileIdentity = {
-      direct: false,
-      lastModified: null,
-      name: "untitled.lion.json",
-    };
-    selectedId = "$";
-    commitSnapshot(editorDocument.reset(STARTER_SOURCE, true));
-  };
-
-  const loadJevExample = () => {
-    fileHandle = null;
-    fileIdentity = {
-      direct: false,
-      lastModified: null,
-      name: "jev-playground.lion.json",
-    };
-    selectedId = "$";
-    commitSnapshot(editorDocument.reset(JEV_STARTER_SOURCE, true));
-  };
-
-  const openFile = async (): Promise<boolean> => {
-    const picker = (window as LionWindow).showOpenFilePicker;
-    if (!picker) {
-      return false;
-    }
-    const [handle] = await picker({
-      multiple: false,
-      types: [
-        {
-          accept: { "application/json": [".json"] },
-          description: "Lion JSON",
-        },
-      ],
-    });
-    if (!handle) {
-      return true;
-    }
-    await loadFile(await handle.getFile(), handle);
-    return true;
-  };
-
-  const reloadFile = async (): Promise<void> => {
-    if (!fileHandle) {
-      throw new Error(
-        "This imported document has no direct backing file to reload."
-      );
-    }
-    await loadFile(await fileHandle.getFile(), fileHandle);
-  };
-
-  const download = () => {
-    const blob = new Blob([editorDocument.snapshot.sourceText], {
-      type: "application/json;charset=utf-8",
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = window.document.createElement("a");
-    anchor.href = url;
-    anchor.download = fileIdentity.name;
-    anchor.click();
-    URL.revokeObjectURL(url);
-    snapshot = editorDocument.markSaved();
-    notify();
-  };
-
-  const writeHandle = async (
-    handle: LionFileHandle,
-    overwrite = false
-  ): Promise<void> => {
-    const permission = await handle.queryPermission?.({ mode: "readwrite" });
-    if (permission === "denied") {
-      const requested = await handle.requestPermission?.({ mode: "readwrite" });
-      if (requested !== "granted") {
-        throw new Error(
-          "Write permission was denied; the document remains unsaved."
-        );
-      }
-    }
-    const backingFile = await handle.getFile();
-    if (
-      !overwrite &&
-      fileIdentity.lastModified !== null &&
-      backingFile.lastModified !== fileIdentity.lastModified
-    ) {
-      throw new Error("EXTERNAL_CHANGE");
-    }
-    const writable = await handle.createWritable();
-    await writable.write(editorDocument.snapshot.sourceText);
-    await writable.close();
-    const updated = await handle.getFile();
-    fileHandle = handle;
-    fileIdentity = {
-      direct: true,
-      lastModified: updated.lastModified,
-      name: handle.name,
-    };
-    snapshot = editorDocument.markSaved();
-    notify();
-  };
-
-  const saveAs = async (): Promise<"download" | "saved"> => {
-    const picker = (window as LionWindow).showSaveFilePicker;
-    if (!picker) {
-      download();
-      return "download";
-    }
-    const handle = await picker({
-      suggestedName: fileIdentity.name,
-      types: [
-        {
-          accept: { "application/json": [".json"] },
-          description: "Lion JSON",
-        },
-      ],
-    });
-    await writeHandle(handle, true);
-    return "saved";
-  };
-
-  const save = async (overwrite = false): Promise<"download" | "saved"> => {
-    if (!fileHandle) {
-      return saveAs();
-    }
-    await writeHandle(fileHandle, overwrite);
-    return "saved";
-  };
+  const files = createEditorFileManager({
+    getSourceText: () => editorDocument.snapshot.sourceText,
+    markSaved: () => {
+      snapshot = editorDocument.markSaved();
+      notify();
+    },
+    resetDocument: (sourceText) => {
+      selectedId = "$";
+      commitSnapshot(editorDocument.reset(sourceText, true));
+    },
+  });
 
   const layout = async (nodes: readonly GraphLayoutNode[]) => {
     if (!worker) {
@@ -811,7 +403,7 @@ export function createEditorController(
       graphProjection?.nodes.find(({ id }) => id === selectedId) ?? null;
     return {
       evaluation,
-      fileIdentity,
+      fileIdentity: files.getIdentity(),
       graphProjection,
       graphStale:
         projection.status !== "valid" ||
@@ -850,18 +442,17 @@ export function createEditorController(
     listeners.clear();
   };
 
-  // Initial background worker verification
   requestAnalysis();
 
   return {
     applyIntent,
     dispose,
-    download,
+    download: files.download,
     get evaluation() {
       return evaluation;
     },
     get fileIdentity() {
-      return fileIdentity;
+      return files.getIdentity();
     },
     getState,
     get graphProjection() {
@@ -886,22 +477,22 @@ export function createEditorController(
     get live() {
       return live;
     },
-    loadFile,
-    loadJevExample,
+    loadFile: files.loadFile,
+    loadJevExample: files.loadJevExample,
     navigateSelection,
-    newDocument,
-    openFile,
+    newDocument: files.newDocument,
+    openFile: files.openFile,
     get projection() {
       return projection;
     },
     redo,
-    reloadFile,
+    reloadFile: files.reloadFile,
     replaceSource,
     restartWorker,
     runEvaluation,
     runExpression,
-    save,
-    saveAs,
+    save: files.save,
+    saveAs: files.saveAs,
     get selectedId() {
       return selectedId;
     },

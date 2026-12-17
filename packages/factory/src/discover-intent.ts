@@ -2,17 +2,16 @@
  * goal and witness. This adapter verifies each solve and binds human evidence. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { AgentSessionMeta, IntentDatabaseHandle } from "./intent-db.ts";
+import { isSecretBearingText } from "./intent-kernel.ts";
 import {
   type Atom,
   type ChangeProposal,
-  evalLionSync,
   type MakeTrueProblem,
   makeTrue,
-  safeStdlib,
   verifyChange,
-} from "@lionlang/core";
-import type { AgentSessionMeta, IntentDatabaseHandle } from "./intent-db.ts";
-import { isSecretBearingText } from "./intent-kernel.ts";
+} from "./lion-planner.ts";
+import { evalLionSync } from "./lion-runtime.ts";
 import { digest, plainCopy, requireCondition, strict } from "./plan-world.ts";
 
 const program = JSON.parse(
@@ -93,7 +92,7 @@ const checkAtom = (a: Atom) =>
 // The enforcing rule ID is the canonical JSON of the atom. Neither user text
 // nor a generated summary is interpreted as executable Lion.
 async function history(db: IntentDatabaseHandle, domain: string) {
-  const rows = await db.queryIntents([
+  const baseRows = await db.queryIntents([
     "and",
     ["intent_applies_to", "?id", ["quote", domain]],
     ["factory_rule_satisfies", "?rule", "?id", ["quote", mechanism]],
@@ -110,16 +109,34 @@ async function history(db: IntentDatabaseHandle, domain: string) {
       "?_",
       false,
     ],
-    [
-      "or",
-      [
-        "and",
-        ["active_intent", "?id", "?_", "?_", "?_", "?_", "?_"],
-        ["=", "?active", true],
-      ],
-      ["and", ["superseded_intent", "?id"], ["=", "?active", false]],
-    ],
   ]);
+  const activeIds = new Set(
+    (
+      await db.queryIntents([
+        "active_intent",
+        "?id",
+        "?_",
+        "?_",
+        "?_",
+        "?_",
+        "?_",
+      ])
+    ).map((r) => String(r.id))
+  );
+  const supersededIds = new Set(
+    (await db.queryIntents(["superseded_intent", "?id"])).map((r) =>
+      String(r.id)
+    )
+  );
+  const rows: (Record<string, unknown> & { readonly active: boolean })[] = [];
+  for (const row of baseRows) {
+    const id = String(row.id);
+    if (activeIds.has(id)) {
+      rows.push({ ...row, active: true });
+    } else if (supersededIds.has(id)) {
+      rows.push({ ...row, active: false });
+    }
+  }
   return rows
     .map(({ id, rule, polarity, topic: key, active, source }) => {
       requireCondition(
@@ -170,7 +187,7 @@ export async function discoverIntent(
       ["quote", saved.filter((r) => r.active)],
       "solve",
     ],
-    { environment: { ...safeStdlib, solve }, permissions: { readOnly: true } }
+    { environment: { solve }, permissions: { readOnly: true } }
   ) as Comparison;
   requireCondition(
     revision === db.database.revision &&

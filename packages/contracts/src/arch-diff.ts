@@ -1,11 +1,17 @@
 /**
- * Baseline-graph ArchitectureDiff blast-radius classifier powered by @lionlang/core native schema/includes? directional compatibility with reader-default normalization and explicit schemaUnknown reporting.
+ * Baseline-graph ArchitectureDiff blast-radius classifier powered by
+ * `@lionlang/core` native `schemaIncludes` directional compatibility with
+ * reader-default normalization, closed-record alignment, directional
+ * numeric/length constraint checks, and explicit `schemaUnknown` reporting.
  */
 
-import { run } from "@lionlang/core/evaluation";
-import { canonicalSortedJson, isPlainObject } from "@lionlang/core/logic";
-import { safeStdlib } from "@lionlang/core/modules";
-import { Effect } from "effect";
+import {
+  canonicalSortedJson,
+  isPlainObject,
+  type JsonExpr,
+  parseSchemaVal,
+  schemaIncludes,
+} from "@lionlang/core";
 import {
   type ArchImpactKind,
   classifyArchImpactKind,
@@ -15,11 +21,14 @@ import {
   type SchemaCompatStrategy,
   type SchemaCompatVerdict,
 } from "./arch-diff-kernel.ts";
+import type { ContractIngestReport } from "./contract-ingest.ts";
+import { compareSchemaConstraints } from "./schema-constraints.ts";
 import {
-  type ContractIngestReport,
+  closeObjectPair,
   convertAvroToLionSchema,
   convertJsonSchemaToLionSchema,
-} from "./contract-ingest.ts";
+  plainJsonToVal,
+} from "./schema-convert.ts";
 
 export interface ArchCatalogMessage {
   readonly consumers: readonly string[];
@@ -63,134 +72,34 @@ export interface ArchitectureDiffBlastRadiusReport {
   readonly unknownSchemaCount: number;
 }
 
-/** Normalizes JSON Schema or Avro schemas into Lion schema ASTs while relaxing required fields that carry explicit reader defaults (caveat even-c-schema-default-value-semantics) before invoking @lionlang/core schema/includes?. */
+/** Normalizes JSON Schema or Avro schemas into canonical `@lionlang/core` schema data while relaxing required fields that carry explicit reader defaults before invoking `schemaIncludes`. */
 export const normalizeSchemaForCompat = (
   rawSchema: unknown
-): { readonly known: boolean; readonly lionSchema: unknown } => {
+): { readonly known: boolean; readonly lionSchema: JsonExpr | undefined } => {
   if (!isPlainObject(rawSchema)) {
     return { known: false, lionSchema: undefined };
   }
-  const rec = rawSchema as Record<string, unknown>;
-  if (rec.type === "record" && Array.isArray(rec.fields)) {
-    const shape = {} as Record<string, unknown>;
-    for (const f of rec.fields as unknown[]) {
-      if (isPlainObject(f)) {
-        const fr = f as Record<string, unknown>;
-        const fn = String(fr.name ?? "");
-        if (fn.length === 0) {
-          continue;
-        }
-        const inner = convertAvroToLionSchema(fr.type);
-        const hasDefault = Object.hasOwn(fr, "default");
-        shape[fn] = hasDefault ? ["schema/optional", inner] : inner;
-      }
-    }
-    return { known: true, lionSchema: shape };
+  if (rawSchema.type === "record" && Array.isArray(rawSchema.fields)) {
+    return {
+      known: true,
+      lionSchema: convertAvroToLionSchema(rawSchema, true),
+    };
   }
   if (
-    isPlainObject(rec.properties) ||
-    typeof rec.type === "string" ||
-    Array.isArray(rec.enum)
+    isPlainObject(rawSchema.properties) ||
+    typeof rawSchema.type === "string" ||
+    Array.isArray(rawSchema.type) ||
+    Array.isArray(rawSchema.enum)
   ) {
-    if (!isPlainObject(rec.properties)) {
-      return { known: true, lionSchema: convertJsonSchemaToLionSchema(rec) };
-    }
-    const props = rec.properties as Record<string, unknown>;
-    const reqArr = rec.required;
-    const reqSet = new Set<string>();
-    if (Array.isArray(reqArr)) {
-      for (const rq of reqArr) {
-        reqSet.add(String(rq));
-      }
-    }
-    const shape = {} as Record<string, unknown>;
-    for (const entry of Object.entries(props)) {
-      const k = entry[0];
-      const v = entry[1];
-      const sub = convertJsonSchemaToLionSchema(v);
-      const hasDefault =
-        isPlainObject(v) &&
-        Object.hasOwn(v as Record<string, unknown>, "default");
-      shape[k] = reqSet.has(k) && !hasDefault ? sub : ["schema/optional", sub];
-    }
-    return { known: true, lionSchema: shape };
+    return {
+      known: true,
+      lionSchema: convertJsonSchemaToLionSchema(rawSchema, true),
+    };
   }
   return { known: false, lionSchema: undefined };
 };
 
-// Preserve constraints lost by schema conversion. Compare common numeric
-// fields directionally and propagate uncertainty for unmodeled keywords.
-const compareConstraints = (before: unknown, after: unknown) => {
-  const result = { known: true, oldSubNew: true, newSubOld: true };
-  const visit = (a: unknown, b: unknown): void => {
-    if (canonicalSortedJson(a) === canonicalSortedJson(b)) {
-      return;
-    }
-    if (!(isPlainObject(a) && isPlainObject(b))) {
-      result.known = false;
-      return;
-    }
-    const numeric =
-      ["integer", "number"].includes(String(a.type)) && a.type === b.type;
-    for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
-      if (
-        [
-          "description",
-          "title",
-          "examples",
-          "default",
-          "required",
-          "type",
-          "$schema",
-        ].includes(key)
-      ) {
-        continue;
-      }
-      const left = a[key],
-        right = b[key];
-      if (key === "properties" && isPlainObject(left) && isPlainObject(right)) {
-        for (const name of Object.keys(left)) {
-          if (Object.hasOwn(right, name)) {
-            visit(left[name], right[name]);
-          }
-        }
-      } else if (key === "items" && left && right) {
-        visit(left, right);
-      } else if (numeric && (key === "minimum" || key === "maximum")) {
-        const direction = key === "minimum" ? 1 : -1;
-        const limit = (v: unknown) =>
-          v === undefined
-            ? Number.NEGATIVE_INFINITY
-            : typeof v === "number" && Number.isFinite(v)
-              ? v * direction
-              : Number.NaN;
-        const x = limit(left),
-          y = limit(right);
-        if (Number.isNaN(x) || Number.isNaN(y)) {
-          result.known = false;
-        }
-        result.oldSubNew &&= x >= y;
-        result.newSubOld &&= y >= x;
-      } else if (
-        key === "fields" &&
-        a.type === "record" &&
-        b.type === "record"
-      ) {
-      } else if (
-        left === undefined ||
-        right === undefined ||
-        canonicalSortedJson(left) !== canonicalSortedJson(right)
-      ) {
-        result.known = false;
-      }
-    }
-  };
-  if (before !== undefined && after !== undefined) {
-    visit(before, after);
-  }
-  return result;
-};
-/** Evaluates directional BACKWARD/FORWARD/FULL/NONE schema compatibility directly via @lionlang/core native schema/includes? after reader-default normalization. */
+/** Evaluates directional BACKWARD/FORWARD/FULL/NONE schema compatibility directly via `@lionlang/core` `schemaIncludes` after reader-default normalization. */
 export const checkDirectionalSchemaCompat = (
   oldSchema: unknown,
   newSchema: unknown,
@@ -209,9 +118,13 @@ export const checkDirectionalSchemaCompat = (
   }
   const oldNorm = normalizeSchemaForCompat(oldSchema);
   const newNorm = normalizeSchemaForCompat(newSchema);
-  const constraints = compareConstraints(oldSchema, newSchema);
+  const constraints = compareSchemaConstraints(oldSchema, newSchema);
   const known = oldNorm.known && newNorm.known && constraints.known;
-  if (!known) {
+  if (
+    !known ||
+    oldNorm.lionSchema === undefined ||
+    newNorm.lionSchema === undefined
+  ) {
     return {
       breaking: null,
       newSubOld: false,
@@ -221,37 +134,9 @@ export const checkDirectionalSchemaCompat = (
       verdict: "unknown",
     };
   }
-  try {
-    const prog = [
-      "begin",
-      ["schema", "OldContract", oldNorm.lionSchema],
-      ["schema", "NewContract", newNorm.lionSchema],
-      {
-        newSubOld: ["schema/includes?", "NewContract", "OldContract"],
-        oldSubNew: ["schema/includes?", "OldContract", "NewContract"],
-      },
-    ];
-    const res = Effect.runSync(run(prog, safeStdlib)) as {
-      readonly newSubOld: boolean;
-      readonly oldSubNew: boolean;
-    };
-    const oldSubNew = res.oldSubNew === true && constraints.oldSubNew;
-    const newSubOld = res.newSubOld === true && constraints.newSubOld;
-    const verdict = classifySchemaCompatDirection(
-      oldSubNew,
-      newSubOld,
-      true,
-      strategy
-    );
-    return {
-      breaking: verdict === "breaking",
-      newSubOld,
-      oldSubNew,
-      schemaUnknown: false,
-      strategy,
-      verdict,
-    };
-  } catch (_evalErr) {
+  const oldParsed = parseSchemaVal(plainJsonToVal(oldNorm.lionSchema));
+  const newParsed = parseSchemaVal(plainJsonToVal(newNorm.lionSchema));
+  if (oldParsed.tag !== "ok" || newParsed.tag !== "ok") {
     return {
       breaking: null,
       newSubOld: false,
@@ -261,9 +146,31 @@ export const checkDirectionalSchemaCompat = (
       verdict: "unknown",
     };
   }
+  const [oldClosed, newClosed] = closeObjectPair(
+    oldParsed.value,
+    newParsed.value
+  );
+  const oldSubNew =
+    schemaIncludes(oldClosed, newClosed) && constraints.oldSubNew;
+  const newSubOld =
+    schemaIncludes(newClosed, oldClosed) && constraints.newSubOld;
+  const verdict = classifySchemaCompatDirection(
+    oldSubNew,
+    newSubOld,
+    true,
+    strategy
+  );
+  return {
+    breaking: verdict === "breaking",
+    newSubOld,
+    oldSubNew,
+    schemaUnknown: false,
+    strategy,
+    verdict,
+  };
 };
 
-/** Computes a baseline-graph ArchitectureDiff blast-radius report classifying schema_breaking_change, message_removed, producer_removed, and consumer_removed with impacted consumers and owning teams. */
+/** Computes a baseline-graph ArchitectureDiff blast-radius report classifying `schema_breaking_change`, `message_removed`, `producer_removed`, and `consumer_removed` with impacted consumers and owning teams. */
 export const computeArchitectureDiffBlastRadius = (
   baseline: ArchCatalogSnapshot,
   proposed: ArchCatalogSnapshot,
@@ -289,7 +196,7 @@ export const computeArchitectureDiffBlastRadius = (
   for (const m of proposed.messages) {
     propMap.set(m.id, m);
   }
-  const changes = [] as ArchDiffChangeRecord[];
+  const changes: ArchDiffChangeRecord[] = [];
   const allConsumers = new Set<string>();
   const allTeams = new Set<string>();
   let breakingCount = 0;
@@ -371,7 +278,7 @@ export const computeArchitectureDiffBlastRadius = (
       canonicalSortedJson(bm.operation ?? null) !==
         canonicalSortedJson(pm.operation ?? null)
     ) {
-      unknownSchemaCount++;
+      unknownSchemaCount += 1;
       changes.push({
         breaking: null,
         kind: "operation_changed",
@@ -431,7 +338,7 @@ export const computeArchitectureDiffBlastRadius = (
   };
 };
 
-/** Renders a concise PR Markdown blast-radius report from computeArchitectureDiffBlastRadius. */
+/** Renders a concise PR Markdown blast-radius report from `computeArchitectureDiffBlastRadius`. */
 export const renderArchitectureDiffMarkdown = (
   report: ArchitectureDiffBlastRadiusReport
 ): string => {
@@ -455,11 +362,11 @@ export const renderArchitectureDiffMarkdown = (
   return `${lines.join("\n")}\n`;
 };
 
-/** Projects a ContractIngestReport (AsyncAPI, OpenAPI, Avro, or JSON Schema) into an ArchCatalogSnapshot ready for computeArchitectureDiffBlastRadius. */
+/** Projects a `ContractIngestReport` (AsyncAPI, OpenAPI, Avro, or JSON Schema) into an `ArchCatalogSnapshot` ready for `computeArchitectureDiffBlastRadius`. */
 export const contractReportToCatalogSnapshot = (
   report: ContractIngestReport
 ): ArchCatalogSnapshot => {
-  const serviceOwners = {} as Record<string, string>;
+  const serviceOwners: Record<string, string> = {};
   for (const s of report.services) {
     serviceOwners[s.id] = s.owner;
   }
@@ -476,7 +383,7 @@ export const contractReportToCatalogSnapshot = (
       channelProducers.set(e.channel, ps);
     }
   }
-  const messages = [] as ArchCatalogMessage[];
+  const messages: ArchCatalogMessage[] = [];
   for (const m of report.messages) {
     const prods = new Set<string>(channelProducers.get(m.channel));
     prods.add(m.serviceId);

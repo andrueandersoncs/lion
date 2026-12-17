@@ -1,14 +1,13 @@
 /**
  * Single-command task-context loader (`bun run context <path-or-topic>`).
- * Surfaces owning specs, `.lion/model.json` architecture layer & neighbors, active policy
- * baselines/invariants, matching `DECISIONS.md` entries, and targeted test/verification commands
- * in <80 lines so AI agents start every task grounded without exploratory churn.
+ * Surfaces `.lion/model.json` architecture layer & neighbors, active policy
+ * baselines/invariants, matching `factory/project.json` / `DECISIONS.md` entries,
+ * and targeted test/verification commands in <80 lines.
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { loadDecisionLedger } from "./decision-schema.ts";
-import { listSpecFilesRecursive } from "./spec-manifest.ts";
 
 export interface TaskContextReport {
   readonly baselines: readonly string[];
@@ -16,7 +15,6 @@ export interface TaskContextReport {
   readonly decisions: readonly string[];
   readonly layerInfo: readonly string[];
   readonly matchingTests: readonly string[];
-  readonly owningSpecs: readonly string[];
   readonly policyInvariants: readonly string[];
   readonly query: string;
 }
@@ -37,34 +35,6 @@ const walkTests = (dir: string, out: string[] = []): string[] => {
   return out;
 };
 
-const findOwningSpecs = (
-  repoRoot: string,
-  queryLower: string,
-  normalizedQuery: string
-): readonly string[] => {
-  const hits: string[] = [];
-  for (const abs of listSpecFilesRecursive(repoRoot)) {
-    const rel = relative(repoRoot, abs).replaceAll("\\", "/");
-    try {
-      const parsed = JSON.parse(readFileSync(abs, "utf8")) as {
-        readonly module?: string;
-        readonly target?: string;
-      };
-      const target = parsed.target ?? "";
-      if (
-        target === normalizedQuery ||
-        rel === normalizedQuery ||
-        rel.toLowerCase().includes(queryLower) ||
-        target.toLowerCase().includes(queryLower) ||
-        (parsed.module ?? "").toLowerCase().includes(queryLower)
-      ) {
-        hits.push(`${rel} -> ${target}`);
-      }
-    } catch {}
-  }
-  return hits.slice(0, 10);
-};
-
 const readArchLayerInfo = (
   repoRoot: string,
   normalizedQuery: string
@@ -79,15 +49,16 @@ const readArchLayerInfo = (
     const raw = readFileSync(modelPath, "utf8");
     const lines: string[] = [];
     if (pkgName !== undefined) {
+      const escaped = pkgName.replace("/", "\\/");
       const groupRe = new RegExp(
-        `\\["member",\\s*"${pkgName.replace("/", "\\/")}",\\s*"([^"]+)"\\]`
+        `\\["member",\\s*(?:\\["quote",\\s*)?"${escaped}"\\]?,\\s*(?:\\["quote",\\s*)?"([^"]+)"`
       );
       const gm = groupRe.exec(raw);
       if (gm !== null) {
         lines.push(`package: ${pkgName} (group: ${gm[1]})`);
       }
       const edgeRe = new RegExp(
-        `\\["edge",\\s*"${pkgName.replace("/", "\\/")}",\\s*"([^"]+)",\\s*"import"`,
+        `\\["edge",\\s*(?:\\["quote",\\s*)?"${escaped}"\\]?,\\s*(?:\\["quote",\\s*)?"([^"]+)"\\]?,\\s*(?:\\["quote",\\s*)?"import"`,
         "g"
       );
       const deps = [
@@ -126,7 +97,6 @@ const readMatchingBaselines = (
 
 const stemOf = (normalizedQuery: string): string =>
   basename(normalizedQuery, ".ts")
-    .replace(/\.lion\.json$/, "")
     .replace(/-kernel$/, "")
     .toLowerCase();
 
@@ -235,7 +205,6 @@ export const buildTaskContext = (
   const normalizedQuery = rawQuery.replaceAll("\\", "/").replace(/^\.\//, "");
   const queryLower = normalizedQuery.toLowerCase();
   const stem = stemOf(normalizedQuery);
-  const owningSpecs = findOwningSpecs(repoRoot, queryLower, normalizedQuery);
   const layerInfo = readArchLayerInfo(repoRoot, normalizedQuery);
   const baselines = readMatchingBaselines(repoRoot, normalizedQuery);
   const policyInvariants = readMatchingPolicies(repoRoot, queryLower, stem);
@@ -256,12 +225,6 @@ export const buildTaskContext = (
   if (matchingTests.length > 0) {
     commands.push(`bunx vitest run ${matchingTests.slice(0, 3).join(" ")}`);
   }
-  if (owningSpecs.length > 0) {
-    const firstSpec = owningSpecs[0]?.split(" -> ")[0];
-    if (firstSpec !== undefined) {
-      commands.push(`bun run extract --spec ${firstSpec}`);
-    }
-  }
   commands.push(`bun run policy -- --files ${normalizedQuery}`);
   commands.push("bun run verify");
 
@@ -271,7 +234,6 @@ export const buildTaskContext = (
     decisions,
     layerInfo,
     matchingTests,
-    owningSpecs,
     policyInvariants,
     query: normalizedQuery,
   };
@@ -289,11 +251,10 @@ export const formatTaskContext = (ctx: TaskContextReport): string => {
       lines.push(`  - ${item}`);
     }
   };
-  pushSection("Owning specs", ctx.owningSpecs);
   pushSection("Architecture (.lion/model.json)", ctx.layerInfo);
   pushSection("Active baselines", ctx.baselines);
   pushSection("Governing policy invariants", ctx.policyInvariants);
-  pushSection("Relevant DECISIONS.md entries", ctx.decisions);
+  pushSection("Relevant decisions", ctx.decisions);
   pushSection("Matching tests", ctx.matchingTests);
   pushSection("Suggested commands", ctx.commands);
   return lines.join("\n");

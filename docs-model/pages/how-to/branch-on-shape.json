@@ -2,495 +2,352 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "branch-on-shape",
-      "how-to",
-      3,
-      "Branch on a value's shape",
+      "quote",
+      "branch-on-shape"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    3,
+    [
+      "quote",
+      "Branch on a value's shape"
+    ],
+    [
+      "quote",
       "Choose what to do with a value based on its type or its structure, with match and cond."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "branch-on-shape",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "branch-on-shape-section-1",
-          "program": [
+      "quote",
+      "branch-on-shape"
+    ],
+    1,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "branch-on-shape-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "This guide shows how to pick a branch based on what a value is. Use `match` when the choice depends on the value's type or structure, and `cond` when it depends on conditions you compute. The patterns of `match` are [schemas](#check-data)."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Branch on a value's type"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Give `match` the value, then pairs of a schema and a function, then a fallback function. A predicate is a schema: the first one that returns `true` picks its function, which receives the value:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "branch-on-shape",
-      2,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Match on type",
-          "program": [
-            "begin",
-            [
-              "define",
-              "describe",
-              [
-                "lambda",
-                [
-                  "value"
-                ],
-                [
-                  "match",
-                  "value",
-                  [
-                    "value/number?",
-                    [
-                      "lambda",
-                      [
-                        "n"
-                      ],
-                      "a number"
-                    ]
-                  ],
-                  [
-                    "value/string?",
-                    [
-                      "lambda",
-                      [
-                        "s"
-                      ],
-                      [
-                        "string/concat",
-                        "a string: ",
-                        "s"
-                      ]
-                    ]
-                  ],
-                  [
-                    "value/array?",
-                    [
-                      "lambda",
-                      [
-                        "xs"
-                      ],
-                      "a list"
-                    ]
-                  ],
-                  [
-                    "lambda",
-                    [
-                      "other"
-                    ],
-                    "something else"
-                  ]
+              {
+                "text": [
+                  "This guide shows how to pick a branch based on what a value is. Use `match` when the choice depends on the value's type or structure, and `cond` when it depends on conditions you compute. The patterns of `match` are [schemas](#check-data)."
                 ]
-              ]
-            ],
-            [
-              "array/map",
-              [
-                "quote",
-                [
-                  7,
-                  "hi",
-                  [
-                    1,
-                    2
-                  ],
-                  null
-                ]
-              ],
-              "describe"
+              }
             ]
           ],
-          "source": "[\"begin\",\n  [\"define\", \"describe\",\n    [\"lambda\", [\"value\"],\n      [\"match\", \"value\",\n        [\"value/number?\", [\"lambda\", [\"n\"], \"a number\"]],\n        [\"value/string?\", [\"lambda\", [\"s\"], [\"string/concat\", \"a string: \", \"s\"]]],\n        [\"value/array?\", [\"lambda\", [\"xs\"], \"a list\"]],\n        [\"lambda\", [\"other\"], \"something else\"]]]],\n  [\"array/map\", [\"quote\", [7, \"hi\", [1, 2], null]], \"describe\"]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "branch-on-shape",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "branch-on-shape-section-3",
-          "program": [
-            "ui/prose",
+          [
+            "ui/heading",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Branch on a record's structure"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A record is a schema too. A record fits it when it has the same keys, with a value that fits the schema under each. A plain value fits a value equal to it, so a field can pick the branch. Records nest, and `schema/open` fits a record whatever other keys it has:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "branch-on-shape",
-      4,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Match on structure",
-          "program": [
-            "begin",
-            [
-              "define",
-              "route",
-              [
-                "lambda",
-                [
-                  "message"
-                ],
-                [
-                  "match",
-                  "message",
-                  [
-                    {
-                      "type": "order",
-                      "order": {
-                        "id": "value/number?"
-                      }
-                    },
-                    [
-                      "lambda",
-                      [
-                        "m"
-                      ],
-                      [
-                        "object/get-path",
-                        "m",
-                        "order.id"
-                      ]
-                    ]
-                  ],
-                  [
-                    {
-                      "type": [
-                        "schema/anyOf",
-                        "ping",
-                        "hello"
-                      ]
-                    },
-                    [
-                      "lambda",
-                      [
-                        "m"
-                      ],
-                      "pong"
-                    ]
-                  ],
-                  [
-                    [
-                      "schema/open",
-                      {
-                        "type": "note"
-                      }
-                    ],
-                    [
-                      "lambda",
-                      [
-                        "m"
-                      ],
-                      [
-                        "object/get",
-                        "m",
-                        "text"
-                      ]
-                    ]
-                  ],
-                  [
-                    "lambda",
-                    [
-                      "m"
-                    ],
-                    "unknown message"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "array/map",
-              [
-                "quote",
-                [
-                  {
-                    "type": "order",
-                    "order": {
-                      "id": 42
-                    }
-                  },
-                  {
-                    "type": "ping"
-                  },
-                  {
-                    "type": "note",
-                    "text": "call back",
-                    "from": "ada"
-                  },
-                  {
-                    "type": "order",
-                    "order": {
-                      "id": "x"
-                    }
-                  }
-                ]
-              ],
-              "route"
+              {
+                "level": 2,
+                "text": "Branch on a value's type"
+              }
             ]
           ],
-          "source": "[\"begin\",\n  [\"define\", \"route\",\n    [\"lambda\", [\"message\"],\n      [\"match\", \"message\",\n        [{\"type\": \"order\", \"order\": {\"id\": \"value/number?\"}},\n         [\"lambda\", [\"m\"], [\"object/get-path\", \"m\", \"order.id\"]]],\n        [{\"type\": [\"schema/anyOf\", \"ping\", \"hello\"]},\n         [\"lambda\", [\"m\"], \"pong\"]],\n        [[\"schema/open\", {\"type\": \"note\"}],\n         [\"lambda\", [\"m\"], [\"object/get\", \"m\", \"text\"]]],\n        [\"lambda\", [\"m\"], \"unknown message\"]]]],\n  [\"array/map\",\n    [\"quote\", [\n      {\"type\": \"order\", \"order\": {\"id\": 42}},\n      {\"type\": \"ping\"},\n      {\"type\": \"note\", \"text\": \"call back\", \"from\": \"ada\"},\n      {\"type\": \"order\", \"order\": {\"id\": \"x\"}}]],\n    \"route\"]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "branch-on-shape",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "branch-on-shape-section-5",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A predicate that fails, or returns something other than `true`, counts as no match, so a pattern never crashes on data of the wrong type. A string in a pattern is a name first, as everywhere: `\"order\"` is the string unless something is bound to `order`, and `[\"quote\", \"order\"]` is always the string."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Branch on computed conditions"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "When the choice depends on comparisons, list condition and result pairs in `cond`, with an optional `else` at the end:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "Give `match` the value, then pairs of a schema and a function, then a fallback function. A predicate is a schema: the first one that returns `true` picks its function, which receives the value:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "branch-on-shape",
-      6,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Cond",
-          "program": [
-            "begin",
+      "quote",
+      "branch-on-shape"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Match on type",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"describe\",\n      [\n        \"fn\",\n        [\n          \"value\"\n        ],\n        [\n          \"match\",\n          \"value\",\n          [\n            [\n              \"fits\",\n              \"rat\"\n            ],\n            [\n              \"quote\",\n              \"number\"\n            ]\n          ],\n          [\n            [\n              \"fits\",\n              \"str\"\n            ],\n            [\n              \"quote\",\n              \"string\"\n            ]\n          ],\n          [\n            [\n              \"fits\",\n              [\n                \"arr\",\n                \"any\"\n              ]\n            ],\n            [\n              \"quote\",\n              \"list\"\n            ]\n          ],\n          [\n            \"_\",\n            [\n              \"quote\",\n              \"other\"\n            ]\n          ]\n        ]\n      ]\n    ]\n  ],\n  [\n    \"map\",\n    \"describe\",\n    [\n      \"list\",\n      42,\n      [\n        \"quote\",\n        \"hi\"\n      ],\n      [\n        \"list\",\n        1,\n        2\n      ],\n      null\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "branch-on-shape"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "branch-on-shape-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
             [
-              "define",
-              "grade",
-              [
-                "lambda",
-                [
-                  "score"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "number/greaterThanOrEqualTo",
-                      "score",
-                      90
-                    ],
-                    "A"
-                  ],
-                  [
-                    [
-                      "number/greaterThanOrEqualTo",
-                      "score",
-                      75
-                    ],
-                    "B"
-                  ],
-                  [
-                    "else",
-                    "C"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "array/map",
-              [
-                "array/make",
-                95,
-                80,
-                40
-              ],
-              "grade"
+              "quote",
+              {
+                "level": 2,
+                "text": "Branch on a record's structure"
+              }
             ]
           ],
-          "source": "[\"begin\",\n  [\"define\", \"grade\",\n    [\"lambda\", [\"score\"],\n      [\"cond\",\n        [[\"number/greaterThanOrEqualTo\", \"score\", 90], \"A\"],\n        [[\"number/greaterThanOrEqualTo\", \"score\", 75], \"B\"],\n        [\"else\", \"C\"]]]],\n  [\"array/map\", [\"array/make\", 95, 80, 40], \"grade\"]]"
-        }
-      ]
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A record is a schema too. A record fits it when it has the same keys, with a value that fits the schema under each. A plain value fits a value equal to it, so a field can pick the branch. Records nest, and `schema/open` fits a record whatever other keys it has:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "branch-on-shape",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "branch-on-shape-section-7",
-          "program": [
+      "quote",
+      "branch-on-shape"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Match on structure",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"route\",\n      [\n        \"fn\",\n        [\n          \"msg\"\n        ],\n        [\n          \"match\",\n          \"msg\",\n          [\n            [\n              \"adt\",\n              \"Order\",\n              \"id\",\n              \"amt\"\n            ],\n            {\n              \"route\": [\n                \"quote\",\n                \"orders\"\n              ],\n              \"id\": \"id\",\n              \"amt\": \"amt\"\n            }\n          ],\n          [\n            [\n              \"adt\",\n              \"Refund\",\n              \"id\"\n            ],\n            {\n              \"route\": [\n                \"quote\",\n                \"refunds\"\n              ],\n              \"id\": \"id\"\n            }\n          ],\n          [\n            \"_\",\n            {\n              \"route\": [\n                \"quote\",\n                \"unknown\"\n              ]\n            }\n          ]\n        ]\n      ]\n    ]\n  ],\n  [\n    \"list\",\n    [\n      \"route\",\n      [\n        \"adt\",\n        \"Order\",\n        1,\n        50\n      ]\n    ],\n    [\n      \"route\",\n      [\n        \"adt\",\n        \"Refund\",\n        2\n      ]\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "branch-on-shape"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "branch-on-shape-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "text": [
+                  "A predicate that fails, or returns something other than `true`, counts as no match, so a pattern never crashes on data of the wrong type. A string in a pattern is a name first, as everywhere: `\"order\"` is the string unless something is bound to `order`, and `[\"quote\", \"order\"]` is always the string."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Without an `else`, a `cond` with no matching condition returns `null`. Conditions use JavaScript truthiness: `false`, `null`, `0`, and `\"\"` do not match, and every list and record does."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "text": "Branch on computed conditions"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Related"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "[`match`](#form-match) and [`cond`](#form-cond) in the reference.",
-                    "[The `value` module](#module-value) lists the type predicates, and [the `schema` module](#module-schema) the functions that build schemas.",
-                    "[Check the shape of data](#check-data) shows what else a schema can do."
-                  ]
-                }
-              ]
+              "quote",
+              {
+                "text": [
+                  "When the choice depends on comparisons, list condition and result pairs in `cond`, with an optional `else` at the end:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "branch-on-shape"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Cond",
+        "program": [
+          "begin",
+          [
+            "define",
+            "grade",
+            [
+              "lambda",
+              [
+                "score"
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "score",
+                    90
+                  ],
+                  "A"
+                ],
+                [
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "score",
+                    75
+                  ],
+                  "B"
+                ],
+                [
+                  "else",
+                  "C"
+                ]
+              ]
+            ]
+          ],
+          [
+            "array/map",
+            [
+              "array/make",
+              95,
+              80,
+              40
+            ],
+            "grade"
+          ]
+        ],
+        "source": "[\n  \"let\",\n  [\n    [\n      \"grade\",\n      [\n        \"fn\",\n        [\n          \"score\"\n        ],\n        [\n          \"if\",\n          [\n            \">=\",\n            \"score\",\n            90\n          ],\n          [\n            \"quote\",\n            \"A\"\n          ],\n          [\n            \"if\",\n            [\n              \">=\",\n              \"score\",\n              75\n            ],\n            [\n              \"quote\",\n              \"B\"\n            ],\n            [\n              \"quote\",\n              \"C\"\n            ]\n          ]\n        ]\n      ]\n    ]\n  ],\n  [\n    \"map\",\n    \"grade\",\n    [\n      \"list\",\n      95,\n      80,\n      40\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "branch-on-shape"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "branch-on-shape-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Without an `else`, a `cond` with no matching condition returns `null`. Conditions use JavaScript truthiness: `false`, `null`, `0`, and `\"\"` do not match, and every list and record does."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Related"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "[`match`](#form-match) and [`cond`](#form-cond) in the reference.",
+                  "[The `value` module](#module-value) lists the type predicates, and [the `schema` module](#module-schema) the functions that build schemas.",
+                  "[Check the shape of data](#check-data) shows what else a schema can do."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
     ]
   ]
 ]

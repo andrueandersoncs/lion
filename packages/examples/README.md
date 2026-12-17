@@ -1,8 +1,8 @@
 # Examples
 
-Runnable examples for `@lionlang/core`, `@lionlang/core/dsl`, `@lionlang/ui`, and `@lionlang/typesafe-ai`.
+Runnable canonical 5-in-1 Lion examples for `@lionlang/core`, `@lionlang/store`, `@lionlang/ui`, `@lionlang/factory`, and `@lionlang/typesafe-ai`.
 
-All 30 JSON examples are statically verified in CI, and the 26 standalone `core` and `ui/*` studio JSON examples are evaluated end-to-end in `packages/examples/src/examples.test.ts` (including `unified-billing-and-contracts.json`, `pricing-margin-guardrail.json`, `regulatory-compliance-prover.json`, `treasury-ledger-conservation.json`, and `verified-escrow-protocol.json`).
+All 30 JSON examples are statically verified with `analyze()` (0 diagnostics), all 9 core/TypeSafe JSON examples execute end-to-end, and all 21 `ui/*` showcase JSON apps execute and pass formal UI/UX verification (`verifyUiProgram` with 0 violations) in `packages/examples/src/examples.test.ts`.
 
 ## Run
 
@@ -18,6 +18,8 @@ Run individual TypeScript hosts or tests:
 bun run --cwd packages/examples logic
 bun run --cwd packages/examples schemas
 bun run --cwd packages/examples cloudflare-do
+bun run --cwd packages/examples discover-intent
+bun run --cwd packages/examples make-true
 bun run --cwd packages/examples test
 ```
 

@@ -75,13 +75,22 @@ export const lionMechanisms = (node: ts.Node, report: Report) => {
       report("refinement_projection", map);
     }
   }
-  if (
-    headed(node, "rule") &&
-    arg &&
-    ts.isArrayLiteralExpression(arg) &&
-    (containsForm(node, "not") || containsForm(arg, "cond"))
-  ) {
-    report("rule_filter", node);
+  if (headed(node, "rule")) {
+    const headExpr =
+      arg && ts.isArrayLiteralExpression(arg)
+        ? arg
+        : arg &&
+            ts.isStringLiteral(arg) &&
+            prefix &&
+            ts.isArrayLiteralExpression(prefix)
+          ? prefix
+          : undefined;
+    if (
+      headExpr &&
+      (containsForm(node, "not") || containsForm(headExpr, "cond"))
+    ) {
+      report("rule_filter", node);
+    }
   }
 };
 

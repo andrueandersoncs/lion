@@ -236,10 +236,10 @@ const program = Arbitrary.map(
   ([a, b, pick]): unknown =>
     [
       a,
-      ["number/add", a, b],
+      ["+", a, b],
       ["quote", { a, b }],
-      ["array/make", a, b],
-      ["number/add", a, ["quote", "b"]],
+      ["list", a, b],
+      ["+", a, ["quote", "b"]],
       ["nothing", a],
     ][pick]
 );
@@ -907,19 +907,23 @@ it.effect.prop(
   { key: int(1, 99) },
   ({ key }) =>
     Effect.promise(async () => {
-      const base = [
-        "begin",
-        ["define", "current", key],
-        ["relation", "recorded", ["id"]],
-        ["fact", ["recorded", key]],
+      const makeProgram = (goals: readonly unknown[]) => [
+        "let",
+        [["current", key]],
+        [
+          "begin",
+          ["rel", "recorded", ["quote", ["int"]]],
+          ["fact", "recorded", key],
+          ["query", ...goals],
+        ],
       ];
       for (const incomplete of [true, false]) {
         const atom = ["recorded", "current"];
-        for (const goal of [atom, ["and", atom, ["recorded", "?x"]]]) {
+        for (const goals of [[atom], [atom, ["recorded", "?x"]]]) {
           const response = await evaluateSource({
             id: 1,
             incomplete,
-            source: JSON.stringify([...base, ["query", goal]]),
+            source: JSON.stringify(makeProgram(goals)),
           });
           if (!response.ok) {
             throw new Error(response.error);

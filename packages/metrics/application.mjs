@@ -154,7 +154,7 @@ export function stop() {
 function runProperties(project, ids) {
   const checks = project
     .filter((x) => x[0] === "fact")
-    .flatMap((x) => x.slice(1))
+    .flatMap((x) => (typeof x[1] === "string" ? [x.slice(1)] : x.slice(1)))
     .filter((r) => r[0] === "application_check")
     .map((r) => r.slice(1).map((x) => x[1]));
   same(
@@ -239,7 +239,7 @@ export function auditApplication(rules, project) {
   const index = indexLionDatabaseFacts(project);
   const bases = project
     .filter((r) => r[0] === "fact")
-    .flatMap((r) => r.slice(1))
+    .flatMap((r) => (typeof r[1] === "string" ? [r.slice(1)] : r.slice(1)))
     .filter((r) => r[0] === "application_basis")
     .map((r) => r.slice(1).map((x) => x[1]));
   const decisions = loadDecisionLedger(".").filter(
@@ -318,7 +318,9 @@ export function auditApplication(rules, project) {
         ...ids,
         ...project
           .filter((r) => r[0] === "fact")
-          .flatMap((r) => r.slice(1))
+          .flatMap((r) =>
+            typeof r[1] === "string" ? [r.slice(1)] : r.slice(1)
+          )
           .filter((r) => r[0] === "agent_order")
           .map((r) => r[1][1]),
       ])

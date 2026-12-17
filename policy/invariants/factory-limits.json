@@ -1,11 +1,21 @@
 [
   "begin",
-  ["relation","factory_limit_site",["file","expression"],{"certified":true,"key":["file","expression"],"description":"Factory timing and resource decisions extracted from production code."}],
-  ["relation","factory_limit_anchor",["file","expression"],{"certified":true,"key":["file","expression"],"description":"Verbatim anchor in an active decision record."}],
-  ["relation","implicit_worker_deadline",["file","expression"],{"certified":true,"key":["file","expression"],"description":"A host-side deadline default bypasses the Lion worker policy."}],
-  ["fact",
-    ["policy_hint","unowned-factory-limit","Review {subject} ({detail}) and bind the exact expression to an active decision with a counterexample."],
-    ["policy_hint","implicit-worker-deadline","Remove the host time default in {subject} ({detail}). Pass explicit limits through the worker clock."]],
-  ["rule",["policy_violation","unowned-factory-limit","?file","?site"],["factory_limit_site","?file","?site"],["not",["factory_limit_anchor","?file","?site"]]],
-  ["rule",["policy_violation","implicit-worker-deadline","?file","?site"],["implicit_worker_deadline","?file","?site"]]
+  ["rel", "factory_limit_site", ["quote", ["str", "str"]]],
+  ["rel", "factory_limit_anchor", ["quote", ["str", "str"]]],
+  ["rel", "implicit_worker_deadline", ["quote", ["str", "str"]]],
+  ["fact", "policy_hint", ["quote", "unowned-factory-limit"], ["quote", "Review {subject} ({detail}) and bind the exact expression to an active decision with a counterexample."]],
+  ["fact", "policy_hint", ["quote", "implicit-worker-deadline"], ["quote", "Remove the host time default in {subject} ({detail}). Pass explicit limits through the worker clock."]],
+  [
+    "rule",
+    "pv_unowned_factory_limit",
+    ["policy_violation", ["quote", "unowned-factory-limit"], "?file", "?site"],
+    ["factory_limit_site", "?file", "?site"],
+    ["not",["factory_limit_anchor","?file","?site"]]
+  ],
+  [
+    "rule",
+    "pv_implicit_worker_deadline",
+    ["policy_violation", ["quote", "implicit-worker-deadline"], "?file", "?site"],
+    ["implicit_worker_deadline", "?file", "?site"]
+  ]
 ]

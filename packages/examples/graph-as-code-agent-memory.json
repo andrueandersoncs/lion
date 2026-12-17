@@ -1,466 +1,221 @@
 [
   "begin",
-  [
-    "relation",
-    "entity",
-    ["id", "label", "kind", "owner", "status"],
-    {
-      "certified": true,
-      "description": "Operational knowledge graph nodes governed as code",
-      "key": ["id"]
-    }
-  ],
-  [
-    "relation",
-    "link",
-    ["from", "to", "rel"],
-    {
-      "certified": true,
-      "description": "Directed typed edges between operational graph entities",
-      "references": { "from": ["entity", "id"], "to": ["entity", "id"] }
-    }
-  ],
-  ["relation", "ui_state", ["k", "v"], { "key": ["k"] }],
-  [
-    "fact",
-    ["entity", "planner", "Planner Agent", "agent", "ops-team", "ok"],
-    ["entity", "verifier", "Verifier Agent", "agent", "safety-team", "ok"],
-    ["entity", "ledger", "Escrow Ledger", "service", "core-eng", "accent"],
-    ["entity", "policy", "Cedar & SMT Gate", "policy", "security", "ok"],
-    ["entity", "snapshot", "Prolly Branch #42", "branch", "core-eng", "accent"],
-    ["link", "planner", "snapshot", "proposes"],
-    ["link", "snapshot", "verifier", "reviewed_by"],
-    ["link", "verifier", "policy", "proves_with"],
-    ["link", "policy", "ledger", "guards"],
-    ["ui_state", "selected", "snapshot"],
-    ["ui_state", "tab", "graph"],
-    ["ui_state", "simulate_branch", false]
-  ],
-  ["relation", "reaches", ["src", "dst"]],
-  ["rule", ["reaches", "?a", "?b"], ["link", "?a", "?b", "?_"]],
+  ["rel", "entity", ["quote", ["str", "str", "str", "str", "str"]]],
+  ["rel", "link", ["quote", ["str", "str", "str"]]],
+  ["rel", "reaches", ["quote", ["str", "str"]]],
+
+  ["fact", "entity", ["quote", "planner"], ["quote", "Planner Agent"], ["quote", "agent"], ["quote", "ops-team"], ["quote", "ok"]],
+  ["fact", "entity", ["quote", "verifier"], ["quote", "Verifier Agent"], ["quote", "agent"], ["quote", "safety-team"], ["quote", "ok"]],
+  ["fact", "entity", ["quote", "ledger"], ["quote", "Escrow Ledger"], ["quote", "service"], ["quote", "core-eng"], ["quote", "accent"]],
+  ["fact", "entity", ["quote", "policy"], ["quote", "SMT & Policy Gate"], ["quote", "policy"], ["quote", "security"], ["quote", "ok"]],
+  ["fact", "entity", ["quote", "snapshot"], ["quote", "Prolly Branch #42"], ["quote", "branch"], ["quote", "core-eng"], ["quote", "accent"]],
+
+  ["fact", "link", ["quote", "planner"], ["quote", "snapshot"], ["quote", "proposes"]],
+  ["fact", "link", ["quote", "snapshot"], ["quote", "verifier"], ["quote", "reviewed_by"]],
+  ["fact", "link", ["quote", "verifier"], ["quote", "policy"], ["quote", "proves_with"]],
+  ["fact", "link", ["quote", "policy"], ["quote", "ledger"], ["quote", "guards"]],
+
+  ["rule", "r-reach-base", ["reaches", "?a", "?b"], ["link", "?a", "?b", "?_"]],
   [
     "rule",
+    "r-reach-step",
     ["reaches", "?a", "?c"],
     ["link", "?a", "?b", "?_"],
     ["reaches", "?b", "?c"]
   ],
+  ["store/commit", ["store/rev"], { "simulate_branch": false }],
   [
-    "define",
-    "smt_guard",
+    "fn",
+    [],
     [
-      "proof/prove",
+      "let",
       [
-        "quote",
+        ["sim", ["store/get", ["quote", "simulate_branch"]]],
         [
-          "and",
-          [
-            "forall",
-            ["x"],
-            ["implies", [">=", "x", 0], [">=", ["bal", "x"], 0]]
-          ],
-          [">=", "acct", 0],
-          ["=", "b", ["store", "a", "acct", ["bal", "acct"]]],
-          ["<=", "acct", "target"],
-          ["<=", "target", "acct"],
-          ["<", ["select", "b", "target"], 0]
-        ]
-      ]
-    ],
-    { "persist": true }
-  ],
-  [
-    "define",
-    "pdr_inv",
-    [
-      "proof/prove",
-      {
-        "init": [
-          "lambda",
-          ["s"],
-          [
-            "and",
-            ["=", ["object/get", "s", "x"], 0],
-            ["=", ["object/get", "s", "y"], 0]
-          ]
-        ],
-        "invariant": [
-          "lambda",
-          ["s"],
-          ["number/greaterThanOrEqualTo", ["object/get", "s", "y"], 0]
-        ],
-        "next": [
-          "lambda",
-          ["s", "s2"],
-          [
-            "and",
-            [
-              "=",
-              ["object/get", "s2", "x"],
-              ["number/add", ["object/get", "s", "x"], 1]
-            ],
-            [
-              "=",
-              ["object/get", "s2", "y"],
-              ["number/add", ["object/get", "s", "y"], ["object/get", "s", "x"]]
-            ]
-          ]
-        ],
-        "strengthen": true,
-        "vars": { "x": "value/integer?", "y": "value/integer?" }
-      }
-    ],
-    { "persist": true }
-  ],
-  [
-    "define",
-    "view",
-    [
-      "lambda",
-      [],
-      [
-        "begin",
-        [
-          "define",
-          "sel",
-          ["array/head", ["find", "?v", ["ui_state", "selected", "?v"]]]
-        ],
-        [
-          "define",
-          "active_tab",
-          ["array/head", ["find", "?v", ["ui_state", "tab", "?v"]]]
-        ],
-        [
-          "define",
-          "sim",
-          ["array/head", ["find", "?v", ["ui_state", "simulate_branch", "?v"]]]
-        ],
-        [
-          "define",
           "nodes",
           [
-            "find",
-            {
-              "group": "?kind",
-              "id": "?id",
-              "label": "?label",
-              "subtitle": "?kind",
-              "tone": "?status"
-            },
-            ["entity", "?id", "?label", "?kind", "?_owner", "?status"]
+            "map",
+            [
+              "fn",
+              ["r"],
+              {
+                "id": ["get", "r", ["quote", "?id"]],
+                "label": ["get", "r", ["quote", "?label"]],
+                "group": ["get", "r", ["quote", "?kind"]],
+                "subtitle": ["get", "r", ["quote", "?owner"]],
+                "tone": ["get", "r", ["quote", "?status"]]
+              }
+            ],
+            ["query", ["entity", "?id", "?label", "?kind", "?owner", "?status"]]
           ]
         ],
         [
-          "define",
+          "edgeRows",
+          [
+            "if",
+            "sim",
+            [
+              "assuming",
+              [["link", ["quote", "planner"], ["quote", "ledger"], ["quote", "bypass_attempt"]]],
+              ["query", ["link", "?f", "?t", "?rel"]]
+            ],
+            ["query", ["link", "?f", "?t", "?rel"]]
+          ]
+        ],
+        [
           "edges",
           [
-            "cond",
+            "map",
             [
-              "sim",
-              [
-                "assuming",
-                [
-                  "fact",
-                  ["link", "planner", "ledger", "direct_write (UNREVIEWED)"]
-                ],
-                [
-                  "find",
-                  {
-                    "from": "?a",
-                    "label": "?r",
-                    "to": "?b",
-                    "tone": [
-                      "cond",
-                      [["=", "?r", "direct_write (UNREVIEWED)"], "warn"],
-                      ["else", "ok"]
-                    ]
-                  },
-                  ["link", "?a", "?b", "?r"]
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "find",
-                { "from": "?a", "label": "?r", "to": "?b", "tone": "ok" },
-                ["link", "?a", "?b", "?r"]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "sel_row",
-          [
-            "array/head",
-            [
-              "find",
+              "fn",
+              ["r"],
               {
-                "id": "sel",
-                "kind": "?k",
-                "label": "?l",
-                "owner": "?o",
-                "status": "?s"
-              },
-              ["entity", "sel", "?l", "?k", "?o", "?s"]
-            ]
+                "from": ["get", "r", ["quote", "?f"]],
+                "to": ["get", "r", ["quote", "?t"]],
+                "label": ["get", "r", ["quote", "?rel"]]
+              }
+            ],
+            "edgeRows"
           ]
         ],
-        ["define", "downstream", ["find", "?d", ["reaches", "sel", "?d"]]],
-        ["define", "why_ledger", ["why", ["reaches", "planner", "ledger"]]],
         [
-          "ui/stack",
-          { "gap": "lg" },
+          "reachesLedger",
+          ["query", ["reaches", ["quote", "planner"], "?dst"]]
+        ],
+        [
+          "balanceGuard",
           [
-            "ui/hero",
+            "prove",
             {
-              "badges": [
+              "kind": ["quote", "lia"],
+              "sys": [
                 "quote",
                 [
-                  { "label": "Schema as Code", "tone": "accent" },
-                  { "label": "Branches & assuming", "tone": "ok" },
-                  { "label": "SMT + PDR Verified", "tone": "ok" },
-                  { "label": "100% Lion UI", "tone": "accent" }
+                  { "coeffs": [-1], "rhs": 0 },
+                  { "coeffs": [1], "rhs": 0, "strict": true }
                 ]
+              ]
+            }
+          ]
+        ],
+        [
+          "guardVerified",
+          ["get", ["verify", ["get", "balanceGuard", ["quote", "certId"]]], ["quote", "ok"]]
+        ],
+        [
+          "gateSafety",
+          [
+            "check-system",
+            {
+              "kind": ["quote", "safety"],
+              "sys": [
+                "quote",
+                {
+                  "states": ["proposed", "verified", "committed"],
+                  "init": ["proposed"],
+                  "step": {
+                    "proposed": ["verified"],
+                    "verified": ["committed"],
+                    "committed": ["committed"]
+                  }
+                }
               ],
-              "eyebrow": "Lion Graph-as-Code Public Artifact",
-              "subtitle": "Inspired by Omnigraph & Graph-as-Code: operational agent memory, schema governance, counterfactual branch simulation, formal proofs, and interactive UI declared in one JSON program.",
-              "title": "Agent Operational Knowledge Graph"
+              "prop": ["quote", ["proposed", "verified", "committed"]]
+            }
+          ]
+        ],
+        [
+          "gateVerified",
+          ["get", ["verify", ["get", "gateSafety", ["quote", "certId"]]], ["quote", "ok"]]
+        ]
+      ],
+      [
+        "ui/stack",
+        { "gap": ["quote", "lg"] },
+        [
+          "ui/hero",
+          {
+            "eyebrow": ["quote", "Graph-as-Code Blueprint · Agent Memory"],
+            "title": ["quote", "Agent Operational Knowledge Graph"],
+            "subtitle": [
+              "quote",
+              "Schema-governed operational entities, speculative assuming branch diffs, exact-Q LIA balance guard, and TLA+ commit-gate safety in one JSON program."
+            ]
+          }
+        ],
+        [
+          "ui/row",
+          { "gap": ["quote", "md"] },
+          [
+            "ui/metric",
+            { "label": ["quote", "Graph entities"], "value": ["len", "nodes"] }
+          ],
+          [
+            "ui/metric",
+            {
+              "label": ["quote", "Active links"],
+              "value": ["len", "edges"],
+              "tone": ["if", "sim", ["quote", "warn"], ["quote", "ok"]]
             }
           ],
           [
-            "ui/grid",
-            { "cols": 4, "gap": "md" },
-            [
-              "ui/metric",
-              {
-                "caption": "Governed agents, branches & policies",
-                "label": "Graph Entities",
-                "value": ["array/length", "nodes"]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "caption": [
-                  "cond",
-                  ["sim", "Includes 1 unreviewed bypass edge"],
-                  ["else", "All edges pass policy review"]
-                ],
-                "label": "Active Edges",
-                "tone": ["cond", ["sim", "warn"], ["else", "ok"]],
-                "value": ["array/length", "edges"]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "caption": "forall E-matching + arrays + Nelson-Oppen",
-                "label": "SMT Guard",
-                "tone": "ok",
-                "value": [
-                  "cond",
-                  [
-                    ["proof/valid?", ["object/get", "smt_guard", "proof"]],
-                    "Verified"
-                  ],
-                  ["else", "Failed"]
-                ]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "caption": "Auto-synthesized via PDR strengthening",
-                "label": "PDR Auto-Lemma",
-                "tone": "ok",
-                "value": [
-                  "array/head",
-                  ["object/get", "pdr_inv", "strengthened"]
-                ]
-              }
+            "ui/metric",
+            {
+              "label": ["quote", "Planner reachability"],
+              "value": ["len", "reachesLedger"]
+            }
+          ]
+        ],
+        [
+          "ui/toggle",
+          {
+            "id": ["quote", "sim"],
+            "label": ["quote", "Simulate speculative bypass edge (planner -> ledger) via assuming"],
+            "checked": "sim",
+            "onChange": [
+              "quote",
+              ["store/commit", ["store/rev"], { "simulate_branch": "value" }]
             ]
+          }
+        ],
+        [
+          "ui/grid",
+          { "columns": 2, "gap": ["quote", "lg"] },
+          [
+            "ui/card",
+            {
+              "title": ["quote", "Live agent memory graph"],
+              "subtitle": ["quote", "Zero-mutation counterfactual branch preview"]
+            },
+            ["ui/graph", { "nodes": "nodes", "edges": "edges" }]
           ],
           [
-            "ui/tabs",
-            {
-              "active": "active_tab",
-              "onChange": ["quote", ["fact", ["ui_state", "tab", "value"]]],
-              "tabs": [
-                "array/make",
-                {
-                  "badge": ["array/length", "nodes"],
-                  "id": "graph",
-                  "label": "Knowledge Graph"
-                },
-                {
-                  "badge": 2,
-                  "id": "proofs",
-                  "label": "Formal Proofs & Policies"
-                },
-                { "id": "provenance", "label": "Why Provenance" }
-              ]
-            },
+            "ui/stack",
+            { "gap": ["quote", "md"] },
             [
-              "cond",
-              [
-                ["=", "active_tab", "graph"],
-                [
-                  "ui/stack",
-                  { "gap": "md" },
-                  [
-                    "ui/card",
-                    [
-                      "ui/row",
-                      { "align": "center", "gap": "md" },
-                      [
-                        "ui/toggle",
-                        {
-                          "checked": "sim",
-                          "label": "Simulate counterfactual branch: Planner bypasses Verifier (assuming)",
-                          "onChange": [
-                            "quote",
-                            ["fact", ["ui_state", "simulate_branch", "value"]]
-                          ]
-                        }
-                      ]
-                    ]
-                  ],
-                  [
-                    "cond",
-                    [
-                      "sim",
-                      [
-                        "ui/alert",
-                        {
-                          "title": "Branch Policy Alert (Counterfactual assuming)",
-                          "tone": "warn"
-                        },
-                        "Simulated branch introduces an unreviewed edge planner -> ledger. In production, Lion invariants block direct writes that bypass verifier + policy."
-                      ]
-                    ]
-                  ],
-                  [
-                    "ui/graph",
-                    {
-                      "edges": "edges",
-                      "height": 220,
-                      "layout": "layered",
-                      "nodes": "nodes",
-                      "onSelect": [
-                        "quote",
-                        ["fact", ["ui_state", "selected", "value"]]
-                      ],
-                      "selected": "sel",
-                      "title": "Click any entity node to inspect"
-                    }
-                  ],
-                  [
-                    "ui/card",
-                    { "title": "Selected Entity Inspector" },
-                    [
-                      "ui/kv",
-                      {
-                        "columns": 5,
-                        "items": [
-                          "array/make",
-                          {
-                            "label": "Entity ID",
-                            "mono": true,
-                            "value": "sel"
-                          },
-                          {
-                            "label": "Label",
-                            "value": ["object/get", "sel_row", "label"]
-                          },
-                          {
-                            "label": "Type",
-                            "value": ["object/get", "sel_row", "kind"]
-                          },
-                          {
-                            "label": "Owner",
-                            "value": ["object/get", "sel_row", "owner"]
-                          },
-                          {
-                            "label": "Reachable Downstream",
-                            "value": ["array/length", "downstream"]
-                          }
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "cond",
-                    [
-                      "sim",
-                      [
-                        "ui/diff",
-                        {
-                          "added": [
-                            "quote",
-                            [
-                              "[\"link\", \"planner\", \"ledger\", \"direct_write (UNREVIEWED)\"]"
-                            ]
-                          ],
-                          "removed": ["quote", []],
-                          "title": "Counterfactual Branch Diff (main vs proposed)"
-                        }
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                ["=", "active_tab", "proofs"],
-                [
-                  "ui/grid",
-                  { "cols": 2, "gap": "md" },
-                  [
-                    "ui/proof",
-                    {
-                      "summary": "Combines forall E-matching, McCarthy array read-over-write (select/store), Nelson-Oppen LIA+EUF, and RUP refutation.",
-                      "title": "Escrow Array + Quantified Balance Guard (proof/smt)",
-                      "valid": [
-                        "proof/valid?",
-                        ["object/get", "smt_guard", "proof"]
-                      ]
-                    },
-                    "smt_guard"
-                  ],
-                  [
-                    "ui/proof",
-                    {
-                      "summary": "Automatically synthesized auxiliary lemma x >= 0 via CTI-guided PDR-lite strengthening and verified initiation + consecution + safety.",
-                      "title": "Accumulator Non-Negativity (proof/invariant strengthen)",
-                      "valid": [
-                        "proof/valid?",
-                        ["object/get", "pdr_inv", "proof"]
-                      ]
-                    },
-                    "pdr_inv"
-                  ]
-                ]
-              ],
-              [
-                "else",
-                [
-                  "ui/card",
-                  {
-                    "title": "Kernel-Checked Derivation: planner reaches ledger"
-                  },
-                  [
-                    "ui/why",
-                    { "title": "why(reaches(planner, ledger))" },
-                    "why_ledger"
-                  ]
-                ]
-              ]
+              "ui/why",
+              { "title": ["quote", "Provenance: planner reaches ledger"] },
+              ["why", ["reaches", ["quote", "planner"], ["quote", "ledger"]]]
+            ],
+            [
+              "ui/proof",
+              {
+                "title": ["quote", "LIA Balance Non-Negativity Guard"],
+                "valid": "guardVerified"
+              },
+              "balanceGuard"
+            ],
+            [
+              "ui/proof",
+              {
+                "title": ["quote", "TLA+ Commit Gate Safety Invariant"],
+                "valid": "gateVerified"
+              },
+              "gateSafety"
             ]
           ]
         ]
       ]
-    ],
-    { "persist": true }
-  ],
-  ["view"]
+    ]
+  ]
 ]

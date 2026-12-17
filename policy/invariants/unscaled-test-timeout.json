@@ -1,26 +1,11 @@
 [
   "begin",
-  [
-    "relation",
-    "unscaled_test_timeout",
-    ["path", "detail"],
-    {
-      "certified": true,
-      "description": "Raw unscaled numeric Vitest test or hook timeout (>= 1000ms) that bypasses vitest.shared.ts host-load and V8 trace scaling",
-      "key": ["path", "detail"]
-    }
-  ],
-  [
-    "fact",
-    [
-      "policy_hint",
-      "unscaled-test-timeout",
-      "remove redundant timeout <= 120_000 (vitest.shared.ts already scales testTimeout) or wrap in scaledTestTimeoutMs(...) in {subject} ({detail})"
-    ]
-  ],
+  ["rel", "unscaled_test_timeout", ["quote", ["str", "str"]]],
+  ["fact", "policy_hint", ["quote", "unscaled-test-timeout"], ["quote", "remove redundant timeout <= 120_000 (vitest.shared.ts already scales testTimeout) or wrap in scaledTestTimeoutMs(...) in {subject} ({detail})"]],
   [
     "rule",
-    ["policy_violation", "unscaled-test-timeout", "?path", "?detail"],
+    "pv_unscaled_test_timeout",
+    ["policy_violation", ["quote", "unscaled-test-timeout"], "?path", "?detail"],
     ["unscaled_test_timeout", "?path", "?detail"]
   ]
 ]

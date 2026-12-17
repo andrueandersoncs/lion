@@ -1,12 +1,12 @@
 /**
- * Self-contained Node HTTP, SSE, loopback-admission, and machine-readable error
- * utilities for `@lionlang/cli`.
+ * Self-contained Node HTTP, SSE, loopback-admission, bearer auth, bounded body
+ * reading, and machine-readable error utilities for `@lionlang/server`.
  */
 
 import { timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
-import { readJson } from "@lionlang/core/evaluation";
-import { Effect } from "effect";
+import { ConflictError, StoreError } from "@lionlang/store/browser";
+import { parseExactJson } from "./wire.ts";
 
 export type LoopbackAdmissionVerdict =
   | "admit"
@@ -157,6 +157,53 @@ export class ApiError extends Error {
     this.tag = options.tag ?? defaultTagForCode(options.code);
   }
 }
+
+/** Converts any thrown runtime or storage error into a canonical `ApiError`. */
+export const mapErrorToApiError = (error: unknown): ApiError => {
+  if (error instanceof ApiError) {
+    return error;
+  }
+  if (error instanceof ConflictError) {
+    return new ApiError({
+      code: "conflict",
+      details: {
+        ...(error.expected === undefined ? {} : { expected: error.expected }),
+        ...(error.actual === undefined ? {} : { actual: error.actual }),
+      },
+      message: error.message,
+      tag: "ConflictError",
+    });
+  }
+  if (error instanceof StoreError) {
+    const code: ErrorCode =
+      error.code === "CONFLICT"
+        ? "conflict"
+        : error.code === "NOT_FOUND"
+          ? "not_found"
+          : error.code === "IO_ERROR"
+            ? "internal_error"
+            : "bad_request";
+    return new ApiError({
+      code,
+      details: { storeCode: error.code },
+      message: error.message,
+      tag: code === "conflict" ? "ConflictError" : "StoreError",
+    });
+  }
+  if (error instanceof Error) {
+    const tag = (error as { readonly _tag?: string })._tag ?? error.name;
+    return new ApiError({
+      code: mapTagToErrorCode(tag),
+      message: error.message,
+      tag,
+    });
+  }
+  return new ApiError({
+    code: "bad_request",
+    message: String(error),
+    tag: "BadRequestError",
+  });
+};
 
 /** Formats an HTTP error response body and optional Retry-After header seconds. */
 export const toErrorBody = (options: {
@@ -416,15 +463,17 @@ export const readBody = (
       })
   );
 
-export const parseBody = (raw: string): unknown =>
-  Effect.runSync(
-    Effect.match(readJson(raw), {
-      onSuccess: (value) => value,
-      onFailure: (error) => {
-        throw new ApiError({ code: "bad_request", message: error.message });
-      },
-    })
-  );
+/** Parses a JSON request body while preserving exact big-integer tokens as `{ $rat }`. */
+export const parseBody = (raw: string): unknown => {
+  try {
+    return parseExactJson(raw);
+  } catch (error) {
+    throw new ApiError({
+      code: "bad_request",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+};
 
 /** Reads an optional JSON object body under `maxBodyBytes`, returning `{}` for empty payloads. */
 export const readOptionalJson = async (
@@ -432,7 +481,17 @@ export const readOptionalJson = async (
   maxBodyBytes: number
 ): Promise<Record<string, unknown>> => {
   const raw = (await readBody(req, maxBodyBytes)).trim();
-  return raw === "" ? {} : (parseBody(raw) as Record<string, unknown>);
+  if (raw === "") {
+    return {};
+  }
+  const parsed = parseBody(raw);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new ApiError({
+      code: "bad_request",
+      message: "Expected JSON object request body.",
+    });
+  }
+  return parsed as Record<string, unknown>;
 };
 
 export interface SseHub<TMeta = undefined> {

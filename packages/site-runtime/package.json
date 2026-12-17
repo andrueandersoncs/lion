@@ -14,11 +14,11 @@
   },
   "dependencies": {
     "@lionlang/core": "workspace:*",
-    "@lionlang/ui": "workspace:*",
-    "effect": "catalog:"
+    "@lionlang/ui": "workspace:*"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.2",
+    "effect": "catalog:",
     "vitest": "^5.0.1"
   },
   "peerDependencies": {

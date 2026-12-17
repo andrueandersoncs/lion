@@ -2,45 +2,55 @@
   "begin",
   [
     "fact",
+    "blog_post",
     [
-      "blog_post",
-      "checking-edit-families",
-      "2026-12-12",
-      "How Lion checks a minimum-cost plan",
-      "A 256-host rollout, a 32-step dependency chain and a Factory repair show how Lion checks whole families of edits and their order.",
+      "quote",
+      "checking-edit-families"
+    ],
+    [
+      "quote",
+      "2026-12-12"
+    ],
+    [
+      "quote",
+      "How Lion checks a minimum-cost plan"
+    ],
+    [
+      "quote",
+      "A 256-host rollout, a 32-step dependency chain and a Factory repair show how Lion checks whole families of edits and their order."
+    ],
+    [
+      "quote",
       [
-        "quote",
-        [
-          "factory",
-          "testing",
-          "proofs"
-        ]
-      ],
+        "factory",
+        "testing",
+        "proofs"
+      ]
+    ],
+    [
+      "quote",
       [
-        "quote",
-        [
-          {
-            "kind": "prose",
-            "text": [
-              "Suppose a release needs a key and a permission change. The final state can look right even when the first step briefly grants access to the wrong person. A planner must check every step. It can still share work between safe sequences that reach the same state.",
-              "Build Lion with `bun run build` and run `bun packages/examples/make-true.ts`. The last example requires every member of a protected set of 128 hosts to be ready. The optimum costs 128. Remove a required edit to make the goal impossible."
-            ]
-          },
-          {
-            "kind": "heading",
-            "level": 2,
-            "text": "Two sets make the answer checkable"
-          },
-          {
-            "kind": "prose",
-            "text": [
-              "Lion represents sets of edit combinations as decision diagrams. One set must contain the start and stay closed under safe edits. The checker prices every possible goal in that set by following the shared branches. A second set accounts for every prefix that could lead to an equally cheap answer. This lets the checker reject a later tie. Lion also replays the proposed edits and compares their effects.",
-              "Run `bun .lion/proofs/scale/bench.ts` to reproduce the measurements. In five local samples on an Apple M4 Max, a 256-host quantified rollout took a median 472 ms to plan and 460 ms to verify. Its coverage evidence used 4,001 bytes. The whole proposal used 389,970 bytes. A chain requiring 32 edits in reverse order took 253 ms to plan and 251 ms to check.",
-              "The Factory exercise damages a temporary copy of the real workflow. Lion selected seven route deletions and three worker replacements from 23 choices. The full verifier accepted the projected tree. The original files stayed untouched.",
-              "These are structured instances. Different input orders can grow a diagram exponentially. Opposing writes to one tuple and unsupported rule forms use bounded ordered search. An incomplete result leaves the minimum unresolved."
-            ]
-          }
-        ]
+        {
+          "kind": "prose",
+          "text": [
+            "Suppose a release needs a key and a permission change. The final state can look right even when the first step briefly grants access to the wrong person. A planner must check every step. It can still share work between safe sequences that reach the same state.",
+            "Build Lion with `bun run build` and run `bun packages/examples/make-true.ts`. The last example requires every member of a protected set of 128 hosts to be ready. The optimum costs 128. Remove a required edit to make the goal impossible."
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "Two sets make the answer checkable"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Lion represents sets of edit combinations as decision diagrams. One set must contain the start and stay closed under safe edits. The checker prices every possible goal in that set by following the shared branches. A second set accounts for every prefix that could lead to an equally cheap answer. This lets the checker reject a later tie. Lion also replays the proposed edits and compares their effects.",
+            "Run `bun .lion/proofs/scale/bench.ts` to reproduce the measurements. In five local samples on an Apple M4 Max, a 256-host quantified rollout took a median 472 ms to plan and 460 ms to verify. Its coverage evidence used 4,001 bytes. The whole proposal used 389,970 bytes. A chain requiring 32 edits in reverse order took 253 ms to plan and 251 ms to check.",
+            "The Factory exercise damages a temporary copy of the real workflow. Lion selected seven route deletions and three worker replacements from 23 choices. The full verifier accepted the projected tree. The original files stayed untouched.",
+            "These are structured instances. Different input orders can grow a diagram exponentially. Opposing writes to one tuple and unsupported rule forms use bounded ordered search. An incomplete result leaves the minimum unresolved."
+          ]
+        }
       ]
     ]
   ]

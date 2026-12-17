@@ -16,11 +16,6 @@
     "skipLibCheck": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
-    "plugins": [
-      {
-        "name": "@effect/language-service"
-      }
-    ]
+    "noImplicitOverride": true
   }
 }

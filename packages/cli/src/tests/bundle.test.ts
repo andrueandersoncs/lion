@@ -1,5 +1,6 @@
 /**
- * CLI tests for `lion bundle` and automatic multi-file import resolution in `lion` and `lion check`.
+ * CLI tests for `lion bundle` and automatic multi-file import resolution in
+ * `lion` and `lion check`.
  */
 
 import { spawnSync } from "node:child_process";
@@ -34,12 +35,12 @@ describe("lion bundle and multi-file import linking", () => {
         mkdirSync(join(dir, "rules"), { recursive: true });
         writeFileSync(
           join(dir, "rules", "schema.json"),
-          JSON.stringify(["relation", rel, ["id", "val"]]),
+          JSON.stringify(["rel", rel, ["quote", ["str", "int"]]]),
           "utf8"
         );
         writeFileSync(
           join(dir, "rules", "a.json"),
-          `["begin",["import","./schema.json"],["fact",["${rel}","exact",9007199254740993]]]`,
+          `["begin",["import","./schema.json"],["fact","${rel}",["quote","exact"],9007199254740993]]`,
           "utf8"
         );
         writeFileSync(
@@ -47,7 +48,7 @@ describe("lion bundle and multi-file import linking", () => {
           JSON.stringify([
             "begin",
             ["import", "./schema.json"],
-            ["fact", [rel, "n", n]],
+            ["fact", rel, ["quote", "n"], n],
           ]),
           "utf8"
         );
@@ -58,7 +59,7 @@ describe("lion bundle and multi-file import linking", () => {
             "begin",
             ["import", "./rules/a.json"],
             ["import", "./rules/b.json"],
-            ["query", [rel, "?id", "?val"], { order: "id" }],
+            ["query", [rel, "?id", "?val"]],
           ]),
           "utf8"
         );

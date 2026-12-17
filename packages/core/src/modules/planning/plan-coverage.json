@@ -1,7 +1,0 @@
-["begin",
- ["relation","required",["prefix"]],
- ["relation","visited",["prefix"]],
- ["relation","missing",["prefix"]],
- ["rule",["missing","?p"],["required","?p"],["not",["visited","?p"]]],
- ["rule",["missing","?p"],["visited","?p"],["not",["required","?p"]]]
-]

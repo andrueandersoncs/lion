@@ -1,13 +1,11 @@
-import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Arbitrary, Effect, Schema } from "effect";
-import { load } from "../lion.ts";
+import { Arbitrary, Schema } from "effect";
 import {
   auditPackageTsdownAssetExports,
   collectTsdownAssetExportsAtoms,
 } from "../policy/tsdown-asset-exports.ts";
 import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
-import { CORE, REPOSITORY } from "../sources.ts";
+import { REPOSITORY } from "../sources.ts";
 import {
   isNonTsAssetSubpath,
   tsdownExportsPreservesAsset,
@@ -79,49 +77,41 @@ describe("tsdown-asset-exports modular policy invariant", () => {
     { arbitrary: { runs: 30 } }
   );
 
-  it.effect.prop(
+  it.prop(
     "Datalog rule flags tsdown-unpreserved-asset-export on synthetic unpreserved facts and passes cleanly on live repo",
     {
       assetName: assetNameArb,
       ext: assetExtArb,
       pkg: pkgArb,
     },
-    ({ assetName, ext, pkg }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const subpath = `./${assetName}${ext}`;
-        const report = yield* evaluateRepoPolicy(
-          lion,
-          policyProgram,
-          emptyFacts({
-            extraAtoms: [
-              [
-                "tsdown_asset_export",
-                ["quote", pkg],
-                ["quote", subpath],
-                false,
-              ],
-            ],
-          })
-        );
-        const hit = report.violations.find(
-          (v) =>
-            v.kind === "tsdown-unpreserved-asset-export" && v.subject === pkg
-        );
-        expect(hit).toBeDefined();
-        if (hit !== undefined) {
-          expect(hit.detail).toContain(subpath);
-          expect(formatPolicyHint(hit)).toContain("customExports");
-        }
+    ({ assetName, ext, pkg }) => {
+      const subpath = `./${assetName}${ext}`;
+      const report = evaluateRepoPolicy(
+        policyProgram,
+        emptyFacts({
+          extraAtoms: [
+            ["tsdown_asset_export", ["quote", pkg], ["quote", subpath], false],
+          ],
+        })
+      );
+      const hit = report.violations.find(
+        (v) => v.kind === "tsdown-unpreserved-asset-export" && v.subject === pkg
+      );
+      expect(hit).toBeDefined();
+      if (hit !== undefined) {
+        expect(hit.proofValid).toBe(true);
+        expect(hit.detail).toContain(subpath);
+        expect(formatPolicyHint(hit)).toContain("customExports");
+      }
 
-        const liveAtoms = collectTsdownAssetExportsAtoms(REPOSITORY);
-        expect(liveAtoms.length).toBeGreaterThanOrEqual(1);
-        for (const atom of liveAtoms) {
-          const tuple = atom as readonly unknown[];
-          expect(tuple[0]).toBe("tsdown_asset_export");
-          expect(tuple[3]).toBe(true);
-        }
-      }),
+      const liveAtoms = collectTsdownAssetExportsAtoms(REPOSITORY);
+      expect(liveAtoms.length).toBeGreaterThanOrEqual(1);
+      for (const atom of liveAtoms) {
+        const tuple = atom as readonly unknown[];
+        expect(tuple[0]).toBe("tsdown_asset_export");
+        expect(tuple[3]).toBe(true);
+      }
+    },
     { arbitrary: { runs: 5 } }
   );
 });

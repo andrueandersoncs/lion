@@ -1,4 +1,4 @@
-description: Standard Linux x86_64 Bun sandbox for Lion spec extraction, proofs, and local verification.
+description: Standard Linux x86_64 Bun sandbox for Lion 5-in-1 kernel proofs and local verification.
 instanceShape:
   vcpus: 4
   memoryGb: 8
@@ -9,4 +9,4 @@ platform:
     dockerImage: oven/bun:1.3.11
 setupCommands:
   - bun install --frozen-lockfile
-  - bun run extract --check
+  - bun run typecheck

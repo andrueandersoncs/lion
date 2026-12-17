@@ -70,17 +70,43 @@ Name each test as a question whose answer is `true` or `false`, and list what mu
 Rules over `changed` and `answer` name what the change fixed, what it broke, and what fails now, in a step of your own:
 
 ```json
-["begin",
-  ["relation", "regressed", ["test"]],
-  ["rule", ["regressed", "?t"], ["changed", {"passes": "?t"}, true, false]],
-  ["relation", "fixed", ["test"]],
-  ["rule", ["fixed", "?t"], ["changed", {"passes": "?t"}, false, true]],
-  ["relation", "failing", ["test"]],
-  ["rule", ["failing", "?t"], ["answer", {"passes": "?t"}, false, "?_"]],
-  "rules"]
+[
+  "begin",
+  ["rel", "regressed_test", ["quote", ["any"]]],
+  [
+    "rule",
+    "test-regressed",
+    ["regressed_test", "?t"],
+    ["changed", "?q", true, false],
+    ["when", ["=", ["typeof", "?q"], ["quote", "obj"]]],
+    ["bind", "?t", ["get", "?q", ["quote", "passes"]]],
+    ["when", ["not", ["=", "?t", null]]]
+  ],
+  ["rel", "fixed_test", ["quote", ["any"]]],
+  [
+    "rule",
+    "test-fixed",
+    ["fixed_test", "?t"],
+    ["changed", "?q", false, true],
+    ["when", ["=", ["typeof", "?q"], ["quote", "obj"]]],
+    ["bind", "?t", ["get", "?q", ["quote", "passes"]]],
+    ["when", ["not", ["=", "?t", null]]]
+  ],
+  ["rel", "failing_test", ["quote", ["any"]]],
+  [
+    "rule",
+    "test-failing",
+    ["failing_test", "?t"],
+    ["answer", "?q", false, "?_"],
+    ["when", ["=", ["typeof", "?q"], ["quote", "obj"]]],
+    ["bind", "?t", ["get", "?q", ["quote", "passes"]]],
+    ["when", ["not", ["=", "?t", null]]]
+  ],
+  ["quote", "rules"]
+]
 ```
 
-After an edit to `src/parse.js` and a new run, `["find", "?t", ["fixed", "?t"]]` gives `["empty input gives null"]`, and `regressed` gives `["parses lists"]`, which passed before the edit and fails after it. Until the new run is recorded, the old run is stale and `open` lists every test in `needed` again: nothing says they pass now.
+After an edit to `src/parse.js` and a new run, `["query", ["fixed_test", "?t"]]` gives `[{"?t": "empty input gives null"}]`, and `["query", ["regressed_test", "?t"]]` gives `[{"?t": "parses lists"}]`, which passed before the edit and fails after it. Until the new run is recorded, the old run is stale and `open` lists every test in `needed` again: nothing says they pass now.
 
 ### Checking a test against the old code
 
@@ -129,11 +155,18 @@ To audit many claims, record each one as an observation of the note or doc, then
 A prediction says a question has one answer. Some beliefs say that something never shows up, or that two answers relate. Give such a belief a rule for `violated` in a step of your own, and record the belief there or in notes:
 
 ```json
-["begin",
-  ["fact", ["belief", "untested-lists", ["quote", "No test exercises lists with spaces around them"]]],
-  ["rule", ["violated", "untested-lists", "?o"],
-    ["answer", {"tests input": "?_"}, ["quote", " [1] "], "?o"]],
-  "assumptions"]
+[
+  "begin",
+  ["fact", "belief", ["quote", "untested-lists"], ["quote", "No test exercises lists with spaces around them"]],
+  [
+    "rule",
+    "violated-untested-lists",
+    ["violated", ["quote", "untested-lists"], "?o"],
+    ["answer", "?q", ["quote", " [1] "], "?o"],
+    ["when", ["and", ["=", ["typeof", "?q"], ["quote", "obj"]], ["not", ["=", ["get", "?q", ["quote", "tests input"]], null]]]]
+  ],
+  ["quote", "assumptions"]
+]
 ```
 
 It holds until an observation answers some `{"tests input": …}` question with `" [1] "`. The witness is the observation, so `why` shows its quote.
@@ -143,26 +176,35 @@ It holds until an observation answers some `{"tests input": …}` question with 
 A plan is tasks, what each waits for, and when each is done. Make "done" a question an observation answers, so a task is done when the evidence says so and undone again if the evidence goes out of date:
 
 ```json
-["begin",
-  ["relation", "task", ["id", "done when"], {"key": "id"}],
-  ["relation", "after", ["task", "first"]],
-  ["fact",
-    ["task", "schema", ["quote", {"passes": "parses numbers"}]],
-    ["task", "parser", ["quote", {"passes": "empty input gives null"}]],
-    ["task", "lists", ["quote", {"passes": "parses lists"}]],
-    ["task", "docs", ["quote", {"says on empty": "docs/parse.md"}]],
-    ["after", "parser", "schema"], ["after", "lists", "parser"], ["after", "docs", "parser"]],
-  ["relation", "done", ["task"]],
-  ["rule", ["done", "?t"], ["task", "?t", "?q"], ["answer", "?q", true, "?_"]],
-  ["relation", "ready", ["task"]],
-  ["rule", ["ready", "?t"], ["task", "?t", "?_"], ["not", ["done", "?t"]],
-    ["not", ["and", ["after", "?t", "?first"], ["not", ["done", "?first"]]]]],
-  ["relation", "blocks", ["task", "first"]],
-  ["rule", ["blocks", "?first", "?t"], ["after", "?t", "?first"]],
-  "plan"]
+[
+  "begin",
+  ["rel", "task", ["quote", ["str", "any"]]],
+  ["rel", "after", ["quote", ["str", "str"]]],
+  ["rel", "done", ["quote", ["str"]]],
+  ["rel", "has_undone_dep", ["quote", ["str"]]],
+  ["rel", "ready", ["quote", ["str"]]],
+  ["rel", "blocks", ["quote", ["str", "str"]]],
+  ["rel", "reaches_task", ["quote", ["str", "str"]]],
+  ["rel", "cycle_task", ["quote", ["str"]]],
+  ["fact", "task", ["quote", "schema"], ["quote", {"passes": "parses numbers"}]],
+  ["fact", "task", ["quote", "parser"], ["quote", {"passes": "empty input gives null"}]],
+  ["fact", "task", ["quote", "lists"], ["quote", {"passes": "parses lists"}]],
+  ["fact", "task", ["quote", "docs"], ["quote", {"says on empty": "docs/parse.md"}]],
+  ["fact", "after", ["quote", "parser"], ["quote", "schema"]],
+  ["fact", "after", ["quote", "lists"], ["quote", "parser"]],
+  ["fact", "after", ["quote", "docs"], ["quote", "parser"]],
+  ["rule", "task-done", ["done", "?t"], ["task", "?t", "?q"], ["answer", "?q", true, "?_"]],
+  ["rule", "undone-dep", ["has_undone_dep", "?t"], ["after", "?t", "?first"], ["not", ["done", "?first"]]],
+  ["rule", "task-ready", ["ready", "?t"], ["task", "?t", "?_"], ["not", ["done", "?t"]], ["not", ["has_undone_dep", "?t"]]],
+  ["rule", "task-blocks", ["blocks", "?first", "?t"], ["after", "?t", "?first"]],
+  ["rule", "reaches-direct", ["reaches_task", "?a", "?b"], ["blocks", "?a", "?b"]],
+  ["rule", "reaches-step", ["reaches_task", "?a", "?c"], ["blocks", "?a", "?b"], ["reaches_task", "?b", "?c"]],
+  ["rule", "cycle-detect", ["cycle_task", "?t"], ["reaches_task", "?t", "?t"]],
+  ["quote", "plan"]
+]
 ```
 
-With the tests above, `done` gives `["parser", "schema"]` and `ready` gives `["docs", "lists"]`. `["query", ["graph/topologicalOrder", "blocks", "?task", "?position"], {"order": "position"}]` gives an order to do them in: schema, parser, docs, lists. If the dependencies form a loop, it fails and names the cycle.
+With the tests above, `["query", ["done", "?t"]]` gives `parser` and `schema`, `["query", ["ready", "?t"]]` gives `docs` and `lists`, and `["query", ["cycle_task", "?t"]]` verifies the dependency graph is acyclic (`[]`).
 
 ## Improving a score that moves between runs
 
@@ -252,10 +294,10 @@ Keep the predictions with the record as well. A belief that `tries` a direction 
 A question never changes the model, so to see what would follow from something you have not observed, ask with it. In the bug above, what if `total` had turned out to keep no result?
 
 ```bash
-node <skill>/scripts/ask.mjs '["begin",
-  ["fact", ["source", "maybe", "ran", "imagined"],
-           ["observed", "o-maybe", "maybe", "x", ["quote", {"keeps a result": "total"}], false]],
-  {"holds": ["find", "?b", ["holds", "?b"]], "unexplained": ["find", "?p", ["unexplained", "?p"]]}]'
+node <skill>/scripts/ask.mjs '["assuming",
+  [["source", ["quote", "maybe"], ["quote", "ran"], ["quote", "imagined"]],
+   ["observed", ["quote", "o-maybe"], ["quote", "maybe"], ["quote", "x"], ["quote", {"keeps a result": "total"}], false]],
+  {"holds": ["query", ["holds", "?b"]], "unexplained": ["query", ["unexplained", "?p"]]}]'
 ```
 
-gives `{"holds": [], "unexplained": ["second-total"]}`: that outcome would leave the problem with no explanation. The facts last for that one question; asked again without them, `cached` holds. Use it to see what each possible outcome of an experiment would overturn before you run it.
+gives `{"holds": [], "unexplained": [{"?p": "second-total"}]}`: that outcome would leave the problem with no explanation. Because `assuming` runs speculatively on a cloned database without mutating `model.json`, `cached` still holds afterwards. Use it to see what each possible outcome of an experiment would overturn before you run it.

@@ -1,18 +1,18 @@
 import http from "node:http";
 import { describe, expect, it } from "@effect/vitest";
-import { openObjectStoreJournal, sameValue } from "@lionlang/core/logic";
+import { decodeWire, valEq } from "@lionlang/core";
 import { SqliteObjectStore } from "@lionlang/store";
 import { Arbitrary, Effect, Schema } from "effect";
 import { LionClient, LionClientError, type LionWatchEvent } from "../client.ts";
 import { startLionServer } from "../server.ts";
 
 const smallInt = Arbitrary.schema(
-  Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))
+  Schema.Int.check(Schema.isBetween({ maximum: 200, minimum: 1 }))
 );
 
 describe("LionClient SDK and 3-node partition-heal gossip mesh", () => {
   it.effect.prop(
-    "round-trips exact rationals, handles OCC retries, and streams SSE watch deltas via LionClient",
+    "round-trips exact rationals, handles OCC retries, idempotency receipts, and streams SSE watch deltas via LionClient",
     {
       num: smallInt,
       v1: smallInt,
@@ -21,15 +21,11 @@ describe("LionClient SDK and 3-node partition-heal gossip mesh", () => {
     ({ num, v1, v2 }) =>
       Effect.promise(async () => {
         const token = "sdk-auth-secret";
-        const sqlite = await Effect.runPromise(
-          SqliteObjectStore.open(":memory:")
-        );
-        const osj = await Effect.runPromise(openObjectStoreJournal(sqlite));
+        const sqlite = await SqliteObjectStore.open(":memory:");
         const server = await startLionServer({
           authToken: token,
-          objectStoreJournal: osj,
+          objectStore: sqlite,
           port: 0,
-          store: osj,
         });
         try {
           // Unauthenticated client gets LionClientError(401).
@@ -44,37 +40,52 @@ describe("LionClient SDK and 3-node partition-heal gossip mesh", () => {
           });
           expect((await client.health()).ok).toBe(true);
 
-          // Commit exact rational + enough facts to trigger auto-spill threshold.
+          // Commit exact rational facts with an idempotencyKey.
           const facts = Array.from({ length: 6 }, (_, i) => [
+            "fact",
             "item",
-            `k${i}`,
-            ["number/divide", num + i, 3],
+            ["quote", `k${i}`],
+            ["/", num + i, 3],
           ]);
-          await client.commit([
-            "begin",
-            ["relation", "item", ["k", "v"], { key: ["k"] }],
-            ["fact", ...facts],
-          ]);
+          const seedCommit = await client.commit(
+            ["begin", ["rel", "item", ["quote", ["str", "rat"]]], ...facts],
+            { idempotencyKey: "seed-items" }
+          );
+          expect(seedCommit.changed).toBe(true);
+
+          // Replaying the same idempotencyKey deduplicates cleanly and receipt lookup succeeds.
+          const dedupCommit = await client.commit(
+            ["begin", ["rel", "item", ["quote", ["str", "rat"]]], ...facts],
+            { idempotencyKey: "seed-items" }
+          );
+          expect(dedupCommit.deduplicated).toBe(true);
+          expect(dedupCommit.revision).toBe(seedCommit.revision);
+          const receipt = await client.getCommitReceipt("seed-items");
+          expect(receipt.found).toBe(true);
+          expect(receipt.revision).toBe(seedCommit.revision);
 
           const evalRes = await client.eval([
-            "find",
-            "?v",
-            ["item", "k0", "?v"],
+            "query",
+            ["item", ["quote", "k0"], "?v"],
           ]);
-          const expected = await client.eval(["number/divide", num, 3]);
-          expect(
-            sameValue((evalRes.value as readonly unknown[])[0], expected.value)
-          ).toBe(true);
+          const expected = await client.evalVal(["/", num, 3]);
+          const rows = evalRes.value as readonly { readonly "?v": unknown }[];
+          expect(rows.length).toBe(1);
+          expect(valEq(decodeWire(rows[0]?.["?v"]), expected.value)).toBe(true);
 
           // Concurrent commitWithRetry resolves OCC conflicts automatically.
           const [r1, r2] = await Promise.all([
             client.commitWithRetry((rev) => [
               "fact",
-              ["item", `occ-a-${rev}`, v1],
+              "item",
+              ["quote", `occ-a-${rev}`],
+              v1,
             ]),
             client.commitWithRetry((rev) => [
               "fact",
-              ["item", `occ-b-${rev}`, v2],
+              "item",
+              ["quote", `occ-b-${rev}`],
+              v2,
             ]),
           ]);
           expect(r1.changed).toBe(true);
@@ -85,7 +96,7 @@ describe("LionClient SDK and 3-node partition-heal gossip mesh", () => {
           const events: LionWatchEvent[] = [];
           const watchTask = (async () => {
             for await (const ev of client.watch(
-              ["find", "?v", ["item", "watched", "?v"]],
+              ["query", ["item", ["quote", "watched"], "?v"]],
               { signal: ac.signal }
             )) {
               events.push(ev);
@@ -96,13 +107,14 @@ describe("LionClient SDK and 3-node partition-heal gossip mesh", () => {
             }
           })();
 
-          // Wait briefly for initial SSE frame, then commit a matching fact.
           for (let i = 0; i < 20 && events.length === 0; i += 1) {
             await new Promise((r) => setTimeout(r, 10));
           }
           const watchedCommit = await client.commit([
             "fact",
-            ["item", "watched", v1],
+            "item",
+            ["quote", "watched"],
+            v1,
           ]);
           await watchTask.catch(() => undefined);
           expect(events.some((e) => e.event === "initial")).toBe(true);
@@ -112,7 +124,12 @@ describe("LionClient SDK and 3-node partition-heal gossip mesh", () => {
                 e.event === "delta" &&
                 e.revision === watchedCommit.revision &&
                 Array.isArray(e.added) &&
-                e.added.includes(v1)
+                e.added.some(
+                  (row) =>
+                    typeof row === "object" &&
+                    row !== null &&
+                    (row as { readonly "?v"?: unknown })["?v"] === v1
+                )
             )
           ).toBe(true);
         } finally {
@@ -140,57 +157,54 @@ describe("LionClient SDK and 3-node partition-heal gossip mesh", () => {
           const c2 = new LionClient({ baseUrl: n2.url });
           const c3 = new LionClient({ baseUrl: n3.url });
 
-          const schema = [
-            "relation",
-            "score",
-            ["k", "v"],
-            { key: ["k"], merge: { v: "aggregate/max" } },
-          ];
+          const schema = ["rel", "score", ["quote", ["str", "int"]]];
           await Promise.all([
             c1.commit(schema),
             c2.commit(schema),
             c3.commit(schema),
           ]);
 
-          // Partitioned writes with both disjoint and overlapping keys.
+          // Partitioned writes with both overlapping and disjoint facts.
           await c1.commit([
-            "fact",
-            ["score", "shared", a],
-            ["score", "from-1", a],
+            "begin",
+            ["fact", "score", ["quote", "shared"], a],
+            ["fact", "score", ["quote", "from-1"], a],
           ]);
           await c2.commit([
-            "fact",
-            ["score", "shared", b],
-            ["score", "from-2", b],
+            "begin",
+            ["fact", "score", ["quote", "shared"], b],
+            ["fact", "score", ["quote", "from-2"], b],
           ]);
           await c3.commit([
-            "fact",
-            ["score", "shared", c],
-            ["score", "from-3", c],
+            "begin",
+            ["fact", "score", ["quote", "shared"], c],
+            ["fact", "score", ["quote", "from-3"], c],
           ]);
 
           // Heal partition via asymmetric ring sync (1<-2, 2<-3, 3<-1, 1<-2, 2<-3).
-          await c1.syncProlly(n2.url);
-          await c2.syncProlly(n3.url);
-          await c3.syncProlly(n1.url);
-          await c1.syncProlly(n2.url);
-          await c2.syncProlly(n3.url);
+          await c1.syncFromPeer(n2.url);
+          await c2.syncFromPeer(n3.url);
+          await c3.syncFromPeer(n1.url);
+          await c1.syncFromPeer(n2.url);
+          await c2.syncFromPeer(n3.url);
 
           const [m1, m2, m3] = await Promise.all([
             c1.merkle(),
             c2.merkle(),
             c3.merkle(),
           ]);
-          // All 3 peers converge to the exact same Prolly Merkle root hash!
+          // All 3 peers converge to the exact same history-independent Prolly Merkle root hash!
           expect(m1.hash).toBe(m2.hash);
           expect(m2.hash).toBe(m3.hash);
 
           const shared = await c1.eval([
-            "find",
-            "?v",
-            ["score", "shared", "?v"],
+            "query",
+            ["score", ["quote", "shared"], "?v"],
           ]);
-          expect(shared.value).toEqual([Math.max(a, b, c)]);
+          const vals = (shared.value as readonly { readonly "?v": number }[])
+            .map((r) => r["?v"])
+            .sort((x, y) => x - y);
+          expect(vals).toEqual([...new Set([a, b, c])].sort((x, y) => x - y));
         } finally {
           await n1.close();
           await n2.close();

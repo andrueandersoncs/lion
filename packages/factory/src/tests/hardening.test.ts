@@ -288,7 +288,7 @@ describe("Lion Software Factory ACP kernel, resource budgets, worker rigor align
           );
           const rows = await handle.queryIntents([
             "intent_record",
-            id,
+            ["quote", id],
             "?_",
             "?_",
             "?_",

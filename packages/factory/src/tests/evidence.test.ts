@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { evalLion } from "@lionlang/core";
 import { Arbitrary, Effect, Schema } from "effect";
 import { runFactoryCli } from "../cli.ts";
 import { completeEvidence, intentRequirements } from "../evidence.ts";
+import { evalLion } from "../lion-runtime.ts";
 import { acceptRollout } from "../runtime-kernel.ts";
 
 describe("Independent Factory evidence", () => {

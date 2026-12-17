@@ -9,7 +9,12 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
-import { evalLionSync } from "@lionlang/core";
+import {
+  createKernel,
+  encodeWire,
+  type JsonExpr,
+  type Val,
+} from "@lionlang/core";
 import { Schema } from "effect";
 import { vi } from "vitest";
 import { auditBlocks } from "../audit-transport.ts";
@@ -20,7 +25,6 @@ import {
   runDecisionAudit,
 } from "../decision-audit.ts";
 import { loadDecisionLedger } from "../decision-schema.ts";
-import { collectChangedDiffMutations } from "../diff-mutator.ts";
 import { evidenceSites } from "../policy/evidence-coverage.ts";
 import { REPOSITORY } from "../sources.ts";
 
@@ -54,38 +58,39 @@ it.prop(
   },
   { arbitrary: { runs: 3 } }
 );
-it.prop(
-  "a failed Git diff cannot count as an empty mutation inventory",
-  { n: Schema.Int },
-  ({ n }) => {
-    expect(() =>
-      collectChangedDiffMutations(REPOSITORY, { baseRef: `no-ref-${n}^` })
-    ).toThrow();
-  },
-  { arbitrary: { runs: 2 } }
-);
 
 const rules = JSON.parse(
   readFileSync(
     join(REPOSITORY, "policy/invariants/evidence-coverage.json"),
     "utf8"
   )
-) as unknown[];
+) as JsonExpr[];
 it.prop(
   "Lion denies unowned evidence loss across packages and forbids failed inventories even with an anchor",
   { n: Schema.Int },
   ({ n }) => {
     const file = `packages/another-${n}/src/run.ts`;
     const code = `const selected=diff.slice(0,${Math.abs(n) + 1})`;
-    const classify = (src: string, anchors: unknown[][] = []) =>
-      evalLionSync([
+    const classify = (src: string, anchors: unknown[][] = []): string[] => {
+      const kernel = createKernel();
+      const outcome = kernel.eval([
         "begin",
-        ["relation", "policy_violation", ["kind", "path", "detail"]],
-        ["relation", "policy_hint", ["kind", "detail"]],
+        ["rel", "policy_violation", ["quote", ["str", "str", "str"]]],
+        ["rel", "policy_hint", ["quote", ["str", "str"]]],
         ...rules.slice(1),
-        ["fact", ...evidenceSites(file, src), ...anchors],
-        ["find", "?kind", ["policy_violation", "?kind", "?_", "?_"]],
+        ...evidenceSites(file, src).map((row) => ["fact", ...row] as JsonExpr),
+        ...anchors.map((row) => ["fact", ...row] as JsonExpr),
+        ["query", ["policy_violation", "?kind", "?_", "?_"]],
       ]);
+      if (outcome.tag !== "ok") {
+        throw new Error(outcome.tag === "err" ? outcome.error : outcome.tag);
+      }
+      const rows = encodeWire(outcome.value as Val) as readonly Record<
+        string,
+        string
+      >[];
+      return rows.map((row) => row["?kind"] ?? "");
+    };
     expect(classify(code)).toContain("unowned-evidence-selection");
     expect(
       classify("const part=section.slice(0, remaining); let truncated=true;")

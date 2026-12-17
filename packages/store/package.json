@@ -2,7 +2,7 @@
   "name": "@lionlang/store",
   "version": "0.1.0",
   "type": "module",
-  "description": "Optional durable storage adapters (Filesystem & SQLite ObjectStore) for Lion databases.",
+  "description": "Durable byte-level ObjectStore adapters and unified content-addressed DistributedStore for Lion databases.",
   "license": "MIT",
   "author": "Andrue Anderson <andrueanderson.cs@gmail.com>",
   "homepage": "https://lionlang.dev",
@@ -29,12 +29,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@lionlang/core": "workspace:*",
-    "effect": "catalog:"
+    "@lionlang/core": "workspace:*"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.2",
     "@types/node": "latest",
+    "effect": "catalog:",
     "tsdown": "^0.21.10",
     "vitest": "^5.0.1"
   }

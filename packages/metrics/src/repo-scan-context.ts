@@ -12,7 +12,13 @@ import {
   ScriptTarget,
   type SourceFile,
 } from "typescript";
-import { isCacheHitFresh } from "./tooling-spine-kernel.ts";
+
+const isCacheHitFresh = (
+  cachedMtimeMs: number,
+  currentMtimeMs: number,
+  cachedSize: number,
+  currentSize: number
+): boolean => cachedMtimeMs === currentMtimeMs && cachedSize === currentSize;
 
 export interface GitattributesMergeEntry {
   readonly driver: string;

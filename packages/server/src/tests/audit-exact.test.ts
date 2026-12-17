@@ -9,11 +9,11 @@ it.effect.prop(
     Effect.promise(async () => {
       const server = await startLionServer({ port: 0 });
       try {
-        const big = 9007199254740993n + 2n * BigInt(Math.abs(n));
+        const big = 9_007_199_254_740_993n + 2n * BigInt(Math.abs(n));
         const response = await fetch(`${server.url}/v1/eval`, {
-          method: "POST",
-          body: `{"program":["number/subtract",${big},${big - 1n}]}`,
+          body: `{"program":["-",${big},${big - 1n}]}`,
           headers: { "Content-Type": "application/json" },
+          method: "POST",
         });
         expect(response.status).toBe(200);
         expect(await response.json()).toMatchObject({ value: 1 });

@@ -1,5 +1,5 @@
 /**
- * Pre-compiles compact BM25 inverted postings tables for static lionlang.dev docs and changelog pages using @lionlang/core/logic/search-index tokenization so browsers run BM25+fuzzy search without bundling @lionlang/core.
+ * Pre-compiles compact BM25 inverted postings tables for static lionlang.dev docs and changelog pages using @lionlang/ui/search tokenization so browsers run BM25+fuzzy search without bundling @lionlang/core.
  */
 
 import {

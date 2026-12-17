@@ -1,13 +1,19 @@
 /**
- * High-level API for comparing AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, and JSON Schema contracts
- * using `@lionlang/core` semantic schema subtyping (`schema/includes?`) plus Datalog blast-radius
- * rules with `why` provenance explanations.
+ * High-level synchronous API for comparing AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12,
+ * and JSON Schema contracts using `@lionlang/core` semantic schema subtyping
+ * (`schemaIncludes`) plus WFS `DatalogEngine` blast-radius rules with `why`
+ * provenance explanations.
  */
 
-import { run } from "@lionlang/core/evaluation";
-import { LogicDatabase } from "@lionlang/core/logic";
-import { stdlib } from "@lionlang/core/modules";
-import { Effect } from "effect";
+import {
+  DatalogEngine,
+  type LogicArg,
+  type Schema,
+  V_NULL,
+  vBool,
+  vStr,
+  type WhyExplanation,
+} from "@lionlang/core";
 import {
   type ArchCatalogSnapshot,
   type ArchitectureDiffBlastRadiusReport,
@@ -20,11 +26,11 @@ import {
   type SchemaCompatStrategy,
 } from "./arch-diff-kernel.ts";
 import {
-  type ContractIngestFinding,
   ingestContractSpecDocument,
   ingestContractSpecFile,
   ingestContractSpecText,
 } from "./contract-ingest.ts";
+import type { ContractIngestFinding } from "./ref-resolver.ts";
 
 export interface DiffContractsOptions {
   readonly afterSnapshot?: Partial<ArchCatalogSnapshot>;
@@ -42,7 +48,7 @@ export interface ContractImpactTrace {
   readonly messageId: string;
   readonly service: string;
   readonly team: string | null;
-  readonly why: unknown;
+  readonly why: WhyExplanation;
 }
 
 export interface ContractDiffResult extends ArchitectureDiffBlastRadiusReport {
@@ -51,6 +57,15 @@ export interface ContractDiffResult extends ArchitectureDiffBlastRadiusReport {
   readonly markdown: string;
   readonly ok: boolean;
 }
+
+const STR_SCHEMA: Schema = { tag: "str" };
+const BOOL_OR_NULL_SCHEMA: Schema = {
+  tag: "or",
+  left: { tag: "bool" },
+  right: { tag: "null" },
+};
+
+const lVar = (name: string): LogicArg => ({ tag: "var", name });
 
 const ingestContractInput = (
   input: unknown,
@@ -96,135 +111,183 @@ const mergeSnapshot = (
 };
 
 /**
- * Compares two contracts (`before` and `after`) and evaluates a Datalog blast-radius
- * model returning impacted services alongside their `why` provenance proofs.
+ * Compares two contracts (`before` and `after`) synchronously and evaluates a
+ * `@lionlang/core` `DatalogEngine` blast-radius model returning impacted
+ * services alongside their causal `why` provenance proofs.
  */
 export const diffContracts = (
   before: unknown,
   after: unknown,
   options: DiffContractsOptions = {}
-): Effect.Effect<ContractDiffResult, unknown> =>
-  Effect.gen(function* () {
-    const strategy = normalizeCompatStrategy(options.strategy ?? "BACKWARD");
-    const beforeReport = ingestContractInput(
-      before,
-      options.sourceUriBefore ?? "inline://before.json",
-      options.rootDir
-    );
-    const afterReport = ingestContractInput(
-      after,
-      options.sourceUriAfter ?? "inline://after.json",
-      options.rootDir
-    );
-    const beforeSnap = mergeSnapshot(
-      contractReportToCatalogSnapshot(beforeReport),
-      options.beforeSnapshot
-    );
-    const afterSnap = mergeSnapshot(
-      contractReportToCatalogSnapshot(afterReport),
-      options.afterSnapshot
-    );
-    const report = computeArchitectureDiffBlastRadius(
-      beforeSnap,
-      afterSnap,
-      strategy
-    );
+): ContractDiffResult => {
+  const strategy = normalizeCompatStrategy(options.strategy ?? "BACKWARD");
+  const beforeReport = ingestContractInput(
+    before,
+    options.sourceUriBefore ?? "inline://before.json",
+    options.rootDir
+  );
+  const afterReport = ingestContractInput(
+    after,
+    options.sourceUriAfter ?? "inline://after.json",
+    options.rootDir
+  );
+  const beforeSnap = mergeSnapshot(
+    contractReportToCatalogSnapshot(beforeReport),
+    options.beforeSnapshot
+  );
+  const afterSnap = mergeSnapshot(
+    contractReportToCatalogSnapshot(afterReport),
+    options.afterSnapshot
+  );
+  const report = computeArchitectureDiffBlastRadius(
+    beforeSnap,
+    afterSnap,
+    strategy
+  );
 
-    const db = new LogicDatabase();
-    const facts: unknown[] = [];
-    const owners = beforeSnap.serviceOwners ?? {};
-    for (const [svc, team] of Object.entries(owners)) {
-      facts.push(["service_owner", svc, team]);
+  const db = new DatalogEngine();
+  db.declareRelation("service_owner", [STR_SCHEMA, STR_SCHEMA]);
+  db.declareRelation("contract_consumer", [STR_SCHEMA, STR_SCHEMA]);
+  db.declareRelation("contract_producer", [STR_SCHEMA, STR_SCHEMA]);
+  db.declareRelation("contract_change", [
+    STR_SCHEMA,
+    STR_SCHEMA,
+    BOOL_OR_NULL_SCHEMA,
+    STR_SCHEMA,
+  ]);
+  db.declareRelation("impacted_service", [
+    STR_SCHEMA,
+    STR_SCHEMA,
+    STR_SCHEMA,
+    BOOL_OR_NULL_SCHEMA,
+    STR_SCHEMA,
+  ]);
+
+  const owners = beforeSnap.serviceOwners ?? {};
+  for (const [svc, team] of Object.entries(owners)) {
+    db.assertFact("service_owner", [vStr(svc), vStr(team)]);
+  }
+  for (const msg of beforeSnap.messages) {
+    for (const consumer of msg.consumers) {
+      db.assertFact("contract_consumer", [vStr(consumer), vStr(msg.id)]);
     }
-    for (const msg of beforeSnap.messages) {
-      for (const consumer of msg.consumers) {
-        facts.push(["contract_consumer", consumer, msg.id]);
-      }
-      for (const producer of msg.producers) {
-        facts.push(["contract_producer", producer, msg.id]);
-      }
+    for (const producer of msg.producers) {
+      db.assertFact("contract_producer", [vStr(producer), vStr(msg.id)]);
     }
-    for (const ch of report.changes) {
-      facts.push([
-        "contract_change",
-        ch.messageId,
-        ch.kind,
-        ch.breaking,
-        ch.detail,
+  }
+  for (const ch of report.changes) {
+    db.assertFact("contract_change", [
+      vStr(ch.messageId),
+      vStr(ch.kind),
+      ch.breaking === null ? V_NULL : vBool(ch.breaking),
+      vStr(ch.detail),
+    ]);
+    if (ch.impactedConsumers.length === 0) {
+      db.assertFact("contract_consumer", [
+        vStr("unassigned"),
+        vStr(ch.messageId),
       ]);
-      if (ch.impactedConsumers.length === 0) {
-        facts.push(["contract_consumer", "unassigned", ch.messageId]);
-      }
     }
+  }
 
-    const program = [
-      "begin",
-      ["relation", "service_owner", ["service", "team"]],
-      ["relation", "contract_consumer", ["service", "message"]],
-      ["relation", "contract_producer", ["service", "message"]],
-      [
-        "relation",
-        "contract_change",
-        ["message", "kind", "breaking", "detail"],
+  db.addRule({
+    id: "impacted_service_from_change",
+    head: {
+      rel: "impacted_service",
+      args: [
+        lVar("?svc"),
+        lVar("?mid"),
+        lVar("?kind"),
+        lVar("?breaking"),
+        lVar("?detail"),
       ],
-      [
-        "relation",
-        "impacted_service",
-        ["service", "message", "kind", "breaking", "detail"],
-      ],
-      [
-        "rule",
-        ["impacted_service", "?svc", "?mid", "?kind", "?breaking", "?detail"],
-        ["contract_change", "?mid", "?kind", "?breaking", "?detail"],
-        ["contract_consumer", "?svc", "?mid"],
-      ],
-      ...(facts.length > 0 ? [["fact", ...facts]] : []),
-      [
-        "query",
-        ["impacted_service", "?svc", "?mid", "?kind", "?breaking", "?detail"],
-      ],
-    ];
-    const rows = (yield* run(program, stdlib, {
-      database: db,
-    })) as readonly Record<string, unknown>[];
-
-    const impacts: ContractImpactTrace[] = [];
-    for (const row of rows) {
-      const service = String(row.svc ?? "");
-      const messageId = String(row.mid ?? "");
-      const kind = String(row.kind ?? "");
-      const breaking = row.breaking === null ? null : row.breaking === true;
-      const detail = String(row.detail ?? "");
-      const why = yield* run(
-        [
-          "why",
-          ["impacted_service", service, messageId, kind, breaking, detail],
-        ],
-        stdlib,
-        { database: db }
-      );
-      impacts.push({
-        breaking,
-        detail,
-        kind,
-        messageId,
-        service,
-        team: owners[service] ?? null,
-        why,
-      });
-    }
-
-    return {
-      ...report,
-      findings: [...beforeReport.findings, ...afterReport.findings],
-      impacts,
-      markdown: renderArchitectureDiffMarkdown(report),
-      ok:
-        report.breakingCount === 0 &&
-        report.unknownSchemaCount === 0 &&
-        beforeReport.findings.length === 0 &&
-        afterReport.findings.length === 0 &&
-        beforeReport.kind === afterReport.kind &&
-        beforeReport.kind !== "unknown",
-    };
+    },
+    body: [
+      {
+        tag: "pos",
+        goal: {
+          rel: "contract_change",
+          args: [
+            lVar("?mid"),
+            lVar("?kind"),
+            lVar("?breaking"),
+            lVar("?detail"),
+          ],
+        },
+      },
+      {
+        tag: "pos",
+        goal: {
+          rel: "contract_consumer",
+          args: [lVar("?svc"), lVar("?mid")],
+        },
+      },
+    ],
   });
+
+  const snap = db.evaluateWFS();
+  const rows = db.query(
+    {
+      rel: "impacted_service",
+      args: [
+        lVar("?svc"),
+        lVar("?mid"),
+        lVar("?kind"),
+        lVar("?breaking"),
+        lVar("?detail"),
+      ],
+    },
+    snap
+  );
+
+  const impacts: ContractImpactTrace[] = [];
+  for (const row of rows) {
+    const svcVal = row.get("?svc");
+    const midVal = row.get("?mid");
+    const kindVal = row.get("?kind");
+    const breakingVal = row.get("?breaking");
+    const detailVal = row.get("?detail");
+    if (
+      svcVal?.tag !== "str" ||
+      midVal?.tag !== "str" ||
+      kindVal?.tag !== "str" ||
+      detailVal?.tag !== "str" ||
+      (breakingVal?.tag !== "bool" && breakingVal?.tag !== "null")
+    ) {
+      continue;
+    }
+    const service = svcVal.value;
+    const messageId = midVal.value;
+    const kind = kindVal.value;
+    const breaking = breakingVal.tag === "null" ? null : breakingVal.value;
+    const detail = detailVal.value;
+    const why = db.why(
+      "impacted_service",
+      [svcVal, midVal, kindVal, breakingVal, detailVal],
+      snap
+    );
+    impacts.push({
+      breaking,
+      detail,
+      kind,
+      messageId,
+      service,
+      team: owners[service] ?? null,
+      why,
+    });
+  }
+
+  return {
+    ...report,
+    findings: [...beforeReport.findings, ...afterReport.findings],
+    impacts,
+    markdown: renderArchitectureDiffMarkdown(report),
+    ok:
+      report.breakingCount === 0 &&
+      report.unknownSchemaCount === 0 &&
+      beforeReport.findings.length === 0 &&
+      afterReport.findings.length === 0 &&
+      beforeReport.kind === afterReport.kind &&
+      beforeReport.kind !== "unknown",
+  };
+};

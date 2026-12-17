@@ -3,7 +3,6 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { generateSigningKeyPair } from "@lionlang/core/logic";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
   buildAcpSpawnArgs,
@@ -20,6 +19,7 @@ import {
   selectAcpPermissionOption,
   verifyFactoryEnvelope,
 } from "../index.ts";
+import { generateSigningKeyPair } from "../lion-runtime.ts";
 import { makeHermeticAcpCommand } from "./hermetic.ts";
 
 const REPO_FACTORY_DIR = resolve(import.meta.dirname, "../../../../factory");
@@ -163,7 +163,7 @@ describe("Durable Lion Factory runtime, reconciler, WAL idempotency, Antigravity
           ]);
 
           // Live proof/trace conformance + Ed25519 ProofEnvelope
-          const keyPair = await Effect.runPromise(generateSigningKeyPair());
+          const keyPair = await generateSigningKeyPair();
           const { envelope, report } = await rt.verifyRunTrace(keyPair);
           expect(report.proved).toBe(true);
           expect(report.kernelValid).toBe(true);

@@ -2,536 +2,394 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "recursive-relations",
-      "how-to",
-      9,
-      "Follow relationships of any length",
+      "quote",
+      "recursive-relations"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    9,
+    [
+      "quote",
+      "Follow relationships of any length"
+    ],
+    [
+      "quote",
       "Derive paths, reachability, and hierarchies with recursive rules, and write them so queries stay fast."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "recursive-relations",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "recursive-relations-section-1",
-          "program": [
+      "quote",
+      "recursive-relations"
+    ],
+    1,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "recursive-relations-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "This guide shows how to follow a relationship through any number of steps, such as routes through a network or managers up an org chart."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Write the two rules"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A path is an edge, or a path followed by an edge. Write one rule for each case:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "recursive-relations",
-      2,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Paths",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "edge",
-              [
-                "from",
-                "to"
-              ]
-            ],
-            [
-              "relation",
-              "path",
-              [
-                "from",
-                "to"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "edge",
-                "a",
-                "b"
-              ],
-              [
-                "edge",
-                "b",
-                "c"
-              ],
-              [
-                "edge",
-                "c",
-                "d"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "path",
-                "?x",
-                "?y"
-              ],
-              [
-                "edge",
-                "?x",
-                "?y"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "path",
-                "?x",
-                "?z"
-              ],
-              [
-                "path",
-                "?x",
-                "?y"
-              ],
-              [
-                "edge",
-                "?y",
-                "?z"
-              ]
-            ],
-            [
-              "query",
-              [
-                "path",
-                "a",
-                "?to"
-              ],
               {
-                "order": "to"
+                "text": [
+                  "This guide shows how to follow a relationship through any number of steps, such as routes through a network or managers up an org chart."
+                ]
               }
             ]
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"relation\", \"path\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"], [\"edge\", \"b\", \"c\"], [\"edge\", \"c\", \"d\"]],\n  [\"rule\", [\"path\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\"rule\", [\"path\", \"?x\", \"?z\"], [\"path\", \"?x\", \"?y\"], [\"edge\", \"?y\", \"?z\"]],\n  [\"query\", [\"path\", \"a\", \"?to\"], {\"order\": \"to\"}]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "recursive-relations",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "recursive-relations-section-3",
-          "program": [
-            "ui/prose",
+          [
+            "ui/heading",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Cycles are fine: evaluation stops when no new facts appear."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Put the recursion first when you ask from a known start"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "When a query gives the start, as in `[\"path\", \"a\", \"?to\"]`, Lion only derives what that query can reach. Writing the recursive goal first, `[\"path\", \"?x\", \"?y\"], [\"edge\", \"?y\", \"?z\"]`, keeps every step anchored at that start. This query along a 3,000-node chain stays fast:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "recursive-relations",
-      4,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Left recursion",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "edge",
-              [
-                "from",
-                "to"
-              ]
-            ],
-            [
-              "relation",
-              "path",
-              [
-                "from",
-                "to"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "edge",
-                "?n",
-                [
-                  "number/add",
-                  "?n",
-                  1
-                ]
-              ],
-              [
-                "in",
-                "?n",
-                [
-                  "array/range",
-                  0,
-                  3000
-                ]
-              ]
-            ],
-            [
-              "rule",
-              [
-                "path",
-                "?x",
-                "?y"
-              ],
-              [
-                "edge",
-                "?x",
-                "?y"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "path",
-                "?x",
-                "?z"
-              ],
-              [
-                "path",
-                "?x",
-                "?y"
-              ],
-              [
-                "edge",
-                "?y",
-                "?z"
-              ]
-            ],
-            [
-              "query",
-              [
-                "path",
-                2997,
-                "?to"
-              ]
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"relation\", \"path\", [\"from\", \"to\"]],\n  [\"rule\", [\"edge\", \"?n\", [\"number/add\", \"?n\", 1]], [\"in\", \"?n\", [\"array/range\", 0, 3000]]],\n  [\"rule\", [\"path\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\"rule\", [\"path\", \"?x\", \"?z\"], [\"path\", \"?x\", \"?y\"], [\"edge\", \"?y\", \"?z\"]],\n  [\"query\", [\"path\", 2997, \"?to\"]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "recursive-relations",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "recursive-relations-section-5",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Written the other way, `[\"edge\", \"?x\", \"?y\"], [\"path\", \"?y\", \"?z\"]`, the rule asks about every node along the way, which can cost as much as deriving every path. [Goal-directed evaluation](#goal-directed-evaluation) explains why."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Carry a value along the path"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A recursive rule cannot compute a value in its head that its own body then reads to compute the next, because that could go on forever. To carry a distance or a route, aggregate it with `aggregate/min`, `aggregate/max`, `aggregate/shortest`, or `aggregate/union`, whose values only move one way:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "recursive-relations",
-      6,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Shortest distance",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "road",
-              [
-                "from",
-                "to",
-                "km"
-              ]
-            ],
-            [
-              "relation",
-              "dist",
-              [
-                "to",
-                "km"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "road",
-                "a",
-                "b",
-                4
-              ],
-              [
-                "road",
-                "a",
-                "c",
-                1
-              ],
-              [
-                "road",
-                "c",
-                "b",
-                2
-              ],
-              [
-                "road",
-                "b",
-                "d",
-                5
-              ]
-            ],
-            [
-              "rule",
-              [
-                "dist",
-                "?to",
-                [
-                  "aggregate/min",
-                  "?km"
-                ]
-              ],
-              [
-                "road",
-                "a",
-                "?to",
-                "?km"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "dist",
-                "?to",
-                [
-                  "aggregate/min",
-                  [
-                    "number/add",
-                    "?d",
-                    "?km"
-                  ]
-                ]
-              ],
-              [
-                "dist",
-                "?via",
-                "?d"
-              ],
-              [
-                "road",
-                "?via",
-                "?to",
-                "?km"
-              ]
-            ],
-            [
-              "query",
-              [
-                "dist",
-                "?to",
-                "?km"
-              ],
               {
-                "order": "km"
+                "level": 2,
+                "text": "Write the two rules"
               }
             ]
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"road\", [\"from\", \"to\", \"km\"]],\n  [\"relation\", \"dist\", [\"to\", \"km\"]],\n  [\"fact\", [\"road\", \"a\", \"b\", 4], [\"road\", \"a\", \"c\", 1], [\"road\", \"c\", \"b\", 2], [\"road\", \"b\", \"d\", 5]],\n  [\"rule\", [\"dist\", \"?to\", [\"aggregate/min\", \"?km\"]], [\"road\", \"a\", \"?to\", \"?km\"]],\n  [\"rule\", [\"dist\", \"?to\", [\"aggregate/min\", [\"number/add\", \"?d\", \"?km\"]]],\n    [\"dist\", \"?via\", \"?d\"], [\"road\", \"?via\", \"?to\", \"?km\"]],\n  [\"query\", [\"dist\", \"?to\", \"?km\"], {\"order\": \"km\"}]]"
-        }
-      ]
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A path is an edge, or a path followed by an edge. Write one rule for each case:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "recursive-relations",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "recursive-relations-section-7",
-          "program": [
+      "quote",
+      "recursive-relations"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Paths",
+        "program": [
+          "begin",
+          [
+            "relation",
+            "edge",
+            [
+              "from",
+              "to"
+            ]
+          ],
+          [
+            "relation",
+            "path",
+            [
+              "from",
+              "to"
+            ]
+          ],
+          [
+            "fact",
+            [
+              "edge",
+              "a",
+              "b"
+            ],
+            [
+              "edge",
+              "b",
+              "c"
+            ],
+            [
+              "edge",
+              "c",
+              "d"
+            ]
+          ],
+          [
+            "rule",
+            [
+              "path",
+              "?x",
+              "?y"
+            ],
+            [
+              "edge",
+              "?x",
+              "?y"
+            ]
+          ],
+          [
+            "rule",
+            [
+              "path",
+              "?x",
+              "?z"
+            ],
+            [
+              "path",
+              "?x",
+              "?y"
+            ],
+            [
+              "edge",
+              "?y",
+              "?z"
+            ]
+          ],
+          [
+            "query",
+            [
+              "path",
+              "a",
+              "?to"
+            ],
+            {
+              "order": "to"
+            }
+          ]
+        ],
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"edge\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"path\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"b\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"b\"\n    ],\n    [\n      \"quote\",\n      \"c\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"c\"\n    ],\n    [\n      \"quote\",\n      \"d\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-1\",\n    [\n      \"path\",\n      \"?x\",\n      \"?y\"\n    ],\n    [\n      \"edge\",\n      \"?x\",\n      \"?y\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-2\",\n    [\n      \"path\",\n      \"?x\",\n      \"?z\"\n    ],\n    [\n      \"path\",\n      \"?x\",\n      \"?y\"\n    ],\n    [\n      \"edge\",\n      \"?y\",\n      \"?z\"\n    ]\n  ],\n  [\n    \"query\",\n    [\n      \"path\",\n      [\n        \"quote\",\n        \"a\"\n      ],\n      \"?to\"\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "recursive-relations"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "recursive-relations-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "text": [
+                  "Cycles are fine: evaluation stops when no new facts appear."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "For weighted shortest paths with the route itself, [`graph/shortestPath`](#graph-questions) is simpler."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "text": "Put the recursion first when you ask from a known start"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Related"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "[Logic database guarantees](#logic-guarantees) explains what recursion may and may not compute."
-                  ]
-                }
-              ]
+              "quote",
+              {
+                "text": [
+                  "When a query gives the start, as in `[\"path\", \"a\", \"?to\"]`, Lion only derives what that query can reach. Writing the recursive goal first, `[\"path\", \"?x\", \"?y\"], [\"edge\", \"?y\", \"?z\"]`, keeps every step anchored at that start. This query along a 3,000-node chain stays fast:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "recursive-relations"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Left recursion",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"edge\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"reach\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"b\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"b\"\n    ],\n    [\n      \"quote\",\n      \"c\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"c\"\n    ],\n    [\n      \"quote\",\n      \"d\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-base\",\n    [\n      \"reach\",\n      \"?x\",\n      \"?y\"\n    ],\n    [\n      \"edge\",\n      \"?x\",\n      \"?y\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-left\",\n    [\n      \"reach\",\n      \"?x\",\n      \"?z\"\n    ],\n    [\n      \"reach\",\n      \"?x\",\n      \"?y\"\n    ],\n    [\n      \"edge\",\n      \"?y\",\n      \"?z\"\n    ]\n  ],\n  [\n    \"query\",\n    [\n      \"reach\",\n      [\n        \"quote\",\n        \"a\"\n      ],\n      \"?n\"\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "recursive-relations"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "recursive-relations-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Written the other way, `[\"edge\", \"?x\", \"?y\"], [\"path\", \"?y\", \"?z\"]`, the rule asks about every node along the way, which can cost as much as deriving every path. [Goal-directed evaluation](#goal-directed-evaluation) explains why."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Carry a value along the path"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A recursive rule cannot compute a value in its head that its own body then reads to compute the next, because that could go on forever. To carry a distance or a route, aggregate it with `aggregate/min`, `aggregate/max`, `aggregate/shortest`, or `aggregate/union`, whose values only move one way:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "recursive-relations"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Shortest distance",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"road\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\",\n        \"int\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"route\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\",\n        \"int\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"road\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"b\"\n    ],\n    5\n  ],\n  [\n    \"fact\",\n    \"road\",\n    [\n      \"quote\",\n      \"b\"\n    ],\n    [\n      \"quote\",\n      \"c\"\n    ],\n    3\n  ],\n  [\n    \"fact\",\n    \"road\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"c\"\n    ],\n    12\n  ],\n  [\n    \"rule\",\n    \"r-direct\",\n    [\n      \"route\",\n      \"?x\",\n      \"?y\",\n      \"?km\"\n    ],\n    [\n      \"road\",\n      \"?x\",\n      \"?y\",\n      \"?km\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-hop\",\n    [\n      \"route\",\n      \"?x\",\n      \"?z\",\n      \"?total\"\n    ],\n    [\n      \"road\",\n      \"?x\",\n      \"?y\",\n      \"?d1\"\n    ],\n    [\n      \"road\",\n      \"?y\",\n      \"?z\",\n      \"?d2\"\n    ],\n    [\n      \"bind\",\n      \"?total\",\n      [\n        \"+\",\n        \"?d1\",\n        \"?d2\"\n      ]\n    ]\n  ],\n  [\n    \"query\",\n    [\n      \"route\",\n      [\n        \"quote\",\n        \"a\"\n      ],\n      [\n        \"quote\",\n        \"c\"\n      ],\n      \"?km\"\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "recursive-relations"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "recursive-relations-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "For weighted shortest paths with the route itself, [`graph/shortestPath`](#graph-questions) is simpler."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Related"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "[Logic database guarantees](#logic-guarantees) explains what recursion may and may not compute."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
     ]
   ]
 ]

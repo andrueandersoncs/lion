@@ -1,0 +1,18 @@
+{
+  "module": "analysis",
+  "package": "@lionlang/core",
+  "description": "Static AST analyzer, effect-tier classifier, typed-hole extraction/patching, program linter, schema inclusion algebra, and Draft 2020-12 JSON Schema generation.",
+  "symbols": [
+    { "name": "analyze", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Performs static semantic analysis, effect-tier classification, hole discovery, and diagnostics on a Lion JSON program." },
+    { "name": "flattenAnalysis", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Flattens a semantic analysis tree into a pre-order list of SemanticNodes." },
+    { "name": "lint", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Returns static lint diagnostics with JSON Pointer paths for a Lion JSON program." },
+    { "name": "classifyEffectTier", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Classifies the worst-case effect tier (pure, read-db, write-db, verify, host) of an expression." },
+    { "name": "extractHoles", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Extracts all typed hole descriptors and JSON Pointer locations from a Lion program." },
+    { "name": "fillHoleAtPointer", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Immutably replaces a typed hole at an RFC 6901 JSON Pointer with a candidate expression." },
+    { "name": "pathToPointer", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Formats a StructuralPath array as an RFC 6901 JSON Pointer string." },
+    { "name": "SPECIAL_FORM_NAMES", "subpath": ".", "kind": "constant", "since": "0.29.0", "lifecycle": "stable", "notes": "Canonical set of 5-in-1 Lion special form names." },
+    { "name": "schemaIncludes", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Decides structural subschema inclusion (sub <= sup) over canonical Schemas." },
+    { "name": "schemaToJson", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Converts an internal Schema into a Draft 2020-12 JSON Schema object." },
+    { "name": "lionProgramJsonSchema", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Emits a Draft 2020-12 JSON Schema for constrained-decoding generation of canonical 5-in-1 Lion programs." }
+  ]
+}

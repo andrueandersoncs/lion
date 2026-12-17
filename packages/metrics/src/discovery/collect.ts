@@ -219,6 +219,7 @@ export const decisionSites = ({ path, text }: Source): Site[] => {
 };
 
 export const fact = (name: string, ...values: string[]) => [
+  "fact",
   name,
   ...values.map((v) => ["quote", v]),
 ];
@@ -249,5 +250,5 @@ export const decisionProgram = (
       }
     }
   }
-  return [...model, ["fact", ...facts]];
+  return [...model, ...facts];
 };

@@ -15,7 +15,7 @@ const intRange = (min: number, max: number) =>
 
 const CLI_BIN = resolve(import.meta.dirname, "../bin.ts");
 
-describe("CLI execution-limits-kernel and cooperative --max-ms enforcement", () => {
+describe("CLI execution-limits-kernel and cooperative --max-ms / --fuel enforcement", () => {
   it.prop(
     "isPositiveLimitValue and validateExecutionLimits reject non-positive budgets and map --max-ms to maxDurationMs",
     {
@@ -58,10 +58,10 @@ describe("CLI execution-limits-kernel and cooperative --max-ms enforcement", () 
     );
   });
 
-  it("enforces --max-ms cooperatively on the live lion CLI", () => {
+  it("enforces --max-ms and --fuel/--max-steps cooperatively on the live lion CLI", () => {
     const okRun = spawnSync(
       "bun",
-      [CLI_BIN, "--max-ms", "1000", "--eval", '["number/add", 20, 22]'],
+      [CLI_BIN, "--max-ms", "1000", "--eval", '["+", 20, 22]'],
       { encoding: "utf8" }
     );
     expect(okRun.status).toBe(0);
@@ -69,36 +69,32 @@ describe("CLI execution-limits-kernel and cooperative --max-ms enforcement", () 
 
     const invalidRun = spawnSync(
       "bun",
-      [CLI_BIN, "--max-ms", "0", "--eval", '["number/add", 1, 1]'],
+      [CLI_BIN, "--max-ms", "0", "--eval", '["+", 1, 1]'],
       { encoding: "utf8" }
     );
     expect(invalidRun.status).not.toBe(0);
     expect(invalidRun.stderr + invalidRun.stdout).toContain("--max-ms");
 
     const heavyProgram = JSON.stringify([
-      "begin",
+      "let",
       [
-        "define",
-        "fib",
         [
-          "lambda",
-          ["n"],
+          "fib",
           [
-            "cond",
-            [["number/lessThan", "n", 2], "n"],
+            "fn",
+            ["n"],
             [
-              "else",
-              [
-                "number/add",
-                ["fib", ["number/subtract", "n", 1]],
-                ["fib", ["number/subtract", "n", 2]],
-              ],
+              "if",
+              ["<", "n", 2],
+              "n",
+              ["+", ["fib", ["-", "n", 1]], ["fib", ["-", "n", 2]]],
             ],
           ],
         ],
       ],
       ["fib", 28],
     ]);
+
     const interruptedRun = spawnSync(
       "bun",
       [CLI_BIN, "--max-ms", "1", "--eval", heavyProgram],
@@ -108,5 +104,13 @@ describe("CLI execution-limits-kernel and cooperative --max-ms enforcement", () 
     expect(
       (interruptedRun.stderr + interruptedRun.stdout).toLowerCase()
     ).toContain("duration");
+
+    const fuelRun = spawnSync(
+      "bun",
+      [CLI_BIN, "--fuel", "20", "--eval", heavyProgram],
+      { encoding: "utf8" }
+    );
+    expect(fuelRun.status).not.toBe(0);
+    expect((fuelRun.stderr + fuelRun.stdout).toLowerCase()).toContain("fuel");
   });
 });

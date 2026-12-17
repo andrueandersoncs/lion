@@ -2,242 +2,288 @@
   "begin",
   [
     "fact",
+    "blog_post",
     [
-      "blog_post",
-      "lion-vs-opa-jsonlogic-sqlite-benchmarks",
-      "2026-12-11",
-      "Lion vs. OPA/Rego, JSONLogic, and SQLite: Honest Head-to-Head Benchmarks",
-      "A fair, 100%-parity-checked empirical comparison of @lionlang/core@0.28.0 against real OPA v1.23.2 (Go in-process PreparedEvalQuery), SQLite 3.54.0 (indexed prepared statements), and json-logic-js 2.0.5 across 11 workloads — covering latency, exact-rational financial arithmetic, why/why-not provenance, assuming dry-runs, universal DPLL(T) proofs, runtime footprint, and the exact workloads where SQLite, JSONLogic, and OPA beat Lion.",
+      "quote",
+      "lion-vs-opa-jsonlogic-sqlite-benchmarks"
+    ],
+    [
+      "quote",
+      "2026-12-11"
+    ],
+    [
+      "quote",
+      "Lion vs. OPA/Rego, JSONLogic, and SQLite: Honest Head-to-Head Benchmarks"
+    ],
+    [
+      "quote",
+      "A fair, 100%-parity-checked empirical comparison of @lionlang/core@0.28.0 against real OPA v1.23.2 (Go in-process PreparedEvalQuery), SQLite 3.54.0 (indexed prepared statements), and json-logic-js 2.0.5 across 11 workloads — covering latency, exact-rational financial arithmetic, why/why-not provenance, assuming dry-runs, universal DPLL(T) proofs, runtime footprint, and the exact workloads where SQLite, JSONLogic, and OPA beat Lion."
+    ],
+    [
+      "quote",
       [
-        "quote",
-        [
-          "benchmarks",
-          "opa",
-          "rego",
-          "jsonlogic",
-          "sqlite",
-          "policy-engine",
-          "exact-rationals",
-          "proofs",
-          "datalog"
-        ]
-      ],
+        "benchmarks",
+        "opa",
+        "rego",
+        "jsonlogic",
+        "sqlite",
+        "policy-engine",
+        "exact-rationals",
+        "proofs",
+        "datalog"
+      ]
+    ],
+    [
+      "quote",
       [
-        "quote",
-        [
-          {
-            "kind": "prose",
-            "text": [
-              "Policy and rule engines get compared on slogans far more often than on parity-verified measurements. To test where Lion genuinely wins — and where established tools are objectively faster or smaller — we built a single deterministic dataset and benchmarked **`@lionlang/core@0.28.0`**, **OPA v1.23.2** (Go in-process `v1/rego` `PreparedEvalQuery` + `inmem` store, zero CLI or HTTP overhead), **SQLite 3.54.0** (`bun:sqlite` native C engine with covering indexes and prepared statements), and **`json-logic-js` 2.0.5** on the exact same machine (`macOS darwin/arm64`, Bun `1.4.4`).",
-              "Every shared workload asserts **100% exact output parity** across all engines before timing starts. We tuned every competitor fairly (prepared statements, indexes, idiomatic `graph.reachable`, in-memory `inmem` maps, and transactional `SAVEPOINT` / `storage.Txn` aborts) and deliberately included workloads designed to highlight each competitor's strengths."
-            ]
-          },
-          {
-            "items": [
-              {
-                "label": "4-Way Entitlement Join",
-                "note": "0.743 ms vs SQLite 1.580 ms (2.1×) and OPA 5.855 ms (7.9×)",
-                "value": "0.743 ms"
-              },
-              {
-                "label": "Exact Financial Math",
-                "note": "Lion 6/6 vs OPA 5/6 (fails 7×100/7), SQLite REAL 2/6, JSONLogic 2/6",
-                "value": "6 / 6"
-              },
-              {
-                "label": "Universal Static Proofs",
-                "note": "ABAC + pricing proved UNSAT & verified by proof/valid? in 0.314 ms",
-                "value": "0.314 ms"
-              },
-              {
-                "label": "50k Flat OLAP (SQLite Win)",
-                "note": "SQLite 1.459 ms vs Lion recompute 14.21 ms & OPA 35.08 ms",
-                "value": "SQLite 9.7×"
-              }
+        {
+          "kind": "prose",
+          "text": [
+            "Policy and rule engines get compared on slogans far more often than on parity-verified measurements. To test where Lion genuinely wins — and where established tools are objectively faster or smaller — we built a single deterministic dataset and benchmarked **`@lionlang/core@0.28.0`**, **OPA v1.23.2** (Go in-process `v1/rego` `PreparedEvalQuery` + `inmem` store, zero CLI or HTTP overhead), **SQLite 3.54.0** (`bun:sqlite` native C engine with covering indexes and prepared statements), and **`json-logic-js` 2.0.5** on the exact same machine (`macOS darwin/arm64`, Bun `1.4.4`).",
+            "Every shared workload asserts **100% exact output parity** across all engines before timing starts. We tuned every competitor fairly (prepared statements, indexes, idiomatic `graph.reachable`, in-memory `inmem` maps, and transactional `SAVEPOINT` / `storage.Txn` aborts) and deliberately included workloads designed to highlight each competitor's strengths."
+          ]
+        },
+        {
+          "items": [
+            {
+              "label": "4-Way Entitlement Join",
+              "note": "0.743 ms vs SQLite 1.580 ms (2.1×) and OPA 5.855 ms (7.9×)",
+              "value": "0.743 ms"
+            },
+            {
+              "label": "Exact Financial Math",
+              "note": "Lion 6/6 vs OPA 5/6 (fails 7×100/7), SQLite REAL 2/6, JSONLogic 2/6",
+              "value": "6 / 6"
+            },
+            {
+              "label": "Universal Static Proofs",
+              "note": "ABAC + pricing proved UNSAT & verified by proof/valid? in 0.314 ms",
+              "value": "0.314 ms"
+            },
+            {
+              "label": "50k Flat OLAP (SQLite Win)",
+              "note": "SQLite 1.459 ms vs Lion recompute 14.21 ms & OPA 35.08 ms",
+              "value": "SQLite 9.7×"
+            }
+          ],
+          "kind": "metrics"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "1. Methodology & Fair Engine Setup"
+        },
+        {
+          "items": [
+            "**OPA v1.23.2 (`github.com/open-policy-agent/opa/v1/rego`)**: Compiled to a native Go arm64 binary using `rego.PrepareForEval` once per workload and `inmem.NewFromObject` with pre-indexed maps, `graph.reachable` for hierarchy traversal, `topdown.NewBufferTracer` for audit tracing, and `storage.WriteParams` + `store.Abort` for counterfactual dry-runs. No CLI startup or JSON-over-HTTP penalty.",
+            "**SQLite 3.54.0 (`bun:sqlite`)**: Native C SQLite running `:memory:` with explicit covering B-tree indexes (`CREATE INDEX`), transactional bulk inserts, pre-prepared statements, `WITH RECURSIVE` CTEs for hierarchies, and `SAVEPOINT ... ROLLBACK TO SAVEPOINT` for dry-runs.",
+            "**JSONLogic (`json-logic-js@2.0.5`)**: Pure JS rule evaluator running in the same Bun `1.4.4` process as Lion. Marked `N/A` on multi-table joins, recursion, group-by aggregations, provenance, and static proofs (which JSONLogic intentionally omits to stay tiny).",
+            "**Lion (`@lionlang/core@0.28.0`)**: Public root API (`evalLionSync`, `createSession`, `readJson`) running in Bun `1.4.4`. On cached Datalog relations (W4, W5, W10), we report **both** warm cached query latency and fresh recomputation under mutation (`assuming`) so cached numbers are never conflated with cold work."
+          ],
+          "kind": "list"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "2. Latency & Capability Matrix (11 Workloads)"
+        },
+        {
+          "columns": [
+            "Workload",
+            "Lion 0.28.0",
+            "OPA 1.23.2 (Go)",
+            "SQLite 3.54.0",
+            "JSONLogic 2.0.5"
+          ],
+          "kind": "table",
+          "rows": [
+            [
+              "W1. Stateless ABAC (warm, per decision)",
+              "0.0179 ms (inline: 0.0299 ms)",
+              "0.0045 ms",
+              "0.00022 ms",
+              "0.00059 ms"
             ],
-            "kind": "metrics"
-          },
-          {
-            "kind": "heading",
-            "level": 2,
-            "text": "1. Methodology & Fair Engine Setup"
-          },
-          {
-            "items": [
-              "**OPA v1.23.2 (`github.com/open-policy-agent/opa/v1/rego`)**: Compiled to a native Go arm64 binary using `rego.PrepareForEval` once per workload and `inmem.NewFromObject` with pre-indexed maps, `graph.reachable` for hierarchy traversal, `topdown.NewBufferTracer` for audit tracing, and `storage.WriteParams` + `store.Abort` for counterfactual dry-runs. No CLI startup or JSON-over-HTTP penalty.",
-              "**SQLite 3.54.0 (`bun:sqlite`)**: Native C SQLite running `:memory:` with explicit covering B-tree indexes (`CREATE INDEX`), transactional bulk inserts, pre-prepared statements, `WITH RECURSIVE` CTEs for hierarchies, and `SAVEPOINT ... ROLLBACK TO SAVEPOINT` for dry-runs.",
-              "**JSONLogic (`json-logic-js@2.0.5`)**: Pure JS rule evaluator running in the same Bun `1.4.4` process as Lion. Marked `N/A` on multi-table joins, recursion, group-by aggregations, provenance, and static proofs (which JSONLogic intentionally omits to stay tiny).",
-              "**Lion (`@lionlang/core@0.28.0`)**: Public root API (`evalLionSync`, `createSession`, `readJson`) running in Bun `1.4.4`. On cached Datalog relations (W4, W5, W10), we report **both** warm cached query latency and fresh recomputation under mutation (`assuming`) so cached numbers are never conflated with cold work."
+            [
+              "W2. 20-Rule Pricing Table (warm, per decision)",
+              "0.0178 ms",
+              "0.0087 ms",
+              "0.00030 ms",
+              "0.00355 ms"
             ],
-            "kind": "list"
-          },
-          {
-            "kind": "heading",
-            "level": 2,
-            "text": "2. Latency & Capability Matrix (11 Workloads)"
-          },
-          {
-            "columns": [
-              "Workload",
-              "Lion 0.28.0",
-              "OPA 1.23.2 (Go)",
-              "SQLite 3.54.0",
-              "JSONLogic 2.0.5"
+            [
+              "W3. 4-Way Entitlement Join (1k users × 200 res → 400 rows)",
+              "0.743 ms (load 14.7 ms)",
+              "5.855 ms (load 1.5 ms)",
+              "1.580 ms (load 2.2 ms)",
+              "N/A"
             ],
-            "kind": "table",
-            "rows": [
-              [
-                "W1. Stateless ABAC (warm, per decision)",
-                "0.0179 ms (inline: 0.0299 ms)",
-                "0.0045 ms",
-                "0.00022 ms",
-                "0.00059 ms"
-              ],
-              [
-                "W2. 20-Rule Pricing Table (warm, per decision)",
-                "0.0178 ms",
-                "0.0087 ms",
-                "0.00030 ms",
-                "0.00355 ms"
-              ],
-              [
-                "W3. 4-Way Entitlement Join (1k users × 200 res → 400 rows)",
-                "0.743 ms (load 14.7 ms)",
-                "5.855 ms (load 1.5 ms)",
-                "1.580 ms (load 2.2 ms)",
-                "N/A"
-              ],
-              [
-                "W4. Transitive Role Hierarchy (200 nodes, depth 12, 350 edges)",
-                "0.067 ms cached / 0.637 ms fixpoint",
-                "0.120 ms (graph.reachable)",
-                "0.104 ms (WITH RECURSIVE)",
-                "N/A"
-              ],
-              [
-                "W5. Filtered + Grouped Spend Audit (2k invoices, 20 depts)",
-                "0.047 ms cached / 0.831 ms recompute",
-                "1.392 ms",
-                "0.057 ms",
-                "N/A"
-              ],
-              [
-                "W6. Exact Financial Arithmetic (6 precision checks)",
-                "6 / 6 PASS",
-                "5 / 6 (fails 7×100/7)",
-                "2 / 6 REAL (3/6 INT64)",
-                "2 / 6 PASS"
-              ],
-              [
-                "W7. Positive & Negative Audit Trail (why / why-not)",
-                "0.074 ms pos / 0.062 ms neg (proof tree)",
-                "0.057 ms (59 ev) / 0.021 ms (29 ev) trace",
-                "N/A",
-                "N/A"
-              ],
-              [
-                "W8. Counterfactual Dry-Run (assuming / rollback)",
-                "0.222 ms point / 3.551 ms derived rule",
-                "0.0129 ms (txn abort)",
-                "0.0026 ms (SAVEPOINT)",
-                "Input clone only"
-              ],
-              [
-                "W9. Universal Static Proofs (proof/prove + proof/valid?)",
-                "0.314 ms (ABAC + pricing proved)",
-                "N/A (unit tests only)",
-                "N/A (runtime CHECK)",
-                "N/A"
-              ],
-              [
-                "W10. 50k Flat OLAP Scan + Group-By (Honest SQLite Win)",
-                "0.039 ms cached / 14.21 ms recompute (load 107.9 ms)",
-                "35.08 ms (load 28.5 ms)",
-                "1.459 ms (load 29.5 ms)",
-                "N/A"
-              ],
-              [
-                "W11. Runtime Footprint",
-                "269.6 KB gz (814.4 KB min JS)",
-                "28.7 MB Go binary",
-                "~1.5 MB C / ~1 MB WASM",
-                "4.1 KB gz (14.5 KB raw)"
-              ]
-            ]
-          },
-          {
-            "kind": "heading",
-            "level": 2,
-            "text": "3. Exact-Rational Financial Correctness (W6)"
-          },
-          {
-            "kind": "prose",
-            "text": [
-              "Financial, billing, and quota policies frequently divide totals across seats, tax jurisdictions, or time windows and assert exact reconciliation. We tested six concrete identities across all four engines rather than assuming IEEE-754 behavior:"
-            ]
-          },
-          {
-            "columns": [
-              "Exact Arithmetic Check",
-              "Lion (BigInt p/q)",
-              "OPA 1.23.2 (big.Float)",
-              "SQLite 3.54.0",
-              "JSONLogic 2.0.5"
+            [
+              "W4. Transitive Role Hierarchy (200 nodes, depth 12, 350 edges)",
+              "0.067 ms cached / 0.637 ms fixpoint",
+              "0.120 ms (graph.reachable)",
+              "0.104 ms (WITH RECURSIVE)",
+              "N/A"
             ],
-            "kind": "table",
-            "rows": [
-              ["0.1 + 0.2 == 0.3", "PASS", "PASS", "FAIL (REAL)", "FAIL"],
-              ["(1 / 49) * 49 == 1", "PASS", "PASS", "FAIL (REAL)", "FAIL"],
-              ["(100/3) + (100/3) + (100/3) == 100", "PASS", "PASS", "PASS", "PASS"],
-              ["7 × sum of (100 / 7) == 100", "PASS", "FAIL", "FAIL (REAL)", "FAIL"],
-              ["(1 / 3) + (1 / 6) == 0.5", "PASS", "PASS", "PASS", "PASS"],
-              ["(2^53 + 1) - 2^53 == 1", "PASS", "PASS", "FAIL REAL / PASS INT64", "FAIL"]
-            ]
-          },
-          {
-            "kind": "prose",
-            "text": [
-              "Measuring real OPA v1.23.2 revealed an important nuance: OPA's Go `math/big.Float` implementation passes 5 of 6 checks (including `0.1 + 0.2 == 0.3` and `2^53 + 1`), far better than JS/SQLite floats — **yet still fails `7 × (100 / 7) == 100`** because `100 / 7` has an infinite binary expansion truncated at finite mantissa precision. Lion stores every rational as an exact reduced BigInt fraction `p/q`, so all 6 checks hold without rounding rules or manual integer-cents plumbing."
-            ]
-          },
-          {
-            "kind": "heading",
-            "level": 2,
-            "text": "4. Native Provenance (`why` / `why-not`) and Universal Static Proofs"
-          },
-          {
-            "kind": "prose",
-            "text": [
-              "When an entitlement check rejects `u0000` on `res_020`, SQLite returns zero rows and JSONLogic returns `false`. OPA's `BufferTracer` emits 29 raw top-down evaluation events (`0.021 ms`). Lion's `why` returns a minimal, JSON-serializable refutation tree in `0.062 ms` pinpointing the exact missing premise `[\"user\", \"u0000\", \"?_\", true]` — and `proof/prove` + `proof/valid?` statically proves universal invariants over **all** unbounded inputs (not sample test cases) in `0.314 ms`:"
-            ]
-          },
-          {
-            "code": "[\n  \"begin\",\n  [\n    \"define\",\n    \"p_suspended_denied\",\n    [\n      \"proof/prove\",\n      [\n        \"quote\",\n        [\n          \"and\",\n          [\"=\", \"suspended\", 1],\n          [\n            \"or\",\n            [\"and\", [\"=\", \"is_admin\", 1], [\"=\", \"suspended\", 0]],\n            [\n              \"and\",\n              [\"=\", \"is_editor\", 1],\n              [\"=\", \"same_dept\", 1],\n              [\"=\", \"suspended\", 0],\n              [\">=\", \"clearance\", \"req_level\"]\n            ]\n          ]\n        ]\n      ]\n    ]\n  ],\n  {\n    \"proved\": [\"object/get\", \"p_suspended_denied\", \"proved\"],\n    \"satisfiable\": [\"object/get\", \"p_suspended_denied\", \"satisfiable\"],\n    \"valid\": [\"proof/valid?\", \"p_suspended_denied\"]\n  }\n]",
-            "kind": "code",
-            "label": "Universal ABAC safety proof verified by proof/valid? (0.314 ms with pricing proof)",
-            "lang": "json"
-          },
-          {
-            "kind": "heading",
-            "level": 2,
-            "text": "5. Honest Trade-Offs: Where Competitors Beat Lion"
-          },
-          {
-            "items": [
-              "**Large flat OLAP scans & on-disk SQL (SQLite wins decisively)**: On 50,000 ledger rows (`amount > 750 GROUP BY category`), SQLite loads 3.7× faster (`29.5 ms` vs `107.9 ms`) and executes fresh scans **9.7× faster** than Lion recomputation (`1.459 ms` vs `14.21 ms`). If your workload is multi-million-row analytics or on-disk relational CRUD, use SQLite/Postgres/DuckDB.",
-              "**Tiny stateless leaf predicates in hot loops (JSONLogic wins on footprint & micro-latency)**: At `4.1 KB` gzipped and `0.00059 ms` per stateless ABAC check (`~1.7M/s`), `json-logic-js` is 65× smaller and 30× faster than `evalLionSync` (`0.0179 ms`, `~55k/s`) when you never need relational joins, recursion, exact rationals, `why`, or static proofs.",
-              "**Kubernetes/Envoy sidecar ecosystem & Go in-process ABAC (OPA wins)**: OPA v1.23.2 evaluates prepared stateless ABAC 4× faster (`0.0045 ms`) and transactional in-memory counterfactual overrides (`0.0129 ms`) faster than Lion, and brings battle-tested Gatekeeper/Envoy/Terraform integrations. (One subtle OPA gotcha we hit during parity verification: `graph.reachable` silently omits leaf vertices unless every node is initialized as a key in the adjacency map.)",
-              "**`assuming` over derived views in Lion (`3.551 ms` vs `0.222 ms` point goal)**: Counterfactual `assuming` over a materialized derived rule (`can_write` across 1,000 users) currently re-materializes the derived view rather than pushing demand down to the queried tuple (`0.222 ms` when querying the conjunctive goal directly). Demand-driven incremental `assuming` for derived views is an active optimization target for `v0.29.0`."
+            [
+              "W5. Filtered + Grouped Spend Audit (2k invoices, 20 depts)",
+              "0.047 ms cached / 0.831 ms recompute",
+              "1.392 ms",
+              "0.057 ms",
+              "N/A"
             ],
-            "kind": "list"
-          },
-          {
-            "kind": "callout",
-            "text": "Choose JSONLogic for 4 KB stateless predicates, SQLite for large flat SQL/OLAP tables, OPA for Kubernetes/Envoy sidecar policy infrastructure, and Lion when your TypeScript/browser/agent system needs relational policy joins, recursive rules, exact-rational financial math, structured why/why-not explanations, and machine-checkable universal proofs in one zero-native-binary JSON runtime.",
-            "title": "Decision Guide",
-            "tone": "emerald"
-          }
-        ]
+            [
+              "W6. Exact Financial Arithmetic (6 precision checks)",
+              "6 / 6 PASS",
+              "5 / 6 (fails 7×100/7)",
+              "2 / 6 REAL (3/6 INT64)",
+              "2 / 6 PASS"
+            ],
+            [
+              "W7. Positive & Negative Audit Trail (why / why-not)",
+              "0.074 ms pos / 0.062 ms neg (proof tree)",
+              "0.057 ms (59 ev) / 0.021 ms (29 ev) trace",
+              "N/A",
+              "N/A"
+            ],
+            [
+              "W8. Counterfactual Dry-Run (assuming / rollback)",
+              "0.222 ms point / 3.551 ms derived rule",
+              "0.0129 ms (txn abort)",
+              "0.0026 ms (SAVEPOINT)",
+              "Input clone only"
+            ],
+            [
+              "W9. Universal Static Proofs (proof/prove + proof/valid?)",
+              "0.314 ms (ABAC + pricing proved)",
+              "N/A (unit tests only)",
+              "N/A (runtime CHECK)",
+              "N/A"
+            ],
+            [
+              "W10. 50k Flat OLAP Scan + Group-By (Honest SQLite Win)",
+              "0.039 ms cached / 14.21 ms recompute (load 107.9 ms)",
+              "35.08 ms (load 28.5 ms)",
+              "1.459 ms (load 29.5 ms)",
+              "N/A"
+            ],
+            [
+              "W11. Runtime Footprint",
+              "269.6 KB gz (814.4 KB min JS)",
+              "28.7 MB Go binary",
+              "~1.5 MB C / ~1 MB WASM",
+              "4.1 KB gz (14.5 KB raw)"
+            ]
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "3. Exact-Rational Financial Correctness (W6)"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Financial, billing, and quota policies frequently divide totals across seats, tax jurisdictions, or time windows and assert exact reconciliation. We tested six concrete identities across all four engines rather than assuming IEEE-754 behavior:"
+          ]
+        },
+        {
+          "columns": [
+            "Exact Arithmetic Check",
+            "Lion (BigInt p/q)",
+            "OPA 1.23.2 (big.Float)",
+            "SQLite 3.54.0",
+            "JSONLogic 2.0.5"
+          ],
+          "kind": "table",
+          "rows": [
+            [
+              "0.1 + 0.2 == 0.3",
+              "PASS",
+              "PASS",
+              "FAIL (REAL)",
+              "FAIL"
+            ],
+            [
+              "(1 / 49) * 49 == 1",
+              "PASS",
+              "PASS",
+              "FAIL (REAL)",
+              "FAIL"
+            ],
+            [
+              "(100/3) + (100/3) + (100/3) == 100",
+              "PASS",
+              "PASS",
+              "PASS",
+              "PASS"
+            ],
+            [
+              "7 × sum of (100 / 7) == 100",
+              "PASS",
+              "FAIL",
+              "FAIL (REAL)",
+              "FAIL"
+            ],
+            [
+              "(1 / 3) + (1 / 6) == 0.5",
+              "PASS",
+              "PASS",
+              "PASS",
+              "PASS"
+            ],
+            [
+              "(2^53 + 1) - 2^53 == 1",
+              "PASS",
+              "PASS",
+              "FAIL REAL / PASS INT64",
+              "FAIL"
+            ]
+          ]
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Measuring real OPA v1.23.2 revealed an important nuance: OPA's Go `math/big.Float` implementation passes 5 of 6 checks (including `0.1 + 0.2 == 0.3` and `2^53 + 1`), far better than JS/SQLite floats — **yet still fails `7 × (100 / 7) == 100`** because `100 / 7` has an infinite binary expansion truncated at finite mantissa precision. Lion stores every rational as an exact reduced BigInt fraction `p/q`, so all 6 checks hold without rounding rules or manual integer-cents plumbing."
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "4. Native Provenance (`why` / `why-not`) and Universal Static Proofs"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "When an entitlement check rejects `u0000` on `res_020`, SQLite returns zero rows and JSONLogic returns `false`. OPA's `BufferTracer` emits 29 raw top-down evaluation events (`0.021 ms`). Lion's `why` returns a minimal, JSON-serializable refutation tree in `0.062 ms` pinpointing the exact missing premise `[\"user\", \"u0000\", \"?_\", true]` — and `proof/prove` + `proof/valid?` statically proves universal invariants over **all** unbounded inputs (not sample test cases) in `0.314 ms`:"
+          ]
+        },
+        {
+          "code": "[\n  \"let\",\n  [\n    [\n      \"p_suspended_denied\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"sat\"\n          ],\n          \"cnf\": [\n            \"quote\",\n            [\n              [\n                1\n              ],\n              [\n                -1,\n                2\n              ],\n              [\n                -2\n              ]\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"p_suspended_denied\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"verified\": [\n      \"get\",\n      [\n        \"verify\",\n        [\n          \"get\",\n          \"p_suspended_denied\",\n          [\n            \"quote\",\n            \"certId\"\n          ]\n        ]\n      ],\n      [\n        \"quote\",\n        \"ok\"\n      ]\n    ]\n  }\n]",
+          "kind": "code",
+          "label": "Universal ABAC safety proof verified by proof/valid? (0.314 ms with pricing proof)",
+          "lang": "json"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "5. Honest Trade-Offs: Where Competitors Beat Lion"
+        },
+        {
+          "items": [
+            "**Large flat OLAP scans & on-disk SQL (SQLite wins decisively)**: On 50,000 ledger rows (`amount > 750 GROUP BY category`), SQLite loads 3.7× faster (`29.5 ms` vs `107.9 ms`) and executes fresh scans **9.7× faster** than Lion recomputation (`1.459 ms` vs `14.21 ms`). If your workload is multi-million-row analytics or on-disk relational CRUD, use SQLite/Postgres/DuckDB.",
+            "**Tiny stateless leaf predicates in hot loops (JSONLogic wins on footprint & micro-latency)**: At `4.1 KB` gzipped and `0.00059 ms` per stateless ABAC check (`~1.7M/s`), `json-logic-js` is 65× smaller and 30× faster than `evalLionSync` (`0.0179 ms`, `~55k/s`) when you never need relational joins, recursion, exact rationals, `why`, or static proofs.",
+            "**Kubernetes/Envoy sidecar ecosystem & Go in-process ABAC (OPA wins)**: OPA v1.23.2 evaluates prepared stateless ABAC 4× faster (`0.0045 ms`) and transactional in-memory counterfactual overrides (`0.0129 ms`) faster than Lion, and brings battle-tested Gatekeeper/Envoy/Terraform integrations. (One subtle OPA gotcha we hit during parity verification: `graph.reachable` silently omits leaf vertices unless every node is initialized as a key in the adjacency map.)",
+            "**`assuming` over derived views in Lion (`3.551 ms` vs `0.222 ms` point goal)**: Counterfactual `assuming` over a materialized derived rule (`can_write` across 1,000 users) currently re-materializes the derived view rather than pushing demand down to the queried tuple (`0.222 ms` when querying the conjunctive goal directly). Demand-driven incremental `assuming` for derived views is an active optimization target for `v0.29.0`."
+          ],
+          "kind": "list"
+        },
+        {
+          "kind": "callout",
+          "text": "Choose JSONLogic for 4 KB stateless predicates, SQLite for large flat SQL/OLAP tables, OPA for Kubernetes/Envoy sidecar policy infrastructure, and Lion when your TypeScript/browser/agent system needs relational policy joins, recursive rules, exact-rational financial math, structured why/why-not explanations, and machine-checkable universal proofs in one zero-native-binary JSON runtime.",
+          "title": "Decision Guide",
+          "tone": "emerald"
+        }
       ]
     ]
   ]

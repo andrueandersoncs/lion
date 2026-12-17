@@ -164,10 +164,16 @@ export const inspectorProgram = (
   tasks: readonly LiveFactoryTask[]
 ) => {
   const edges = stages.flatMap((s) =>
-    s.nextStages.map((t) => ["transition", ["quote", s.stage], ["quote", t]])
+    s.nextStages.map((t) => [
+      "fact",
+      "transition",
+      ["quote", s.stage],
+      ["quote", t],
+    ])
   );
   const runs = tasks.flatMap((t) =>
     t.stageRuns.map((r, i) => [
+      "fact",
       "attempt",
       ["quote", t.id],
       i,
@@ -178,38 +184,72 @@ export const inspectorProgram = (
   );
   return [
     "begin",
-    ["relation", "transition", ["from", "to"]],
-    ["relation", "attempt", ["task", "ordinal", "stage", "commit", "passed"]],
-    ["relation", "reachable", ["from", "to"]],
-    ...(edges.length + runs.length ? [["fact", ...edges, ...runs]] : []),
-    ["rule", ["reachable", "?a", "?b"], ["transition", "?a", "?b"]],
+    ["rel", "transition", ["quote", ["str", "str"]]],
+    ["rel", "attempt", ["quote", ["str", "int", "str", "str", "str"]]],
+    ["rel", "reachable", ["quote", ["str", "str"]]],
+    ...edges,
+    ...runs,
     [
       "rule",
+      "r_reach_base",
+      ["reachable", "?a", "?b"],
+      ["transition", "?a", "?b"],
+    ],
+    [
+      "rule",
+      "r_reach_step",
       ["reachable", "?a", "?c"],
       ["transition", "?a", "?b"],
       ["reachable", "?b", "?c"],
     ],
     [
-      "define",
-      "handoffProof",
-      ["proof/prove", ["reachable", "verify", "handoff"]],
+      "let",
+      [
+        [
+          "handoffRows",
+          ["query", ["reachable", ["quote", "verify"], ["quote", "handoff"]]],
+        ],
+      ],
+      {
+        failedAttempts: [
+          "query",
+          [
+            "attempt",
+            "?task",
+            "?ordinal",
+            "?stage",
+            "?commit",
+            ["quote", "failed"],
+          ],
+        ],
+        handoffReachableFromVerify: [">", ["len", "handoffRows"], 0],
+        reachableWithoutDirectHandoff: [
+          "db/assume",
+          [
+            "quote",
+            [
+              [
+                "retract",
+                "transition",
+                ["quote", "verify"],
+                ["quote", "handoff"],
+              ],
+            ],
+          ],
+          [
+            "quote",
+            [
+              "arr/sort",
+              [
+                "map",
+                ["fn", ["r"], ["get", "r", ["quote", "?s"]]],
+                ["query", ["reachable", ["quote", "verify"], "?s"]],
+              ],
+            ],
+          ],
+        ],
+        transitions: ["query", ["transition", "?from", "?to"]],
+      },
     ],
-    {
-      transitions: ["query", ["transition", "?from", "?to"]],
-      handoffReachableFromVerify: [
-        "and",
-        ["object/get", "handoffProof", "proved"],
-        ["proof/valid?", ["object/get", "handoffProof", "proof"]],
-      ],
-      reachableWithoutDirectHandoff: [
-        "assuming",
-        ["retract", ["transition", "verify", "handoff"]],
-        ["find", "?s", ["reachable", "verify", "?s"]],
-      ],
-      failedAttempts: [
-        "query",
-        ["attempt", "?task", "?ordinal", "?stage", "?commit", "failed"],
-      ],
-    },
   ];
 };

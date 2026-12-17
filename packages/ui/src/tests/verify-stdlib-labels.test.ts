@@ -16,6 +16,10 @@ const stdlibNameArb = Arbitrary.schema(
     "array/map",
     "object/get",
     "boolean/and",
+    "prove",
+    "check-system",
+    "store/commit",
+    "bel/join-k",
   ])
 );
 
@@ -25,13 +29,13 @@ const slugArb = Arbitrary.schema(
 
 describe("@lionlang/ui verifyUiTree stdlib-label data quoting properties", () => {
   it.effect.prop(
-    "quotes string arguments inside emitted ui_node facts so labels matching Lion stdlib names never fail as functions",
+    "asserts string arguments as inert Val strings so labels matching Lion primitives/forms never fail as symbols",
     {
       label: stdlibNameArb,
       slug: slugArb,
     },
     ({ label, slug }) =>
-      Effect.gen(function* () {
+      Effect.promise(async () => {
         const ui = makeUiBindings();
         const badgeFn = ui["ui/badge"] as (
           props: Record<string, unknown>,
@@ -61,7 +65,7 @@ describe("@lionlang/ui verifyUiTree stdlib-label data quoting properties", () =>
             })
           )
         );
-        const verified = yield* verifyUiTree(tree);
+        const verified = await verifyUiTree(tree);
         expect(verified.hardPassed).toBe(true);
         expect(verified.violations).toEqual([]);
       }),

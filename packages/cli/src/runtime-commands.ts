@@ -1,29 +1,28 @@
 /**
- * Stdio MCP, JSON Schema generation, and declarative ingestion CLI commands.
+ * Stdio MCP (`lion mcp`), JSON Schema generation (`lion schema`),
+ * declarative ingestion (`lion ingest`), and browser Web Worker (`lion worker`) commands.
  */
 
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import {
   dirname,
   relative as relativePath,
   resolve as resolvePath,
 } from "node:path";
-import { readJson, run, writeJson } from "@lionlang/core/evaluation";
+import { fileURLToPath } from "node:url";
 import {
-  LogicDatabase,
+  keyCmp,
   lionProgramJsonSchema,
-  loadDatabase,
   type ProgramSchemaMode,
-  saveDatabase,
-} from "@lionlang/core/logic";
-import { stdlib } from "@lionlang/core/modules";
-import { Console, Effect, Option } from "effect";
-import { Argument, CliError, Command, Flag } from "effect/cli";
+} from "@lionlang/core";
+import { liftWireExpr } from "@lionlang/server";
+import type { CliCommandDef } from "./cli-parser.ts";
 import {
-  buildExecutionLimits,
-  validateExecutionLimits,
-} from "./execution-limits-kernel.ts";
-import { toUserError } from "./holes-command.ts";
+  evalOnDatabase,
+  readDatabaseOrEmpty,
+  writeDatabase,
+} from "./eval-helpers.ts";
+import { validateExecutionLimits } from "./execution-limits-kernel.ts";
 import {
   type CsvDialectOptions,
   type IngestionManifest,
@@ -31,302 +30,329 @@ import {
   ingestCsvText,
   ingestFromDirectory,
 } from "./ingest.ts";
-import { serveMcpStdio } from "./mcp.ts";
+import { type LionMcpOptions, serveMcpStdio } from "./mcp.ts";
 import { formatJsonParseErrorWithCaret } from "./span-caret.ts";
 
-export const readDatabaseOrEmpty = (
-  path: string
-): Effect.Effect<
-  { readonly existed: boolean; readonly store: LogicDatabase },
-  unknown
-> => {
-  return Effect.gen(function* () {
-    const text = yield* Effect.tryPromise({
-      catch: (cause) => cause,
-      try: async () => {
-        try {
-          return await readFile(path, "utf8");
-        } catch (err) {
-          if (
-            typeof err === "object" &&
-            err !== null &&
-            !Array.isArray(err) &&
-            !(err === null) &&
-            (err as { readonly code?: string }).code === "ENOENT"
-          ) {
-            return undefined;
-          }
-          throw err;
-        }
-      },
-    });
-    if (text === undefined) {
-      return { existed: false, store: new LogicDatabase() };
+export { readDatabaseOrEmpty } from "./eval-helpers.ts";
+
+const workerScriptUrl = new URL("../dist/worker.js", import.meta.url);
+
+export const workerCommand: CliCommandDef = {
+  description:
+    "Print the Lion evaluator as a Web Worker script, for a page that runs Lion in a browser",
+  name: "worker",
+  run: async () => {
+    const workerPath = fileURLToPath(workerScriptUrl);
+    let script: string;
+    try {
+      script = await readFile(workerPath, "utf8");
+    } catch {
+      throw new Error(
+        `This lion command has no worker at ${workerPath}: build it with \`bun run --cwd packages/cli build\`.`
+      );
     }
-    const saved = yield* readJson(text);
-    const store = yield* loadDatabase(saved, stdlib);
-    return { existed: true, store };
-  });
+    process.stdout.write(`${script}\n`);
+  },
 };
 
-const dbOptFlag = Flag.String("database").pipe(
-  Flag.withDescription("Path to a saved Lion database file"),
-  Flag.optional
-);
-
-const maxStepsFlag = Flag.Int("max-steps").pipe(
-  Flag.withDescription("Maximum evaluation steps per request"),
-  Flag.optional
-);
-
-const maxMsFlag = Flag.Int("max-ms").pipe(
-  Flag.withDescription(
-    "Cooperative wall-clock time limit in milliseconds per request"
-  ),
-  Flag.optional
-);
-
-const maxFactsFlag = Flag.Int("max-facts").pipe(
-  Flag.withDescription("Maximum base facts allowed in the database"),
-  Flag.optional
-);
-
-const serveReadOnlyFlag = Flag.Boolean("read-only").pipe(
-  Flag.withDescription("Disallow all persistent database mutations"),
-  Flag.withDefault(false)
-);
-
-const scopeDomainFlag = Flag.String("scope-domain").pipe(
-  Flag.withDescription("Optional domain scope identifier"),
-  Flag.optional
-);
-
-export const mcpCommand = Command.make(
-  "mcp",
-  {
-    maxFacts: maxFactsFlag,
-    maxMs: maxMsFlag,
-    maxSteps: maxStepsFlag,
-    readOnly: serveReadOnlyFlag,
-    scopeDomain: scopeDomainFlag,
+export const mcpCommand: CliCommandDef = {
+  description:
+    "Run a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio",
+  flags: [
+    {
+      description: "Maximum evaluation fuel/steps per request",
+      kind: "int",
+      name: "max-steps",
+      valueName: "n",
+    },
+    {
+      description: "Alias for --max-steps: evaluation fuel budget per request",
+      kind: "int",
+      name: "fuel",
+      valueName: "n",
+    },
+    {
+      description:
+        "Cooperative wall-clock time limit in milliseconds per request",
+      kind: "int",
+      name: "max-ms",
+      valueName: "ms",
+    },
+    {
+      description: "Maximum base facts allowed in the database",
+      kind: "int",
+      name: "max-facts",
+      valueName: "n",
+    },
+    {
+      default: false,
+      description: "Disallow all persistent database mutations",
+      kind: "boolean",
+      name: "read-only",
+    },
+    {
+      description: "Optional domain scope identifier",
+      kind: "string",
+      name: "scope-domain",
+      valueName: "name",
+    },
+  ],
+  name: "mcp",
+  run: async ({ flags }) => {
+    const maxStepsVal =
+      (flags["max-steps"] as number | undefined) ??
+      (flags.fuel as number | undefined);
+    const maxMsVal = flags["max-ms"] as number | undefined;
+    const maxFactsVal = flags["max-facts"] as number | undefined;
+    const limitErr = validateExecutionLimits(
+      maxStepsVal,
+      maxMsVal,
+      maxFactsVal
+    );
+    if (limitErr !== undefined) {
+      throw new Error(limitErr);
+    }
+    const opts: LionMcpOptions = {
+      ...(maxStepsVal === undefined ? {} : { fuelBudget: maxStepsVal }),
+      ...(flags["read-only"] === true ? { readOnly: true } : {}),
+    };
+    await serveMcpStdio(opts);
   },
-  (args) =>
-    Effect.gen(function* () {
-      const maxStepsVal = Option.getOrUndefined(args.maxSteps);
-      const maxMsVal = Option.getOrUndefined(args.maxMs);
-      const maxFactsVal = Option.getOrUndefined(args.maxFacts);
-      const mcpLimitErr = validateExecutionLimits(
-        maxStepsVal,
-        maxMsVal,
-        maxFactsVal
-      );
-      if (mcpLimitErr !== undefined) {
-        return yield* Effect.fail(
-          new CliError.UserError({ cause: new Error(mcpLimitErr) })
-        );
-      }
-      const mcpLimits = buildExecutionLimits(
-        maxStepsVal,
-        maxMsVal,
-        maxFactsVal
-      );
-      const mcpOpts: Record<string, unknown> = {};
-      if (mcpLimits !== undefined) {
-        mcpOpts.limits = mcpLimits;
-      }
-      if (args.readOnly) {
-        mcpOpts.permissions = { readOnly: true };
-      }
-      const mcpScopeVal = Option.getOrUndefined(args.scopeDomain);
-      if (mcpScopeVal !== undefined && mcpScopeVal.length > 0) {
-        mcpOpts.scopeDomain = mcpScopeVal;
-      }
-      return yield* serveMcpStdio(
-        mcpOpts as unknown as Parameters<typeof serveMcpStdio>[0]
-      ).pipe(Effect.mapError(toUserError));
-    }).pipe(Effect.mapError(toUserError))
-).pipe(
-  Command.withDescription(
-    "Run a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio"
-  )
-);
+};
 
-export const schemaCommand = Command.make(
-  "schema",
-  {
-    database: dbOptFlag,
-    mode: Flag.String("mode").pipe(
-      Flag.withDescription(
-        "Constrained-decoding schema mode: full, query, or mutation (default: full)"
-      ),
-      Flag.withDefault("full")
-    ),
-    strict: Flag.Boolean("strict").pipe(
-      Flag.withDescription(
-        "Restrict array call heads strictly to known special forms, library functions, and declared relations/schemas"
-      ),
-      Flag.withDefault(false)
-    ),
-  },
-  (args) =>
-    Effect.gen(function* () {
-      const resolvedMode = (
-        args.mode === "query" || args.mode === "mutation" ? args.mode : "full"
-      ) as ProgramSchemaMode;
-      const dbPath = Option.getOrUndefined(args.database);
-      const store =
-        dbPath === undefined
-          ? undefined
-          : (yield* readDatabaseOrEmpty(dbPath)).store;
-      const schemaOpts = {
-        functions: Object.keys(stdlib),
-        mode: resolvedMode,
-      } as Record<string, unknown>;
-      if (!(store === undefined)) {
-        schemaOpts.database = store;
-      }
-      if (args.strict) {
-        schemaOpts.strictCalls = true;
-      }
-      const generated = lionProgramJsonSchema(
-        schemaOpts as unknown as Parameters<typeof lionProgramJsonSchema>[0]
-      );
-      return yield* Console.log(JSON.stringify(generated, null, 2));
-    }).pipe(Effect.mapError(toUserError))
-).pipe(
-  Command.withDescription(
-    "Emit a Draft 2020-12 JSON Schema for valid Lion programs (optionally tailored to a --database)"
-  )
-);
-
-export const ingestCommand = Command.make(
-  "ingest",
-  {
-    csv: Flag.Boolean("csv").pipe(
-      Flag.withDescription(
-        "Ingest a standalone CSV/TSV file (auto-enabled for .csv/.tsv paths)"
-      ),
-      Flag.withDefault(false)
-    ),
-    database: dbOptFlag,
-    delimiter: Flag.String("delimiter").pipe(
-      Flag.withDescription("Optional explicit CSV/TSV delimiter"),
-      Flag.optional
-    ),
-    manifest: Argument.String("manifest").pipe(
-      Argument.withDescription(
-        "Path to a JSON ingestion manifest or a CSV/TSV file"
-      )
-    ),
-    noHeader: Flag.Boolean("no-header").pipe(
-      Flag.withDescription(
-        "Treat the first CSV/TSV row as data rather than column headers"
-      ),
-      Flag.withDefault(false)
-    ),
-    printProgram: Flag.Boolean("program").pipe(
-      Flag.withDescription(
-        "Print the generated Lion program instead of the JSON summary"
-      ),
-      Flag.withDefault(false)
-    ),
-    relation: Flag.String("relation").pipe(
-      Flag.withDescription(
-        "Target Lion relation name when ingesting a standalone CSV/TSV file (default: csv_row)"
-      ),
-      Flag.optional
-    ),
-    root: Flag.String("root").pipe(
-      Flag.withDescription(
-        "Directory to scan for ingestion sources (defaults to the manifest file's directory)"
-      ),
-      Flag.optional
-    ),
-  },
-  (args) =>
-    Effect.gen(function* () {
-      const rawInput = yield* Effect.tryPromise({
-        catch: toUserError,
-        try: () => readFile(args.manifest, "utf8"),
-      });
-      const isCsvMode =
-        args.csv ||
-        args.manifest.endsWith(".csv") ||
-        args.manifest.endsWith(".tsv");
-      let report: IngestionReport;
-      if (isCsvMode) {
-        const delimOpt = Option.getOrUndefined(args.delimiter);
-        const relOpt = Option.getOrUndefined(args.relation);
-        const csvOpts: CsvDialectOptions = {
-          ...(delimOpt === undefined ? {} : { delimiter: delimOpt }),
-          ...(args.noHeader ? { hasHeader: false } : {}),
+const enrichSchemaForDatabase = (
+  schema: Record<string, unknown>,
+  relations: readonly string[],
+  strict: boolean
+): Record<string, unknown> => {
+  if (relations.length === 0 && !strict) {
+    return schema;
+  }
+  const defs = schema.$defs as
+    | { readonly expr?: { readonly oneOf?: readonly unknown[] } }
+    | undefined;
+  const oneOf = defs?.expr?.oneOf;
+  if (!Array.isArray(oneOf)) {
+    return schema;
+  }
+  const nextOneOf = oneOf.map((branch) => {
+    if (
+      typeof branch !== "object" ||
+      branch === null ||
+      (branch as { readonly type?: unknown }).type !== "array"
+    ) {
+      return branch;
+    }
+    const arrBranch = branch as {
+      readonly items?: unknown;
+      readonly prefixItems?: readonly {
+        readonly oneOf?: readonly Record<string, unknown>[];
+      }[];
+      readonly type: "array";
+    };
+    const firstPrefix = arrBranch.prefixItems?.[0];
+    const headChoices = firstPrefix?.oneOf;
+    if (!Array.isArray(headChoices)) {
+      return branch;
+    }
+    const enumChoice = headChoices.find((c) => Array.isArray(c.enum));
+    const baseEnum = Array.isArray(enumChoice?.enum)
+      ? (enumChoice.enum as readonly string[])
+      : [];
+    const mergedEnum = [...new Set([...baseEnum, ...relations])].sort(keyCmp);
+    const headSchema = strict
+      ? { enum: mergedEnum }
+      : {
+          oneOf: [
+            { enum: mergedEnum },
+            ...headChoices.filter((c) => !Array.isArray(c.enum)),
+          ],
         };
-        report = yield* ingestCsvText(rawInput, {
-          csv: csvOpts,
-          ...(relOpt === undefined ? {} : { relation: relOpt }),
-          sourcePath: args.manifest,
-        });
-      } else {
-        const parsedManifest = yield* Effect.try({
-          catch: (cause) =>
-            toUserError(
-              new Error(
-                formatJsonParseErrorWithCaret(
-                  rawInput,
-                  cause instanceof Error ? cause.message : String(cause),
-                  args.manifest
-                )
-              )
-            ),
-          try: () => JSON.parse(rawInput) as IngestionManifest,
-        });
-        const absManifest = resolvePath(args.manifest);
-        const rootDir = resolvePath(
-          Option.getOrElse(args.root, () => dirname(absManifest))
-        );
-        const manifestRel = relativePath(rootDir, absManifest).replaceAll(
-          "\\",
-          "/"
-        );
-        const excludes =
-          !manifestRel.startsWith("..") && manifestRel.length > 0
-            ? [manifestRel]
-            : [];
-        report = yield* ingestFromDirectory(parsedManifest, rootDir, excludes);
-      }
-      const dbPath = Option.getOrUndefined(args.database);
-      if (dbPath !== undefined) {
-        const loaded = yield* readDatabaseOrEmpty(dbPath);
-        yield* run(report.lionProgram, stdlib, { database: loaded.store });
-        const saved = yield* saveDatabase(loaded.store);
-        const jsonText = yield* writeJson(saved);
-        yield* Effect.tryPromise({
-          catch: toUserError,
-          try: () => writeFile(dbPath, `${jsonText}\n`, "utf8"),
-        });
-        yield* Console.log(
-          JSON.stringify(
-            {
-              database: dbPath,
-              filesRead: report.filesRead,
-              ok: report.ok,
-              rejectCount: report.rejectCount,
-              rejects: report.rejects,
-              rowsIngested: report.rows.length,
-            },
-            null,
-            2
+    return {
+      ...arrBranch,
+      prefixItems: [headSchema],
+    };
+  });
+  return {
+    ...schema,
+    $defs: {
+      ...(defs ?? {}),
+      expr: {
+        ...(defs?.expr ?? {}),
+        oneOf: nextOneOf,
+      },
+    },
+  };
+};
+
+export const schemaCommand: CliCommandDef = {
+  description:
+    "Emit a Draft 2020-12 JSON Schema for valid Lion programs (optionally tailored to a --database)",
+  flags: [
+    {
+      description: "Path to a saved Lion database file",
+      kind: "string",
+      name: "database",
+      valueName: "path",
+    },
+    {
+      default: "full",
+      description:
+        "Constrained-decoding schema mode: full, query, or mutation (default: full)",
+      kind: "string",
+      name: "mode",
+      valueName: "full|query|mutation",
+    },
+    {
+      default: false,
+      description:
+        "Restrict array call heads strictly to known special forms, primitives, and declared relations",
+      kind: "boolean",
+      name: "strict",
+    },
+  ],
+  name: "schema",
+  run: async ({ flags }) => {
+    const rawMode = (flags.mode as string) ?? "full";
+    if (rawMode !== "full" && rawMode !== "query" && rawMode !== "mutation") {
+      throw new Error(
+        `Invalid --mode "${rawMode}". Expected full, query, or mutation.`
+      );
+    }
+    const resolvedMode: ProgramSchemaMode = rawMode;
+    const dbPath = flags.database as string | undefined;
+    const strict = flags.strict === true;
+    const relations =
+      dbPath === undefined
+        ? []
+        : [...(await readDatabaseOrEmpty(dbPath)).store.schemas.keys()].sort(
+            keyCmp
+          );
+    const base = lionProgramJsonSchema(resolvedMode);
+    const generated = enrichSchemaForDatabase(base, relations, strict);
+    process.stdout.write(`${JSON.stringify(generated, null, 2)}\n`);
+  },
+};
+
+export const ingestCommand: CliCommandDef = {
+  args: [
+    {
+      description: "Path to a JSON ingestion manifest or a CSV/TSV file",
+      name: "manifest",
+    },
+  ],
+  description:
+    "Ingest JSON, JSONL, CSV, or TSV sources declaratively into canonical Lion relations and facts",
+  flags: [
+    {
+      default: false,
+      description:
+        "Ingest a standalone CSV/TSV file (auto-enabled for .csv/.tsv paths)",
+      kind: "boolean",
+      name: "csv",
+    },
+    {
+      description: "Path to a saved Lion database file to update",
+      kind: "string",
+      name: "database",
+      valueName: "path",
+    },
+    {
+      description: "Optional explicit CSV/TSV delimiter",
+      kind: "string",
+      name: "delimiter",
+      valueName: "char",
+    },
+    {
+      default: false,
+      description:
+        "Treat the first CSV/TSV row as data rather than column headers",
+      kind: "boolean",
+      name: "no-header",
+    },
+    {
+      default: false,
+      description:
+        "Print the generated Lion program instead of the JSON summary",
+      kind: "boolean",
+      name: "program",
+    },
+    {
+      description:
+        "Target Lion relation name when ingesting a standalone CSV/TSV file (default: csv_row)",
+      kind: "string",
+      name: "relation",
+      valueName: "name",
+    },
+    {
+      description:
+        "Directory to scan for ingestion sources (defaults to the manifest file's directory)",
+      kind: "string",
+      name: "root",
+      valueName: "dir",
+    },
+  ],
+  name: "ingest",
+  run: async ({ args, flags }) => {
+    const manifestPath = args[0] as string;
+    const rawInput = await readFile(manifestPath, "utf8");
+    const isCsvMode =
+      flags.csv === true ||
+      manifestPath.endsWith(".csv") ||
+      manifestPath.endsWith(".tsv");
+
+    let report: IngestionReport;
+    if (isCsvMode) {
+      const delimOpt = flags.delimiter as string | undefined;
+      const relOpt = flags.relation as string | undefined;
+      const csvOpts: CsvDialectOptions = {
+        ...(delimOpt === undefined ? {} : { delimiter: delimOpt }),
+        ...(flags["no-header"] === true ? { hasHeader: false } : {}),
+      };
+      report = ingestCsvText(rawInput, {
+        csv: csvOpts,
+        ...(relOpt === undefined ? {} : { relation: relOpt }),
+        sourcePath: manifestPath,
+      });
+    } else {
+      let parsedManifest: IngestionManifest;
+      try {
+        parsedManifest = JSON.parse(rawInput) as IngestionManifest;
+      } catch (cause) {
+        throw new Error(
+          formatJsonParseErrorWithCaret(
+            rawInput,
+            cause instanceof Error ? cause.message : String(cause),
+            manifestPath
           )
         );
-        return;
       }
-      if (args.printProgram) {
-        yield* Console.log(JSON.stringify(report.lionProgram, null, 2));
-        return;
-      }
-      return yield* Console.log(
-        JSON.stringify(
+      const absManifest = resolvePath(manifestPath);
+      const rootOpt = flags.root as string | undefined;
+      const rootDir = resolvePath(rootOpt ?? dirname(absManifest));
+      const manifestRel = relativePath(rootDir, absManifest).replaceAll(
+        "\\",
+        "/"
+      );
+      const excludes =
+        !manifestRel.startsWith("..") && manifestRel.length > 0
+          ? [manifestRel]
+          : [];
+      report = await ingestFromDirectory(parsedManifest, rootDir, excludes);
+    }
+
+    const dbPath = flags.database as string | undefined;
+    if (dbPath !== undefined) {
+      const loaded = await readDatabaseOrEmpty(dbPath);
+      evalOnDatabase({
+        db: loaded.store,
+        expr: liftWireExpr(report.lionProgram),
+      });
+      await writeDatabase(dbPath, loaded.store, loaded.ruleSources);
+      process.stdout.write(
+        `${JSON.stringify(
           {
+            database: dbPath,
             filesRead: report.filesRead,
             ok: report.ok,
             rejectCount: report.rejectCount,
@@ -335,11 +361,28 @@ export const ingestCommand = Command.make(
           },
           null,
           2
-        )
+        )}\n`
       );
-    }).pipe(Effect.mapError(toUserError))
-).pipe(
-  Command.withDescription(
-    "Ingest JSON, JSONL, CSV, TSV, or contract sources declaratively into Lion"
-  )
-);
+      return;
+    }
+
+    if (flags.program === true) {
+      process.stdout.write(`${JSON.stringify(report.lionProgram, null, 2)}\n`);
+      return;
+    }
+
+    process.stdout.write(
+      `${JSON.stringify(
+        {
+          filesRead: report.filesRead,
+          ok: report.ok,
+          rejectCount: report.rejectCount,
+          rejects: report.rejects,
+          rowsIngested: report.rows.length,
+        },
+        null,
+        2
+      )}\n`
+    );
+  },
+};

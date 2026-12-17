@@ -1,653 +1,345 @@
 [
   "begin",
-  ["relation", "ctrl", ["k", "v"], { "key": ["k"] }],
   [
-    "fact",
-    ["ctrl", ["quote", "allow_double_modal"], false],
-    ["ctrl", ["quote", "fair_close"], true],
-    ["ctrl", ["quote", "padding_px"], 16],
-    ["ctrl", ["quote", "gap_px"], 16],
-    ["ctrl", ["quote", "min_col_px"], 240],
-    ["ctrl", ["quote", "breakpoint_px"], 540],
-    ["ctrl", ["quote", "touch_px"], 44],
-    ["ctrl", ["quote", "primary_ctas"], 1]
-  ],
-  ["relation", "ux_rule_check", ["rule", "node", "msg"]],
-  [
-    "rule",
-    [
-      "ux_rule_check",
-      "tokens/touch-target-too-small",
-      "minTouchTarget",
-      "Touch target size falls below WCAG 44px minimum."
-    ],
-    ["ctrl", ["quote", "touch_px"], "?t"],
-    ["number/lessThan", "?t", 44]
+    "store/commit",
+    ["store/rev"],
+    {
+      "allow_double_modal": false,
+      "fair_close": true,
+      "padding_px": 16,
+      "gap_px": 16,
+      "min_col_px": 240,
+      "breakpoint_px": 540,
+      "touch_px": 44,
+      "primary_ctas": 1
+    }
   ],
   [
-    "rule",
+    "fn",
+    [],
     [
-      "ux_rule_check",
-      "ia/too-many-primary-ctas",
-      "settings-view",
-      "View exceeds Nielsen budget of at most 1 primary CTA."
-    ],
-    ["ctrl", ["quote", "primary_ctas"], "?c"],
-    ["number/greaterThan", "?c", 1]
-  ],
-  [
-    "define",
-    "view",
-    [
-      "lambda",
-      [],
+      "let",
       [
-        "begin",
+        ["allowDouble", ["store/get", ["quote", "allow_double_modal"]]],
+        ["fairClose", ["store/get", ["quote", "fair_close"]]],
+        ["pad", ["store/get", ["quote", "padding_px"]]],
+        ["gap", ["store/get", ["quote", "gap_px"]]],
+        ["minCol", ["store/get", ["quote", "min_col_px"]]],
+        ["bp", ["store/get", ["quote", "breakpoint_px"]]],
+        ["touchPx", ["store/get", ["quote", "touch_px"]]],
+        ["primaryCtas", ["store/get", ["quote", "primary_ctas"]]],
+        ["pad2", ["*", 2, "pad"]],
+        ["need2Col", ["+", "pad2", "gap", ["*", 2, "minCol"]]],
+        ["touchViolation", ["<", "touchPx", 44]],
+        ["ctaViolation", [">", "primaryCtas", 1]],
         [
-          "define",
-          "allow_double",
+          "layout1ColProof",
           [
-            "array/head",
-            ["find", "?v", ["ctrl", ["quote", "allow_double_modal"], "?v"]]
-          ]
-        ],
-        [
-          "define",
-          "fair_close",
-          [
-            "array/head",
-            ["find", "?v", ["ctrl", ["quote", "fair_close"], "?v"]]
-          ]
-        ],
-        [
-          "define",
-          "pad",
-          [
-            "array/head",
-            ["find", "?v", ["ctrl", ["quote", "padding_px"], "?v"]]
-          ]
-        ],
-        [
-          "define",
-          "gap",
-          ["array/head", ["find", "?v", ["ctrl", ["quote", "gap_px"], "?v"]]]
-        ],
-        [
-          "define",
-          "min_col",
-          [
-            "array/head",
-            ["find", "?v", ["ctrl", ["quote", "min_col_px"], "?v"]]
-          ]
-        ],
-        [
-          "define",
-          "bp",
-          [
-            "array/head",
-            ["find", "?v", ["ctrl", ["quote", "breakpoint_px"], "?v"]]
-          ]
-        ],
-        [
-          "define",
-          "touch_px",
-          ["array/head", ["find", "?v", ["ctrl", ["quote", "touch_px"], "?v"]]]
-        ],
-        [
-          "define",
-          "primary_ctas",
-          [
-            "array/head",
-            ["find", "?v", ["ctrl", ["quote", "primary_ctas"], "?v"]]
-          ]
-        ],
-        ["define", "pad2", ["number/multiply", 2, "pad"]],
-        [
-          "define",
-          "need2col",
-          [
-            "number/add",
-            "pad2",
-            ["number/add", "gap", ["number/multiply", 2, "min_col"]]
-          ]
-        ],
-        [
-          "define",
-          "layout_smt",
-          [
-            "proof/prove",
+            "prove",
             {
-              "formula": [
-                "array/make",
-                "and",
-                ["quote", [">=", "w", 320]],
-                ["quote", ["<=", "w", 2560]],
-                [
-                  "array/make",
-                  "or",
-                  [
-                    "array/make",
-                    "and",
-                    ["quote", [">=", "w", 320]],
-                    ["array/make", "<=", "w", "bp"],
-                    [
-                      "array/make",
-                      "<",
-                      ["array/make", "-", "w", "pad2"],
-                      "min_col"
-                    ]
-                  ],
-                  [
-                    "array/make",
-                    "and",
-                    ["array/make", ">=", "w", "bp"],
-                    ["quote", ["<=", "w", 2560]],
-                    [
-                      "array/make",
-                      "<",
-                      [
-                        "array/make",
-                        "-",
-                        ["array/make", "-", "w", "pad2"],
-                        "gap"
-                      ],
-                      ["number/multiply", 2, "min_col"]
-                    ]
-                  ]
-                ]
-              ],
-              "vars": ["quote", { "w": "real" }]
+              "kind": ["quote", "lra"],
+              "sys": [
+                "list",
+                { "coeffs": ["quote", [-1]], "rhs": -320 },
+                { "coeffs": ["quote", [1]], "rhs": "bp" },
+                { "coeffs": ["quote", [1]], "rhs": ["+", "pad2", "minCol"], "strict": true }
+              ]
             }
           ]
         ],
         [
-          "define",
-          "layout_ok",
+          "layout2ColProof",
           [
-            "boolean/equals?",
-            ["object/get", "layout_smt", "satisfiable"],
+            "prove",
+            {
+              "kind": ["quote", "lra"],
+              "sys": [
+                "list",
+                { "coeffs": ["quote", [-1]], "rhs": ["-", 0, "bp"] },
+                { "coeffs": ["quote", [1]], "rhs": 2560 },
+                { "coeffs": ["quote", [1]], "rhs": "need2Col", "strict": true }
+              ]
+            }
+          ]
+        ],
+        [
+          "layout1Ok",
+          ["=", ["get", "layout1ColProof", ["quote", "status"]], ["quote", "unsat"]]
+        ],
+        [
+          "layout2Ok",
+          ["=", ["get", "layout2ColProof", ["quote", "status"]], ["quote", "unsat"]]
+        ],
+        [
+          "layoutVerified",
+          [
+            "and",
+            "layout1Ok",
+            "layout2Ok",
+            ["get", ["verify", ["get", "layout1ColProof", ["quote", "certId"]]], ["quote", "ok"]],
+            ["get", ["verify", ["get", "layout2ColProof", ["quote", "certId"]]], ["quote", "ok"]]
+          ]
+        ],
+        [
+          "modalSys",
+          [
+            "if",
+            "allowDouble",
+            [
+              "quote",
+              {
+                "states": ["closed", "open_1", "open_2"],
+                "init": ["closed"],
+                "step": {
+                  "closed": ["closed", "open_1"],
+                  "open_1": ["open_1", "open_2", "closed"],
+                  "open_2": ["open_2", "open_1"]
+                }
+              }
+            ],
+            [
+              "quote",
+              {
+                "states": ["closed", "open_1"],
+                "init": ["closed"],
+                "step": {
+                  "closed": ["closed", "open_1"],
+                  "open_1": ["open_1", "closed"]
+                }
+              }
+            ]
+          ]
+        ],
+        [
+          "modalSafety",
+          [
+            "check-system",
+            {
+              "kind": ["quote", "safety"],
+              "sys": "modalSys",
+              "prop": ["quote", ["closed", "open_1"]]
+            }
+          ]
+        ],
+        [
+          "modalSafeOk",
+          [
+            "if",
+            ["=", ["get", "modalSafety", ["quote", "status"]], ["quote", "safe"]],
+            ["get", ["verify", ["get", "modalSafety", ["quote", "certId"]]], ["quote", "ok"]],
             false
           ]
         ],
         [
-          "define",
-          "opt_bp",
+          "modalLiveness",
           [
-            "proof/optimize",
-            "min",
-            "?bp",
-            [
-              "and",
-              ["schema/fits?", "?bp", "value/integer?"],
-              ["number/greaterThanOrEqualTo", "?bp", 320],
-              ["number/lessThanOrEqualTo", "?bp", 2560],
-              ["number/greaterThanOrEqualTo", "?bp", "need2col"]
-            ]
-          ]
-        ],
-        ["define", "opt_bp_val", ["object/get", "opt_bp", "optimal"]],
-        [
-          "define",
-          "open_action",
-          [
-            "cond",
-            [
-              "allow_double",
-              [
-                "lambda",
-                ["s", "s2"],
-                [
-                  "and",
-                  [
-                    "number/greaterThanOrEqualTo",
-                    ["object/get", "s", "modalOpen"],
-                    0
-                  ],
-                  [
-                    "number/lessThanOrEqualTo",
-                    ["object/get", "s", "modalOpen"],
-                    1
-                  ],
-                  [
-                    "=",
-                    ["object/get", "s2", "modalOpen"],
-                    ["number/add", ["object/get", "s", "modalOpen"], 1]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "lambda",
-                ["s", "s2"],
-                [
-                  "and",
-                  ["=", ["object/get", "s", "modalOpen"], 0],
-                  ["=", ["object/get", "s2", "modalOpen"], 1]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "flow_inv",
-          [
-            "proof/prove",
+            "check-system",
             {
-              "actions": {
-                "closeModal": [
-                  "lambda",
-                  ["s", "s2"],
+              "kind": ["quote", "liveness"],
+              "sys": "modalSys",
+              "goal": ["quote", ["closed"]],
+              "fairness": [
+                "if",
+                "fairClose",
+                [
+                  "quote",
                   [
-                    "and",
-                    ["=", ["object/get", "s", "modalOpen"], 1],
-                    ["=", ["object/get", "s2", "modalOpen"], 0]
+                    {
+                      "name": "dismiss",
+                      "kind": "WF",
+                      "act": { "open_1": ["closed"], "open_2": ["open_1"] }
+                    }
                   ]
                 ],
-                "openConfirm": "open_action"
-              },
-              "init": [
-                "lambda",
-                ["s"],
-                ["=", ["object/get", "s", "modalOpen"], 0]
-              ],
-              "invariant": {
-                "atMostOneModal": [
-                  "lambda",
-                  ["s"],
-                  [
-                    "and",
-                    [
-                      "number/greaterThanOrEqualTo",
-                      ["object/get", "s", "modalOpen"],
-                      0
-                    ],
-                    [
-                      "number/lessThanOrEqualTo",
-                      ["object/get", "s", "modalOpen"],
-                      1
-                    ]
-                  ]
-                ]
-              },
-              "vars": {
-                "modalOpen": "value/integer?"
-              }
+                ["quote", []]
+              ]
             }
           ]
         ],
-        ["define", "flow_inv_ok", ["object/get", "flow_inv", "proved"]],
         [
-          "define",
-          "liveness_step",
-          [
-            "lambda",
-            ["s", "act"],
-            [
-              "cond",
-              [["and", ["=", "act", "openConfirm"], ["=", "s", 0]], 1],
-              [["and", ["=", "act", "closeModal"], ["=", "s", 1]], 0],
-              [["and", ["=", "act", "idle"], ["=", "s", 1]], 1],
-              ["else", null]
+          "modalLiveOk",
+          ["=", ["get", "modalLiveness", ["quote", "status"]], ["quote", "live"]]
+        ]
+      ],
+      [
+        "ui/stack",
+        { "gap": ["quote", "lg"] },
+        [
+          "ui/hero",
+          {
+            "eyebrow": ["quote", "Flagship Proof App · Formal UI/UX Verification"],
+            "title": ["quote", "Formally Verified UI/UX Proof Studio"],
+            "subtitle": [
+              "quote",
+              "Combines accessibility & craft rules, unbounded exact-Q LRA viewport layout proofs across [320, 2560] px, and TLA+ modal safety & dismissibility liveness."
             ]
-          ]
+          }
         ],
         [
-          "define",
-          "flow_live",
+          "ui/row",
+          { "gap": ["quote", "md"] },
           [
-            "cond",
-            [
-              "fair_close",
-              [
-                "proof/liveness",
-                {
-                  "actions": ["quote", ["openConfirm", "closeModal", "idle"]],
-                  "init": ["quote", [0]],
-                  "p": 1,
-                  "q": 0,
-                  "step": "liveness_step",
-                  "wf": ["quote", ["closeModal"]]
-                }
-              ]
-            ],
-            [
-              "else",
-              [
-                "proof/liveness",
-                {
-                  "actions": ["quote", ["openConfirm", "closeModal", "idle"]],
-                  "init": ["quote", [0]],
-                  "p": 1,
-                  "q": 0,
-                  "step": "liveness_step"
-                }
-              ]
-            ]
-          ]
-        ],
-        ["define", "flow_live_ok", ["object/get", "flow_live", "proved"]],
-        [
-          "define",
-          "violations",
-          [
-            "find",
-            ["array/make", "?r", "?n", "?m"],
-            ["ux_rule_check", "?r", "?n", "?m"]
-          ]
-        ],
-        ["define", "violation_count", ["array/length", "violations"]],
-        [
-          "define",
-          "gate_open",
-          [
-            "boolean/and",
-            "layout_ok",
-            [
-              "boolean/and",
-              "flow_inv_ok",
-              [
-                "boolean/and",
-                "flow_live_ok",
-                ["number/equals?", "violation_count", 0]
-              ]
-            ]
-          ]
-        ],
-        [
-          "ui/stack",
-          { "gap": "lg" },
-          [
-            "ui/hero",
+            "ui/metric",
             {
-              "eyebrow": "LION FORMAL UI/UX VERIFICATION · PROOF-GATED CODEGEN",
-              "subtitle": "Toggle real UX defects (stale-closure double modals, unfair dialog traps, responsive overflow, undersized touch targets, CTA bloat) and watch Lion's SMT solver, inductive prover, TLA+ liveness engine, and Datalog rules gate React/HTML compilation live.",
-              "title": "Verified UI/UX Proof Studio"
+              "label": ["quote", "Viewport layout proof"],
+              "value": ["if", "layoutVerified", ["quote", "PROVED [320..2560]"], ["quote", "OVERFLOW"]],
+              "tone": ["if", "layoutVerified", ["quote", "ok"], ["quote", "error"]]
             }
           ],
           [
-            "ui/grid",
-            { "columns": 4, "gap": "md" },
-            [
-              "ui/metric",
-              {
-                "hint": "React / HTML compiler gate",
-                "label": "Build Gate",
-                "tone": ["cond", ["gate_open", "ok"], ["else", "error"]],
-                "value": [
-                  "cond",
-                  ["gate_open", "CERTIFIED"],
-                  ["else", "BLOCKED"]
-                ]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "hint": "Over all widths w in [320, 2560]",
-                "label": "Symbolic Layout SMT",
-                "tone": ["cond", ["layout_ok", "ok"], ["else", "error"]],
-                "value": [
-                  "cond",
-                  ["layout_ok", "UNSAT (Safe)"],
-                  ["else", "Counterexample"]
-                ]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "hint": "proof/optimize duality minimum",
-                "label": "Optimal 2-Col Breakpoint",
-                "tone": "accent",
-                "value": [
-                  "string/concat",
-                  ["number/toString", "opt_bp_val"],
-                  "px"
-                ]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "hint": "WCAG + Nielsen Datalog rules",
-                "label": "Datalog Violations",
-                "tone": [
-                  "cond",
-                  [["number/equals?", "violation_count", 0], "ok"],
-                  ["else", "error"]
-                ],
-                "value": "violation_count"
-              }
-            ]
+            "ui/metric",
+            {
+              "label": ["quote", "Modal safety (<= 1 open)"],
+              "value": ["if", "modalSafeOk", ["quote", "SAFE"], ["quote", "DOUBLE MODAL"]],
+              "tone": ["if", "modalSafeOk", ["quote", "ok"], ["quote", "error"]]
+            }
           ],
           [
-            "ui/section",
+            "ui/metric",
             {
-              "index": "01",
-              "title": "Interactive Fault Injection & Constraint Controls"
+              "label": ["quote", "Modal dismissibility"],
+              "value": ["if", "modalLiveOk", ["quote", "LIVE"], ["quote", "TRAPPED"]],
+              "tone": ["if", "modalLiveOk", ["quote", "ok"], ["quote", "warn"]]
+            }
+          ]
+        ],
+        [
+          "ui/grid",
+          { "columns": 2, "gap": ["quote", "lg"] },
+          [
+            "ui/card",
+            {
+              "title": ["quote", "Design tokens & flow controls"],
+              "subtitle": ["quote", "Adjust breakpoints, touch targets, and modal guards live"]
             },
             [
-              "ui/grid",
-              { "columns": 2, "gap": "md" },
+              "ui/stack",
+              { "gap": ["quote", "md"] },
               [
-                "ui/card",
-                { "title": "Interaction Flow & Liveness Controls" },
-                [
-                  "ui/stack",
-                  { "gap": "md" },
-                  [
-                    "ui/toggle",
-                    {
-                      "checked": "allow_double",
-                      "key": "allow_double_modal",
-                      "label": "Inject stale-closure bug (allow 2 simultaneous modals)",
-                      "onChange": [
-                        "quote",
-                        [
-                          "fact",
-                          ["ctrl", ["quote", "allow_double_modal"], "value"]
-                        ]
-                      ]
-                    }
-                  ],
-                  [
-                    "ui/toggle",
-                    {
-                      "checked": "fair_close",
-                      "key": "fair_close",
-                      "label": "Enforce Weak Fairness on dialog dismissal (WF(closeModal))",
-                      "onChange": [
-                        "quote",
-                        ["fact", ["ctrl", ["quote", "fair_close"], "value"]]
-                      ]
-                    }
-                  ],
-                  [
-                    "ui/slider",
-                    {
-                      "key": "touch_px",
-                      "label": "Minimum Touch Target (px)",
-                      "max": 64,
-                      "min": 24,
-                      "onChange": [
-                        "quote",
-                        ["fact", ["ctrl", ["quote", "touch_px"], "value"]]
-                      ],
-                      "step": 4,
-                      "value": "touch_px"
-                    }
-                  ],
-                  [
-                    "ui/slider",
-                    {
-                      "key": "primary_ctas",
-                      "label": "Primary CTAs on View",
-                      "max": 4,
-                      "min": 1,
-                      "onChange": [
-                        "quote",
-                        ["fact", ["ctrl", ["quote", "primary_ctas"], "value"]]
-                      ],
-                      "step": 1,
-                      "value": "primary_ctas"
-                    }
+                "ui/slider",
+                {
+                  "id": ["quote", "bp"],
+                  "label": ["quote", "2-column breakpoint (px)"],
+                  "min": 420,
+                  "max": 720,
+                  "step": 20,
+                  "value": "bp",
+                  "onChange": [
+                    "quote",
+                    ["store/commit", ["store/rev"], { "breakpoint_px": "value" }]
                   ]
-                ]
+                }
               ],
               [
-                "ui/card",
-                { "title": "Symbolic Responsive Geometry (w in [320, 2560])" },
-                [
-                  "ui/stack",
-                  { "gap": "md" },
-                  [
-                    "ui/slider",
-                    {
-                      "key": "breakpoint_px",
-                      "label": "2-Column Breakpoint (px)",
-                      "max": 900,
-                      "min": 360,
-                      "onChange": [
-                        "quote",
-                        ["fact", ["ctrl", ["quote", "breakpoint_px"], "value"]]
-                      ],
-                      "step": 10,
-                      "value": "breakpoint_px"
-                    }
-                  ],
-                  [
-                    "ui/slider",
-                    {
-                      "key": "padding_px",
-                      "label": "Horizontal Padding (px)",
-                      "max": 48,
-                      "min": 8,
-                      "onChange": [
-                        "quote",
-                        ["fact", ["ctrl", ["quote", "padding_px"], "value"]]
-                      ],
-                      "step": 4,
-                      "value": "padding_px"
-                    }
-                  ],
-                  [
-                    "ui/slider",
-                    {
-                      "key": "gap_px",
-                      "label": "Grid Gap (px)",
-                      "max": 48,
-                      "min": 8,
-                      "onChange": [
-                        "quote",
-                        ["fact", ["ctrl", ["quote", "gap_px"], "value"]]
-                      ],
-                      "step": 4,
-                      "value": "gap_px"
-                    }
-                  ],
-                  [
-                    "ui/slider",
-                    {
-                      "key": "min_col_px",
-                      "label": "Minimum Column Width (px)",
-                      "max": 320,
-                      "min": 180,
-                      "onChange": [
-                        "quote",
-                        ["fact", ["ctrl", ["quote", "min_col_px"], "value"]]
-                      ],
-                      "step": 10,
-                      "value": "min_col_px"
-                    }
+                "ui/slider",
+                {
+                  "id": ["quote", "touch"],
+                  "label": ["quote", "Min touch target (px)"],
+                  "min": 32,
+                  "max": 56,
+                  "step": 4,
+                  "value": "touchPx",
+                  "onChange": [
+                    "quote",
+                    ["store/commit", ["store/rev"], { "touch_px": "value" }]
                   ]
-                ]
+                }
+              ],
+              [
+                "ui/slider",
+                {
+                  "id": ["quote", "ctas"],
+                  "label": ["quote", "Primary CTA count"],
+                  "min": 1,
+                  "max": 3,
+                  "step": 1,
+                  "value": "primaryCtas",
+                  "onChange": [
+                    "quote",
+                    ["store/commit", ["store/rev"], { "primary_ctas": "value" }]
+                  ]
+                }
+              ],
+              [
+                "ui/toggle",
+                {
+                  "id": ["quote", "dbl"],
+                  "label": ["quote", "Allow nested double modal (breaks safety)"],
+                  "checked": "allowDouble",
+                  "onChange": [
+                    "quote",
+                    ["store/commit", ["store/rev"], { "allow_double_modal": "value" }]
+                  ]
+                }
+              ],
+              [
+                "ui/toggle",
+                {
+                  "id": ["quote", "fair"],
+                  "label": ["quote", "Assume fair user Esc/close action WF(dismiss)"],
+                  "checked": "fairClose",
+                  "onChange": [
+                    "quote",
+                    ["store/commit", ["store/rev"], { "fair_close": "value" }]
+                  ]
+                }
               ]
             ]
           ],
           [
-            "ui/section",
-            {
-              "index": "02",
-              "title": "Live Kernel-Checked Proof Certificates"
-            },
+            "ui/stack",
+            { "gap": ["quote", "md"] },
             [
-              "ui/grid",
-              { "columns": 2, "gap": "md" },
-              [
-                "ui/proof",
-                { "title": "Flow Safety: atMostOneModal (proof/invariant)" },
-                "flow_inv"
-              ],
-              [
-                "ui/proof",
-                {
-                  "title": "Flow Liveness: modalOpen ~> modalClosed (proof/liveness)"
-                },
-                "flow_live"
-              ],
-              [
-                "ui/proof",
-                { "title": "Responsive Geometry over [320, 2560] (proof/smt)" },
-                "layout_smt"
-              ],
-              [
-                "ui/proof",
-                {
-                  "title": "Optimal Safe Breakpoint Synthesis (proof/optimize)"
-                },
-                "opt_bp"
-              ]
-            ]
-          ],
-          [
-            "cond",
-            [
-              ["number/greaterThan", "violation_count", 0],
-              [
-                "ui/section",
-                {
-                  "index": "03",
-                  "title": "Active Datalog Violations & Why Provenance"
-                },
-                [
-                  "ui/table",
-                  {
-                    "columns": ["quote", ["Rule", "Target", "Message"]],
-                    "rows": "violations"
-                  }
-                ]
-              ]
-            ],
-            [
-              ["boolean/not", "gate_open"],
+              "if",
+              ["or", "touchViolation", "ctaViolation"],
               [
                 "ui/alert",
                 {
-                  "title": "Formal proof obligation failed — codegen gate BLOCKED",
-                  "tone": "error"
+                  "tone": ["quote", "warn"],
+                  "title": ["quote", "Craft/a11y budget violation"]
                 },
-                "One or more symbolic proofs (Flow Safety, Flow Liveness, or Responsive Layout SMT) returned a counterexample above. React and HTML compilation is blocked until every hard proof certifies."
-              ]
-            ],
-            [
-              "else",
+                [
+                  "if",
+                  "touchViolation",
+                  ["quote", "Touch target size is below the WCAG 44px minimum."],
+                  ["quote", "View exceeds the Nielsen budget of at most 1 primary CTA."]
+                ]
+              ],
               [
                 "ui/alert",
                 {
-                  "title": "All hard UI/UX proofs certified — codegen gate OPEN",
-                  "tone": "ok"
+                  "tone": ["quote", "ok"],
+                  "title": ["quote", "Accessibility & craft budgets satisfied"]
                 },
-                "Every Datalog accessibility/IA rule, symbolic SMT responsive bound, inductive modal-safety invariant, and TLA+ liveness certificate checked out under Lion's proof kernel."
+                [
+                  "concat",
+                  ["quote", "2-col threshold needs >= "],
+                  ["json/encode", "need2Col"],
+                  ["quote", "px; active breakpoint = "],
+                  ["json/encode", "bp"],
+                  ["quote", "px."]
+                ]
               ]
+            ],
+            [
+              "ui/proof",
+              {
+                "title": ["quote", "Unbounded 2-Column Viewport Fit Proof (LRA)"],
+                "valid": "layout2Ok"
+              },
+              "layout2ColProof"
+            ],
+            [
+              "ui/proof",
+              {
+                "title": ["quote", "TLA+ Modal Safety Invariant"],
+                "valid": "modalSafeOk"
+              },
+              "modalSafety"
             ]
           ]
         ]
       ]
-    ],
-    { "persist": true }
-  ],
-  ["view"]
+    ]
+  ]
 ]

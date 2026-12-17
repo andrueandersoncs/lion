@@ -85,7 +85,7 @@ const detectTopic = (text: string): string => {
   if (
     low.includes("dogfood") ||
     low.includes("primary programming language") ||
-    low.includes("specs/")
+    low.includes("lion json")
   ) {
     return "lion-first-dogfooding";
   }

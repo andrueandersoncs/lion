@@ -6,8 +6,8 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { query } from "@lionlang/core";
 import { openIntentDatabase } from "./intent-db.ts";
+import { queryDb } from "./lion-runtime.ts";
 import { loadStagePoliciesFromFactory } from "./ofs-loader.ts";
 import { verifyFactoryTreeWithDatabase } from "./ofs-verifier.ts";
 import type {
@@ -113,53 +113,45 @@ const loadGuardrails = async (
 }> => {
   const handle = await openIntentDatabase(projectDbPath);
   const intentReport = await handle.verify();
-  const [allRecords, superseded, evidence, rules] = await Promise.all([
-    query(handle.database, [
-      "intent_record",
-      "?id",
-      "?_",
-      "?topic",
-      "?scope",
-      "?pol",
-      "?stmt",
-      "?_",
-      "?conf",
-      "?_",
-      false,
-    ]) as Promise<
-      readonly {
-        conf: number;
-        id: string;
-        pol: string;
-        scope: string;
-        stmt: string;
-        topic: string;
-      }[]
-    >,
-    query(handle.database, [
-      "intent_supersedes",
-      "?_",
-      "?old",
-      "?reason",
-    ]) as Promise<readonly { old: string; reason: string }[]>,
-    query(handle.database, [
-      "intent_evidence",
-      "?id",
-      "?src",
-      "?loc",
-      "?quote",
-    ]) as Promise<
-      readonly { id: string; loc: string; quote: string; src: string }[]
-    >,
-    query(handle.database, [
-      "factory_rule_satisfies",
-      "?rule",
-      "?intent",
-      "?mechanism",
-    ]) as Promise<
-      readonly { intent: string; mechanism: string; rule: string }[]
-    >,
-  ]);
+  const allRecords = queryDb(handle.database, [
+    "intent_record",
+    "?id",
+    "?_",
+    "?topic",
+    "?scope",
+    "?pol",
+    "?stmt",
+    "?_",
+    "?conf",
+    "?_",
+    false,
+  ]) as readonly {
+    conf: number;
+    id: string;
+    pol: string;
+    scope: string;
+    stmt: string;
+    topic: string;
+  }[];
+  const superseded = queryDb(handle.database, [
+    "intent_supersedes",
+    "?_",
+    "?old",
+    "?reason",
+  ]) as readonly { old: string; reason: string }[];
+  const evidence = queryDb(handle.database, [
+    "intent_evidence",
+    "?id",
+    "?src",
+    "?loc",
+    "?quote",
+  ]) as readonly { id: string; loc: string; quote: string; src: string }[];
+  const rules = queryDb(handle.database, [
+    "factory_rule_satisfies",
+    "?rule",
+    "?intent",
+    "?mechanism",
+  ]) as readonly { intent: string; mechanism: string; rule: string }[];
 
   const evById = new Map<
     string,
@@ -231,94 +223,82 @@ export const loadFactoryConfigSnapshot = async (options: {
   const { database, report: ofsReport } =
     await verifyFactoryTreeWithDatabase(factoryDir);
 
-  const [
-    metaRows,
-    rawStages,
-    policies,
-    rawWorkers,
-    effModels,
-    effRunners,
-    effSecrets,
-    effSkills,
-    rawAutomations,
-    rawWebhooks,
-  ] = await Promise.all([
-    query(database, ["factory_meta", "?_", "?name", "?_"]) as Promise<
-      readonly { name: string }[]
-    >,
-    query(database, [
-      "blueprint_stage",
-      "root",
-      "?stage",
-      "?worker",
-      "?kind",
-      "?_",
-      "?promptFile",
-    ]) as Promise<
-      readonly {
-        kind: string;
-        promptFile: string;
-        stage: string;
-        worker: string;
-      }[]
-    >,
-    loadStagePoliciesFromFactory(factoryDir),
-    query(database, [
-      "worker",
-      "?name",
-      "?role",
-      "?_",
-      "?_",
-      "?_",
-      "?_",
-    ]) as Promise<readonly { name: string; role: string }[]>,
-    query(database, [
-      "effective_worker_acp",
-      "?w",
-      "?provider",
-      "?model",
-      "?level",
-    ]) as Promise<
-      readonly {
-        model: string;
-        provider: NonNullable<FactoryWorkerSummary["provider"]>;
-        level: string;
-        w: string;
-      }[]
-    >,
-    query(database, ["effective_worker_runner", "?w", "?r"]) as Promise<
-      readonly { r: string; w: string }[]
-    >,
-    query(database, ["effective_worker_secret", "?w", "?s"]) as Promise<
-      readonly { s: string; w: string }[]
-    >,
-    query(database, [
-      "effective_worker_skill",
-      "?w",
-      "?skill",
-      "?_",
-      "?origin",
-    ]) as Promise<readonly { origin: string; skill: string; w: string }[]>,
-    query(database, [
-      "automation",
-      "?name",
-      "?targetKind",
-      "?targetName",
-      "?_",
-      "?_",
-      "?_",
-    ]) as Promise<
-      readonly { name: string; targetKind: string; targetName: string }[]
-    >,
-    query(database, [
-      "webhook",
-      "?name",
-      "?auth",
-      "?_",
-      "?secret",
-      "?_",
-    ]) as Promise<readonly { auth: string; name: string; secret: string }[]>,
-  ]);
+  const metaRows = queryDb(database, [
+    "factory_meta",
+    "?_",
+    "?name",
+    "?_",
+  ]) as readonly { name: string }[];
+  const rawStages = queryDb(database, [
+    "blueprint_stage",
+    ["quote", "root"],
+    "?stage",
+    "?worker",
+    "?kind",
+    "?_",
+    "?promptFile",
+  ]) as readonly {
+    kind: string;
+    promptFile: string;
+    stage: string;
+    worker: string;
+  }[];
+  const policies = await loadStagePoliciesFromFactory(factoryDir);
+  const rawWorkers = queryDb(database, [
+    "worker",
+    "?name",
+    "?role",
+    "?_",
+    "?_",
+    "?_",
+    "?_",
+  ]) as readonly { name: string; role: string }[];
+  const effModels = queryDb(database, [
+    "effective_worker_acp",
+    "?w",
+    "?provider",
+    "?model",
+    "?level",
+  ]) as readonly {
+    model: string;
+    provider: NonNullable<FactoryWorkerSummary["provider"]>;
+    level: string;
+    w: string;
+  }[];
+  const effRunners = queryDb(database, [
+    "effective_worker_runner",
+    "?w",
+    "?r",
+  ]) as readonly { r: string; w: string }[];
+  const effSecrets = queryDb(database, [
+    "effective_worker_secret",
+    "?w",
+    "?s",
+  ]) as readonly { s: string; w: string }[];
+  const effSkills = queryDb(database, [
+    "effective_worker_skill",
+    "?w",
+    "?skill",
+    "?_",
+    "?origin",
+  ]) as readonly { origin: string; skill: string; w: string }[];
+  const rawAutomations = queryDb(database, [
+    "automation",
+    "?name",
+    "?targetKind",
+    "?targetName",
+    "?_",
+    "?_",
+    "?_",
+  ]) as readonly { name: string; targetKind: string; targetName: string }[];
+  const rawWebhooks = queryDb(database, [
+    "webhook",
+    "?name",
+    "?auth",
+    "?_",
+    "?secret",
+    "?_",
+  ]) as readonly { auth: string; name: string; secret: string }[];
 
   const stages: FactoryStageSummary[] = policies.map(
     ({ stage, worker, gateName, requiresGate, routes }) => {

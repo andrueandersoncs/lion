@@ -6,8 +6,13 @@
 
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { evalLion, type LogicDatabase, loadDatabase } from "@lionlang/core";
-import type { ExecutionLimits } from "@lionlang/core/evaluation";
+import {
+  type ExecutionLimits,
+  evalLion,
+  type FactoryDatabase,
+  loadFactoryDb,
+  quoteFactExpr,
+} from "./lion-runtime.ts";
 import {
   asStr,
   emitAutomationFacts,
@@ -32,8 +37,10 @@ import {
   parseYamlMapping,
 } from "./yaml-frontmatter.ts";
 
+export { quoteFactTuple } from "./lion-runtime.ts";
+
 export interface LoadedFactoryTree {
-  readonly database: LogicDatabase;
+  readonly database: FactoryDatabase;
   readonly facts: readonly unknown[];
   readonly files: readonly string[];
   readonly rootDir: string;
@@ -75,16 +82,6 @@ const walkFactoryFilesNoSymlinks = (
   }
   return { errors: outErrors, files: outFiles };
 };
-
-/** Quotes string arguments inside a Lion fact tuple so literal strings never collide with relation names or ?vars. */
-export const quoteFactTuple = (
-  tuple: readonly unknown[]
-): readonly unknown[] => [
-  tuple[0],
-  ...tuple
-    .slice(1)
-    .map((arg) => (typeof arg === "string" ? ["quote", arg] : arg)),
-];
 
 /** Collects all Lion Datalog facts representing an Open Factory Spec directory tree. */
 export const collectFactoryFacts = (
@@ -229,7 +226,7 @@ export const DEFAULT_FACTORY_LIMITS: ExecutionLimits = {
   maxSlots: 500_000,
 };
 
-/** Loads an Open Factory Spec directory tree into a live Lion LogicDatabase with ofs-rules.json active. */
+/** Loads an Open Factory Spec directory tree into a live Lion FactoryDatabase with ofs-rules.json active. */
 export const loadFactoryDatabase = async (
   rootDir: string,
   options?: {
@@ -241,11 +238,11 @@ export const loadFactoryDatabase = async (
   const rulesProgram = JSON.parse(
     readFileSync(OFS_RULES_PATH, "utf8")
   ) as unknown;
-  const database = await loadDatabase(rulesProgram, { limits });
+  const database = loadFactoryDb(rulesProgram, { limits });
   const { facts, files } = collectFactoryFacts(rootDir, options?.overlay);
   if (facts.length > 0) {
-    const quoted = facts.map((f) => quoteFactTuple(f as readonly unknown[]));
-    await evalLion(["fact", ...quoted], { database, limits });
+    const stmts = facts.map((f) => quoteFactExpr(f as readonly unknown[]));
+    await evalLion(["begin", ...stmts], { database, limits });
   }
   return { database, facts, files, rootDir };
 };

@@ -77,23 +77,17 @@ bun run verify                                        # includes packed consumer
 bun run context <file-or-topic>                        # owning specs, layer, policies, and test commands
 bun run test && bun run build && bun run typecheck     # workspace tests, build, typecheck
 bun run check && bun run fix                           # ultracite lint/format check & fix
-bun run packages/metrics/integrity.ts [--json]          # inventory verification claims and exceptions
 bun run packages/factory/src/cli.ts bench lion-factory-bench --dry-run  # inspect pins without invoking workers
-bun run extract [--changed|--check|--bootstrap]        # verify specs & regenerate changed TS
 bun run policy [--changed|--files <csv>] && bun run docs # repo policy invariants & docs-model rebuild
+bun run knowledge --check && bun run decisions:discover --check # knowledge & decision detector checks
 bun run decisions:audit [--base main] && bun run decisions:stats # clean-context decision audit & telemetry
 bun run release <status|verify [--attest <dir>]>       # release status & tarball verification
 bun run scoreboard                                     # unified language health scoreboard
 lion [--incomplete] <file> && lion holes --live <file> # evaluate or inspect typed holes
-bun run packages/metrics/quality.ts [--no-proof]       # 6-cell quality proof & clone/cycle checks
-bun run packages/metrics/measure.ts --against main     # core complexity & surface deltas
-bun run packages/metrics/bench.ts [--against main]     # microbenchmarks
-bun run packages/metrics/scale.ts [--against main]     # empirical n^k scaling workloads
-bun run packages/metrics/mutate.ts [--changed]         # AST-reanchoring & diff-scoped mutation suite
-bun run packages/metrics/capability.ts                 # capability & external verification suites
-bun run packages/metrics/oracle.ts                     # differential numeric oracle
-bun run packages/metrics/variants.ts                   # repo-wide Datalog lint sweep
-bun run packages/metrics/pairs.ts                      # pairwise interop composition checks
+bun .lion/proofs/kernel-v2/replay.mjs                  # replay Phase 1 Lean 4.21.0 Core Spine proofs
+bun .lion/proofs/kernel-v2/phase2.mjs                  # replay Phase 2 Temporal, Fairness & Refinement proofs
+bun .lion/proofs/kernel-v2/phase3.mjs                  # replay Phase 3 Canonical Data, Chase/EUF & Checkers
+bun .lion/proofs/kernel-v2/phase4.mjs                  # replay Phase 4 Storage Algebras & Disambiguation
 bunx vitest run packages/<pkg>/src/.../file.test.ts    # single test file from root
 turbo test --filter=@lionlang/<pkg>                    # package tests (or typecheck / build / dev)
 ```

@@ -1,26 +1,22 @@
 import { describe, expect, it } from "@effect/vitest";
-import { evalLionSync } from "@lionlang/core";
 import { Effect, Schema } from "effect";
+import { evalLionSync } from "../lion-runtime.ts";
 import { planHole } from "../plan-domains.ts";
 import { approveProgram, planProgram, verifyProgram } from "../plan-program.ts";
 
 const affine = (k: number) => ({
   template: [
-    "lambda",
+    "fn",
     ["x"],
-    [
-      "number/add",
-      ["func/hole", "term", "number"],
-      ["func/hole", "offset", "number"],
-    ],
+    ["+", ["hole", "term:number"], ["hole", "offset:number"]],
   ],
   grammar: [
     {
       name: "term",
       choices: [
         { cost: 1, body: "x" },
-        { cost: 2, body: ["number/add", "x", "x"] },
-        { cost: 4, body: ["number/multiply", 2, "x"] },
+        { cost: 2, body: ["+", "x", "x"] },
+        { cost: 4, body: ["*", 2, "x"] },
       ],
     },
     {
@@ -35,11 +31,7 @@ const affine = (k: number) => ({
   properties: [
     {
       name: "balance",
-      predicate: [
-        "lambda",
-        ["n", "out"],
-        ["=", ["number/subtract", "out", "n"], ["number/add", "n", k]],
-      ],
+      predicate: ["fn", ["n", "out"], ["=", ["-", "out", "n"], ["+", "n", k]]],
       reject: -100,
     },
   ],
@@ -71,7 +63,7 @@ describe("program synthesis", () => {
             properties: [
               {
                 name: "always",
-                predicate: ["lambda", ["x", "y"], true],
+                predicate: ["fn", ["x", "y"], true],
                 reject: 0,
               },
             ],
@@ -97,11 +89,7 @@ it.prop(
   { value: Schema.Boolean },
   ({ value }) => {
     const input = {
-      expression: [
-        "lambda",
-        ["n"],
-        ["cond", [true, "n"], ["else", ["func/hole", "unused", "number"]]],
-      ],
+      expression: ["fn", ["n"], ["if", true, "n", ["hole", "unused:number"]]],
       candidates: [{ value, cost: 1 }],
       cases: [{ args: [3], expected: 3 }],
       budget: 2,

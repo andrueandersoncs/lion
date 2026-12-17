@@ -8,7 +8,6 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { generateSigningKeyPair } from "@lionlang/core/logic";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
   diffFactoryTrees,
@@ -19,6 +18,7 @@ import {
   verifyFactoryEnvelope,
   verifyFactoryTree,
 } from "../index.ts";
+import { generateSigningKeyPair } from "../lion-runtime.ts";
 
 const REPO_FACTORY_DIR = resolve(import.meta.dirname, "../../../../factory");
 
@@ -239,11 +239,20 @@ describe("Open Factory Spec v0.1 parser, Datalog verifier, proofs, and semantic 
           "utf8"
         )
       );
+      const unq = (v: unknown): unknown =>
+        Array.isArray(v) && v.length === 2 && v[0] === "quote" ? v[1] : v;
       const blocks = page
         .slice(1)
-        .map((fact: unknown[][]) => fact[1])
-        .filter((row: unknown[]) => row[3] === "code");
-      const [yaml, shell] = blocks.map((row: unknown[][]) => row[4]?.[1]);
+        .filter((f: unknown[]) => Array.isArray(f) && f[0] === "fact")
+        .map((f: unknown[]) =>
+          (typeof f[1] === "string" ? f.slice(1) : (f[1] as unknown[])).map(unq)
+        )
+        .filter(
+          (row: unknown[]) => row[0] === "doc_block" && row[3] === "code"
+        );
+      const [yaml, shell] = blocks.map(
+        (row: unknown[]) => row[4] as { code: string; lang: string }
+      );
       expect(yaml.lang).toBe("yaml");
       expect(shell.code).toContain("bench lion-factory-bench --dry-run");
       const { frontmatter } = parseFrontmatterMarkdown(
@@ -323,7 +332,7 @@ describe("Open Factory Spec v0.1 parser, Datalog verifier, proofs, and semantic 
           expect(
             await queryFactory(dir, [
               "effective_worker_acp",
-              "coder",
+              ["quote", "coder"],
               "?p",
               "?m",
               "?l",
@@ -359,7 +368,7 @@ describe("Open Factory Spec v0.1 parser, Datalog verifier, proofs, and semantic 
           // Scorers inherit from scorerDefaults (haiku), never workerDefaults (sonnet).
           const scorerModels = await queryFactory(dir, [
             "effective_scorer_model",
-            "quality",
+            ["quote", "quality"],
             "?m",
           ]);
           expect(scorerModels).toEqual([{ m: "claude-haiku-4-5" }]);
@@ -367,8 +376,8 @@ describe("Open Factory Spec v0.1 parser, Datalog verifier, proofs, and semantic 
           // Worker-scoped skill shadows factory-wide skill on name collision.
           const reviewerSkill = await queryFactory(dir, [
             "effective_worker_skill",
-            "reviewer",
-            "shared-skill",
+            ["quote", "reviewer"],
+            ["quote", "shared-skill"],
             "?path",
             "?origin",
           ]);
@@ -496,7 +505,7 @@ describe("Open Factory Spec v0.1 parser, Datalog verifier, proofs, and semantic 
     { seed: safeSlug },
     () =>
       Effect.promise(async () => {
-        const keyPair = await Effect.runPromise(generateSigningKeyPair());
+        const keyPair = await generateSigningKeyPair();
         const report = await verifyFactoryTree(REPO_FACTORY_DIR, { keyPair });
         expect(report.ok).toBe(true);
         expect(report.violations).toEqual([]);
@@ -516,13 +525,13 @@ describe("Open Factory Spec v0.1 parser, Datalog verifier, proofs, and semantic 
         // Workers opt into Codex without changing the default for Gemini stages.
         const defaultHarnessTypes = await queryFactory(REPO_FACTORY_DIR, [
           "worker_default",
-          "harness_type",
+          ["quote", "harness_type"],
           "?t",
         ]);
         const workerHarnessTypes = await queryFactory(REPO_FACTORY_DIR, [
           "worker_field",
           "?w",
-          "harness_type",
+          ["quote", "harness_type"],
           "?_",
           "?t",
         ]);

@@ -3,11 +3,36 @@
  */
 
 import type {
+  EffectTier,
   SemanticKind,
-  StringMeaning,
+  SpecialFormName,
   StructuralPath,
-} from "@lionlang/core/analysis";
-import type { SpecialFormName } from "@lionlang/core/schemas";
+} from "@lionlang/core";
+
+export type {
+  EffectTier,
+  SemanticBinding,
+  SemanticKind,
+  SpecialFormName,
+  StructuralPath,
+} from "@lionlang/core";
+
+export type EditorNodeKind = SemanticKind | "array";
+
+export interface EditorBinding {
+  readonly id: string;
+  readonly kind: "global" | "let" | "parameter" | "relation";
+  readonly name: string;
+  readonly path?: StructuralPath;
+}
+
+export type StringMeaning =
+  | { readonly binding: EditorBinding; readonly kind: "binding" }
+  | { readonly binding: EditorBinding; readonly kind: "name" }
+  | { readonly kind: "data" }
+  | { readonly kind: "form" }
+  | { readonly kind: "logic-variable" }
+  | { readonly kind: "unbound" };
 
 export interface SourceRange {
   readonly from: number;
@@ -22,8 +47,9 @@ export interface EditorDiagnostic extends SourceRange {
 export interface IndexedSemanticNode {
   readonly children: readonly string[];
   readonly diagnostic?: string;
+  readonly effectTier: EffectTier;
   readonly id: string;
-  readonly kind: SemanticKind;
+  readonly kind: EditorNodeKind;
   readonly label: string;
   /** What a string means where it is written. */
   readonly meaning?: StringMeaning;
@@ -37,7 +63,7 @@ export interface IndexedSemanticNode {
   readonly searchText: string;
   readonly specialForm?: SpecialFormName;
   readonly value?: boolean | null | number | string;
-  /** What is wrong though nothing fails, such as a match case no value can reach. */
+  /** Non-fatal static warning such as an undeclared relation name. */
   readonly warning?: string;
 }
 

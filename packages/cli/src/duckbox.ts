@@ -1,8 +1,10 @@
 /**
- * CLI DuckBox output formatter (--format box|markdown|csv|json) enforcing non-TTY pipe JSON safety (dk-c-cli-tty-pipe-script-breakage) and delegating table rendering to @lionlang/ui/duckbox.
+ * CLI DuckBox output formatter (`--format box|markdown|csv|json`) enforcing
+ * non-TTY pipe JSON safety (`dk-c-cli-tty-pipe-script-breakage`) and delegating
+ * table rendering to `@lionlang/ui/duckbox`.
  */
 
-import { writeJson } from "@lionlang/core/evaluation";
+import { encodeWirePayload } from "@lionlang/server";
 import {
   type DuckBoxRenderOptions,
   type DuckBoxRenderResult,
@@ -17,7 +19,6 @@ import {
   resolveColorEnabled,
   resolveOutputFormat,
 } from "@lionlang/ui/duckbox-kernel";
-import { Effect } from "effect";
 
 export interface CliDuckBoxOptions {
   readonly ascii?: boolean | undefined;
@@ -42,7 +43,7 @@ export const DUCKBOX_FORMATS: readonly DuckBoxFormat[] = [
   "csv",
 ];
 
-/** Validates an explicit --format CLI flag value (json, box, markdown, csv), returning undefined when omitted. */
+/** Validates an explicit `--format` CLI flag value (`json`, `box`, `markdown`, `csv`), returning undefined when omitted. */
 export const parseCliFormat = (
   raw?: string | undefined
 ): DuckBoxFormat | undefined => {
@@ -67,7 +68,7 @@ export const parseCliFormat = (
   );
 };
 
-/** Parses the --large-numbers flag (none, footer, all), defaulting to footer. */
+/** Parses the `--large-numbers` flag (`none`, `footer`, `all`), defaulting to `footer`. */
 export const parseLargeNumberMode = (
   raw?: string | undefined
 ): LargeNumberMode => {
@@ -89,7 +90,7 @@ export const parseLargeNumberMode = (
   );
 };
 
-/** Normalizes any Lion result value into a DuckBoxTableInput, wrapping scalars in a single-cell value table. */
+/** Normalizes any Lion result value into a `DuckBoxTableInput`, wrapping scalars in a single-cell value table. */
 export const valueToTableInput = (
   value: unknown,
   title?: string | undefined
@@ -111,7 +112,7 @@ export const valueToTableInput = (
   };
 };
 
-/** Renders an explicit DuckBoxTableInput respecting the non-TTY pipe safety gate and terminal options. */
+/** Renders an explicit `DuckBoxTableInput` respecting the non-TTY pipe safety gate and terminal options. */
 export const renderCliTable = (
   table: DuckBoxTableInput,
   options?: CliDuckBoxOptions | undefined
@@ -129,7 +130,7 @@ export const renderCliTable = (
   const termCols = process.stdout.columns ?? 100;
   const rawMaxW = opts.maxWidth ?? 0;
   const resolvedWidth = rawMaxW > 0 ? rawMaxW : termCols;
-  const renderOpts = {
+  const renderOpts: DuckBoxRenderOptions = {
     ascii: opts.ascii,
     color,
     format,
@@ -140,14 +141,14 @@ export const renderCliTable = (
     maxWidth: resolvedWidth,
     showTypes: opts.showTypes,
   };
-  return renderDuckBoxTable(table, renderOpts as DuckBoxRenderOptions);
+  return renderDuckBoxTable(table, renderOpts);
 };
 
-/** Formats a Lion CLI evaluation result: preserves exact writeJson output unconditionally on non-TTY pipes unless an explicit non-json --format is requested. */
+/** Formats a Lion CLI evaluation result: preserves exact JSON unconditionally on non-TTY pipes unless an explicit non-json `--format` is requested. */
 export const formatCliOutput = (
   value: unknown,
   options?: CliDuckBoxOptions | undefined
-): Effect.Effect<string, unknown> => {
+): string => {
   const opts = options ?? {};
   const isTty = opts.isTty ?? process.stdout.isTTY === true;
   const explicit = parseCliFormat(opts.explicitFormat);
@@ -157,19 +158,18 @@ export const formatCliOutput = (
     opts.ttyOptIn === true
   );
   if (format === "json") {
-    return writeJson(value, 2);
+    return JSON.stringify(encodeWirePayload(value), null, 2);
   }
   const table = valueToTableInput(value, opts.title);
-  const res = renderCliTable(table, options);
-  return Effect.succeed(res.rendered);
+  return renderCliTable(table, options).rendered;
 };
 
-/** Formats a pre-built DuckBoxTableInput (such as lion summarize output) while returning raw writeJson(rawValue, 2) unconditionally when format resolves to json. */
+/** Formats a pre-built `DuckBoxTableInput` while returning raw JSON unconditionally when format resolves to `json`. */
 export const formatCliTableOutput = (
   table: DuckBoxTableInput,
   rawValue: unknown,
   options?: CliDuckBoxOptions | undefined
-): Effect.Effect<string, unknown> => {
+): string => {
   const opts = options ?? {};
   const isTty = opts.isTty ?? process.stdout.isTTY === true;
   const explicit = parseCliFormat(opts.explicitFormat);
@@ -179,8 +179,7 @@ export const formatCliTableOutput = (
     opts.ttyOptIn === true
   );
   if (format === "json") {
-    return writeJson(rawValue, 2);
+    return JSON.stringify(encodeWirePayload(rawValue), null, 2);
   }
-  const res = renderCliTable(table, options);
-  return Effect.succeed(res.rendered);
+  return renderCliTable(table, options).rendered;
 };

@@ -1,23 +1,26 @@
 /**
- * Concrete I/O ObjectStore adapters (FsObjectStore, SqlObjectStore, SqliteObjectStore) and verified store-spec openers (openObjectStoreFromSpec, openStoreFromSpec).
+ * Concrete I/O `ObjectStore` adapters (`FsObjectStore`, `SqlObjectStore`,
+ * `SqliteObjectStore`) and verified store-spec openers
+ * (`openObjectStoreFromSpec`, `openStoreFromSpec`).
  */
 
 import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LogicError } from "@lionlang/core/errors";
+import {
+  type DistributedStore,
+  openDistributedStore,
+} from "./distributed-store.ts";
+import { FsObjectStore } from "./fs-object-store.ts";
 import {
   type ObjectStore,
-  ObjectStoreJournalStore,
-  openObjectStoreJournal,
   probeObjectStoreConditionalWrites,
-} from "@lionlang/core/logic";
-import { Effect } from "effect";
-import { FsObjectStore } from "./fs-object-store.ts";
+  StoreError,
+  toStoreError,
+} from "./object-store.ts";
 import { S3ObjectStore, type S3ObjectStoreOptions } from "./s3-object-store.ts";
 import { SqlObjectStore, type SqlStorageDriver } from "./sql-object-store.ts";
-import { toLogicError } from "./storage-helpers.ts";
 
 export { FsObjectStore } from "./fs-object-store.ts";
 export { SqlObjectStore, type SqlStorageDriver } from "./sql-object-store.ts";
@@ -47,14 +50,15 @@ export interface OpenObjectStoreOptions {
 }
 
 export interface OpenedStore extends OpenedObjectStore {
-  readonly journalStore: ObjectStoreJournalStore;
+  readonly distributed: DistributedStore;
 }
 
 export interface OpenStoreOptions extends OpenObjectStoreOptions {
+  readonly prefix?: string;
   readonly replica?: boolean;
 }
 
-const SQLITE_PRAGMAS: string =
+const SQLITE_PRAGMAS =
   "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;";
 
 /** Zero-dependency SQLite-backed `ObjectStore` using `bun:sqlite` under Bun or built-in `node:sqlite` under Node 22+, with WAL mode and ACID primary-key CAS. */
@@ -66,26 +70,24 @@ export class SqliteObjectStore extends SqlObjectStore {
     this.rawDb = rawDb;
   }
 
-  static open(dbPath: string): Effect.Effect<SqliteObjectStore, LogicError> {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`SqliteObjectStore.open("${dbPath}")`, error),
-      try: async () => {
-        const rawDb = await openNativeSqlite(dbPath);
-        const driver = {
-          execute: (sql: string, params: readonly unknown[] = []) => {
-            const stmt = rawDb.prepare(sql);
-            const info = stmt.run(...params);
-            return { changes: Number(info?.changes ?? 0) };
-          },
-          query: ((sql: string, params: readonly unknown[] = []) => {
-            const stmt = rawDb.prepare(sql);
-            return stmt.all(...params);
-          }) as SqlStorageDriver["query"],
-        } as SqlStorageDriver;
-        return new SqliteObjectStore(rawDb, driver);
-      },
-    });
+  static async open(dbPath: string): Promise<SqliteObjectStore> {
+    try {
+      const rawDb = await openNativeSqlite(dbPath);
+      const driver = {
+        execute: (sql: string, params: readonly unknown[] = []) => {
+          const stmt = rawDb.prepare(sql);
+          const info = stmt.run(...params);
+          return { changes: Number(info?.changes ?? 0) };
+        },
+        query: ((sql: string, params: readonly unknown[] = []) => {
+          const stmt = rawDb.prepare(sql);
+          return stmt.all(...params);
+        }) as SqlStorageDriver["query"],
+      } as SqlStorageDriver;
+      return new SqliteObjectStore(rawDb, driver);
+    } catch (error) {
+      throw toStoreError(`SqliteObjectStore.open("${dbPath}")`, error);
+    }
   }
 
   vacuum(): void {
@@ -137,7 +139,7 @@ const s3Store = (
     prefix.startsWith("/") ||
     prefix.split("/").includes(".")
   ) {
-    throw new Error("Expected s3://bucket/prefix.");
+    throw new StoreError("Expected s3://bucket/prefix.", "INVALID_SPEC");
   }
   const credentials = options.s3 ?? {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID ?? "",
@@ -154,85 +156,91 @@ const s3Store = (
       credentials.region
     )
   ) {
-    throw new Error(
-      "S3 requires an access key ID, secret access key and region."
+    throw new StoreError(
+      "S3 requires an access key ID, secret access key and region.",
+      "INVALID_SPEC"
     );
   }
   return new S3ObjectStore({ ...credentials, bucket, prefix });
 };
 
-/** Open a scoped adapter for `sqlite://`, `s3://`, `file://` or a local path. */
-export const openObjectStoreFromSpec = (
+/** Opens a scoped `ObjectStore` adapter for `sqlite://`, `s3://`, `file://`, or a local path. */
+export const openObjectStoreFromSpec = async (
   spec: string,
   options: OpenObjectStoreOptions = {}
-): Effect.Effect<OpenedObjectStore, LogicError> =>
-  Effect.gen(function* () {
-    if (spec.startsWith("sqlite://")) {
-      const dbPath = spec.slice(9);
-      if (dbPath === "") {
-        return yield* Effect.fail(
-          new LogicError({
-            message: `Invalid SQLite store URL "${spec}": expected sqlite://<path> or sqlite://:memory:.`,
-          })
-        );
-      }
-      const sqlite = yield* SqliteObjectStore.open(dbPath);
-      return {
-        close: () => sqlite.close(),
-        objectStore: sqlite,
-        prefix: "",
-      };
+): Promise<OpenedObjectStore> => {
+  if (spec.startsWith("sqlite://")) {
+    const dbPath = spec.slice(9);
+    if (dbPath === "") {
+      throw new StoreError(
+        `Invalid SQLite store URL "${spec}": expected sqlite://<path> or sqlite://:memory:.`,
+        "INVALID_SPEC"
+      );
     }
-    const objectStore = yield* Effect.try({
-      catch: (error) => toLogicError("Invalid storage spec", error),
-      try: () => {
-        if (spec.startsWith("s3://")) {
-          return s3Store(spec, options);
-        }
-        if (spec.startsWith("file://")) {
-          return new FsObjectStore(fileURLToPath(spec));
-        }
-        if (
-          !spec.trim() ||
-          (uriScheme.test(spec.trimStart()) && !drivePath.test(spec))
-        ) {
-          throw new Error(
-            "Expected a local path, file://, sqlite:// or s3:// URL."
-          );
-        }
-        return new FsObjectStore(spec);
-      },
-    });
+    const sqlite = await SqliteObjectStore.open(dbPath);
+    return {
+      close: () => sqlite.close(),
+      objectStore: sqlite,
+      prefix: "",
+    };
+  }
+  try {
+    let objectStore: ObjectStore;
+    if (spec.startsWith("s3://")) {
+      objectStore = s3Store(spec, options);
+    } else if (spec.startsWith("file://")) {
+      objectStore = new FsObjectStore(fileURLToPath(spec));
+    } else if (
+      !spec.trim() ||
+      (uriScheme.test(spec.trimStart()) && !drivePath.test(spec))
+    ) {
+      throw new StoreError(
+        "Expected a local path, file://, sqlite:// or s3:// URL.",
+        "INVALID_SPEC"
+      );
+    } else {
+      objectStore = new FsObjectStore(spec);
+    }
     return { objectStore, prefix: "" };
-  });
+  } catch (error) {
+    throw toStoreError("Invalid storage spec", error, "INVALID_SPEC");
+  }
+};
 
-/** Parses a `--store` specification into a concrete `ObjectStoreJournalStore`. */
-export const openStoreFromSpec = (
+/** Opens a store specification into `{ objectStore, distributed }`, probing conditional writes unless `replica: true`. */
+export const openStoreFromSpec = async (
   spec: string,
   options: OpenStoreOptions = {}
-): Effect.Effect<OpenedStore, LogicError> =>
-  Effect.gen(function* () {
-    const opened = yield* openObjectStoreFromSpec(spec, options);
-    const { objectStore, prefix } = opened;
-    if (options.replica) {
-      return {
-        ...opened,
-        journalStore: new ObjectStoreJournalStore(objectStore, prefix),
-      };
-    }
-    const journalStore = yield* Effect.gen(function* () {
-      const probe = yield* probeObjectStoreConditionalWrites(
-        objectStore,
-        prefix
+): Promise<OpenedStore> => {
+  const opened = await openObjectStoreFromSpec(spec, options);
+  const effectivePrefix = options.prefix ?? opened.prefix;
+  if (options.replica) {
+    return {
+      ...opened,
+      distributed: openDistributedStore(opened.objectStore, {
+        prefix: effectivePrefix,
+      }),
+    };
+  }
+  try {
+    const probe = await probeObjectStoreConditionalWrites(
+      opened.objectStore,
+      effectivePrefix
+    );
+    if (!probe.supported) {
+      throw new StoreError(
+        "This store does not enforce conditional writes.",
+        "UNSUPPORTED"
       );
-      if (!probe.supported) {
-        return yield* Effect.fail(
-          new LogicError({
-            message: "This store does not enforce conditional writes.",
-          })
-        );
-      }
-      return yield* openObjectStoreJournal(objectStore, prefix);
-    }).pipe(Effect.onError(() => Effect.sync(() => opened.close?.())));
-    return { ...opened, journalStore };
-  });
+    }
+    return {
+      ...opened,
+      distributed: openDistributedStore(opened.objectStore, {
+        prefix: effectivePrefix,
+      }),
+    };
+  } catch (error) {
+    opened.close?.();
+    throw error;
+  }
+};

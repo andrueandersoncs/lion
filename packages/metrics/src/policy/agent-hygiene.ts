@@ -33,22 +33,10 @@ const SKIP_DIRS = new Set([
   "dist",
   "node_modules",
 ]);
-const GENERATED_SPEC_PREFIX = "// Generated from specs/";
 const DEFAULT_FILE_SIZE_CEILING = 600;
 const DEFAULT_SHRINK_STEP = 25;
 
-const CORE_ENTRYPOINTS = new Set([
-  "packages/core/src/index.ts",
-  "packages/core/src/effect.ts",
-  "packages/core/src/dsl.ts",
-  "packages/core/src/analysis/index.ts",
-  "packages/core/src/errors/index.ts",
-  "packages/core/src/evaluation/index.ts",
-  "packages/core/src/logic/index.ts",
-  "packages/core/src/modules/index.ts",
-  "packages/core/src/numbers/index.ts",
-  "packages/core/src/schemas/index.ts",
-]);
+const CORE_ENTRYPOINTS = new Set(["packages/core/src/index.ts"]);
 
 const walkTsFiles = (dir: string, out: string[] = []): string[] => {
   if (!existsSync(dir)) {
@@ -129,9 +117,6 @@ export const collectFileSizeBudgetAtoms = (
           continue;
         }
         const text = readFileSync(abs, "utf8");
-        if (text.startsWith(GENERATED_SPEC_PREFIX)) {
-          continue;
-        }
         seenFiles.add(rel);
         const lines = text.split(/\r?\n/).length;
         const baseLimit = baseline.files[rel];
@@ -261,9 +246,6 @@ export const collectDeadHandwrittenExportAtoms = (
       continue;
     }
     const text = readFileSync(abs, "utf8");
-    if (text.startsWith(GENERATED_SPEC_PREFIX)) {
-      continue;
-    }
     const sf = createSourceFile(rel, text, ScriptTarget.Latest, true);
     const baseSet = new Set(baseline[rel] ?? []);
     const fileDead = new Set<string>();

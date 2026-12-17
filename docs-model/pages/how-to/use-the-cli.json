@@ -2,389 +2,443 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "use-the-cli",
-      "how-to",
-      2,
-      "Run programs from the command line",
+      "quote",
+      "use-the-cli"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    2,
+    [
+      "quote",
+      "Run programs from the command line"
+    ],
+    [
+      "quote",
       "Evaluate Lion files with the lion command, keep a logic database in a file between runs, and open the graph editor."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "use-the-cli",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "use-the-cli-section-1",
-          "program": [
+      "quote",
+      "use-the-cli"
+    ],
+    1,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "use-the-cli-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "text": [
+                  "This guide shows how to use the `lion` command from `@lionlang/cli`."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "This guide shows how to use the `lion` command from `@lionlang/cli`."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Install the command"
-                }
-              ]
+              "quote",
+              {
+                "level": 2,
+                "text": "Install the command"
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "use-the-cli",
-      2,
-      "code",
-      [
-        "quote",
-        {
-          "code": "bun add --dev @lionlang/cli",
-          "lang": "shell"
-        }
-      ]
+      "quote",
+      "use-the-cli"
+    ],
+    2,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "bun add --dev @lionlang/cli",
+        "lang": "shell"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "use-the-cli",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "use-the-cli-section-3",
-          "program": [
+      "quote",
+      "use-the-cli"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "use-the-cli-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "In a project, run it with `bun run lion`. Installed globally, it is just `lion`."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Evaluate a file, inline expression, or standard input"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Pass a JSON file, pass `--eval` (`-e`) for a quick one-liner, or pipe JSON into standard input (explicitly with `-` or implicitly when piped). Inject top-level JSON inputs with repeatable `--bind` (`-b`) or `--bind-file` flags, keeping exact numbers intact:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "In a project, run it with `bun run lion`. Installed globally, it is just `lion`."
+                ]
+              }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "use-the-cli",
-      4,
-      "code",
-      [
-        "quote",
-        {
-          "code": "bun run lion add.json\nbun run lion -e '[\"number/add\", 1, 2]'\nbun run lion -b tax=0.07 --bind-file order=order.json price.json\necho '[\"number/add\", 1, 2]' | bun run lion -",
-          "lang": "shell"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "use-the-cli",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "use-the-cli-section-5",
-          "program": [
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Evaluate a file, inline expression, or standard input"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "If the input is not valid JSON, or the program fails, `lion` prints the error and exits with status 1."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Check a program without running it"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`lion check` reports malformed forms, misspelled names, wrong-arity calls, invalid `relation`/`query`/`invariant` options, unsafe rule heads or `find` templates, logic variables in ground facts, unreachable or non-exhaustive `match` cases, unreachable `cond` branches after `else`, duplicate lambda parameters, near-miss bare call heads, and Lion lints with JSON pointers. Pass `--database` or `--bind`/`--bind-file` to validate against external relations, schemas, and inputs read-only:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "Pass a JSON file, pass `--eval` (`-e`) for a quick one-liner, or pipe JSON into standard input (explicitly with `-` or implicitly when piped). Inject top-level JSON inputs with repeatable `--bind` (`-b`) or `--bind-file` flags, keeping exact numbers intact:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "use-the-cli",
-      6,
-      "code",
-      [
-        "quote",
-        {
-          "code": "bun run lion check program.json\nbun run lion check --database store.json -e '[\"query\", [\"edge\", \"a\", \"?to\"]]'\nbun run lion check --bind-file order=order.json price.json",
-          "lang": "shell"
-        }
-      ]
+      "quote",
+      "use-the-cli"
+    ],
+    4,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "bun run lion add.json\nbun run lion -e '[\"number/add\", 1, 2]'\nbun run lion -b tax=0.07 --bind-file order=order.json price.json\necho '[\"number/add\", 1, 2]' | bun run lion -",
+        "lang": "shell"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "use-the-cli",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "use-the-cli-section-7",
-          "program": [
+      "quote",
+      "use-the-cli"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "use-the-cli-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Keep and inspect a logic database in a file"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Add `--database` with a path. Pass multiple step files to run them atomically in one invocation, pass `--read-only` (`-r`) for exploratory runs without touching disk, or run `lion inspect` to summarize a database's relations, schemas, invariants, and counts without reading the raw snapshot:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "If the input is not valid JSON, or the program fails, `lion` prints the error and exits with status 1."
+                ]
+              }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "use-the-cli",
-      8,
-      "code",
-      [
-        "quote",
-        {
-          "code": "bun run lion 00-core.json 01-frame.json 02-facts.json --database store.json\nbun run lion checks.json --database store.json\nbun run lion --read-only --database store.json -e '[\"begin\", [\"fact\", [\"edge\", \"a\", \"z\"]], [\"find\", \"?x\", [\"path\", \"a\", \"?x\"]]]'\nbun run lion inspect store.json --derived",
-          "lang": "shell"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "use-the-cli",
-      9,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "use-the-cli-section-9",
-          "program": [
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Check a program without running it"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "A database file that does not exist yet starts empty.",
-                    "The file is a [snapshot](#save-and-load): an ordinary Lion program, one form and one fact per line, so it diffs well in version control.",
-                    "Read-only queries that make no committed changes do not rewrite an existing database file, so parallel queries stay fast and safe.",
-                    "If any program fails, for example because it would break an [invariant](#enforce-rules), the file is left as it was.",
-                    "Running the same setup again keeps one copy of each rule and invariant."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Inspect graphs in Factory Studio"
-                }
-              ]
+              {
+                "text": [
+                  "`lion check` reports malformed forms, misspelled names, wrong-arity calls, invalid `relation`/`query`/`invariant` options, unsafe rule heads or `find` templates, logic variables in ground facts, unreachable or non-exhaustive `match` cases, unreachable `cond` branches after `else`, duplicate lambda parameters, near-miss bare call heads, and Lion lints with JSON pointers. Pass `--database` or `--bind`/`--bind-file` to validate against external relations, schemas, and inputs read-only:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "use-the-cli",
-      10,
-      "code",
-      [
-        "quote",
-        {
-          "code": "bun run build\nbun run packages/factory/src/cli.ts start --manual",
-          "lang": "shell"
-        }
-      ]
+      "quote",
+      "use-the-cli"
+    ],
+    6,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "bun run lion check program.json\nbun run lion check --database store.json -e '[\"query\", [\"edge\", \"a\", \"?to\"]]'\nbun run lion check --bind-file order=order.json price.json",
+        "lang": "shell"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "use-the-cli",
-      11,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "use-the-cli-section-11",
-          "program": [
+      "quote",
+      "use-the-cli"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "use-the-cli-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Keep and inspect a logic database in a file"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Run these commands in the Lion repository. Open `http://127.0.0.1:4177/inspect/` and load a `.json` program. Use the Factory link to return to the run queue."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Related"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "[Command line](#cli) lists every command and flag.",
-                    "[Save and load a logic database](#save-and-load) shows the file format."
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "Add `--database` with a path. Pass multiple step files to run them atomically in one invocation, pass `--read-only` (`-r`) for exploratory runs without touching disk, or run `lion inspect` to summarize a database's relations, schemas, invariants, and counts without reading the raw snapshot:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "use-the-cli"
+    ],
+    8,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "bun run lion 00-core.json 01-frame.json 02-facts.json --database store.json\nbun run lion checks.json --database store.json\nbun run lion --read-only --database store.json -e '[\"begin\", [\"fact\", [\"edge\", \"a\", \"z\"]], [\"find\", \"?x\", [\"path\", \"a\", \"?x\"]]]'\nbun run lion inspect store.json --derived",
+        "lang": "shell"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "use-the-cli"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "use-the-cli-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "A database file that does not exist yet starts empty.",
+                  "The file is a [snapshot](#save-and-load): an ordinary Lion program, one form and one fact per line, so it diffs well in version control.",
+                  "Read-only queries that make no committed changes do not rewrite an existing database file, so parallel queries stay fast and safe.",
+                  "If any program fails, for example because it would break an [invariant](#enforce-rules), the file is left as it was.",
+                  "Running the same setup again keeps one copy of each rule and invariant."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Inspect graphs in Factory Studio"
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "use-the-cli"
+    ],
+    10,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "bun run build\nbun run packages/factory/src/cli.ts start --manual",
+        "lang": "shell"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "use-the-cli"
+    ],
+    11,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "use-the-cli-section-11",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Run these commands in the Lion repository. Open `http://127.0.0.1:4177/inspect/` and load a `.json` program. Use the Factory link to return to the run queue."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Related"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "[Command line](#cli) lists every command and flag.",
+                  "[Save and load a logic database](#save-and-load) shows the file format."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
     ]
   ]
 ]

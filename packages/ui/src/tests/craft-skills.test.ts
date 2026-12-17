@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Arbitrary, Effect, Exit, Schema } from "effect";
+import { Arbitrary, Effect, Schema } from "effect";
 import { compileToReact } from "../compile.ts";
 import { createUiSession } from "../index.ts";
 import { type BrowserSnapshot, verifyBrowserSnapshots } from "../oracle.ts";
@@ -179,36 +179,35 @@ const makeUnifiedCraftSpec = (id = "unified-studio"): UiUxSpec => ({
 });
 
 describe("Unified 4-skill SMT consistency (Anthropic + Emil + UI/UX Pro Max + Impeccable)", () => {
-  it.effect.prop(
+  it.prop(
     "proves all 4 external skills + WCAG/Nielsen/Responsive are mutually consistent and catches motion contradictions",
     {
       conflictingMaxMotionMs: pick([80, 120, 220, 300]),
     },
-    ({ conflictingMaxMotionMs }) =>
-      Effect.gen(function* () {
-        const allSkills: UiUxSkill[] = [
-          anthropicFrontendDesignSkill,
-          emilDesignEngSkill,
-          uiUxProMaxSkill,
-          impeccableSkill,
-          wcagAaSkill,
-          nielsenHeuristicsSkill,
-          responsiveLayoutSkill,
-          {
-            description: "Extra motion ceiling",
-            hard: { budgets: { maxMotionMs: conflictingMaxMotionMs } },
-            id: "extra-motion",
-            name: "Extra motion",
-            soft: [],
-          },
-        ];
+    ({ conflictingMaxMotionMs }) => {
+      const allSkills: UiUxSkill[] = [
+        anthropicFrontendDesignSkill,
+        emilDesignEngSkill,
+        uiUxProMaxSkill,
+        impeccableSkill,
+        wcagAaSkill,
+        nielsenHeuristicsSkill,
+        responsiveLayoutSkill,
+        {
+          description: "Extra motion ceiling",
+          hard: { budgets: { maxMotionMs: conflictingMaxMotionMs } },
+          id: "extra-motion",
+          name: "Extra motion",
+          soft: [],
+        },
+      ];
 
-        const check = yield* checkSkillConsistency(allSkills);
-        // uiUxProMaxSkill demands minMotionMs >= 150
-        const feasible = conflictingMaxMotionMs >= 150;
-        expect(check.consistent).toBe(feasible);
-        expect(check.kernelValid).toBe(true);
-      }),
+      const check = checkSkillConsistency(allSkills);
+      // uiUxProMaxSkill demands minMotionMs >= 150
+      const feasible = conflictingMaxMotionMs >= 150;
+      expect(check.consistent).toBe(feasible);
+      expect(check.kernelValid).toBe(true);
+    },
     { arbitrary: { runs: 12 } }
   );
 });
@@ -225,7 +224,7 @@ describe("Emil Kowalski motion verification properties", () => {
       scaleTenths: pick([0, 5, 9, 10]),
     },
     ({ durationMs, easing, kind, prop, reducedMotionSupported, scaleTenths }) =>
-      Effect.gen(function* () {
+      Effect.promise(async () => {
         const scaleFrom = scaleTenths / 10;
         const base = applySkillsToSpec(makeUnifiedCraftSpec("motion-prop"), [
           emilDesignEngSkill,
@@ -246,7 +245,7 @@ describe("Emil Kowalski motion verification properties", () => {
             ],
           },
         };
-        const res = yield* verifyUiUx(spec);
+        const res = await verifyUiUx(spec);
         const rules = new Set(res.violations.map((v) => v.rule));
 
         expect(rules.has("motion/no-scale-zero")).toBe(scaleFrom < 0.9);
@@ -276,7 +275,7 @@ describe("Impeccable concentric radii, pure neutrals, AI-slop & stale-waiver pro
       outer: int(8, 36),
     },
     ({ containerPadding, inner, outer }) =>
-      Effect.gen(function* () {
+      Effect.promise(async () => {
         const base = applySkillsToSpec(makeUnifiedCraftSpec("radii-prop"), [
           impeccableSkill,
         ]);
@@ -287,7 +286,7 @@ describe("Impeccable concentric radii, pure neutrals, AI-slop & stale-waiver pro
             radii: { containerPadding, inner, outer },
           },
         };
-        const res = yield* verifyUiUx(spec);
+        const res = await verifyUiUx(spec);
         const hasMismatch = res.violations.some(
           (v) => v.rule === "layout/nested-radius-mismatch"
         );
@@ -303,7 +302,7 @@ describe("Impeccable concentric radii, pure neutrals, AI-slop & stale-waiver pro
       includeWaiver: pick([true, false]),
     },
     ({ hasPureWhite, includeWaiver }) =>
-      Effect.gen(function* () {
+      Effect.promise(async () => {
         const base = applySkillsToSpec(makeUnifiedCraftSpec("waiver-prop"), [
           impeccableSkill,
         ]);
@@ -328,7 +327,7 @@ describe("Impeccable concentric radii, pure neutrals, AI-slop & stale-waiver pro
               }
             : {}),
         };
-        const res = yield* verifyUiUx(spec);
+        const res = await verifyUiUx(spec);
         const rules = new Set(res.violations.map((v) => v.rule));
 
         if (hasPureWhite && !includeWaiver) {
@@ -371,7 +370,7 @@ describe("UI/UX Pro Max & Anthropic frontend-design rules + Unified compilation"
       ] as const),
     },
     ({ defect }) =>
-      Effect.gen(function* () {
+      Effect.promise(async () => {
         const base = applySkillsToSpec(makeUnifiedCraftSpec(`u-${defect}`), [
           unifiedDesignCraftSkill,
         ]);
@@ -525,7 +524,7 @@ describe("UI/UX Pro Max & Anthropic frontend-design rules + Unified compilation"
             throw new Error(`Unhandled defect: ${String(defect)}`);
         }
 
-        const res = yield* verifyUiUx(mutated);
+        const res = await verifyUiUx(mutated);
         expect(res.hardPassed).toBe(false);
         expect(res.violations.some((v) => v.rule === defect)).toBe(true);
       }),
@@ -538,7 +537,7 @@ describe("UI/UX Pro Max & Anthropic frontend-design rules + Unified compilation"
       gapPx: pick([4, 12]),
     },
     ({ gapPx }) =>
-      Effect.gen(function* () {
+      Effect.promise(async () => {
         const good = makeUnifiedCraftSpec("good-unified");
         const badPureBlack: UiUxSpec = {
           ...makeUnifiedCraftSpec("bad-black"),
@@ -547,7 +546,7 @@ describe("UI/UX Pro Max & Anthropic frontend-design rules + Unified compilation"
             colors: { ...good.tokens.colors, bg: "#000000" },
           },
         };
-        const calibration = yield* calibrateSkills([unifiedDesignCraftSkill], {
+        const calibration = await calibrateSkills([unifiedDesignCraftSkill], {
           bad: [
             {
               expectedRules: ["color/pure-black-or-white"],
@@ -561,7 +560,7 @@ describe("UI/UX Pro Max & Anthropic frontend-design rules + Unified compilation"
         expect(calibration.calibrated).toBe(true);
 
         // Proof-gated React compilation emits Emil easing, reduced-motion, display font, concentric radii, and light theme
-        const compiled = yield* compileToReact(good, {
+        const compiled = await compileToReact(good, {
           skills: [unifiedDesignCraftSkill],
         });
         expect(compiled.css).toContain(
@@ -613,7 +612,7 @@ describe("UI/UX Pro Max & Anthropic frontend-design rules + Unified compilation"
           openDialogIds: [],
           viewport: { height: 800, width: 640 },
         };
-        const oracleRes = yield* verifyBrowserSnapshots(effective, [snap]);
+        const oracleRes = verifyBrowserSnapshots(effective, [snap]);
         const tight = oracleRes.violations.some(
           (v) => v.rule === "browser/touch-spacing-too-tight"
         );
@@ -635,41 +634,53 @@ describe("Direct interpreted @lionlang/ui verification (no compilation required)
       ] as const),
     },
     ({ defect }) =>
-      Effect.gen(function* () {
+      Effect.promise(async () => {
         const headingLevel = defect === "heading-skip" ? 3 : 2;
         const buttonPropsByDefect = {
-          "emoji-button": { id: "act", label: "🚀 Launch", variant: "primary" },
-          "heading-skip": { id: "act", label: "Launch", variant: "primary" },
-          none: { id: "act", label: "Launch", variant: "primary" },
+          "emoji-button": {
+            id: ["quote", "act"],
+            label: ["quote", "🚀 Launch"],
+            variant: ["quote", "primary"],
+          },
+          "heading-skip": {
+            id: ["quote", "act"],
+            label: ["quote", "Launch"],
+            variant: ["quote", "primary"],
+          },
+          none: {
+            id: ["quote", "act"],
+            label: ["quote", "Launch"],
+            variant: ["quote", "primary"],
+          },
           "unconfirmed-delete": {
             destructive: true,
-            id: "act",
-            label: "Delete",
+            id: ["quote", "act"],
+            label: ["quote", "Delete"],
           },
         } as const;
         const buttonProps = buttonPropsByDefect[defect];
 
         const program = [
-          "begin",
+          "fn",
+          [],
           [
-            "define",
-            "view",
+            "ui/stack",
+            { id: ["quote", "root"] },
             [
-              "lambda",
-              [],
-              [
-                "ui/stack",
-                { id: "root" },
-                ["ui/heading", { id: "h1", level: 1 }, "Proof Studio"],
-                ["ui/heading", { id: "h2", level: headingLevel }, "Overview"],
-                ["ui/button", buttonProps],
-              ],
+              "ui/heading",
+              { id: ["quote", "h1"], level: 1 },
+              ["quote", "Proof Studio"],
             ],
-            { persist: true },
+            [
+              "ui/heading",
+              { id: ["quote", "h2"], level: headingLevel },
+              ["quote", "Overview"],
+            ],
+            ["ui/button", buttonProps],
           ],
         ];
 
-        const { verification } = yield* verifyUiProgram(program, {
+        const { verification } = await verifyUiProgram(program, {
           id: `interpreted-${defect}`,
           title: "Interpreted Studio",
         });
@@ -699,7 +710,7 @@ describe("Direct interpreted @lionlang/ui verification (no compilation required)
       openSecondDialog: pick([true, false]),
     },
     ({ mode, openSecondDialog }) =>
-      Effect.gen(function* () {
+      Effect.promise(async () => {
         let observedCount = 0;
         const session = createUiSession({
           onVerification: () => {
@@ -710,64 +721,62 @@ describe("Direct interpreted @lionlang/ui verification (no compilation required)
 
         const program = [
           "begin",
-          ["relation", "state", ["k", "v"], { key: ["k"] }],
-          ["fact", ["state", "second", 0]],
+          ["store/commit", ["store/rev"], { second: 0 }],
           [
-            "define",
-            "view",
+            "fn",
+            [],
             [
-              "lambda",
-              [],
+              "ui/stack",
+              { id: ["quote", "root"] },
               [
-                "ui/stack",
-                { id: "root" },
-                ["ui/heading", { id: "h1", level: 1 }, "Live Session"],
-                [
-                  "ui/dialog",
-                  {
-                    closeAction: "close-first",
-                    id: "d1",
-                    open: true,
-                    title: "First",
-                  },
-                  ["ui/text", "Dialog 1"],
-                ],
-                [
-                  "ui/dialog",
-                  {
-                    closeAction: "close-second",
-                    id: "d2",
-                    open: [
-                      "=",
-                      ["array/length", ["find", "?k", ["state", "?k", 1]]],
-                      1,
-                    ],
-                    title: "Second",
-                  },
-                  ["ui/text", "Dialog 2"],
-                ],
+                "ui/heading",
+                { id: ["quote", "h1"], level: 1 },
+                ["quote", "Live Session"],
+              ],
+              [
+                "ui/dialog",
+                {
+                  closeAction: ["quote", "close-first"],
+                  id: ["quote", "d1"],
+                  open: true,
+                  title: ["quote", "First"],
+                },
+                ["ui/text", ["quote", "Dialog 1"]],
+              ],
+              [
+                "ui/dialog",
+                {
+                  closeAction: ["quote", "close-second"],
+                  id: ["quote", "d2"],
+                  open: ["=", ["store/get", ["quote", "second"]], 1],
+                  title: ["quote", "Second"],
+                },
+                ["ui/text", ["quote", "Dialog 2"]],
               ],
             ],
-            { persist: true },
           ],
         ];
 
-        yield* session.load(program);
+        await session.load(program);
         expect(observedCount).toBe(1);
         expect(session.lastVerification?.hardPassed).toBe(true);
 
         const nextAction = [
-          "fact",
-          ["state", "second", openSecondDialog ? 1 : 0],
+          "store/commit",
+          ["store/rev"],
+          { second: openSecondDialog ? 1 : 0 },
         ];
-        const dispatchOutcome = yield* Effect.exit(
-          session.dispatch(nextAction)
-        );
+        let rejected = false;
+        try {
+          await session.dispatch(nextAction);
+        } catch {
+          rejected = true;
+        }
 
         if (openSecondDialog && mode === "strict") {
-          expect(Exit.isFailure(dispatchOutcome)).toBe(true);
+          expect(rejected).toBe(true);
         } else {
-          expect(Exit.isSuccess(dispatchOutcome)).toBe(true);
+          expect(rejected).toBe(false);
           expect(session.lastVerification?.hardPassed).toBe(!openSecondDialog);
         }
       }),

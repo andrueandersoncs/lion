@@ -70,7 +70,7 @@ const exampleArb: Arbitrary.Arbitrary<LlmsExample> = Arbitrary.map(
       ? {
           name,
           ok: true,
-          source: `["number/add", ${a}, ${b}]`,
+          source: `["+", ${a}, ${b}]`,
           value: String(a + b),
         }
       : {

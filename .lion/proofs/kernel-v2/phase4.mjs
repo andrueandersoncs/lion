@@ -9,8 +9,13 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { evalLion, evalLionSync } from "../../../packages/core/src/index.ts";
+import {
+  createKernel,
+  isDataVal,
+  valToJson,
+} from "../../../packages/core/src/index.ts";
 import { openProjectDatabase } from "../../../packages/factory/src/index.ts";
+import { evalLion } from "../../../packages/factory/src/lion-runtime.ts";
 
 const base = ".lion/proofs/kernel-v2";
 const env = {
@@ -61,12 +66,22 @@ const checked = {};
 try {
   for (const file of leanSources) {
     const name = basename(file, ".lean");
-    const out = run("lean", ["-o", join(directory, `${name}.olean`), file], leanEnv).trim();
+    const out = run(
+      "lean",
+      ["-o", join(directory, `${name}.olean`), file],
+      leanEnv
+    ).trim();
     const lines = out ? out.split("\n") : [];
     for (const line of lines) {
       ok(!line.includes("sorryAx"), `Unexpected sorryAx in ${file}: ${line}`);
-      ok(!line.includes("Lean.ofReduceBool"), `Unexpected ofReduceBool in ${file}: ${line}`);
-      ok(!line.includes("Lean.trustCompiler"), `Unexpected trustCompiler in ${file}: ${line}`);
+      ok(
+        !line.includes("Lean.ofReduceBool"),
+        `Unexpected ofReduceBool in ${file}: ${line}`
+      );
+      ok(
+        !line.includes("Lean.trustCompiler"),
+        `Unexpected trustCompiler in ${file}: ${line}`
+      );
     }
     if (phase4Names.has(name)) {
       checked[name] = lines;
@@ -82,9 +97,16 @@ try {
       env: leanEnv,
       encoding: "utf8",
     });
-    equal(r.status, 1, `Expected Lean to reject mutation ${label}, got status ${r.status}`);
+    equal(
+      r.status,
+      1,
+      `Expected Lean to reject mutation ${label}, got status ${r.status}`
+    );
     const diag = `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
-    ok(!diag.includes("unexpected token"), `Mutation ${label} caused syntax error instead of proof failure`);
+    ok(
+      !diag.includes("unexpected token"),
+      `Mutation ${label} caused syntax error instead of proof failure`
+    );
     return { label, file, rejected: true };
   }
 
@@ -129,9 +151,19 @@ try {
   ];
 
   // Executable Lion witness proof (assuming overlay isolation, storage checks,
-  // OCC stale-rev SMT refutation, and active disambiguation probe query).
+  // OCC stale-rev LRA refutation, and active disambiguation probe selection).
   const witnessPath = `${base}/phase4-evidence.lion.json`;
-  const answer = evalLionSync(JSON.parse(read(witnessPath)));
+  const runWitness = (expr) => {
+    const out = createKernel().eval(expr);
+    equal(
+      out.tag,
+      "ok",
+      out.tag === "err" ? out.error : `Witness halted (${out.tag})`
+    );
+    ok(isDataVal(out.value), "Witness must return canonical data value");
+    return valToJson(out.value);
+  };
+  const answer = runWitness(JSON.parse(read(witnessPath)));
   equal(answer, {
     verified: true,
     vacuous: false,
@@ -143,45 +175,84 @@ try {
   const results = {
     leanZeroSorry:
       Object.keys(checked).length === 4 &&
-      Object.values(checked).every((ls) => ls.length > 0 && ls.every((l) => !l.includes("sorryAx"))),
+      Object.values(checked).every(
+        (ls) => ls.length > 0 && ls.every((l) => !l.includes("sorryAx"))
+      ),
     bitemporalCommutes:
-      checked.BitemporalStorage.some((l) => l.includes("bitemporal_slice_commute")) &&
-      checked.BitemporalStorage.some((l) => l.includes("bitemporal_query_commute")) &&
-      checked.BitemporalStorage.some((l) => l.includes("bitemporal_history_immutable")),
+      checked.BitemporalStorage.some((l) =>
+        l.includes("bitemporal_slice_commute")
+      ) &&
+      checked.BitemporalStorage.some((l) =>
+        l.includes("bitemporal_query_commute")
+      ) &&
+      checked.BitemporalStorage.some((l) =>
+        l.includes("bitemporal_history_immutable")
+      ),
     excisionAuditPreserved:
-      checked.BitemporalStorage.some((l) => l.includes("excise_erases_all_views")) &&
-      checked.BitemporalStorage.some((l) => l.includes("excise_preserves_other_keys")) &&
-      checked.BitemporalStorage.some((l) => l.includes("excise_preserves_audit")) &&
-      checked.BitemporalStorage.some((l) => l.includes("Controls.retraction_leaks_past_tx_vs_excision")),
+      checked.BitemporalStorage.some((l) =>
+        l.includes("excise_erases_all_views")
+      ) &&
+      checked.BitemporalStorage.some((l) =>
+        l.includes("excise_preserves_other_keys")
+      ) &&
+      checked.BitemporalStorage.some((l) =>
+        l.includes("excise_preserves_audit")
+      ) &&
+      checked.BitemporalStorage.some((l) =>
+        l.includes("Controls.retraction_leaks_past_tx_vs_excision")
+      ),
     prollyAndMerge3Sound:
-      checked.ProllyMerge.some((l) => l.includes("prolly_history_independent_swap")) &&
-      checked.ProllyMerge.some((l) => l.includes("prolly_nested_rat_canonical")) &&
-      checked.ProllyMerge.some((l) => l.includes("prolly_nested_obj_canonical")) &&
+      checked.ProllyMerge.some((l) =>
+        l.includes("prolly_history_independent_swap")
+      ) &&
+      checked.ProllyMerge.some((l) =>
+        l.includes("prolly_nested_rat_canonical")
+      ) &&
+      checked.ProllyMerge.some((l) =>
+        l.includes("prolly_nested_obj_canonical")
+      ) &&
       checked.ProllyMerge.some((l) => l.includes("merkle_tamper_detection")) &&
       checked.ProllyMerge.some((l) => l.includes("zMerge3_comm")) &&
       checked.ProllyMerge.some((l) => l.includes("zMerge3_disjoint_exact")) &&
-      checked.ProllyMerge.some((l) => l.includes("Controls.divergent_overwrite_conflicts")),
+      checked.ProllyMerge.some((l) =>
+        l.includes("Controls.divergent_overwrite_conflicts")
+      ),
     occAndOverlayIsolated:
-      checked.BitemporalStorage.some((l) => l.includes("occ_stale_write_rejected")) &&
-      checked.BitemporalStorage.some((l) => l.includes("occ_sequential_conflict_control")) &&
+      checked.BitemporalStorage.some((l) =>
+        l.includes("occ_stale_write_rejected")
+      ) &&
+      checked.BitemporalStorage.some((l) =>
+        l.includes("occ_sequential_conflict_control")
+      ) &&
       checked.BitemporalStorage.some((l) => l.includes("overlay_isolation")),
     referenceCoreSound:
       checked.ReferenceCore.some((l) => l.includes("evalCore_zero_fuel")) &&
-      checked.ReferenceCore.some((l) => l.includes("evalCore_catch_never_swallows_wait")) &&
-      checked.ReferenceCore.some((l) => l.includes("evalCore_assuming_isolated")) &&
+      checked.ReferenceCore.some((l) =>
+        l.includes("evalCore_catch_never_swallows_wait")
+      ) &&
+      checked.ReferenceCore.some((l) =>
+        l.includes("evalCore_assuming_isolated")
+      ) &&
       checked.ReferenceCore.some((l) => l.includes("evalCore_cert_sound")) &&
-      checked.ReferenceCore.some((l) => l.includes("bootstrap_preserves_semantics")) &&
-      checked.ReferenceCore.some((l) => l.includes("Controls.unverified_trojan_detected")),
+      checked.ReferenceCore.some((l) =>
+        l.includes("bootstrap_preserves_semantics")
+      ) &&
+      checked.ReferenceCore.some((l) =>
+        l.includes("Controls.unverified_trojan_detected")
+      ),
     activeDisambigComplete:
       checked.ReferenceCore.some((l) => l.includes("active_disambig_sound")) &&
-      checked.ReferenceCore.some((l) => l.includes("active_disambig_complete")) &&
+      checked.ReferenceCore.some((l) =>
+        l.includes("active_disambig_complete")
+      ) &&
       checked.ReferenceCore.some((l) => l.includes("active_disambig_none_iff")),
     phase4IslandsBridged: [
       "bridge1_seed_merge_preserves_outcome",
       "bridge2_commit_firstHit_outcome",
       "bridge3_teach_active_disambig",
       "bridge4_conflict_monotone_zset",
-    ].filter((sym) => checked.BridgeStorage.some((l) => l.includes(sym))).length,
+    ].filter((sym) => checked.BridgeStorage.some((l) => l.includes(sym)))
+      .length,
     mutationsRejected: mutations.filter((m) => m.rejected).length,
     lionWitnessValid:
       answer.verified === true &&
@@ -191,30 +262,73 @@ try {
       answer.violations.length === 0,
   };
 
-  const trackedPaths = [
-    ...leanSources,
-    witnessPath,
-    `${base}/phase4.mjs`,
-  ];
+  const trackedPaths = [...leanSources, witnessPath, `${base}/phase4.mjs`];
   const inputs = Object.fromEntries(
-    trackedPaths.map((p) => [p, createHash("sha256").update(read(p)).digest("hex")])
+    trackedPaths.map((p) => [
+      p,
+      createHash("sha256").update(read(p)).digest("hex"),
+    ])
   );
-  const receipt = { study: "KERNEL.P4", inputs, results, mutations, answer, checked };
+  const receipt = {
+    study: "KERNEL.P4",
+    inputs,
+    results,
+    mutations,
+    answer,
+    checked,
+  };
   const log = `${JSON.stringify(receipt)}\n`;
 
   if (process.argv.includes("--emit")) {
     process.stdout.write(log);
   } else {
-    equal(log, read(`${base}/phase4-transcript.jsonl`), "Receipt mismatch vs phase4-transcript.jsonl");
+    equal(
+      log,
+      read(`${base}/phase4-transcript.jsonl`),
+      "Receipt mismatch vs phase4-transcript.jsonl"
+    );
     const database = await openProjectDatabase("factory/project.json");
     const audit = await evalLion(
       {
         missing: ["query", ["project_undefined", "?id"]],
-        forecasts: ["query", ["predicts", "KERNEL.P4", "?q", "?value"]],
-        answers: ["query", ["answer", "?q", "?value", "kernel_p4_result"]],
-        claim: ["query", ["claim", "kernel_p4_result", "kernel_p4_report", "?quote", "?facts"]],
-        review: ["query", ["research_review", "KERNEL.P4", "kernel_p4_result", "?learned", "?next"]],
-        goal: ["query", ["project_link", ["quote", "goal"], "KERNEL.V2", ["quote", "research"], "KERNEL.P4.result"]],
+        forecasts: [
+          "query",
+          ["predicts", ["quote", "KERNEL.P4"], "?q", "?value"],
+        ],
+        answers: [
+          "query",
+          ["answer", "?q", "?value", ["quote", "kernel_p4_result"]],
+        ],
+        claim: [
+          "query",
+          [
+            "claim",
+            ["quote", "kernel_p4_result"],
+            ["quote", "kernel_p4_report"],
+            "?quote",
+            "?facts",
+          ],
+        ],
+        review: [
+          "query",
+          [
+            "research_review",
+            ["quote", "KERNEL.P4"],
+            ["quote", "kernel_p4_result"],
+            "?learned",
+            "?next",
+          ],
+        ],
+        goal: [
+          "query",
+          [
+            "project_link",
+            ["quote", "goal"],
+            ["quote", "KERNEL.V2"],
+            ["quote", "research"],
+            ["quote", "KERNEL.P4.result"],
+          ],
+        ],
       },
       { database }
     );
@@ -222,17 +336,26 @@ try {
     equal(audit.review.length, 1);
     equal(audit.goal, [{}]);
     equal(audit.claim.length, 1);
-    equal(audit.claim[0].facts, results);
-    ok(read(".lion/research/kernel-v2/phase4.md").includes(audit.claim[0].quote));
+    equal(audit.claim[0]["?facts"], results);
+    ok(
+      read(".lion/research/kernel-v2/phase4.md").includes(
+        audit.claim[0]["?quote"]
+      )
+    );
     const expected = Object.entries(results).map(([metric, value]) => ({
-      q: { experiment: "KERNEL.P4", metric },
-      value,
+      "?q": { experiment: "KERNEL.P4", metric },
+      "?value": value,
     }));
     equal(audit.forecasts.length, expected.length);
     equal(audit.answers.length, expected.length);
     equal(new Set(audit.forecasts), new Set(expected));
     equal(new Set(audit.answers), new Set(expected));
-    console.log({ study: "KERNEL.P4", forecasts: expected.length, missed: {}, results });
+    console.log({
+      study: "KERNEL.P4",
+      forecasts: expected.length,
+      missed: {},
+      results,
+    });
   }
 } finally {
   rmSync(directory, { recursive: true, force: true });

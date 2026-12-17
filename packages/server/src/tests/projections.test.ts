@@ -1,13 +1,12 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
   MemoryObjectStore,
-  openJournal,
-  openObjectStoreJournal,
-  readJsonObject,
-} from "@lionlang/core/logic";
-import { safeStdlib } from "@lionlang/core/modules";
+  type ObjectStore,
+  openDistributedStore,
+} from "@lionlang/store";
 import { Arbitrary, Effect, Schema } from "effect";
 import { createProjectionManager } from "../projections.ts";
+import { createSessionProjectionSource } from "../projections-http.ts";
 import {
   canAdvanceChunkKey,
   clampProjectionMaxAttempts,
@@ -29,15 +28,17 @@ import {
 } from "../projections-selectors.ts";
 import { readWalWindowUpToWatermark } from "../projections-wal.ts";
 import { startLionServer } from "../server.ts";
+import { LionRuntimeSession } from "../session.ts";
+import { readJsonObject } from "../wire.ts";
 
 const intArb = Arbitrary.schema(
-  Schema.Int.check(Schema.isBetween({ minimum: -2000, maximum: 20_000 }))
+  Schema.Int.check(Schema.isBetween({ maximum: 20_000, minimum: -2000 }))
 );
 const smallPosArb = Arbitrary.schema(
-  Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5000 }))
+  Schema.Int.check(Schema.isBetween({ maximum: 5000, minimum: 1 }))
 );
 const attemptArb = Arbitrary.schema(
-  Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 25 }))
+  Schema.Int.check(Schema.isBetween({ maximum: 25, minimum: 0 }))
 );
 const statusArb = Arbitrary.schema(
   Schema.Literals(["running", "stopped", "error"])
@@ -78,8 +79,8 @@ describe("durable watermark projections verified kernel properties", () => {
 
   it.prop(
     "computeProjectionBackoffMs stays within [init, max] and is monotone in attempt",
-    { a1: attemptArb, a2: attemptArb, init: smallPosArb, extra: smallPosArb },
-    ({ a1, a2, init, extra }) => {
+    { a1: attemptArb, a2: attemptArb, extra: smallPosArb, init: smallPosArb },
+    ({ a1, a2, extra, init }) => {
       const max = init + extra;
       const lo = Math.min(a1, a2);
       const hi = Math.max(a1, a2);
@@ -147,12 +148,10 @@ describe("durable watermark projections verified kernel properties", () => {
 });
 
 describe("ProjectionManager durable watermark projections", () => {
-  it("gates on published checkpoint watermark off the commit hot path and resumes multi-entry WAL chunks without skipping", async () => {
+  it("gates on published checkpoint watermark off the commit hot path and resumes incrementally without skipping", async () => {
     const store = new MemoryObjectStore();
-    const osj = await Effect.runPromise(openObjectStoreJournal(store, "g1/"));
-    const journal = await Effect.runPromise(
-      openJournal(osj, { ...safeStdlib })
-    );
+    const dis = openDistributedStore(store, { prefix: "g1/" });
+    const session = await LionRuntimeSession.create({ distributedStore: dis });
 
     const delivered: ProjectionDelivery[] = [];
     const manager = await createProjectionManager({
@@ -171,95 +170,63 @@ describe("ProjectionManager durable watermark projections", () => {
           watermarkMode: "checkpoint",
         },
       ],
-      source: {
-        get database() {
-          return journal.database;
-        },
-        environment: { ...safeStdlib },
-        journalStore: osj,
-        objectStoreJournal: osj,
-        get revision() {
-          return journal.revision;
-        },
-      },
+      source: createSessionProjectionSource(session),
     });
 
-    // Group-commit 4 transactions into ONE WAL chunk (00000000000000000004.v2-1.json).
-    await Effect.runPromise(
-      journal.commitBatch([
-        {
-          program: [
-            "begin",
-            ["relation", "item", ["id", "val"], { key: ["id"] }],
-            ["fact", ["item", "e1", 1]],
-          ],
-        },
-        { program: ["fact", ["item", "e2", 2]] },
-        { program: ["fact", ["item", "e3", 3]] },
-        { program: ["fact", ["item", "e4", 4]] },
-      ])
-    );
+    // Commit 4 transactions (revisions 1..4).
+    await session.commit([
+      "begin",
+      ["rel", "item", ["quote", ["str", "int"]]],
+      ["fact", "item", ["quote", "e1"], 1],
+    ]);
+    await session.commit(["fact", "item", ["quote", "e2"], 2]);
+    // Publish checkpoint at revision 2 AFTER commits 3 & 4? First test with 0 checkpoint!
+    await session.commit(["fact", "item", ["quote", "e3"], 3]);
+    await session.commit(["fact", "item", ["quote", "e4"], 4]);
 
     // No checkpoint published yet -> watermark is 0 -> zero deliveries.
     await manager.tick("checkpoint-stream");
     expect(delivered).toHaveLength(0);
 
-    // Publish an intermediate checkpoint at revision 2 (mid-chunk inside 00000000000000000004.v2-1.json).
-    await Effect.runPromise(
-      osj.saveCheckpoint({
-        revision: 2,
-        snapshot: [
-          "begin",
-          ["relation", "item", ["id", "val"], { key: ["id"] }],
-          ["fact", ["item", "e1", 1]],
-          ["fact", ["item", "e2", 2]],
-        ],
-        timestampMs: Date.now(),
-      })
+    // Publish intermediate checkpoint at revision 2 via custom watermark source on a fresh manager or explicit checkpoint object.
+    await store.put(
+      "g1/checkpoints/main.json",
+      new TextEncoder().encode(
+        JSON.stringify({
+          branch: "main",
+          commitId: null,
+          revision: 2,
+          timestampMs: Date.now(),
+        })
+      )
     );
     await manager.tick("checkpoint-stream");
     expect(delivered).toHaveLength(1);
     expect(delivered[0]?.entities).toEqual(["e1", "e2"]);
     const midStatus = await manager.getProjectionStatus("checkpoint-stream");
     expect(midStatus.walCursor.lastSeq).toBe(2);
-    // Chunk max rev is 4 > watermark 2, so lastChunkKey MUST NOT advance past chunk 4!
-    expect(midStatus.walCursor.lastChunkKey).toBe("");
 
-    // Now compact at revision 4 -> remaining entries e3, e4 in the SAME chunk are delivered.
-    await Effect.runPromise(journal.compact());
+    // Now publish checkpoint at revision 4 -> remaining entries e3, e4 are delivered cleanly.
+    await session.publishCheckpoint("main");
     await manager.tick("checkpoint-stream");
     expect(delivered).toHaveLength(2);
     expect(delivered[1]?.entities).toEqual(["e3", "e4"]);
     const finalStatus = await manager.getProjectionStatus("checkpoint-stream");
     expect(finalStatus.walCursor.lastSeq).toBe(4);
-    expect(finalStatus.walCursor.lastChunkKey).toContain(
-      "00000000000000000004.v2-1.json"
-    );
+    expect(finalStatus.walCursor.lastChunkKey).toContain("000000000004.json");
     expect(finalStatus.lag).toBe(0);
   });
 
   it("evaluates entityKind, fields, where Datalog selectors, retractions, and AND composition", async () => {
     const store = new MemoryObjectStore();
-    const osj = await Effect.runPromise(openObjectStoreJournal(store, "sel/"));
-    const journal = await Effect.runPromise(
-      openJournal(osj, { ...safeStdlib })
-    );
+    const dis = openDistributedStore(store, { prefix: "sel/" });
+    const session = await LionRuntimeSession.create({ distributedStore: dis });
 
     const kindDeliveries: string[][] = [];
     const comboDeliveries: string[][] = [];
     const whereDeliveries: string[][] = [];
 
-    const source = {
-      get database() {
-        return journal.database;
-      },
-      environment: { ...safeStdlib },
-      journalStore: osj,
-      objectStoreJournal: osj,
-      get revision() {
-        return journal.revision;
-      },
-    };
+    const source = createSessionProjectionSource(session);
 
     const manager = await createProjectionManager({
       objectStore: store,
@@ -287,7 +254,7 @@ describe("ProjectionManager durable watermark projections", () => {
         {
           name: "by-where",
           select: {
-            where: ["query", ["status", "?e", "active"]],
+            where: ["query", ["status", "?e", ["quote", "active"]]],
             whereRelations: ["status"],
           },
           sink: {
@@ -301,41 +268,41 @@ describe("ProjectionManager durable watermark projections", () => {
       source,
     });
 
-    await Effect.runPromise(
-      journal.commit([
-        "begin",
-        ["relation", "entity_type", ["e", "kind"], { key: ["e"] }],
-        ["relation", "attr", ["e", "field", "val"], { key: ["e", "field"] }],
-        ["relation", "status", ["e", "st"], { key: ["e"] }],
-        ["fact", ["entity_type", "luffy", "crew"]],
-        ["fact", ["entity_type", "marine1", "navy"]],
-        ["fact", ["attr", "luffy", "bounty", 300]],
-        ["fact", ["attr", "marine1", "bounty", 0]],
-        ["fact", ["status", "luffy", "active"]],
-      ])
-    );
+    await session.commit([
+      "begin",
+      ["rel", "entity_type", ["quote", ["str", "str"]]],
+      ["rel", "attr", ["quote", ["str", "str", "any"]]],
+      ["rel", "status", ["quote", ["str", "str"]]],
+      ["fact", "entity_type", ["quote", "luffy"], ["quote", "crew"]],
+      ["fact", "entity_type", ["quote", "marine1"], ["quote", "navy"]],
+      ["fact", "attr", ["quote", "luffy"], ["quote", "bounty"], 300],
+      ["fact", "attr", ["quote", "marine1"], ["quote", "bounty"], 0],
+      ["fact", "status", ["quote", "luffy"], ["quote", "active"]],
+    ]);
     await manager.tick();
     expect(kindDeliveries).toEqual([["luffy"]]);
     expect(comboDeliveries).toEqual([["luffy"]]);
     expect(whereDeliveries).toEqual([["luffy"]]);
 
-    // Update non-bounty field on luffy: by-kind and by-where fire (luffy is active crew), kind-and-field does NOT fire.
-    await Effect.runPromise(
-      journal.commit(["fact", ["attr", "luffy", "role", "captain"]])
-    );
+    // Update non-bounty field on luffy: by-kind and by-where fire, kind-and-field does NOT fire.
+    await session.commit([
+      "fact",
+      "attr",
+      ["quote", "luffy"],
+      ["quote", "role"],
+      ["quote", "captain"],
+    ]);
     await manager.tick();
     expect(kindDeliveries).toEqual([["luffy"], ["luffy"]]);
     expect(comboDeliveries).toEqual([["luffy"]]);
     expect(whereDeliveries).toEqual([["luffy"], ["luffy"]]);
 
     // Retract status and entity_type: entities LEAVING the selector are still notified!
-    await Effect.runPromise(
-      journal.commit([
-        "begin",
-        ["retract", ["status", "luffy", "active"]],
-        ["retract", ["entity_type", "luffy", "crew"]],
-      ])
-    );
+    await session.commit([
+      "begin",
+      ["retract", "status", ["quote", "luffy"], ["quote", "active"]],
+      ["retract", "entity_type", ["quote", "luffy"], ["quote", "crew"]],
+    ]);
     await manager.tick();
     expect(kindDeliveries).toEqual([["luffy"], ["luffy"], ["luffy"]]);
     expect(whereDeliveries).toEqual([["luffy"], ["luffy"], ["luffy"]]);
@@ -344,31 +311,25 @@ describe("ProjectionManager durable watermark projections", () => {
   it("writes materialized ObjectStore JSON snapshots, empty-facts tombstones, and prevents stale retry overwrites", async () => {
     const store = new MemoryObjectStore();
     const exportStore = new MemoryObjectStore();
-    const osj = await Effect.runPromise(openObjectStoreJournal(store, "mat/"));
-    const journal = await Effect.runPromise(
-      openJournal(osj, { ...safeStdlib })
-    );
+    const dis = openDistributedStore(store, { prefix: "mat/" });
+    const session = await LionRuntimeSession.create({ distributedStore: dis });
 
     let clock = 1000;
     let failNext = true;
-    const guardedExportStore: typeof exportStore = Object.assign(
-      Object.create(Object.getPrototypeOf(exportStore)),
-      exportStore,
-      {
-        delete: (p: string) => exportStore.delete(p),
-        get: (p: string) => exportStore.get(p),
-        list: (p: string) => exportStore.list(p),
-        put: (p: string, data: Uint8Array) =>
-          failNext
-            ? Effect.suspend(() => {
-                failNext = false;
-                return Effect.die(new Error("transient object-store outage"));
-              })
-            : exportStore.put(p, data),
-        putIfNotExists: (p: string, data: Uint8Array) =>
-          exportStore.putIfNotExists(p, data),
-      }
-    );
+    const guardedExportStore: ObjectStore = {
+      delete: (p, o) => exportStore.delete(p, o),
+      get: (p, o) => exportStore.get(p, o),
+      list: (p, o) => exportStore.list(p, o),
+      put: (p, data, o) => {
+        if (failNext) {
+          failNext = false;
+          return Promise.reject(new Error("transient object-store outage"));
+        }
+        return exportStore.put(p, data, o);
+      },
+      putIfAbsent: (p, data, o) => exportStore.putIfAbsent(p, data, o),
+      stat: (p, o) => exportStore.stat(p, o),
+    };
 
     const manager = await createProjectionManager({
       now: () => clock,
@@ -386,43 +347,31 @@ describe("ProjectionManager durable watermark projections", () => {
           },
         },
       ],
-      source: {
-        get database() {
-          return journal.database;
-        },
-        environment: { ...safeStdlib },
-        journalStore: osj,
-        objectStoreJournal: osj,
-        get revision() {
-          return journal.revision;
-        },
-      },
+      source: createSessionProjectionSource(session),
     });
 
     // Rev 1: initial fact -> first sink write fails transiently.
-    await Effect.runPromise(
-      journal.commit([
-        "begin",
-        ["relation", "character", ["id", "title"], { key: ["id"] }],
-        ["fact", ["character", "luffy", "rookie"]],
-      ])
-    );
+    await session.commit([
+      "begin",
+      ["rel", "character", ["quote", ["str", "str"]]],
+      ["fact", "character", ["quote", "luffy"], ["quote", "rookie"]],
+    ]);
     await manager.tick("entities-json");
 
-    // Rev 2: update entity BEFORE rev-1 retry fires -> delayed rev-1 retry must read rev 2!
-    await Effect.runPromise(
-      journal.commit(["fact", ["character", "luffy", "emperor"]])
-    );
+    // Rev 2: replace title BEFORE rev-1 retry fires -> delayed rev-1 retry must read rev 2!
+    await session.commit([
+      "begin",
+      ["retract", "character", ["quote", "luffy"], ["quote", "rookie"]],
+      ["fact", "character", ["quote", "luffy"], ["quote", "emperor"]],
+    ]);
     clock += 150;
     await manager.tick("entities-json");
 
     const entityPath = materializedEntityPath("entities/", "onepiece", "luffy");
-    const doc = await Effect.runPromise(
-      readJsonObject<MaterializedEntityDocument>(
-        exportStore,
-        entityPath,
-        "entity"
-      )
+    const doc = await readJsonObject<MaterializedEntityDocument>(
+      exportStore,
+      entityPath,
+      "entity"
     );
     expect(doc).toBeDefined();
     expect(doc?.id).toBe("luffy");
@@ -434,18 +383,19 @@ describe("ProjectionManager durable watermark projections", () => {
     ]);
 
     // Rev 3: retract all facts of luffy -> object MUST remain as empty-facts tombstone!
-    await Effect.runPromise(
-      journal.commit(["retract", ["character", "luffy", "emperor"]])
-    );
+    await session.commit([
+      "retract",
+      "character",
+      ["quote", "luffy"],
+      ["quote", "emperor"],
+    ]);
     clock += 100;
     await manager.tick("entities-json");
 
-    const tombstone = await Effect.runPromise(
-      readJsonObject<MaterializedEntityDocument>(
-        exportStore,
-        entityPath,
-        "tombstone"
-      )
+    const tombstone = await readJsonObject<MaterializedEntityDocument>(
+      exportStore,
+      entityPath,
+      "tombstone"
     );
     expect(tombstone).toBeDefined();
     expect(tombstone?.id).toBe("luffy");
@@ -456,25 +406,13 @@ describe("ProjectionManager durable watermark projections", () => {
 
   it("enforces exponential backoff, bounded DLQ, replay/discard, error-mode recovery, and restart durability", async () => {
     const store = new MemoryObjectStore();
-    const osj = await Effect.runPromise(openObjectStoreJournal(store, "dlq/"));
-    const journal = await Effect.runPromise(
-      openJournal(osj, { ...safeStdlib })
-    );
+    const dis = openDistributedStore(store, { prefix: "dlq/" });
+    const session = await LionRuntimeSession.create({ distributedStore: dis });
 
     let clock = 1000;
     let shouldFail = true;
     const received: ProjectionDelivery[] = [];
-    const source = {
-      get database() {
-        return journal.database;
-      },
-      environment: { ...safeStdlib },
-      journalStore: osj,
-      objectStoreJournal: osj,
-      get revision() {
-        return journal.revision;
-      },
-    };
+    const source = createSessionProjectionSource(session);
 
     const manager = await createProjectionManager({
       now: () => clock,
@@ -521,13 +459,11 @@ describe("ProjectionManager durable watermark projections", () => {
       source,
     });
 
-    await Effect.runPromise(
-      journal.commit([
-        "begin",
-        ["relation", "node", ["id"], { key: ["id"] }],
-        ["fact", ["node", "n1"]],
-      ])
-    );
+    await session.commit([
+      "begin",
+      ["rel", "node", ["quote", ["str"]]],
+      ["fact", "node", ["quote", "n1"]],
+    ]);
 
     // Attempt 1 fails at t=1000 -> next due at 1100 (with-dlq) and 1050 (no-dlq).
     await manager.tick();
@@ -616,10 +552,8 @@ describe("ProjectionManager durable watermark projections", () => {
 
   it("fences in-flight pre-replay zombie deliveries (GUARD_DELIVERY_GENERATION) and preserves stopped status on failure (GUARD_STOP_ON_FAILURE)", async () => {
     const store = new MemoryObjectStore();
-    const osj = await Effect.runPromise(openObjectStoreJournal(store, "race/"));
-    const journal = await Effect.runPromise(
-      openJournal(osj, { ...safeStdlib })
-    );
+    const dis = openDistributedStore(store, { prefix: "race/" });
+    const session = await LionRuntimeSession.create({ distributedStore: dis });
 
     const zombieGate = makeDeferred<void>();
     const stopGate = makeDeferred<void>();
@@ -632,17 +566,7 @@ describe("ProjectionManager durable watermark projections", () => {
       stopStarted = r;
     });
 
-    const source = {
-      get database() {
-        return journal.database;
-      },
-      environment: { ...safeStdlib },
-      journalStore: osj,
-      objectStoreJournal: osj,
-      get revision() {
-        return journal.revision;
-      },
-    };
+    const source = createSessionProjectionSource(session);
 
     const manager = await createProjectionManager({
       objectStore: store,
@@ -673,13 +597,11 @@ describe("ProjectionManager durable watermark projections", () => {
       source,
     });
 
-    await Effect.runPromise(
-      journal.commit([
-        "begin",
-        ["relation", "evt", ["id"], { key: ["id"] }],
-        ["fact", ["evt", "e1"]],
-      ])
-    );
+    await session.commit([
+      "begin",
+      ["rel", "evt", ["quote", ["str"]]],
+      ["fact", "evt", ["quote", "e1"]],
+    ]);
 
     // 1. GUARD_DELIVERY_GENERATION: replayFromStart() interleaves during in-flight failing sink await.
     const genTick = manager.tick("gen-fenced");
@@ -704,22 +626,18 @@ describe("ProjectionManager durable watermark projections", () => {
 
   it("runs paginated online backfill anchored at watermark alongside concurrent live writes", async () => {
     const store = new MemoryObjectStore();
-    const osj = await Effect.runPromise(openObjectStoreJournal(store, "bf/"));
-    const journal = await Effect.runPromise(
-      openJournal(osj, { ...safeStdlib })
-    );
+    const dis = openDistributedStore(store, { prefix: "bf/" });
+    const session = await LionRuntimeSession.create({ distributedStore: dis });
 
-    await Effect.runPromise(
-      journal.commit([
-        "begin",
-        ["relation", "doc", ["id"], { key: ["id"] }],
-        ["fact", ["doc", "a"]],
-        ["fact", ["doc", "b"]],
-        ["fact", ["doc", "c"]],
-        ["fact", ["doc", "d"]],
-        ["fact", ["doc", "e"]],
-      ])
-    );
+    await session.commit([
+      "begin",
+      ["rel", "doc", ["quote", ["str"]]],
+      ["fact", "doc", ["quote", "a"]],
+      ["fact", "doc", ["quote", "b"]],
+      ["fact", "doc", ["quote", "c"]],
+      ["fact", "doc", ["quote", "d"]],
+      ["fact", "doc", ["quote", "e"]],
+    ]);
 
     const seen: ProjectionDelivery[] = [];
     const manager = await createProjectionManager({
@@ -738,17 +656,7 @@ describe("ProjectionManager durable watermark projections", () => {
           },
         },
       ],
-      source: {
-        get database() {
-          return journal.database;
-        },
-        environment: { ...safeStdlib },
-        journalStore: osj,
-        objectStoreJournal: osj,
-        get revision() {
-          return journal.revision;
-        },
-      },
+      source: createSessionProjectionSource(session),
     });
 
     await manager.backfill("paged-bf");
@@ -757,7 +665,7 @@ describe("ProjectionManager durable watermark projections", () => {
     // Page 1 of backfill (a, b)
     await manager.tick("paged-bf");
     // Concurrent live write while backfill is mid-flight!
-    await Effect.runPromise(journal.commit(["fact", ["doc", "f"]]));
+    await session.commit(["fact", "doc", ["quote", "f"]]);
     // Page 2 (c, d) + live f, then page 3 (e) completes backfill.
     await manager.tick("paged-bf");
     await manager.tick("paged-bf");
@@ -836,8 +744,8 @@ describe("HTTP /v1/projections routes and bearer auth", () => {
         body: {
           program: [
             "begin",
-            ["relation", "k", ["id"], { key: ["id"] }],
-            ["fact", ["k", "x1"]],
+            ["rel", "k", ["quote", ["str"]]],
+            ["fact", "k", ["quote", "x1"]],
           ],
         },
         method: "POST",
@@ -925,45 +833,34 @@ describe("HTTP /v1/projections routes and bearer auth", () => {
 });
 
 it.effect.prop(
-  "watermark projections ignore unpublished chunks and reject collected history",
+  "watermark projections ignore orphan files and reject GC-collected history",
   { id: smallPosArb },
   ({ id }) =>
     Effect.promise(async () => {
       const store = new MemoryObjectStore();
-      const osj = await Effect.runPromise(
-        openObjectStoreJournal(store, "cursor")
+      const dis = openDistributedStore(store, { prefix: "cursor/" });
+      const session = await LionRuntimeSession.create({
+        distributedStore: dis,
+      });
+      await session.commit(["rel", "item", ["quote", ["int"]]]);
+      const c2 = await session.commit(["fact", "item", id]);
+      await session.commit(["fact", "item", id + 1]);
+
+      // Plant an orphan non-canonical epoch file alongside published epochs.
+      await store.put(
+        "cursor/refs/epochs/main/000000000002.orphan.json",
+        new TextEncoder().encode(JSON.stringify({ branch: "main", epoch: 2 }))
       );
-      const journal = await Effect.runPromise(
-        openJournal(osj, { ...safeStdlib })
-      );
-      await Effect.runPromise(journal.commit(["relation", "item", ["id"]]));
-      await Effect.runPromise(journal.commit(["fact", ["item", id]]));
+
       const cursor = { lastChunkKey: "", lastSeq: 1 };
-      const committed = (await Effect.runPromise(store.list("cursor/wal/"))).at(
-        -1
-      );
-      const orphan = "cursor/wal/00000000000000000002.v2-99.json";
-      const payload = {
-        entry: {
-          baseRevision: 1,
-          revision: 2,
-          timestampMs: 1,
-          program: ["fact", ["item", id + 1]],
-        },
-        writerEpoch: 99,
-      };
-      await Effect.runPromise(
-        store.put(orphan, new TextEncoder().encode(JSON.stringify(payload)))
-      );
-      const window = await readWalWindowUpToWatermark(osj, osj, cursor, 2);
-      expect(window.entries.map((item) => item.program)).toEqual([
-        ["fact", ["item", id]],
-      ]);
-      expect(window.nextCursor.lastChunkKey).toBe(committed);
-      await Effect.runPromise(journal.compact());
-      await Effect.runPromise(osj.gc());
+      const win = await readWalWindowUpToWatermark(dis, "main", cursor, 2);
+      expect(win.entries.map((e) => e.commitId)).toEqual([c2.commitId]);
+      expect(win.nextCursor.lastSeq).toBe(2);
+
+      // GC removes old epoch refs (< latest epoch 3) -> reading old history [1..2] now rejects!
+      await dis.gc();
       await expect(
-        readWalWindowUpToWatermark(osj, osj, cursor, 2)
+        readWalWindowUpToWatermark(dis, "main", cursor, 2)
       ).rejects.toThrow(/history/);
     }),
   { arbitrary: { runs: 10 } }
@@ -975,19 +872,15 @@ it.effect.prop(
   ({ id }) =>
     Effect.promise(async () => {
       const store = new MemoryObjectStore();
-      const osj = await Effect.runPromise(
-        openObjectStoreJournal(store, "timed")
-      );
-      const journal = await Effect.runPromise(
-        openJournal(osj, { ...safeStdlib })
-      );
-      await Effect.runPromise(
-        journal.commit([
-          "begin",
-          ["relation", "doc", ["id"], { key: ["id"] }],
-          ["fact", ["doc", `id${id}`]],
-        ])
-      );
+      const dis = openDistributedStore(store, { prefix: "timed/" });
+      const session = await LionRuntimeSession.create({
+        distributedStore: dis,
+      });
+      await session.commit([
+        "begin",
+        ["rel", "doc", ["quote", ["str"]]],
+        ["fact", "doc", ["quote", `id${id}`]],
+      ]);
       const seen: ProjectionDelivery[] = [];
       let now = id;
       const manager = await createProjectionManager({
@@ -1006,13 +899,7 @@ it.effect.prop(
             },
           },
         ],
-        source: {
-          database: journal.database,
-          environment: { ...safeStdlib },
-          journalStore: osj,
-          objectStoreJournal: osj,
-          revision: journal.revision,
-        },
+        source: createSessionProjectionSource(session),
       });
       await manager.backfill("timed");
       await manager.start("timed");

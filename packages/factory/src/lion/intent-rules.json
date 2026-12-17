@@ -1,72 +1,101 @@
 [
   "begin",
-
-  ["relation", "agent_session", ["session_id", "source_tool", "started_at", "cwd", "git_branch", "source_path"], { "certified": true, "key": ["session_id"], "description": "Cataloged AI coding agent sessions across Antigravity, Claude Code, Codex, and factory runs" }],
-  ["relation", "intent_record", ["id", "session_id", "topic", "scope", "polarity", "statement", "source_kind", "confidence_bps", "recorded_at", "secret_flagged"], { "certified": true, "key": ["id"], "description": "Structured user intent facts extracted from agent sessions, gate answers, and decisions" }],
-  ["relation", "intent_evidence", ["intent_id", "source_file", "locator", "excerpt"], { "certified": true, "description": "Grounded source anchors tying every intent fact back to an agent session or repo artifact" }],
-  ["relation", "intent_tag", ["intent_id", "tag"], { "certified": true, "key": ["intent_id", "tag"], "description": "Searchable taxonomy tags on user intent records" }],
-  ["relation", "intent_supersedes", ["newer_id", "older_id", "reason"], { "certified": true, "key": ["newer_id", "older_id"], "description": "Explicit supersession edges when newer user intent refines or overrides an older directive" }],
-  ["relation", "intent_applies_to", ["intent_id", "component"], { "certified": true, "key": ["intent_id", "component"], "description": "Maps user intent facts to Open Factory Spec workers, stages, scorers, or policies" }],
-  ["relation", "factory_rule_satisfies", ["rule_id", "intent_id", "mechanism"], { "certified": true, "key": ["rule_id", "intent_id"], "description": "Traceability links proving which Lion policy, gate, scorer, or kernel enforces each intent" }],
-
-  ["relation", "superseded_intent", ["id"]],
-  ["rule", ["superseded_intent", "?old"], ["intent_supersedes", "?_", "?old", "?_"]],
-
-  ["relation", "active_intent", ["id", "topic", "scope", "polarity", "statement", "confidence_bps"]],
+  ["rel", "$rel_key", ["quote", ["str", "any"]]],
+  ["rel", "$derive", ["quote", ["str", "any"]]],
+  ["rel", "agent_session", ["quote", ["any", "any", "any", "any", "any", "any"]]],
+  ["rel", "intent_record", ["quote", ["any", "any", "any", "any", "any", "any", "any", "any", "any", "any"]]],
+  ["rel", "intent_evidence", ["quote", ["any", "any", "any", "any"]]],
+  ["rel", "intent_tag", ["quote", ["any", "any"]]],
+  ["rel", "intent_supersedes", ["quote", ["any", "any", "any"]]],
+  ["rel", "intent_applies_to", ["quote", ["any", "any"]]],
+  ["rel", "factory_rule_satisfies", ["quote", ["any", "any", "any"]]],
+  ["rel", "superseded_intent", ["quote", ["any"]]],
+  ["rel", "active_intent", ["quote", ["any", "any", "any", "any", "any", "any"]]],
+  ["rel", "intent_conflict", ["quote", ["any", "any", "any"]]],
+  ["rel", "intent_has_evidence", ["quote", ["any"]]],
+  ["rel", "intent_missing_evidence", ["quote", ["any", "any"]]],
+  ["rel", "intent_secret_leak", ["quote", ["any", "any"]]],
+  ["rel", "mandatory_intent", ["quote", ["any", "any", "any"]]],
+  ["rel", "intent_has_rule", ["quote", ["any"]]],
+  ["rel", "uncovered_mandatory_intent", ["quote", ["any", "any", "any"]]],
+  ["rel", "topic_session_evidence", ["quote", ["any", "any", "any"]]],
+  ["rel", "intent_corroboration", ["quote", ["any", "any", "any"]]],
+  ["fact", "$rel_key", ["quote", "agent_session"], ["quote", [0]]],
+  ["fact", "$rel_key", ["quote", "intent_record"], ["quote", [0]]],
+  ["fact", "$rel_key", ["quote", "intent_tag"], ["quote", [0, 1]]],
+  ["fact", "$rel_key", ["quote", "intent_supersedes"], ["quote", [0, 1]]],
+  ["fact", "$rel_key", ["quote", "intent_applies_to"], ["quote", [0, 1]]],
+  ["fact", "$rel_key", ["quote", "factory_rule_satisfies"], ["quote", [0, 1]]],
+  [
+    "fact",
+    "$derive",
+    ["quote", "d_intent_corroboration"],
+    [
+      "quote",
+      {
+        "kind": "aggregate",
+        "head": ["intent_corroboration", "?t", "?p", "?__count"],
+        "groupBy": ["?t", "?p"],
+        "body": [["topic_session_evidence", "?t", "?p", "?sid"]],
+        "aggs": [{ "var": "?__count", "op": "countUnique", "expr": "?sid" }]
+      }
+    ]
+  ],
+  ["rule", "r_superseded_intent", ["superseded_intent", "?old"], ["intent_supersedes", "?_", "?old", "?_"]],
   [
     "rule",
+    "r_active_intent",
     ["active_intent", "?id", "?topic", "?scope", "?pol", "?stmt", "?conf"],
     ["intent_record", "?id", "?_", "?topic", "?scope", "?pol", "?stmt", "?_", "?conf", "?_", false],
     ["not", ["superseded_intent", "?id"]]
   ],
-
-  ["relation", "intent_conflict", ["id1", "id2", "topic"]],
   [
     "rule",
+    "r_intent_conflict",
     ["intent_conflict", "?a", "?b", "?topic"],
-    ["active_intent", "?a", "?topic", "?_", "must", "?_", "?_"],
-    ["active_intent", "?b", "?topic", "?_", "must_not", "?_", "?_"]
+    ["active_intent", "?a", "?topic", "?_", ["quote", "must"], "?_", "?_"],
+    ["active_intent", "?b", "?topic", "?_", ["quote", "must_not"], "?_", "?_"]
   ],
-
-  ["relation", "intent_has_evidence", ["id"]],
-  ["rule", ["intent_has_evidence", "?id"], ["intent_evidence", "?id", "?_", "?_", "?_"]],
-
-  ["relation", "intent_missing_evidence", ["id", "topic"]],
+  ["rule", "r_intent_has_evidence", ["intent_has_evidence", "?id"], ["intent_evidence", "?id", "?_", "?_", "?_"]],
   [
     "rule",
+    "r_intent_missing_evidence",
     ["intent_missing_evidence", "?id", "?topic"],
     ["active_intent", "?id", "?topic", "?_", "?_", "?_", "?_"],
     ["not", ["intent_has_evidence", "?id"]]
   ],
-
-  ["relation", "intent_secret_leak", ["id", "topic"]],
-  ["rule", ["intent_secret_leak", "?id", "?topic"], ["intent_record", "?id", "?_", "?topic", "?_", "?_", "?_", "?_", "?_", "?_", true]],
-
-  ["relation", "mandatory_intent", ["id", "topic", "statement"]],
-  ["rule", ["mandatory_intent", "?id", "?t", "?s"], ["active_intent", "?id", "?t", "?_", "must", "?s", "?_"]],
-  ["rule", ["mandatory_intent", "?id", "?t", "?s"], ["active_intent", "?id", "?t", "?_", "must_not", "?s", "?_"]],
-
-  ["relation", "uncovered_mandatory_intent", ["id", "topic", "statement"]],
   [
     "rule",
+    "r_intent_secret_leak",
+    ["intent_secret_leak", "?id", "?topic"],
+    ["intent_record", "?id", "?_", "?topic", "?_", "?_", "?_", "?_", "?_", "?_", true]
+  ],
+  [
+    "rule",
+    "r_mandatory_must",
+    ["mandatory_intent", "?id", "?t", "?s"],
+    ["active_intent", "?id", "?t", "?_", ["quote", "must"], "?s", "?_"]
+  ],
+  [
+    "rule",
+    "r_mandatory_must_not",
+    ["mandatory_intent", "?id", "?t", "?s"],
+    ["active_intent", "?id", "?t", "?_", ["quote", "must_not"], "?s", "?_"]
+  ],
+  ["rule", "r_intent_has_rule", ["intent_has_rule", "?id"], ["factory_rule_satisfies", "?_", "?id", "?_"]],
+  [
+    "rule",
+    "r_uncovered_mandatory_intent",
     ["uncovered_mandatory_intent", "?id", "?t", "?s"],
     ["mandatory_intent", "?id", "?t", "?s"],
     ["intent_applies_to", "?id", "?_"],
-    ["not", ["factory_rule_satisfies", "?_", "?id", "?_"]]
+    ["not", ["intent_has_rule", "?id"]]
   ],
-
-  ["relation", "topic_session_evidence", ["topic", "polarity", "session_id"]],
   [
     "rule",
+    "r_topic_session_evidence",
     ["topic_session_evidence", "?t", "?p", "?sid"],
     ["intent_record", "?id", "?sid", "?t", "?_", "?p", "?_", "?_", "?_", "?_", false],
     ["not", ["superseded_intent", "?id"]]
-  ],
-
-  ["relation", "intent_corroboration", ["topic", "polarity", "session_count"]],
-  [
-    "rule",
-    ["intent_corroboration", "?t", "?p", ["aggregate/countUnique", "?sid"]],
-    ["topic_session_evidence", "?t", "?p", "?sid"]
   ]
 ]

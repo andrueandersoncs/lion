@@ -466,33 +466,32 @@ export const compileEnrichedLionProgram = (
       relOrder.push(s.relation);
     }
   }
-  const forms = ["begin"] as unknown[];
+  const forms: unknown[] = ["begin"];
   for (const rel of relOrder) {
     const cols = relSchemas.get(rel) ?? [];
-    forms.push(["relation", rel, [...cols]]);
+    forms.push(["rel", rel, ["quote", cols.map(() => "any")]]);
   }
   for (const s of committed) {
-    const tuple = [s.relation] as unknown[];
+    const args: unknown[] = [];
     for (const col of s.columns) {
       const val = s.fields[col];
-      tuple.push(val === undefined ? "" : val);
+      if (val === undefined) {
+        args.push(["quote", ""]);
+      } else if (typeof val === "string") {
+        args.push(["quote", val]);
+      } else {
+        args.push(val);
+      }
     }
-    forms.push(["fact", tuple]);
+    forms.push(["fact", s.relation, ...args]);
   }
   const primaryRel = relOrder[0] ?? "";
   const primaryCols = relSchemas.get(primaryRel) ?? [];
-  const projection = {} as Record<string, string>;
-  const queryAtom = [primaryRel] as string[];
-  for (let ci = 0; ci < primaryCols.length; ci += 1) {
-    const col = primaryCols[ci];
-    if (col === undefined) {
-      continue;
-    }
-    const varName = `?c${ci}`;
-    projection[col] = varName;
-    queryAtom.push(varName);
+  const queryAtom: string[] = [primaryRel];
+  for (const col of primaryCols) {
+    queryAtom.push(`?${col}`);
   }
-  forms.push(["find", projection, queryAtom]);
+  forms.push(["query", queryAtom]);
   return forms;
 };
 

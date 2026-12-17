@@ -8,7 +8,6 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { evalLionSync, loadDatabase, query } from "@lionlang/core";
 import { intentTopic } from "./discover-intent.ts";
 import {
   engineeringPlan,
@@ -19,7 +18,12 @@ import type { LiveFactoryTask } from "./factory-types.ts";
 import { buildInitialFactoryTask } from "./factory-types.ts";
 import { openIntentDatabase } from "./intent-db.ts";
 import type { JudgmentContext } from "./judgment.ts";
-import { quoteFactTuple } from "./ofs-loader.ts";
+import {
+  evalLionSync,
+  loadFactoryDb,
+  queryDb,
+  quoteFactExpr,
+} from "./lion-runtime.ts";
 import { requireCondition } from "./plan-world.ts";
 import { promptProjection } from "./project.ts";
 import { parseFrontmatterMarkdown } from "./yaml-frontmatter.ts";
@@ -136,15 +140,15 @@ const loadMandatoryIntentsText = async (
   return `- [MUST | ${row.scope}] ${row.id} ${row.stmt}`;
 };
 
-const workerInstructions = async (ctx: StagePromptContext) => {
+const workerInstructions = (ctx: StagePromptContext) => {
   if (ctx.projectDbPath === undefined) {
     return "";
   }
   const revision = readFileSync(ctx.projectDbPath, "utf8");
-  const database = await loadDatabase(promptProjection(revision));
+  const database = loadFactoryDb(promptProjection(revision));
   if (!database.relations.has("agent_prompt")) {
     // A standalone intent file has no project rules or reviewed scopes.
-    const rows = await query(database, [
+    const rows = queryDb(database, [
       "and",
       ["mandatory_intent", "?id", "?_", "?body"],
       ["active_intent", "?id", "?_", "?_", "?pol", "?_", "?_"],
@@ -181,8 +185,8 @@ const workerInstructions = async (ctx: StagePromptContext) => {
   ];
   // Each invocation has a private in-memory projection. A single insert checks
   // the complete request against Lion's omission invariant before rendering.
-  evalLionSync(["fact", ...facts.map(quoteFactTuple)], { database });
-  const rows = await query(
+  evalLionSync(["begin", ...facts.map(quoteFactExpr)], { database });
+  const rows = queryDb(
     database,
     ["agent_prompt", ["quote", ctx.taskId], "?id", "?instruction"],
     { order: "id" }
@@ -227,7 +231,7 @@ export const prepareStagePrompt = async (
   const answer = ctx.task?.gate?.intent
     ? await loadMandatoryIntentsText(ctx.projectDbPath, ctx.task.gate)
     : "";
-  const instructions = await workerInstructions(ctx);
+  const instructions = workerInstructions(ctx);
 
   const sections: string[] = [
     `# Lion Software Factory — Stage: ${ctx.stage} (Worker: ${ctx.worker})`,

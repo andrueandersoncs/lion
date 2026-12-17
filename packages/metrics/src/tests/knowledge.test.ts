@@ -152,32 +152,32 @@ it.prop(
       expect(forged.stderr).toContain("Missing mandatory verification gates");
       const program: unknown[][] = JSON.parse(readFileSync(path, "utf8"));
       const changed = JSON.parse(JSON.stringify(program));
-      const active = changed
-        .flatMap((f: unknown[]) => (f[0] === "fact" ? f.slice(1) : []))
-        .find(
-          (r: [string, string, string, [string, { status: string }]]) =>
-            r[0] === "decision" && r[3][1].status === "active"
-        );
-      active[3][1].goal = `A substituted goal ${index}`;
+      const active = changed.find(
+        (f: unknown[]) =>
+          Array.isArray(f) &&
+          f[0] === "fact" &&
+          f[1] === "decision" &&
+          (f[4] as [string, { status?: string }] | undefined)?.[1]?.status ===
+            "active"
+      );
+      active[4][1].goal = `A substituted goal ${index}`;
       writeFileSync(path, JSON.stringify(changed));
       const stale = run();
       expect(stale.status).not.toBe(0);
       expect(stale.stderr).toContain("Coverage proof rejected");
       expect(stale.stderr).not.toContain("KeyNotFoundError");
       expect(stale.stdout).toBe("");
-      const rows = program.flatMap((f) =>
-        f[0] === "fact"
-          ? f.filter((a) => Array.isArray(a) && a[0] === relation)
-          : []
+      const rows = program.filter(
+        (f) => Array.isArray(f) && f[0] === "fact" && f[1] === relation
       );
       const row = rows[Math.abs(index) % rows.length];
       if (!Array.isArray(row)) {
         throw new Error("Missing fixture");
       }
       if (remove) {
-        row[0] = "omitted";
+        row[1] = "omitted";
       } else {
-        row[1] = ["quote", `substituted-${index}`];
+        row[2] = ["quote", `substituted-${index}`];
       }
       writeFileSync(path, JSON.stringify(program));
       const altered = run();

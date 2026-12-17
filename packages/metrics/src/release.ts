@@ -1,17 +1,12 @@
 /**
- * Automated multi-package release CLI helper providing lockfile sync checks, tarball manifest verification, npm auth preflight, topological wave publishing, and async registry propagation polling.
+ * Automated multi-package release CLI helper providing lockfile sync checks,
+ * tarball manifest verification, npm auth preflight, topological wave publishing,
+ * and async registry propagation polling.
  */
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-
 import { join } from "node:path";
-import {
-  createProofEnvelope,
-  LogicDatabase,
-  type SigningKeyPair,
-} from "@lionlang/core/logic";
-import { Effect } from "effect";
 import { verifyPackedTarballs } from "./consumer.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import {
@@ -19,13 +14,6 @@ import {
   collectDeclaredWorkspaceVersions,
   parseLockfileWorkspaceVersions,
 } from "./lockfile-workspace-versions.ts";
-import {
-  buildAttestationCertEntry,
-  createAndVerifyAttestationBundle,
-  type SignedAttestationBundle,
-  type WrittenAttestationFiles,
-  writeAndCheckAttestationBundle,
-} from "./proof-envelope-attestation.ts";
 import {
   bumpSemver,
   classifyReleaseTagAction,
@@ -44,7 +32,6 @@ export interface PublicPackageInfo {
 }
 
 export interface ReleaseCliOptions {
-  readonly attestDir?: string | undefined;
   readonly command: "status" | "verify" | "publish" | "tag";
   readonly dryRun: boolean;
   readonly fixDrift: boolean;
@@ -82,11 +69,7 @@ export const KNOWN_RELEASE_FLAGS: readonly string[] = [
   "wait-registry",
 ];
 
-export const KNOWN_RELEASE_OPTIONS: readonly string[] = [
-  "attest",
-  "otp",
-  "wait-timeout",
-];
+export const KNOWN_RELEASE_OPTIONS: readonly string[] = ["otp", "wait-timeout"];
 
 export const parseReleaseArgs = (
   argv: readonly string[]
@@ -114,8 +97,7 @@ export const parseReleaseArgs = (
     waitTimeoutSeconds = parsed;
   }
   return {
-    attestDir: args.option("attest"),
-    command: rawCmd as "status" | "verify" | "publish" | "tag",
+    command: rawCmd,
     dryRun: args.flag("dry-run"),
     fixDrift: args.flag("fix-drift"),
     otp: args.option("otp"),
@@ -128,23 +110,20 @@ export const parseReleaseArgs = (
 export const computePublishWaves = (
   packages: readonly PublicPackageInfo[]
 ): readonly (readonly PublicPackageInfo[])[] => {
-  const byName = new Map() as Map<string, PublicPackageInfo>;
+  const byName = new Map<string, PublicPackageInfo>();
   for (const pkg of packages) {
     byName.set(pkg.name, pkg);
   }
-  const published = new Set() as Set<string>;
+  const published = new Set<string>();
   let remaining = packages.slice();
-  const waves = [] as PublicPackageInfo[][];
+  const waves: PublicPackageInfo[][] = [];
   while (remaining.length > 0) {
-    const ready = [] as PublicPackageInfo[];
-    const nextRemaining = [] as PublicPackageInfo[];
+    const ready: PublicPackageInfo[] = [];
+    const nextRemaining: PublicPackageInfo[] = [];
     for (const pkg of remaining) {
-      let blocked = false;
-      for (const dep of pkg.deps) {
-        if (byName.has(dep) && !published.has(dep)) {
-          blocked = true;
-        }
-      }
+      const blocked = pkg.deps.some(
+        (dep) => byName.has(dep) && !published.has(dep)
+      );
       if (blocked) {
         nextRemaining.push(pkg);
       } else {
@@ -173,7 +152,7 @@ export const discoverPublicPackages = (
   if (!existsSync(packagesDir)) {
     return [];
   }
-  const out = [] as PublicPackageInfo[];
+  const out: PublicPackageInfo[] = [];
   for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
     if (!entry.isDirectory()) {
       continue;
@@ -183,18 +162,19 @@ export const discoverPublicPackages = (
       continue;
     }
     const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as PkgJsonShape;
-    if (pkg.private === true) {
-      continue;
-    }
-    if (typeof pkg.name !== "string" || typeof pkg.version !== "string") {
+    if (
+      pkg.private === true ||
+      typeof pkg.name !== "string" ||
+      typeof pkg.version !== "string"
+    ) {
       continue;
     }
     const deps = pkg.dependencies ? Object.keys(pkg.dependencies).sort() : [];
     out.push({
       deps,
       dir: join("packages", entry.name),
-      name: pkg.name as string,
-      version: pkg.version as string,
+      name: pkg.name,
+      version: pkg.version,
     });
   }
   out.sort((a, b) => a.name.localeCompare(b.name));
@@ -211,7 +191,7 @@ export const findLockfileDrift = (repoRoot: string): readonly string[] => {
     readFileSync(lockPath, "utf8")
   );
   const records = auditLockfileWorkspaceVersions(declared, lockVersions);
-  const errors = [] as string[];
+  const errors: string[] = [];
   for (const rec of records) {
     if (rec.pkgVersion !== rec.lockfileVersion) {
       errors.push(
@@ -245,10 +225,8 @@ export const fetchLiveLatestVersion = async (
     }
     const data = (await resp.json()) as RegistryPackumentShape;
     const tags = data["dist-tags"];
-    return tags && typeof tags.latest === "string"
-      ? (tags.latest as string)
-      : "";
-  } catch (_err) {
+    return tags && typeof tags.latest === "string" ? tags.latest : "";
+  } catch {
     return "";
   }
 };
@@ -263,9 +241,8 @@ export const fetchLivePublishedVersions = async (
       return [];
     }
     const data = (await resp.json()) as RegistryPackumentShape;
-    const vers = data.versions;
-    return vers ? Object.keys(vers) : [];
-  } catch (_err) {
+    return data.versions ? Object.keys(data.versions) : [];
+  } catch {
     return [];
   }
 };
@@ -277,7 +254,7 @@ export const waitForRegistryPropagation = async (
   const deadline = Date.now() + timeoutSeconds * 1000;
   let pending = packages.slice();
   while (pending.length > 0 && Date.now() < deadline) {
-    const stillPending = [] as PublicPackageInfo[];
+    const stillPending: PublicPackageInfo[] = [];
     for (const pkg of pending) {
       const live = await fetchLiveLatestVersion(pkg.name);
       if (!isRegistryPropagated(live, pkg.version)) {
@@ -307,19 +284,18 @@ export const findReleaseCommitForPackage = (
     .sort()
     .reverse();
   for (const file of files) {
-    let parsed = undefined as ReleaseFileShape | undefined;
+    let parsed: ReleaseFileShape | undefined;
     try {
       parsed = JSON.parse(
         readFileSync(join(relDir, file), "utf8")
       ) as ReleaseFileShape;
-    } catch (_err) {
+    } catch {
       continue;
     }
     const ships = parsed.ships ?? [];
-    const matches = ships.some(
-      (item) => item.name === pkgName && item.version === version
-    );
-    if (!matches) {
+    if (
+      !ships.some((item) => item.name === pkgName && item.version === version)
+    ) {
       continue;
     }
     const relPath = `history/releases/${file}`;
@@ -368,9 +344,9 @@ export const runReleaseTagging = async (
   dryRun: boolean,
   fixDrift: boolean
 ): Promise<boolean> => {
-  const rows = [
+  const rows: string[][] = [
     ["tag", "npm live", "release commit", "existing tag", "action"],
-  ] as string[][];
+  ];
   let ok = true;
   for (const pkg of packages) {
     const tagName = formatReleaseTagName(pkg.name, pkg.version);
@@ -440,17 +416,14 @@ export const runReleaseCli = async (
   const waves = computePublishWaves(packages);
   const lockDrift = findLockfileDrift(repoRoot);
   if (options.command === "status") {
-    const rows = [
+    const rows: string[][] = [
       ["package", "version", "next patch", "dir", "publish wave"],
-    ] as string[][];
+    ];
     for (const pkg of packages) {
-      let waveIdx = 0;
-      for (const w of waves) {
-        if (w.some((item) => item.name === pkg.name)) {
-          break;
-        }
-        waveIdx += 1;
-      }
+      const waveIdx = Math.max(
+        0,
+        waves.findIndex((w) => w.some((item) => item.name === pkg.name))
+      );
       const verParts = pkg.version.split(".");
       const maj = Number.parseInt(verParts[0] ?? "0", 10);
       const min = Number.parseInt(verParts[1] ?? "0", 10);
@@ -479,7 +452,7 @@ export const runReleaseCli = async (
         ? `npm auth: logged in as ${user}`
         : "npm auth: NOT authenticated (run `npm login` before publishing)"
     );
-    return undefined;
+    return;
   }
   if (options.command === "tag") {
     const tagOk = await runReleaseTagging(
@@ -491,14 +464,14 @@ export const runReleaseCli = async (
     if (!tagOk) {
       process.exitCode = 1;
     }
-    return undefined;
+    return;
   }
   if (lockDrift.length > 0) {
     console.error(
       `bun.lock workspace version drift detected (run \`bun install --lockfile-only\`):\n  ${lockDrift.join("\n  ")}`
     );
     process.exitCode = 1;
-    return undefined;
+    return;
   }
   const tarballErrors = verifyPackedTarballs(repoRoot, packages);
   if (tarballErrors.length > 0) {
@@ -506,26 +479,13 @@ export const runReleaseCli = async (
       `Packed tarball manifest errors:\n  ${tarballErrors.join("\n  ")}`
     );
     process.exitCode = 1;
-    return undefined;
+    return;
   }
   if (options.command === "verify") {
     console.log(
       `Release verify PASSED (${String(packages.length)} public packages packed and verified cleanly, bun.lock in sync).`
     );
-    if (options.attestDir !== undefined) {
-      const att = await Effect.runPromise(
-        createReleaseProofEnvelope(packages, lockDrift, tarballErrors, {
-          writeDir: options.attestDir,
-        })
-      );
-      if (!(att.bundle.ok && att.written?.ok)) {
-        process.exitCode = 1;
-      }
-      console.log(
-        `Release Ed25519 ProofEnvelope and summary: ${att.bundle.gateVerdict} (mode=${att.bundle.signingMode})`
-      );
-    }
-    return undefined;
+    return;
   }
   if (!options.dryRun) {
     const user = checkNpmAuth(repoRoot);
@@ -534,14 +494,13 @@ export const runReleaseCli = async (
         "npm auth check failed (`bun pm whoami` returned unauthorized). Run `npm login` first."
       );
       process.exitCode = 1;
-      return undefined;
+      return;
     }
     console.log(`Authenticated to npm as ${user}`);
   }
-  let waveIndex = 0;
-  for (const wave of waves) {
+  for (const [waveIndex, wave] of waves.entries()) {
     console.log(
-      `\nPublishing wave ${String(waveIndex)}: ${(wave.map((p) => `${p.name}@${p.version}`)).join(", ")}`
+      `\nPublishing wave ${String(waveIndex)}: ${wave.map((p) => `${p.name}@${p.version}`).join(", ")}`
     );
     for (const pkg of wave) {
       const liveVersions = await fetchLivePublishedVersions(pkg.name);
@@ -551,13 +510,12 @@ export const runReleaseCli = async (
         );
         continue;
       }
-      const pubArgs = ["publish", "--access", "public"] as string[];
+      const pubArgs = ["publish", "--access", "public"];
       if (options.dryRun) {
         pubArgs.push("--dry-run");
       }
       if (options.otp) {
-        pubArgs.push("--otp");
-        pubArgs.push(options.otp);
+        pubArgs.push("--otp", options.otp);
       }
       const pubRes = spawnSync("bun", pubArgs, {
         cwd: join(repoRoot, pkg.dir),
@@ -566,10 +524,9 @@ export const runReleaseCli = async (
       if (pubRes.status !== 0) {
         console.error(`bun publish failed for ${pkg.name}@${pkg.version}`);
         process.exitCode = 1;
-        return undefined;
+        return;
       }
     }
-    waveIndex += 1;
   }
   if (options.waitRegistry && !options.dryRun) {
     console.log("\nWaiting for npm registry propagation...");
@@ -582,7 +539,7 @@ export const runReleaseCli = async (
         `Timed out waiting for npm propagation: ${unpropagated.join(", ")}`
       );
       process.exitCode = 1;
-      return undefined;
+      return;
     }
     console.log("All published packages verified live on npm registry.");
     if (options.tag) {
@@ -600,66 +557,4 @@ export const runReleaseCli = async (
       }
     }
   }
-};
-
-/** Creates and verifies a signed Ed25519 ProofEnvelope and summary attestation over discovered public packages, lockfile sync, and packed tarballs using ephemeral or env signing keys. */
-export const createReleaseProofEnvelope = (
-  packages: readonly PublicPackageInfo[],
-  lockDrift: readonly string[],
-  tarballErrors: readonly string[],
-  options: {
-    readonly issuer?: string;
-    readonly keyPair?: SigningKeyPair;
-    readonly writeDir?: string;
-  } = {}
-): Effect.Effect<
-  {
-    readonly bundle: SignedAttestationBundle;
-    readonly written?: WrittenAttestationFiles;
-  },
-  unknown
-> => {
-  return Effect.gen(function* () {
-    const db = new LogicDatabase();
-    const ok = lockDrift.length === 0 && tarballErrors.length === 0;
-    const summary = {
-      lockDriftCount: lockDrift.length,
-      ok,
-      packages: packages.map((p) => ({ name: p.name, version: p.version })),
-      tarballErrorCount: tarballErrors.length,
-    };
-    const entry = yield* buildAttestationCertEntry(
-      "release-verify",
-      summary,
-      ok ? "attested" : "failed"
-    );
-    const previewEnvelope = yield* createProofEnvelope({
-      database: db,
-      issuer: options.issuer ?? "lion-release",
-      query: ["release_verify"],
-      result: summary,
-    });
-    const bundle = yield* createAndVerifyAttestationBundle({
-      artifactPayload: summary,
-      database: db,
-      entries: [entry],
-      issuer: options.issuer ?? "lion-release",
-      ...(options.keyPair === undefined ? {} : { keyPair: options.keyPair }),
-      kind: "release",
-      meta: { previewHash: previewEnvelope.payloadHash },
-      query: ["release_verify"],
-      result: summary,
-    });
-    if (options.writeDir !== undefined) {
-      return {
-        bundle,
-        written: yield* writeAndCheckAttestationBundle(
-          options.writeDir,
-          "release-attestation",
-          bundle
-        ),
-      };
-    }
-    return { bundle };
-  });
 };

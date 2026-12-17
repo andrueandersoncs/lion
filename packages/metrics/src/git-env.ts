@@ -3,9 +3,7 @@
  * canonical `--git-common-dir` resolver, atomic file writes, and shared
  * worktree health checks.
  *
- * Kept handwritten and strictly dependency-free of all spec-generated modules
- * (`regen.ts`, `merge-driver.ts`, `worktree-lifecycle.ts`, etc.) so Stage-0
- * `extract.ts` bootstrap recovery and tooling graphs remain strictly acyclic.
+ * Kept handwritten and strictly acyclic so all tooling graphs remain clean.
  */
 import { spawnSync } from "node:child_process";
 import {

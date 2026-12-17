@@ -4,9 +4,14 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { run } from "@lionlang/core/evaluation";
-import type { LogicDatabase } from "@lionlang/core/logic";
-import { stdlib } from "@lionlang/core/modules";
+import {
+  type DatalogEngine,
+  defaultEnv,
+  type JsonExpr,
+  KernelState,
+  runEval,
+  valToJson,
+} from "@lionlang/core";
 import {
   escapeHtml,
   escapeHtmlAttr,
@@ -18,7 +23,6 @@ import {
   parseInlineProse,
   renderUiToHtml,
 } from "@lionlang/ui/ssr";
-import { Effect } from "effect";
 import {
   GITHUB_REPO_URL,
   renderSiteFooter,
@@ -320,39 +324,55 @@ export const renderBlogFiles = (
   return files;
 };
 
-/** Evaluates every docs-model/blog/*.json file into the docs LogicDatabase and returns all blog_post rows newest-first. */
-export const loadBlogPosts = async (
+/** Evaluates every docs-model/blog/*.json file into the docs DatalogEngine and returns all blog_post rows newest-first. */
+export const loadBlogPosts = (
   modelDir: string,
-  database: LogicDatabase
-): Promise<readonly BlogPost[]> => {
+  database: DatalogEngine
+): readonly BlogPost[] => {
   const blogDir = join(modelDir, "blog");
   if (existsSync(blogDir)) {
+    const env = defaultEnv();
+    const state = new KernelState({ db: database });
     const entries = readdirSync(blogDir, { withFileTypes: true })
       .filter((e) => e.isFile() && e.name.endsWith(".json"))
       .sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
-      const raw = JSON.parse(readFileSync(join(blogDir, entry.name), "utf8"));
-      await Effect.runPromise(run(raw, stdlib, { database }));
+      const raw = JSON.parse(
+        readFileSync(join(blogDir, entry.name), "utf8")
+      ) as JsonExpr;
+      const res = runEval(raw, env, state);
+      if (res.tag !== "ok") {
+        throw new Error(
+          `Failed to evaluate blog post ${entry.name}: ${res.tag === "err" ? res.error : res.tag}`
+        );
+      }
     }
   }
-  const rows = (await Effect.runPromise(
-    run(
-      [
-        "query",
-        [
-          "blog_post",
-          "?slug",
-          "?date",
-          "?title",
-          "?summary",
-          "?tags",
-          "?blocks",
-        ],
+  const snap = database.evaluateWFS();
+  const matches = database.query(
+    {
+      rel: "blog_post",
+      args: [
+        { tag: "var", name: "?slug" },
+        { tag: "var", name: "?date" },
+        { tag: "var", name: "?title" },
+        { tag: "var", name: "?summary" },
+        { tag: "var", name: "?tags" },
+        { tag: "var", name: "?blocks" },
       ],
-      stdlib,
-      { database }
-    )
-  )) as BlogPost[];
+    },
+    snap
+  );
+  const rows: BlogPost[] = matches.map((m) => ({
+    slug: String(valToJson(m.get("?slug") ?? { tag: "str", value: "" })),
+    date: String(valToJson(m.get("?date") ?? { tag: "str", value: "" })),
+    title: String(valToJson(m.get("?title") ?? { tag: "str", value: "" })),
+    summary: String(valToJson(m.get("?summary") ?? { tag: "str", value: "" })),
+    tags: valToJson(m.get("?tags") ?? { tag: "arr", items: [] }) as string[],
+    blocks: valToJson(
+      m.get("?blocks") ?? { tag: "arr", items: [] }
+    ) as BlogBlock[],
+  }));
   return [...rows].sort((a, b) => {
     const dateCmp = b.date.localeCompare(a.date);
     return dateCmp === 0 ? a.slug.localeCompare(b.slug) : dateCmp;

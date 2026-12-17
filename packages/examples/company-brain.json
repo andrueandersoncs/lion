@@ -1,466 +1,215 @@
 [
   "begin",
-  [
-    "relation",
-    "org_node",
-    ["id", "label", "kind", "owner", "summary", "tone"],
-    {
-      "certified": true,
-      "description": "Company brain entities: teams, initiatives, decisions, and commitments",
-      "key": ["id"]
-    }
-  ],
-  [
-    "relation",
-    "org_edge",
-    ["from", "to", "rel", "tone"],
-    {
-      "certified": true,
-      "references": { "from": ["org_node", "id"], "to": ["org_node", "id"] }
-    }
-  ],
-  [
-    "relation",
-    "commitment",
-    ["id", "topic", "target", "source", "owner_id"],
-    { "key": ["id"] }
-  ],
-  ["relation", "ui_state", ["k", "v"], { "key": ["k"] }],
-  [
-    "fact",
-    [
-      "org_node",
-      "maya",
-      "Maya Chen",
-      "owner",
-      "VP Product",
-      "Owns Q3 launch roadmap and enterprise readiness sign-off.",
-      "ok"
-    ],
-    [
-      "org_node",
-      "devon",
-      "Devon Park",
-      "owner",
-      "Infra Lead",
-      "Leads multi-region sync engine and storage durability milestones.",
-      "ok"
-    ],
-    [
-      "org_node",
-      "launch",
-      "Q3 Enterprise Launch",
-      "initiative",
-      "maya",
-      "GA milestone requiring audited multi-region sync and SOC2 sign-off.",
-      "accent"
-    ],
-    [
-      "org_node",
-      "adr_sync",
-      "ADR-19: Prolly Sync",
-      "decision",
-      "devon",
-      "Chose content-addressed Prolly trees over central locks for offline branch merges.",
-      "ok"
-    ],
-    [
-      "org_node",
-      "soc2",
-      "SOC2 Audit Gate",
-      "audit_gate",
-      "maya",
-      "External auditor requires immutable evidence log before GA date.",
-      "warn"
-    ],
-    ["org_edge", "maya", "launch", "sponsors", "ok"],
-    ["org_edge", "devon", "adr_sync", "authored", "ok"],
-    ["org_edge", "adr_sync", "launch", "enables", "ok"],
-    ["org_edge", "soc2", "launch", "gates", "warn"],
-    [
-      "commitment",
-      "c1",
-      "GA Launch Date",
-      "Oct 15",
-      "Board Deck p.4 (Sep 02)",
-      "maya"
-    ],
-    [
-      "commitment",
-      "c2",
-      "GA Launch Date",
-      "Nov 01",
-      "Infra RFC-19 (Sep 14)",
-      "devon"
-    ],
-    [
-      "commitment",
-      "c3",
-      "Audit Evidence",
-      "Prolly Merkle Log",
-      "Security Review #12",
-      "maya"
-    ],
-    ["ui_state", "selected", "launch"],
-    ["ui_state", "aligned", false]
-  ],
-  ["relation", "conflict", ["topic"]],
+  ["rel", "org_node", ["quote", ["str", "str", "str", "str", "str", "str"]]],
+  ["rel", "org_edge", ["quote", ["str", "str", "str", "str"]]],
+  ["rel", "commitment", ["quote", ["str", "str", "str", "str", "str"]]],
+  ["rel", "conflict", ["quote", ["str"]]],
+
+  ["fact", "org_node", ["quote", "maya"], ["quote", "Maya Chen"], ["quote", "owner"], ["quote", "VP Product"], ["quote", "Owns Q3 launch roadmap and enterprise readiness sign-off."], ["quote", "ok"]],
+  ["fact", "org_node", ["quote", "devon"], ["quote", "Devon Park"], ["quote", "owner"], ["quote", "Infra Lead"], ["quote", "Leads multi-region sync engine and storage durability."], ["quote", "ok"]],
+  ["fact", "org_node", ["quote", "launch"], ["quote", "Q3 Enterprise Launch"], ["quote", "initiative"], ["quote", "maya"], ["quote", "GA milestone requiring audited multi-region sync and SOC2 sign-off."], ["quote", "accent"]],
+  ["fact", "org_node", ["quote", "adr_sync"], ["quote", "ADR-19: Prolly Sync"], ["quote", "decision"], ["quote", "devon"], ["quote", "Chose content-addressed Prolly trees for offline branch merges."], ["quote", "ok"]],
+  ["fact", "org_node", ["quote", "soc2"], ["quote", "SOC2 Audit Gate"], ["quote", "audit_gate"], ["quote", "maya"], ["quote", "External auditor requires immutable evidence log before GA."], ["quote", "warn"]],
+
+  ["fact", "org_edge", ["quote", "maya"], ["quote", "launch"], ["quote", "sponsors"], ["quote", "ok"]],
+  ["fact", "org_edge", ["quote", "devon"], ["quote", "adr_sync"], ["quote", "authored"], ["quote", "ok"]],
+  ["fact", "org_edge", ["quote", "adr_sync"], ["quote", "launch"], ["quote", "enables"], ["quote", "ok"]],
+  ["fact", "org_edge", ["quote", "soc2"], ["quote", "launch"], ["quote", "gates"], ["quote", "warn"]],
+
+  ["fact", "commitment", ["quote", "c1"], ["quote", "GA Launch Date"], ["quote", "Oct 15"], ["quote", "Board Deck p.4 (Sep 02)"], ["quote", "maya"]],
+  ["fact", "commitment", ["quote", "c2"], ["quote", "GA Launch Date"], ["quote", "Nov 01"], ["quote", "Infra RFC-19 (Sep 14)"], ["quote", "devon"]],
+  ["fact", "commitment", ["quote", "c3"], ["quote", "Audit Evidence"], ["quote", "Prolly Merkle Log"], ["quote", "Security Review #12"], ["quote", "maya"]],
+
   [
     "rule",
+    "r-conflict",
     ["conflict", "?t"],
-    ["commitment", "?id1", "?t", "?a", "?_s1", "?_o1"],
-    ["commitment", "?id2", "?t", "?b", "?_s2", "?_o2"],
-    ["not", ["=", "?a", "?b"]]
+    ["commitment", "?id1", "?t", "?a", "?_", "?_"],
+    ["commitment", "?id2", "?t", "?b", "?_", "?_"],
+    ["when", ["not", ["=", "?a", "?b"]]]
   ],
+  ["store/commit", ["store/rev"], { "aligned": false }],
   [
-    "define",
-    "view",
+    "fn",
+    [],
     [
-      "lambda",
-      [],
+      "let",
       [
-        "begin",
+        ["isAligned", ["store/get", ["quote", "aligned"]]],
+        ["conflicts", ["query", ["conflict", "?t"]]],
+        ["hasConflict", [">", ["len", "conflicts"], 0]],
         [
-          "define",
-          "sel",
-          ["array/head", ["find", "?v", ["ui_state", "selected", "?v"]]]
-        ],
-        [
-          "define",
-          "is_aligned",
-          ["array/head", ["find", "?v", ["ui_state", "aligned", "?v"]]]
-        ],
-        [
-          "define",
-          "active_conflicts",
-          [
-            "cond",
-            [
-              "is_aligned",
-              [
-                "assuming",
-                [
-                  "fact",
-                  [
-                    "commitment",
-                    "c1",
-                    "GA Launch Date",
-                    "Nov 01",
-                    "Aligned Exec Decision (Sep 18)",
-                    "maya"
-                  ]
-                ],
-                ["find", "?t", ["conflict", "?t"]]
-              ]
-            ],
-            ["else", ["find", "?t", ["conflict", "?t"]]]
-          ]
-        ],
-        [
-          "define",
           "nodes",
           [
-            "find",
-            {
-              "group": "?kind",
-              "id": "?id",
-              "label": "?label",
-              "subtitle": "?kind",
-              "tone": "?tone"
-            },
-            ["org_node", "?id", "?label", "?kind", "?_o", "?_sum", "?tone"]
+            "map",
+            [
+              "fn",
+              ["r"],
+              {
+                "id": ["get", "r", ["quote", "?id"]],
+                "label": ["get", "r", ["quote", "?lbl"]],
+                "group": ["get", "r", ["quote", "?kind"]],
+                "subtitle": ["get", "r", ["quote", "?owner"]],
+                "tone": ["get", "r", ["quote", "?tone"]]
+              }
+            ],
+            ["query", ["org_node", "?id", "?lbl", "?kind", "?owner", "?_sum", "?tone"]]
           ]
         ],
         [
-          "define",
           "edges",
           [
-            "find",
-            { "from": "?a", "label": "?r", "to": "?b", "tone": "?t" },
-            ["org_edge", "?a", "?b", "?r", "?t"]
-          ]
-        ],
-        [
-          "define",
-          "sel_info",
-          [
-            "array/head",
+            "map",
             [
-              "find",
+              "fn",
+              ["r"],
               {
-                "kind": "?k",
-                "label": "?l",
-                "owner": "?o",
-                "summary": "?sum"
-              },
-              ["org_node", "sel", "?l", "?k", "?o", "?sum", "?_t"]
-            ]
+                "from": ["get", "r", ["quote", "?f"]],
+                "to": ["get", "r", ["quote", "?t"]],
+                "label": ["get", "r", ["quote", "?rel"]]
+              }
+            ],
+            ["query", ["org_edge", "?f", "?t", "?rel", "?_tone"]]
           ]
         ],
         [
-          "define",
-          "commit_rows",
+          "commitRows",
           [
-            "cond",
+            "map",
             [
-              "is_aligned",
+              "fn",
+              ["r"],
               [
-                "assuming",
-                [
-                  "fact",
-                  [
-                    "commitment",
-                    "c1",
-                    "GA Launch Date",
-                    "Nov 01",
-                    "Aligned Exec Decision (Sep 18)",
-                    "maya"
-                  ]
-                ],
-                [
-                  "find",
-                  {
-                    "id": "?owner",
-                    "owner": "?owner",
-                    "source": "?src",
-                    "target": "?val",
-                    "topic": "?topic"
-                  },
-                  ["commitment", "?_cid", "?topic", "?val", "?src", "?owner"]
-                ]
+                "list",
+                ["get", "r", ["quote", "?topic"]],
+                ["get", "r", ["quote", "?target"]],
+                ["get", "r", ["quote", "?src"]],
+                ["get", "r", ["quote", "?own"]]
               ]
             ],
-            [
-              "else",
-              [
-                "find",
-                {
-                  "id": "?owner",
-                  "owner": "?owner",
-                  "source": "?src",
-                  "target": "?val",
-                  "topic": "?topic"
-                },
-                ["commitment", "?_cid", "?topic", "?val", "?src", "?owner"]
-              ]
-            ]
+            ["query", ["commitment", "?_id", "?topic", "?target", "?src", "?own"]]
           ]
-        ],
-        ["define", "why_conflict", ["why", ["conflict", "GA Launch Date"]]],
+        ]
+      ],
+      [
+        "ui/stack",
+        { "gap": ["quote", "lg"] },
         [
-          "ui/stack",
-          { "gap": "lg" },
+          "ui/hero",
+          {
+            "eyebrow": ["quote", "Graph-as-Code Blueprint · Company Brain"],
+            "title": ["quote", "Company Brain & Decision Alignment"],
+            "subtitle": [
+              "quote",
+              "Unifies owners, initiatives, ADRs, and cited commitments in one Datalog graph with automatic contradiction detection and why provenance."
+            ]
+          }
+        ],
+        [
+          "ui/row",
+          { "gap": ["quote", "md"] },
           [
-            "ui/hero",
+            "ui/metric",
+            { "label": ["quote", "Org entities"], "value": ["len", "nodes"] }
+          ],
+          [
+            "ui/metric",
+            { "label": ["quote", "Cited commitments"], "value": ["len", "commitRows"] }
+          ],
+          [
+            "ui/metric",
             {
-              "badges": [
-                "quote",
-                [
-                  { "label": "Company Brain", "tone": "accent" },
-                  { "label": "Evidence Provenance", "tone": "ok" },
-                  { "label": "Live Contradiction Detection", "tone": "warn" }
-                ]
-              ],
-              "eyebrow": "Omnigraph Blueprint 01 · Org Knowledge",
-              "subtitle": "Unify people, initiatives, ADRs, and commitments in one typed graph. Lion automatically flags conflicting commitments and traces every claim back to its source.",
-              "title": "Company Brain & Decision Alignment"
+              "label": ["quote", "Open contradictions"],
+              "value": ["len", "conflicts"],
+              "tone": ["if", "hasConflict", ["quote", "error"], ["quote", "ok"]]
             }
-          ],
-          [
-            "ui/grid",
-            { "cols": 3, "gap": "md" },
-            [
-              "ui/metric",
-              {
-                "caption": "Typed people, decisions, and gates",
-                "label": "Org Entities",
-                "value": ["array/length", "nodes"]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "caption": "Backed by cited source docs",
-                "label": "Tracked Commitments",
-                "tone": "ok",
-                "value": ["array/length", "commit_rows"]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "caption": [
-                  "cond",
+          ]
+        ],
+        [
+          "ui/toggle",
+          {
+            "id": ["quote", "align"],
+            "label": ["quote", "Align Maya's Board Deck GA date to Nov 01"],
+            "checked": "isAligned",
+            "onChange": [
+              "quote",
+              [
+                "begin",
+                ["store/commit", ["store/rev"], { "aligned": "value" }],
+                [
+                  "if",
+                  "value",
                   [
-                    ["=", ["array/length", "active_conflicts"], 0],
-                    "All launch targets aligned"
+                    "begin",
+                    ["retract", "commitment", ["quote", "c1"], ["quote", "GA Launch Date"], ["quote", "Oct 15"], ["quote", "Board Deck p.4 (Sep 02)"], ["quote", "maya"]],
+                    ["fact", "commitment", ["quote", "c1"], ["quote", "GA Launch Date"], ["quote", "Nov 01"], ["quote", "Aligned Exec Decision (Sep 18)"], ["quote", "maya"]]
                   ],
-                  ["else", "Board Deck vs Infra RFC disagree"]
-                ],
-                "label": "Open Contradictions",
-                "tone": [
-                  "cond",
-                  [["=", ["array/length", "active_conflicts"], 0], "ok"],
-                  ["else", "warn"]
-                ],
-                "value": ["array/length", "active_conflicts"]
-              }
+                  [
+                    "begin",
+                    ["retract", "commitment", ["quote", "c1"], ["quote", "GA Launch Date"], ["quote", "Nov 01"], ["quote", "Aligned Exec Decision (Sep 18)"], ["quote", "maya"]],
+                    ["fact", "commitment", ["quote", "c1"], ["quote", "GA Launch Date"], ["quote", "Oct 15"], ["quote", "Board Deck p.4 (Sep 02)"], ["quote", "maya"]]
+                  ]
+                ]
+              ]
             ]
+          }
+        ],
+        [
+          "if",
+          "hasConflict",
+          [
+            "ui/alert",
+            {
+              "tone": ["quote", "warn"],
+              "title": ["quote", "Contradictory commitments on GA Launch Date"]
+            },
+            ["quote", "Board Deck cites Oct 15 while Infra RFC-19 commits to Nov 01."]
           ],
           [
-            "ui/section",
+            "ui/alert",
             {
-              "badge": [
-                "cond",
-                ["is_aligned", "Aligned"],
-                ["else", "1 Conflict Detected"]
-              ],
-              "step": "01",
-              "subtitle": "Click any node to highlight its direct sponsors, decisions, and dependencies. Toggle alignment to simulate reconciling the conflicting GA launch date.",
-              "title": "Explore Organization Graph",
-              "tone": ["cond", ["is_aligned", "ok"], ["else", "warn"]]
+              "tone": ["quote", "ok"],
+              "title": ["quote", "All leadership commitments aligned"]
             },
+            ["quote", "Zero conflicting targets across all cited artifacts."]
+          ]
+        ],
+        [
+          "ui/grid",
+          { "columns": 2, "gap": ["quote", "lg"] },
+          [
+            "ui/card",
+            {
+              "title": ["quote", "Organization decision graph"],
+              "subtitle": ["quote", "Teams, ADRs, initiatives, and audit gates"]
+            },
+            ["ui/graph", { "nodes": "nodes", "edges": "edges" }]
+          ],
+          [
+            "ui/stack",
+            { "gap": ["quote", "md"] },
+            [
+              "ui/why",
+              { "title": ["quote", "Contradiction proof trace: GA Launch Date"] },
+              ["why", ["conflict", ["quote", "GA Launch Date"]]]
+            ],
             [
               "ui/card",
-              [
-                "ui/toggle",
-                {
-                  "checked": "is_aligned",
-                  "label": "Apply Exec Alignment Decision: move Board Deck target from Oct 15 -> Nov 01 (assuming)",
-                  "onChange": [
-                    "quote",
-                    ["fact", ["ui_state", "aligned", "value"]]
-                  ]
-                }
-              ]
-            ],
-            [
-              "cond",
-              [
-                ["=", ["array/length", "active_conflicts"], 0],
-                [
-                  "ui/alert",
-                  { "title": "Commitments Reconciled", "tone": "ok" },
-                  "Both Product and Infra now commit to Nov 01. Zero active contradictions remain in the Company Brain."
-                ]
-              ],
-              [
-                "else",
-                [
-                  "ui/alert",
-                  {
-                    "title": "Contradiction Derived by Datalog: GA Launch Date",
-                    "tone": "warn"
-                  },
-                  "Maya's Board Deck commits to Oct 15 while Devon's Infra RFC-19 commits to Nov 01. Toggle alignment above or inspect the provenance below."
-                ]
-              ]
-            ],
-            [
-              "ui/graph",
               {
-                "edges": "edges",
-                "height": 220,
-                "layout": "layered",
-                "nodes": "nodes",
-                "onSelect": [
-                  "quote",
-                  ["fact", ["ui_state", "selected", "value"]]
-                ],
-                "selected": "sel",
-                "title": "Organization Knowledge Graph"
-              }
-            ]
-          ],
-          [
-            "ui/section",
-            {
-              "step": "02",
-              "subtitle": "Clicking a commitment row highlights its owner in the graph above and syncs the focused context panel on the right.",
-              "title": "Linked Commitments & Focused Context"
-            },
-            [
-              "ui/split",
-              { "gap": "md", "ratio": "3:2" },
+                "title": ["quote", "Cited commitments"],
+                "subtitle": ["quote", "Tracked with source & owner provenance"]
+              },
               [
                 "ui/table",
                 {
-                  "columns": [
-                    "quote",
-                    [
-                      { "key": "topic", "label": "Topic" },
-                      { "key": "target", "label": "Commitment" },
-                      { "key": "source", "label": "Cited Source" },
-                      { "key": "owner", "label": "Owner" }
-                    ]
-                  ],
-                  "onSelect": [
-                    "quote",
-                    ["fact", ["ui_state", "selected", "value"]]
-                  ],
-                  "rowKey": "id",
-                  "rows": "commit_rows",
-                  "selected": "sel",
-                  "title": "Source-Backed Commitments (click a row to focus owner)"
+                  "columns": ["quote", ["Topic", "Target", "Source", "Owner"]],
+                  "rows": "commitRows"
                 }
-              ],
-              [
-                "ui/card",
-                {
-                  "subtitle": ["object/get", "sel_info", "summary"],
-                  "title": ["object/get", "sel_info", "label"]
-                },
-                [
-                  "ui/kv",
-                  {
-                    "columns": 2,
-                    "items": [
-                      "array/make",
-                      { "label": "Entity ID", "mono": true, "value": "sel" },
-                      {
-                        "label": "Kind",
-                        "value": ["object/get", "sel_info", "kind"]
-                      },
-                      {
-                        "label": "Owner / Lead",
-                        "value": ["object/get", "sel_info", "owner"]
-                      },
-                      {
-                        "label": "Conflict Status",
-                        "value": [
-                          "cond",
-                          ["is_aligned", "Clear"],
-                          ["else", "Needs Sign-off"]
-                        ]
-                      }
-                    ]
-                  }
-                ]
               ]
-            ]
-          ],
-          [
-            "ui/section",
-            {
-              "step": "03",
-              "subtitle": "Expand the derivation tree to audit exactly which two facts triggered the GA Launch Date contradiction.",
-              "title": "Audit Contradiction Provenance"
-            },
-            [
-              "ui/accordion",
-              {
-                "badge": "why(conflict)",
-                "open": false,
-                "subtitle": "Kernel-checked Datalog derivation tree for the date discrepancy",
-                "title": "Inspect Derivation Proof for GA Launch Date Conflict"
-              },
-              ["ui/why", { "title": "Derivation Tree" }, "why_conflict"]
             ]
           ]
         ]
       ]
-    ],
-    { "persist": true }
-  ],
-  ["view"]
+    ]
+  ]
 ]

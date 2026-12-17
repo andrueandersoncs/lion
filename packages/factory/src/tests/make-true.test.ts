@@ -2,15 +2,6 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import {
-  approveChange,
-  type ChangeProposal,
-  createSession,
-  evalLionSync,
-  type MakeTrueProblem,
-  makeTrue,
-  verifyChange,
-} from "@lionlang/core";
 import { Arbitrary, Effect, Schema } from "effect";
 import { chooseFinding } from "../improvement.ts";
 import {
@@ -18,6 +9,20 @@ import {
   planHole,
   startFactoryStudioServer,
 } from "../index.ts";
+import {
+  approveChange,
+  type ChangeProposal,
+  type MakeTrueProblem,
+  makeTrue,
+  verifyChange,
+} from "../lion-planner.ts";
+import {
+  createFactorySession,
+  evalLionSync,
+  loadFactoryDb,
+  queryDb,
+  quoteFactExpr,
+} from "../lion-runtime.ts";
 import { checkDispatch, reservation } from "../plan-dispatch.ts";
 import { digest } from "../plan-world.ts";
 
@@ -40,19 +45,34 @@ describe("Bounded change synthesis", () => {
     { n: price },
     ({ n }) => {
       const claims = Array.from({ length: n }, (_, i) => `root,${i}`);
-      const coverage = read(
-        "../../../core/src/modules/planning/plan-coverage.json"
-      );
-      const missing = (seen: string[]) =>
-        evalLionSync([
+      const coverage = [
+        "begin",
+        ["rel", "required", ["quote", ["str"]]],
+        ["rel", "visited", ["quote", ["str"]]],
+        ["rel", "missing", ["quote", ["str"]]],
+        [
+          "rule",
+          "r_miss",
+          ["missing", "?p"],
+          ["required", "?p"],
+          ["not", ["visited", "?p"]],
+        ],
+        [
+          "rule",
+          "r_extra",
+          ["missing", "?p"],
+          ["visited", "?p"],
+          ["not", ["required", "?p"]],
+        ],
+      ];
+      const missing = (seen: string[]) => {
+        const db = loadFactoryDb([
           ...coverage,
-          [
-            "fact",
-            ...claims.map((x) => ["required", x]),
-            ...seen.map((x) => ["visited", x]),
-          ],
-          ["find", "?p", ["missing", "?p"]],
+          ...claims.map((x) => quoteFactExpr(["required", x])),
+          ...seen.map((x) => quoteFactExpr(["visited", x])),
         ]);
+        return queryDb(db, ["missing", "?p"]).map((r) => r.p);
+      };
       expect(missing(claims)).toEqual([]);
       for (const x of claims) {
         expect(missing(claims.filter((c) => c !== x))).toEqual([x]);
@@ -83,13 +103,13 @@ describe("Bounded change synthesis", () => {
         program: [
           "begin",
           ...["done", "open", "key", "unsafe", "goal"].map((n) => [
-            "relation",
+            "rel",
             n,
-            ["id"],
+            ["quote", ["any"]],
           ]),
-          ["rule", ["unsafe", 1], ["open", 1], ["not", ["key", 1]]],
-          ["rule", ["goal", 1], ["done", 1]],
-          ["rule", ["goal", 1], ["open", 1]],
+          ["rule", "r_unsafe", ["unsafe", 1], ["open", 1], ["not", ["key", 1]]],
+          ["rule", "r_goal1", ["goal", 1], ["done", 1]],
+          ["rule", "r_goal2", ["goal", 1], ["open", 1]],
         ],
         revision: "one",
         actions,
@@ -129,7 +149,7 @@ describe("Bounded change synthesis", () => {
     "requires every intermediate state to preserve access and returns only a new isolated snapshot",
     { x: price, y: price },
     ({ x, y }) => {
-      const db = createSession();
+      const db = createFactorySession();
       db.evalSync(deploy.program);
       const program = db.snapshot() as unknown[];
       const p = {
@@ -170,13 +190,23 @@ describe("Bounded change synthesis", () => {
         failed: 0,
       });
       const after = approveChange(p, q, q.digest) as unknown[];
-      expect(evalLionSync([...after, ["query", deploy.goal]])).toEqual([{}]);
       expect(
-        evalLionSync([...after, ["query", ["can", "bo", "publish"]]])
+        queryDb(loadFactoryDb(after), [
+          "can",
+          ["quote", "bo"],
+          ["quote", "deploy"],
+        ])
+      ).toEqual([{}]);
+      expect(
+        queryDb(loadFactoryDb(after), [
+          "can",
+          ["quote", "bo"],
+          ["quote", "publish"],
+        ])
       ).toEqual([]);
       expect(db.snapshot()).toEqual(program);
       expect(JSON.stringify(after)).not.toContain("make_true_observation");
-      db.evalSync(["retract", ["suspended", "bo"]]);
+      db.evalSync(["retract", "suspended", ["quote", "bo"]]);
       expect(
         verifyChange({ ...p, program: db.snapshot() as unknown[] }, q)
       ).toBe(false);
@@ -248,7 +278,7 @@ describe("Bounded change synthesis", () => {
         { ...deploy, observe: [] },
         {
           ...deploy,
-          program: [...deploy.program, ["fact", ["suspended", "new"]]],
+          program: [...deploy.program, ["fact", "suspended", ["quote", "new"]]],
         },
       ]) {
         expect(verifyChange(current, q)).toBe(false);
@@ -280,7 +310,12 @@ describe("Bounded change synthesis", () => {
         {
           program: [
             ...deploy.program,
-            ["rule", ["make_true_observation", 0], ["suspended", "bo"]],
+            [
+              "rule",
+              "r_obs",
+              ["make_true_observation", 0],
+              ["suspended", ["quote", "bo"]],
+            ],
           ],
         },
         { preserve: [{ atom: deploy.goal, holds: true }] },
@@ -295,7 +330,11 @@ describe("Bounded change synthesis", () => {
           ...deploy,
           program: [
             ...deploy.program,
-            ["fact", ["suspended", "before_make_true_observation_after"]],
+            [
+              "fact",
+              "suspended",
+              ["quote", "before_make_true_observation_after"],
+            ],
           ],
         }).cost
       ).toBe(2);
@@ -308,11 +347,7 @@ describe("Bounded change synthesis", () => {
     { x: price },
     ({ x }) => {
       const problem = {
-        expression: [
-          "lambda",
-          ["n"],
-          ["number/add", "n", ["func/hole", "offset", "number"]],
-        ],
+        expression: ["fn", ["n"], ["+", "n", ["hole", "offset:number"]]],
         candidates: [
           { value: x + 1, cost: 1 },
           { value: x, cost: 2 },
@@ -328,7 +363,7 @@ describe("Bounded change synthesis", () => {
         {
           ...problem,
           candidates: [],
-          expression: ["lambda", ["n"], ["func/hole", "x", ["number"]]],
+          expression: ["fn", ["n"], ["hole", "x:unknown"]],
         },
         { ...problem, candidates: [{ value: x, cost: 1, enabled: false }] },
         { ...problem, cases: [{ args: [1], expected: x + 1, optional: true }] },
@@ -430,8 +465,8 @@ describe("Bounded change synthesis", () => {
         budget: 4,
         program: [
           "begin",
-          ["relation", "done", ["id"]],
-          ["relation", "extra", ["id"]],
+          ["rel", "done", ["quote", ["any"]]],
+          ["rel", "extra", ["quote", ["any"]]],
         ],
         goal: ["done", x],
         preserve: [],
@@ -445,10 +480,10 @@ describe("Bounded change synthesis", () => {
         value: () => [1, 0],
         enumerable: false,
       });
-      const db = createSession();
+      const db = createFactorySession();
       db.evalSync(approveChange(p, q, q.digest));
-      expect(db.evalSync(["query", ["extra", x]])).toEqual([]);
-      expect(db.evalSync(["query", ["done", x]])).toEqual([{}]);
+      expect(queryDb(db.database, ["extra", x])).toEqual([]);
+      expect(queryDb(db.database, ["done", x])).toEqual([{}]);
     },
     small
   );
@@ -465,7 +500,7 @@ describe("Bounded change synthesis", () => {
       const p: MakeTrueProblem = {
         revision: "dispatch",
         budget: 2,
-        program: ["begin", ["relation", "reserve", ["id"]]],
+        program: ["begin", ["rel", "reserve", ["quote", ["any"]]]],
         goal: ["reserve", id],
         preserve: [],
         actions: [

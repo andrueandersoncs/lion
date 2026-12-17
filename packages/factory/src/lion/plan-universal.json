@@ -1,12 +1,57 @@
-["begin",
- ["relation","input_row",["id"]],
- ["relation","accepted",["id"]],
- ["relation","gap",["id"]],
- ["rule",["gap","?i"],["input_row","?i"],["not",["accepted","?i"]]],
- ["rule",["gap","?i"],["accepted","?i"],["not",["input_row","?i"]]],
- ["define","claim",["proof/prove",["not",["gap","?i"]]]],
- ["define","tree",["object/get","claim","proof",null]],
- {"proved":["object/get","claim","proved"],"proof":"tree",
-  "valid":["and",["not",["object/get","claim","vacuous",false]],["proof/valid?","tree"]],
-  "control":["assuming",["retract",["accepted",0]],["find","?i",["gap","?i"]]]}
+[
+  "begin",
+  ["rel", "input_row", ["quote", ["any"]]],
+  ["rel", "accepted", ["quote", ["any"]]],
+  ["rel", "gap", ["quote", ["any"]]],
+  ["rule", "r_gap_missing", ["gap", "?i"], ["input_row", "?i"], ["not", ["accepted", "?i"]]],
+  ["rule", "r_gap_extra", ["gap", "?i"], ["accepted", "?i"], ["not", ["input_row", "?i"]]],
+  [
+    "let",
+    [
+      ["inputs", ["query", ["input_row", "?i"]]],
+      ["gaps", ["query", ["gap", "?i"]]],
+      [
+        "claim",
+        [
+          "prove",
+          {
+            "kind": ["quote", "lia"],
+            "sys": [
+              "list",
+              { "coeffs": ["quote", [1]], "rhs": ["len", "gaps"] },
+              { "coeffs": ["quote", [-1]], "rhs": -1 }
+            ]
+          }
+        ]
+      ],
+      ["proved", ["=", ["get", "claim", ["quote", "status"]], ["quote", "unsat"]]],
+      ["vacuous", ["=", ["len", "inputs"], 0]],
+      [
+        "valid",
+        [
+          "if",
+          ["not", "vacuous"],
+          ["if", "proved", ["get", ["verify", ["get", "claim", ["quote", "certId"]]], ["quote", "ok"]], false],
+          false
+        ]
+      ],
+      [
+        "control",
+        [
+          "arr/sort",
+          [
+            "map",
+            ["fn", ["r"], ["get", "r", ["quote", "?i"]]],
+            ["db/assume", ["quote", [["retract", "accepted", 0]]], ["quote", ["query", ["gap", "?i"]]]]
+          ]
+        ]
+      ]
+    ],
+    {
+      "proved": "proved",
+      "proof": "claim",
+      "valid": "valid",
+      "control": "control"
+    }
+  ]
 ]

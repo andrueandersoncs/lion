@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
-import { evalLionSync } from "@lionlang/core";
 import { Effect, Schema } from "effect";
 import { vi } from "vitest";
 import { acpOutcome, runAcpStage } from "../acp-client.ts";
 import { buildWorkerEnv } from "../harness.ts";
+import { evalLionSync } from "../lion-runtime.ts";
 import { effectiveTiming, workerClock, workerLimits } from "../worker-clock.ts";
 
 // Real ACP pipes, with only the controller's clock advanced. Each message lets
@@ -222,7 +222,19 @@ it.prop(
   ({ n }) => {
     const unit = Math.abs(n) + 1;
     const tick = (total: number | null, elapsed: number, quiet: number) =>
-      evalLionSync([...policy, ["tick", total, 2 * unit, elapsed, quiet]]);
+      evalLionSync([
+        policy,
+        [
+          "quote",
+          {
+            deadline: total,
+            elapsed,
+            inactivity: 2 * unit,
+            op: "tick",
+            quiet,
+          },
+        ],
+      ]);
     expect(tick(null, 4 * unit, 0)).toBe(2 * unit);
     expect(tick(null, 4 * unit, unit)).toBe(unit);
     expect(tick(null, 4 * unit, 2 * unit)).toBe("idle_timeout");

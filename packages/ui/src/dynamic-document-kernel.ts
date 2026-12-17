@@ -1,4 +1,3 @@
-// Generated from specs/ui/dynamic-document-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Formally verified gradual-enrichment dynamic document kernel for @lionlang/ui and @lionlang/repl: span overlap detection, ambiguity gating (mux-c-text-parsing-ambiguity), suggestion review state transitions, formula metrics, and bounded enrichment progress.
  *

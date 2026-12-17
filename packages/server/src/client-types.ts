@@ -1,15 +1,21 @@
 /**
- * Typed HTTP and SSE client SDK interfaces, method options, and wire result types for `@lionlang/cli`.
+ * Typed HTTP, SSE, and DIS client SDK interfaces, method options, and wire
+ * result types for `@lionlang/server` (`./client`).
  */
 
-import type {
-  EmptyFilterDiagnostic,
-  ForeignKeyEdge,
-  JoinHop,
-  OntologySearchHit,
-  ProgramSchemaMode,
-  ProllyRoot,
-} from "@lionlang/core/logic";
+import type { ProgramSchemaMode, Val } from "@lionlang/core";
+
+export type {
+  BranchRef,
+  CommitAuditReport,
+  CommitDiff,
+  CommitRecord,
+  GcOptions,
+  GcResult,
+  GcRootPin,
+  MergeResult,
+} from "@lionlang/store/browser";
+export type { CalmReport, MonotonicDeltaPayload } from "./session-helpers.ts";
 
 export interface LionClientOptions {
   readonly authToken?: string;
@@ -21,53 +27,45 @@ export interface LionClientOptions {
 
 export interface LionCommitResult {
   readonly changed: boolean;
+  readonly commitId: string;
   readonly deduplicated?: boolean;
+  readonly merkleRoot: string;
   readonly metrics: Record<string, unknown>;
   readonly revision: number;
   readonly value: unknown;
 }
 
 export interface LionCommitReceipt {
+  readonly commitId: string;
   readonly found: true;
   readonly idempotencyKey: string;
+  readonly merkleRoot: string;
   readonly revision: number;
   readonly value: unknown;
 }
 
 export interface LionEvalResult {
-  readonly diagnostics?: readonly EmptyFilterDiagnostic[];
+  readonly complete?: boolean;
+  readonly error?: string;
+  readonly holes?: readonly unknown[];
   readonly metrics: Record<string, unknown>;
   readonly revision: number;
   readonly value: unknown;
 }
 
-export interface LionProllyDiffItem {
-  readonly beforeForm?: unknown;
-  readonly confluent?: boolean;
-  readonly form: unknown;
-  readonly key: string;
-  readonly kind:
-    | "define"
-    | "fact"
-    | "invariant"
-    | "relation"
-    | "rule"
-    | "schema";
-  readonly relation?: string;
+export interface LionEvalValResult {
+  readonly metrics: Record<string, unknown>;
+  readonly revision: number;
+  readonly value: Val;
 }
 
-export interface LionProllyDiffResult {
-  readonly added: readonly LionProllyDiffItem[];
-  readonly confluentAdded: number;
-  readonly coordinatedAdded: number;
-  readonly fetchedBlocks: number;
-  readonly identical: boolean;
-  readonly localRoot: ProllyRoot;
-  readonly remoteRoot: ProllyRoot;
-  readonly removed: readonly LionProllyDiffItem[];
+export interface LionMerkleResult {
+  readonly baseFactCount: number;
+  readonly hash: string;
+  readonly headCommitId: string | null;
+  readonly merkleRoot: string;
   readonly revision: number;
-  readonly roundTrips: number;
-  readonly updated: readonly LionProllyDiffItem[];
+  readonly ruleCount: number;
 }
 
 export interface LionWatchEvent {
@@ -75,7 +73,9 @@ export interface LionWatchEvent {
   readonly answers?: readonly unknown[];
   readonly error?: string;
   readonly event: "delta" | "error" | "initial";
+  readonly missedRevisions?: number;
   readonly removed?: readonly unknown[];
+  readonly resumedFromRevision?: number;
   readonly revision?: number;
   readonly tag?: string;
 }
@@ -86,70 +86,43 @@ export interface LionHealthResult {
   readonly revision: number;
 }
 
+export interface LionEvalOptions {
+  readonly branch?: string;
+  readonly incomplete?: boolean;
+}
+
 export interface LionCommitOptions {
   readonly branch?: string;
+  readonly expectedParent?: string | null;
   readonly expectedRevision?: number;
   readonly idempotencyKey?: string;
+  readonly message?: string;
   readonly meta?: Readonly<Record<string, unknown>>;
 }
 
 export interface LionCommitRetryOptions {
   readonly branch?: string;
   readonly maxRetries?: number;
+  readonly message?: string;
   readonly meta?: Readonly<Record<string, unknown>>;
 }
 
 export interface LionBranchArgs {
   readonly action: "delete" | "fork" | "list" | "merge";
+  readonly conflictStrategy?: "fail" | "ours" | "theirs";
+  readonly from?: string;
+  readonly keepBranch?: boolean;
   readonly name?: string;
-  readonly requireBaseRevision?: boolean;
+  readonly target?: string;
 }
 
 export interface LionSchemaOptions {
-  readonly branch?: string;
   readonly mode?: ProgramSchemaMode;
-  readonly strict?: boolean;
-}
-
-export interface LionDiffProllyOptions {
-  readonly branch?: string;
-  readonly peerBranch?: string;
-  readonly peerUrl?: string;
-  readonly targetBranch?: string;
-}
-
-export interface LionSearchOntologyOptions {
-  readonly branch?: string;
-  readonly limit?: number;
-  readonly seenRelations?: readonly string[];
-}
-
-export interface LionSearchOntologyResult {
-  readonly hits: readonly OntologySearchHit[];
-  readonly query: string;
-  readonly revision: number;
-}
-
-export interface LionDiscoverFksOptions {
-  readonly branch?: string;
-  readonly includeInferred?: boolean;
-}
-
-export interface LionDiscoverFksResult {
-  readonly foreignKeys: readonly ForeignKeyEdge[];
-  readonly revision: number;
-}
-
-export interface LionJoinPathResult {
-  readonly found: boolean;
-  readonly from: string;
-  readonly path: readonly JoinHop[];
-  readonly revision: number;
-  readonly to: string;
 }
 
 export interface LionWatchOptions {
   readonly branch?: string;
+  readonly lastEventId?: number | string;
   readonly signal?: AbortSignal;
 }
 

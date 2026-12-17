@@ -194,7 +194,7 @@ describe("Agent-session User Intent Fact Database and non-vacuous coverage proof
         const rows = await handle.queryIntents([
           "active_intent",
           "?id",
-          probeTopic,
+          ["quote", probeTopic],
           "?scope",
           "?pol",
           "?stmt",

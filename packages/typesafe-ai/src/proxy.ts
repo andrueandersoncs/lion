@@ -5,7 +5,10 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 export interface TypesafeProxyOptions {
-  readonly fetchFn?: typeof fetch;
+  readonly fetchFn?: (
+    input: string | URL | Request,
+    init?: RequestInit
+  ) => Promise<Response>;
   readonly maxBodyBytes?: number;
   readonly readBody?: (
     req: IncomingMessage,

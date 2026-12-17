@@ -1,12 +1,6 @@
-// Generated from specs/metrics/git-spawn-env-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified decision kernel determining when a git child-process spawn must pass an explicit sanitized env option to prevent hook GIT_DIR / core.bare=true corruption.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] dynamic cwd or repo-init git spawns without env are always unsafe (proved: true, proof/valid?: true)
- * - [prove] passing a sanitized explicit env option always satisfies the git-spawn safety invariant (proved: true, proof/valid?: true)
- * - [prove] spreading raw process.env on dynamic cwd or repo-init git spawns is always unsafe (proved: true, proof/valid?: true)
- * - [prove] fixed repo-root read-only git spawns remain safe without overriding hook env (proved: true, proof/valid?: true)
+ * Decision kernel determining when a git child-process spawn must pass an explicit
+ * sanitized env option to prevent hook GIT_DIR / core.bare=true corruption.
  */
 
 /** Returns true iff a git spawn targets a dynamic/non-REPOSITORY cwd or invokes a repo-mutating subcommand (init/clone/worktree), requiring explicit env sanitization. */

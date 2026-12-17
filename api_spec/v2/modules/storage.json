@@ -1,0 +1,25 @@
+{
+  "module": "storage",
+  "package": "@lionlang/core",
+  "description": "Layer-B storage algebras (bitemporal + physical excision, Prolly/Merkle SHA-256 roots, OCC versioned store, overlays, 3-way merge), database persistence snapshots, and canonical wire/program formatting.",
+  "symbols": [
+    { "name": "BitemporalStore", "subpath": ".", "kind": "class", "since": "0.29.0", "lifecycle": "stable", "notes": "Append-only bitemporal store supporting valid-time/tx-time queries and physical excision with audit receipts." },
+    { "name": "VersionedStore", "subpath": ".", "kind": "class", "since": "0.29.0", "lifecycle": "stable", "notes": "Optimistic concurrency control (OCC) versioned key-value store with Prolly Merkle roots." },
+    { "name": "OverlayStore", "subpath": ".", "kind": "class", "since": "0.29.0", "lifecycle": "stable", "notes": "Zero-copy copy-on-write overlay over a base key-value map." },
+    { "name": "prollyRoot", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Computes the history-independent SHA-256 Prolly/Merkle root of a canonical key-value map." },
+    { "name": "sha256Hex", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Pure deterministic SHA-256 hex digest helper." },
+    { "name": "mergeKv3", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "3-way key-value merge with explicit conflict reporting." },
+    { "name": "snapshotDatabase", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Captures a serializable DatabaseSnapshot (relations, base facts, rules, Merkle root) from a DatalogEngine." },
+    { "name": "saveDatabase", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Serializes a DatalogEngine snapshot to a canonical Lion JSON program." },
+    { "name": "loadDatabase", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Loads a saved Lion JSON database snapshot into a fresh DatalogEngine." },
+    { "name": "runIncomplete", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Evaluates a program containing typed holes and reports hole closures and partial values." },
+    { "name": "defaultLiteralForSchema", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Returns a canonical default JSON literal satisfying a Schema." },
+    { "name": "encodeWire", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Encodes a canonical Val into lossless JSON wire representation." },
+    { "name": "decodeWire", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Decodes a JSON wire representation into a canonical Val." },
+    { "name": "stringifyWire", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Encodes a canonical Val as a deterministic wire JSON string." },
+    { "name": "parseWire", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Parses a wire JSON string into a canonical Val." },
+    { "name": "canonicalSortedJson", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Produces deterministic key-sorted JSON text." },
+    { "name": "formatLionProgram", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Deterministically formats a Lion JSON S-expression program." },
+    { "name": "isPlainObject", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Type guard identifying plain JSON object records." }
+  ]
+}

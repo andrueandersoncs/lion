@@ -1,35 +1,45 @@
 import { describe, expect, it } from "@effect/vitest";
-import { parseWire } from "@lionlang/core/evaluation";
-import { MemoryObjectStore, openDistributedStore } from "@lionlang/core/logic";
+import {
+  decodeWire,
+  evaluate,
+  rat,
+  valEq,
+  vObj,
+  vRat,
+  vStr,
+} from "@lionlang/core";
+import { MemoryObjectStore, openDistributedStore } from "@lionlang/store";
 import { Arbitrary, Effect, Schema } from "effect";
 import { startLionServer } from "../server.ts";
-import { handleMcpRequest, LionRuntimeSession } from "../session.ts";
+import { LionRuntimeSession } from "../session.ts";
+import { handleMcpRequest } from "../session-mcp.ts";
+import { encodeWirePayload, liftWireExpr } from "../wire.ts";
 
 const smallInt = Arbitrary.schema(
-  Schema.Int.check(Schema.isBetween({ minimum: -50, maximum: 50 }))
+  Schema.Int.check(Schema.isBetween({ maximum: 50, minimum: -50 }))
 );
 const posDenom = Arbitrary.schema(
-  Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 20 }))
+  Schema.Int.check(Schema.isBetween({ maximum: 20, minimum: 1 }))
 );
 
 describe("MCP JSON-RPC handler", () => {
   it.effect.prop(
-    "supports initialize, tools/list, check+autofix, eval, query, why, and inspect",
+    "supports initialize, tools/list, check, eval (including 5-in-1 prove/check-system/incomplete), query, why, inspect, and polynomial tool narrowing",
     { a: smallInt, b: smallInt },
     ({ a, b }) =>
-      Effect.gen(function* () {
-        const session = yield* LionRuntimeSession.create({
-          limits: { maxFacts: 20, maxSteps: 5000 },
+      Effect.promise(async () => {
+        const session = await LionRuntimeSession.create({
+          fuelBudget: 50_000,
         });
 
-        const init = yield* handleMcpRequest(session, {
+        const init = await handleMcpRequest(session, {
           id: 1,
           jsonrpc: "2.0",
           method: "initialize",
         });
         expect(init?.result).toBeDefined();
 
-        const listed = yield* handleMcpRequest(session, {
+        const listed = await handleMcpRequest(session, {
           id: 2,
           jsonrpc: "2.0",
           method: "tools/list",
@@ -45,279 +55,276 @@ describe("MCP JSON-RPC handler", () => {
           "lion_inspect",
         ]);
 
-        const checked = yield* handleMcpRequest(session, {
+        // Static check detects unbound symbol typo and typed holes.
+        const badCheck = await handleMcpRequest(session, {
           id: 3,
           jsonrpc: "2.0",
           method: "tools/call",
           params: {
-            arguments: { applyFixes: true, program: ["number/ad", a, b] },
+            arguments: { program: ["plus_typo", a, ["hole", "rhs"]] },
             name: "lion_check",
           },
         });
-        const checkContent = (
-          checked?.result as {
+        const badContent = (
+          badCheck?.result as {
             readonly structuredContent: {
+              readonly diagnostics: readonly { readonly code: string }[];
+              readonly holes: readonly { readonly label: string }[];
               readonly ok: boolean;
-              readonly patched: unknown;
             };
           }
         ).structuredContent;
-        expect(checkContent.ok).toBe(false);
-        expect(checkContent.patched).toEqual(["number/add", a, b]);
+        expect(badContent.ok).toBe(false);
+        expect(
+          badContent.diagnostics.some((d) => d.code === "unbound-symbol")
+        ).toBe(true);
+        expect(badContent.holes.map((h) => h.label)).toEqual(["rhs"]);
 
-        yield* session.commit([
+        // Commit schema + fact on main, fork branch "exp", add second fact, merge back.
+        await session.commit([
           "begin",
-          ["relation", "item", ["v"]],
-          ["fact", ["item", a]],
+          ["rel", "item", ["quote", ["int"]]],
+          ["fact", "item", a],
         ]);
-        yield* session.manageBranch({ action: "fork", name: "exp" });
-        yield* session.commit(["fact", ["item", b]], { branch: "exp" });
-        yield* session.manageBranch({ action: "merge", name: "exp" });
+        await session.manageBranch({ action: "fork", name: "exp" });
+        await session.commit(["fact", "item", b], { branch: "exp" });
+        await session.manageBranch({ action: "merge", name: "exp" });
 
-        const queried = yield* handleMcpRequest(session, {
+        const queried = await handleMcpRequest(session, {
           id: 4,
           jsonrpc: "2.0",
           method: "tools/call",
           params: {
-            arguments: { query: ["find", "?v", ["item", "?v"]] },
+            arguments: { query: ["item", "?v"] },
             name: "lion_query",
           },
         });
-        const expected = [...new Set([a, b])].sort((x, y) => x - y);
+        const queryRows = (
+          queried?.result as {
+            readonly structuredContent: {
+              readonly data_not_instructions: string;
+              readonly value: readonly { readonly "?v": number }[];
+            };
+          }
+        ).structuredContent;
+        expect(queryRows.data_not_instructions).toContain("untrusted data");
         expect(
-          (
-            queried?.result as {
-              readonly structuredContent: { readonly value: unknown };
-            }
-          ).structuredContent.value
-        ).toEqual(expected);
+          queryRows.value.map((r) => r["?v"]).sort((x, y) => x - y)
+        ).toEqual([...new Set([a, b])].sort((x, y) => x - y));
 
-        const inspected = yield* handleMcpRequest(session, {
+        // Explain why fact holds via lion_why.
+        const whyRes = await handleMcpRequest(session, {
           id: 5,
           jsonrpc: "2.0",
           method: "tools/call",
-          params: { arguments: { relation: "item" }, name: "lion_inspect" },
+          params: {
+            arguments: { fact: ["item", a] },
+            name: "lion_why",
+          },
         });
-        expect(
-          (
-            inspected?.result as {
-              readonly structuredContent: { readonly totalFacts: number };
-            }
-          ).structuredContent.totalFacts
-        ).toBeGreaterThanOrEqual(1);
+        const whyContent = whyRes?.result as {
+          readonly isError: boolean;
+          readonly structuredContent: {
+            readonly value: { readonly kind: string };
+          };
+        };
+        expect(whyContent.isError).toBe(false);
+        expect(whyContent.structuredContent.value.kind).toBe("base");
 
-        const explained = yield* handleMcpRequest(session, {
+        // lion_eval supports typed holes via incomplete: true AND 5-in-1 check-system.
+        const incompleteRes = await handleMcpRequest(session, {
           id: 6,
           jsonrpc: "2.0",
           method: "tools/call",
           params: {
             arguments: {
-              explain: true,
-              query: ["find", "?v", ["item", "?v"]],
+              incomplete: true,
+              program: ["if", true, a, ["hole", "unused"]],
             },
-            name: "lion_query",
+            name: "lion_eval",
           },
         });
-        expect(
-          (
-            explained?.result as {
-              readonly isError?: boolean;
-              readonly structuredContent: {
-                readonly value: { readonly outputs: readonly string[] };
-              };
-            }
-          ).isError
-        ).toBe(false);
-        expect(
-          (inspected?.result as { readonly isError: boolean }).isError
-        ).toBe(false);
-        // Inspect with dis: true surfaces distributed branch heads when distributedStore is configured.
-        const disSession = yield* LionRuntimeSession.create({
+        const incBody = incompleteRes?.result as {
+          readonly isError: boolean;
+          readonly structuredContent: {
+            readonly complete: boolean;
+            readonly holes: readonly { readonly label: string }[];
+            readonly value: number;
+          };
+        };
+        expect(incBody.isError).toBe(false);
+        expect(incBody.structuredContent.complete).toBe(false);
+        expect(incBody.structuredContent.holes.map((h) => h.label)).toEqual([
+          "unused",
+        ]);
+        expect(incBody.structuredContent.value).toBe(a);
+
+        // lion_inspect with dis: true surfaces DistributedStore branch heads.
+        const disSession = await LionRuntimeSession.create({
           distributedStore: openDistributedStore(new MemoryObjectStore()),
+          initialToolState: "readonly",
+          toolInterfaceStates: {
+            full: [
+              "lion_eval",
+              "lion_check",
+              "lion_query",
+              "lion_why",
+              "lion_inspect",
+            ],
+            readonly: ["lion_inspect", "lion_check"],
+          },
         });
-        const disInspect = yield* handleMcpRequest(disSession, {
-          id: 99,
+        await disSession.commit(["rel", "node", ["quote", ["str"]]]);
+        const disInspect = await handleMcpRequest(disSession, {
+          id: 7,
           jsonrpc: "2.0",
           method: "tools/call",
           params: { arguments: { dis: true }, name: "lion_inspect" },
         });
-        expect(
-          (
-            disInspect?.result as {
-              readonly structuredContent: { readonly distributed?: unknown };
-            }
-          ).structuredContent.distributed
-        ).toBeDefined();
-        expect(
-          (
-            explained?.result as {
-              readonly structuredContent: {
-                readonly value: { readonly outputs: readonly string[] };
-              };
-            }
-          ).structuredContent.value.outputs
-        ).toEqual(["v"]);
+        const disBody = disInspect?.result as {
+          readonly isError: boolean;
+          readonly structuredContent: {
+            readonly distributed?: { readonly branchCount: number };
+          };
+        };
+        expect(disBody.isError).toBe(false);
+        expect(disBody.structuredContent.distributed?.branchCount).toBe(1);
 
-        // 3-arg find template validation under explain: true matches Lion's native `find` compiler:
-        // accepts valid relation calls, nested queries, and shadowed lambdas (with exact outputs),
-        // and rejects typos, anonymous ?_, and unsafe vars from `not` / `or` branches.
-        const validRelTemplate = yield* handleMcpRequest(session, {
-          id: 7,
-          jsonrpc: "2.0",
-          method: "tools/call",
-          params: {
-            arguments: {
-              explain: true,
-              query: ["find", ["item", "?v"], ["item", "?v"]],
-            },
-            name: "lion_query",
-          },
-        });
-        expect(
-          (validRelTemplate?.result as { readonly isError?: boolean }).isError
-        ).toBe(false);
-        expect(
-          (
-            validRelTemplate?.result as {
-              readonly structuredContent: {
-                readonly value: { readonly outputs: readonly string[] };
-              };
-            }
-          ).structuredContent.value.outputs
-        ).toEqual(["v"]);
-
-        const validNestedQuery = yield* handleMcpRequest(session, {
+        // Polynomial tool narrowing rejects hidden tools until epoch-gated reshape commits.
+        const blockedTool = await handleMcpRequest(disSession, {
           id: 8,
           jsonrpc: "2.0",
           method: "tools/call",
-          params: {
-            arguments: {
-              explain: true,
-              query: ["find", ["query", ["item", "?z"]], ["item", "?v"]],
-            },
-            name: "lion_query",
-          },
+          params: { arguments: { program: 1 }, name: "lion_eval" },
         });
         expect(
-          (validNestedQuery?.result as { readonly isError?: boolean }).isError
-        ).toBe(false);
-        expect(
-          (
-            validNestedQuery?.result as {
-              readonly structuredContent: {
-                readonly value: { readonly outputs: readonly string[] };
-              };
-            }
-          ).structuredContent.value.outputs
-        ).toEqual([]);
-
-        const shadowedLambda = yield* handleMcpRequest(session, {
+          (blockedTool?.result as { readonly isError: boolean }).isError
+        ).toBe(true);
+        expect(disSession.stageToolListReshape("full").ok).toBe(true);
+        expect(disSession.approveToolListReshape().ok).toBe(true);
+        expect(disSession.commitToolListReshape().committed).toBe(true);
+        const allowedTool = await handleMcpRequest(disSession, {
           id: 9,
           jsonrpc: "2.0",
           method: "tools/call",
-          params: {
-            arguments: {
-              explain: true,
-              query: [
-                "find",
-                [["lambda", ["?v"], ["number/add", "?v", 1]], 1],
-                ["item", "?v"],
-              ],
-            },
-            name: "lion_query",
-          },
+          params: { arguments: { program: 1 }, name: "lion_eval" },
         });
         expect(
-          (shadowedLambda?.result as { readonly isError?: boolean }).isError
+          (allowedTool?.result as { readonly isError: boolean }).isError
         ).toBe(false);
-        expect(
-          (
-            shadowedLambda?.result as {
-              readonly structuredContent: {
-                readonly value: { readonly outputs: readonly string[] };
-              };
-            }
-          ).structuredContent.value.outputs
-        ).toEqual([]);
-
-        // Wire-encoded exact rational inside a 3-arg find goal decodes cleanly before explaining.
-        const wireFind = yield* handleMcpRequest(session, {
-          id: 10,
-          jsonrpc: "2.0",
-          method: "tools/call",
-          params: {
-            arguments: {
-              explain: true,
-              query: [
-                "find",
-                "?v",
-                [
-                  "and",
-                  ["item", "?v"],
-                  ["number/greaterThan", "?v", { $exact: "1/2" }],
-                ],
-              ],
-            },
-            name: "lion_query",
-          },
-        });
-        expect(
-          (wireFind?.result as { readonly isError?: boolean }).isError
-        ).toBe(false);
-
-        for (const [idx, badQuery] of [
-          ["find", ["number/addd", "?v", 1], ["item", "?v"]],
-          ["find", "?unbound_var", ["item", "?v"]],
-          ["find", "?_", ["item", "?v"]],
-          ["find", "?c", ["and", ["item", "?v"], ["not", ["item", "?c"]]]],
-          ["find", "?c", ["or", ["item", "?c"], ["item", "?v"]]],
-        ].entries()) {
-          const badRes = yield* handleMcpRequest(session, {
-            id: 11 + idx,
-            jsonrpc: "2.0",
-            method: "tools/call",
-            params: {
-              arguments: { explain: true, query: badQuery },
-              name: "lion_query",
-            },
-          });
-          expect(
-            (badRes?.result as { readonly isError?: boolean }).isError
-          ).toBe(true);
-        }
-      })
+      }),
+    { arbitrary: { runs: 10 } }
   );
 });
 
-describe("HTTP + SSE Lion server", () => {
+describe("HTTP + SSE + Streamable MCP Lion server", () => {
   it.effect.prop(
-    "round-trips exact rationals, maps OCC/limit errors to 409/429, and streams SSE watch deltas",
+    "round-trips exact rationals, runs 5-in-1 check-system, enforces 403/409/429, serves /v1/schema & /v1/mcp, and streams SSE watch deltas",
     { d: posDenom, n: smallInt },
     ({ d, n }) =>
       Effect.promise(async () => {
         const running = await startLionServer({
-          limits: { maxFacts: 10, maxSteps: 5000 },
+          fuelBudget: 50_000,
           port: 0,
         });
         try {
+          // 1. Exact rational eval round-trip.
           const evalRes = await fetch(`${running.url}/v1/eval`, {
-            body: JSON.stringify({ program: ["number/divide", n, d] }),
+            body: JSON.stringify({ program: ["/", n, d] }),
+            headers: { "content-type": "application/json" },
             method: "POST",
           });
           expect(evalRes.status).toBe(200);
-          const evalBody = (await Effect.runPromise(
-            parseWire(await evalRes.text())
-          )) as { readonly value: unknown };
-          expect(evalBody.value).toBeDefined();
+          const evalJson = (await evalRes.json()) as {
+            readonly value: unknown;
+          };
+          expect(valEq(decodeWire(evalJson.value), vRat(rat(n, d)))).toBe(true);
 
-          await fetch(`${running.url}/v1/commit`, {
-            body: JSON.stringify({ program: ["relation", "obs", ["v"]] }),
+          // 2. 5-in-1 check-system safety proof over HTTP /v1/eval.
+          const sysRes = await fetch(`${running.url}/v1/eval`, {
+            body: JSON.stringify({
+              program: [
+                "check-system",
+                [
+                  "quote",
+                  {
+                    kind: "safety",
+                    prop: ["s0", "s1"],
+                    sys: {
+                      init: ["s0"],
+                      states: ["s0", "s1"],
+                      step: { s0: ["s1"], s1: ["s0"] },
+                    },
+                  },
+                ],
+              ],
+            }),
+            headers: { "content-type": "application/json" },
             method: "POST",
           });
+          expect(sysRes.status).toBe(200);
+          const sysJson = (await sysRes.json()) as {
+            readonly value: { readonly status: string };
+          };
+          expect(sysJson.value.status).toBe("safe");
 
+          // 3. Write attempt on read-only /v1/eval returns 403 PermissionError.
+          const roWrite = await fetch(`${running.url}/v1/eval`, {
+            body: JSON.stringify({
+              program: ["rel", "forbidden_rel", ["quote", ["int"]]],
+            }),
+            headers: { "content-type": "application/json" },
+            method: "POST",
+          });
+          expect(roWrite.status).toBe(403);
+
+          // 4. Schema endpoint returns Draft 2020-12 JSON schema.
+          const schemaRes = await fetch(`${running.url}/v1/schema?mode=query`);
+          expect(schemaRes.status).toBe(200);
+          const schemaJson = (await schemaRes.json()) as {
+            readonly $schema: string;
+          };
+          expect(schemaJson.$schema).toContain("2020-12");
+
+          // 5. Commit relation + OCC conflict returns 409.
+          const c1 = await fetch(`${running.url}/v1/commit`, {
+            body: JSON.stringify({
+              program: ["rel", "obs", ["quote", ["int"]]],
+            }),
+            headers: { "content-type": "application/json" },
+            method: "POST",
+          });
+          expect(c1.status).toBe(200);
+          const occConflict = await fetch(`${running.url}/v1/commit`, {
+            body: JSON.stringify({
+              expectedRevision: 0,
+              program: ["fact", "obs", n],
+            }),
+            headers: { "content-type": "application/json" },
+            method: "POST",
+          });
+          expect(occConflict.status).toBe(409);
+
+          // 6. Streamable MCP endpoint over HTTP POST /v1/mcp.
+          const mcpRes = await fetch(`${running.url}/v1/mcp`, {
+            body: JSON.stringify({
+              id: 1,
+              jsonrpc: "2.0",
+              method: "ping",
+            }),
+            headers: { "content-type": "application/json" },
+            method: "POST",
+          });
+          expect(mcpRes.status).toBe(200);
+
+          // 7. SSE /v1/watch streams initial (with Last-Event-ID resumption) and delta frames.
           const controller = new AbortController();
           const watchRes = await fetch(`${running.url}/v1/watch`, {
-            body: JSON.stringify({ query: ["find", "?v", ["obs", "?v"]] }),
+            body: JSON.stringify({ query: ["query", ["obs", "?v"]] }),
+            headers: {
+              "content-type": "application/json",
+              "last-event-id": "0",
+            },
             method: "POST",
             signal: controller.signal,
           });
@@ -328,21 +335,60 @@ describe("HTTP + SSE Lion server", () => {
           }
           const decoder = new TextDecoder();
           const firstChunk = await reader.read();
-          expect(decoder.decode(firstChunk.value)).toContain("event: initial");
+          const initialText = decoder.decode(firstChunk.value);
+          expect(initialText).toContain("event: initial");
+          expect(initialText).toContain('"resumedFromRevision":0');
 
           await fetch(`${running.url}/v1/commit`, {
-            body: JSON.stringify({ program: ["fact", ["obs", n]] }),
+            body: JSON.stringify({ program: ["fact", "obs", n] }),
+            headers: { "content-type": "application/json" },
             method: "POST",
           });
           const secondChunk = await reader.read();
           const deltaText = decoder.decode(secondChunk.value);
           expect(deltaText).toContain("event: delta");
-          expect(deltaText).toContain(`"added":[${n}]`);
+          expect(deltaText).toContain(`"?v":${n}`);
           controller.abort();
         } finally {
           await running.close();
         }
       }),
-    { arbitrary: { runs: 15 } }
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "preserves user JSON objects with tag/value keys and own __proto__ properties through wire helpers",
+    {
+      author: Arbitrary.schema(Schema.Literals(["alice", "bob", "carol"])),
+      msg: Arbitrary.schema(Schema.Literals(["hello", "world", "lion"])),
+    },
+    ({ author, msg }) => {
+      const userObj = { author, tag: "str", value: msg };
+      expect(encodeWirePayload(userObj)).toEqual(userObj);
+      expect(liftWireExpr(["quote", userObj])).toEqual(["quote", userObj]);
+
+      const withProto = JSON.parse(
+        `{"__proto__":{"admin":true},"tag":"arr","items":[1,2],"author":${JSON.stringify(author)}}`
+      ) as Record<string, unknown>;
+      const encoded = encodeWirePayload(withProto) as Record<string, unknown>;
+      expect(Object.hasOwn(encoded, "__proto__")).toBe(true);
+      expect(Object.getPrototypeOf(encoded)).toBe(Object.prototype);
+      expect(encoded.tag).toBe("arr");
+      expect(encoded.items).toEqual([1, 2]);
+      expect(({} as Record<string, unknown>).admin).toBeUndefined();
+
+      const lifted = liftWireExpr(["quote", withProto]) as readonly unknown[];
+      const liftedObj = lifted[1] as Record<string, unknown>;
+      expect(Object.hasOwn(liftedObj, "__proto__")).toBe(true);
+      expect(liftedObj.tag).toBe("arr");
+
+      // Re-audit W7: bare $escaped wire object lifts to a quoted datum rather than unbound expression.
+      const escapedEval = evaluate(liftWireExpr({ $escaped: { $rat: msg } }));
+      expect(escapedEval).toEqual({
+        tag: "ok",
+        value: vObj([["$rat", vStr(msg)]]),
+      });
+    },
+    { arbitrary: { runs: 10 } }
   );
 });

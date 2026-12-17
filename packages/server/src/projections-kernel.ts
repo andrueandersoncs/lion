@@ -1,29 +1,7 @@
-// Generated from specs/server/projections-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Formally verified kernel for watermark-gated durable reactive projections: bounded retry/DLQ/batch caps, monotone bounded exponential backoff, chunk-safe WAL cursor predicates, dual generation-fencing and stop-preservation async delivery guards, materialized snapshot freshness, and lag calculation.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] canAdvanceChunkKey agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] clampProjectionMaxAttempts agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] clampProjectionMaxEntities agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] clampProjectionQueueCap agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] computeProjectionBackoffMs agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] computeProjectionLag agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] isDeliveryGenerationCurrent agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] isWalEntryInWatermarkWindow agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] resolveExhaustedFailureStatus agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] shouldInspectWalChunk agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] clampProjectionMaxEntities stays within [1, 1000] and is idempotent (proved: true, proof/valid?: true)
- * - [prove] clampProjectionMaxAttempts stays within [1, 20] and is idempotent (proved: true, proof/valid?: true)
- * - [prove] clampProjectionQueueCap stays within [1, 10000] and is idempotent (proved: true, proof/valid?: true)
- * - [prove] computeProjectionBackoffMs always stays within [init, max] whenever 1 <= init <= max (proved: true, proof/valid?: true)
- * - [prove] computeProjectionBackoffMs is step-monotonic (attempt a <= attempt a + 1) (proved: true, proof/valid?: true)
- * - [prove] isWalEntryInWatermarkWindow rejects entries at or below lastSeq and entries above watermark (proved: true, proof/valid?: true)
- * - [prove] canAdvanceChunkKey never advances past a chunk containing entries above watermark (proved: true, proof/valid?: true)
- * - [prove] isDeliveryGenerationCurrent rejects every pre-replay stale delivery generation (proved: true, proof/valid?: true)
- * - [prove] resolveExhaustedFailureStatus preserves stopped status and fences stale generations and DLQ-enabled runs (proved: true, proof/valid?: true)
- * - [prove] effectiveSnapshotWatermark is always at least both batchWatermark and latestWatermark (proved: true, proof/valid?: true)
- * - [prove] computeProjectionLag is always non-negative and zero when caught up (proved: true, proof/valid?: true)
+ * Pure kernel for watermark-gated durable reactive projections: bounded retry/DLQ/batch caps,
+ * monotone bounded exponential backoff, chunk-safe WAL cursor predicates, dual generation-fencing
+ * and stop-preservation async delivery guards, materialized snapshot freshness, and lag calculation.
  */
 
 export type ProjectionStatus = "running" | "stopped" | "error";

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation";
-import { stdlib } from "@lionlang/core/modules";
+import {
+  checkSafety,
+  createKernel,
+  type FinSys,
+  isDataVal,
+  type JsonExpr,
+  valToJson,
+  verifyProof,
+} from "@lionlang/core";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
   BUILTIN_PATTERN_SEARCHES,
@@ -171,7 +178,7 @@ describe("gradual enrichment dynamic documents (@lionlang/ui)", () => {
       v2: intBetween(10, 120),
     },
     ({ addDuplicate, commitMode, formulaMode, v1, v2 }) =>
-      Effect.gen(function* () {
+      Effect.promise(async () => {
         const lines = [
           `latency_a: ${v1} ms`,
           `latency_b: ${v2} ms`,
@@ -239,7 +246,13 @@ describe("gradual enrichment dynamic documents (@lionlang/ui)", () => {
           expect(snapshot.ambiguousCount).toBe(0);
         }
 
-        const evalResult = yield* run(snapshot.lionProgram, stdlib);
+        const kernel = createKernel();
+        const evalOut = kernel.eval(snapshot.lionProgram as JsonExpr);
+        expect(evalOut.tag).toBe("ok");
+        const evalResult =
+          evalOut.tag === "ok" && isDataVal(evalOut.value)
+            ? valToJson(evalOut.value)
+            : null;
         expect(Array.isArray(evalResult)).toBe(true);
         if (commitMode === "none") {
           expect(evalResult).toEqual([]);
@@ -251,7 +264,7 @@ describe("gradual enrichment dynamic documents (@lionlang/ui)", () => {
           editingId: initial[0]?.id,
           showControls: true,
         });
-        const report = yield* verifyUiTree(tree, {
+        const report = await verifyUiTree(tree, {
           viewId: `dyndoc-${commitMode}-${formulaMode}`,
         });
         expect(report.violations).toEqual([]);
@@ -260,121 +273,97 @@ describe("gradual enrichment dynamic documents (@lionlang/ui)", () => {
     { arbitrary: { runs: 18 } }
   );
 
-  it.effect.prop(
-    "live dynamic-document enrichment traces conform to non-leakage and monotonic commitment under proof/trace and proof/valid?",
+  it.prop(
+    "live dynamic-document enrichment traces conform to non-leakage and monotonic commitment under checkSafety and verifyProof",
     { v1: intBetween(1, 80), v2: intBetween(1, 80) },
-    ({ v1, v2 }) =>
-      Effect.gen(function* () {
-        const text = [
-          `latency_a: ${v1} ms`,
-          `latency_b: ${v2} ms`,
-          "- [x] Ship verified kernel @alice",
-        ].join("\n");
-        const extracted = extractDynamicSuggestions(
-          text,
-          BUILTIN_PATTERN_SEARCHES
-        );
-        const s0Eval = evaluateDynamicDocument({
-          formulaMode: "committed-only",
-          overrides: {},
-          text,
-          title: "Trace",
-        });
-        const partialOverrides: Record<string, SuggestionOverride> = {};
-        if (extracted[0] !== undefined) {
-          partialOverrides[extracted[0].id] = {
-            fields: extracted[0].fields,
-            status: "accepted",
-          };
-        }
-        const s1Eval = evaluateDynamicDocument({
-          formulaMode: "committed-only",
-          overrides: partialOverrides,
-          text,
-          title: "Trace",
-        });
-        const allOverrides: Record<string, SuggestionOverride> = {};
-        for (const s of extracted) {
-          allOverrides[s.id] = { fields: s.fields, status: "accepted" };
-        }
-        const s2Eval = evaluateDynamicDocument({
-          formulaMode: "committed-only",
-          overrides: allOverrides,
-          text,
-          title: "Trace",
-        });
+    ({ v1, v2 }) => {
+      const text = [
+        `latency_a: ${v1} ms`,
+        `latency_b: ${v2} ms`,
+        "- [x] Ship verified kernel @alice",
+      ].join("\n");
+      const extracted = extractDynamicSuggestions(
+        text,
+        BUILTIN_PATTERN_SEARCHES
+      );
+      const s0Eval = evaluateDynamicDocument({
+        formulaMode: "committed-only",
+        overrides: {},
+        text,
+        title: "Trace",
+      });
+      const partialOverrides: Record<string, SuggestionOverride> = {};
+      if (extracted[0] !== undefined) {
+        partialOverrides[extracted[0].id] = {
+          fields: extracted[0].fields,
+          status: "accepted",
+        };
+      }
+      const s1Eval = evaluateDynamicDocument({
+        formulaMode: "committed-only",
+        overrides: partialOverrides,
+        text,
+        title: "Trace",
+      });
+      const allOverrides: Record<string, SuggestionOverride> = {};
+      for (const s of extracted) {
+        allOverrides[s.id] = { fields: s.fields, status: "accepted" };
+      }
+      const s2Eval = evaluateDynamicDocument({
+        formulaMode: "committed-only",
+        overrides: allOverrides,
+        text,
+        title: "Trace",
+      });
 
-        const trace = [s0Eval, s1Eval, s2Eval].map((ev) => ({
-          committed: ev.committedCount,
-          total: ev.suggestions.length,
-          unreviewedLeaked:
-            ev.committedCount >
-            ev.suggestions.filter(
-              (s) => s.status === "accepted" || s.status === "edited"
-            ).length
-              ? 1
-              : 0,
-        }));
+      const trace = [s0Eval, s1Eval, s2Eval].map((ev, idx) => ({
+        committed: ev.committedCount,
+        id: `s${idx}`,
+        total: ev.suggestions.length,
+        unreviewedLeaked:
+          ev.committedCount >
+          ev.suggestions.filter(
+            (s) => s.status === "accepted" || s.status === "edited"
+          ).length
+            ? 1
+            : 0,
+      }));
+      expect(trace[0]?.committed).toBe(0);
+      expect((trace[1]?.committed ?? 0) > (trace[0]?.committed ?? 0)).toBe(
+        true
+      );
+      expect((trace[2]?.committed ?? 0) > (trace[1]?.committed ?? 0)).toBe(
+        true
+      );
 
-        const res = (yield* run(
-          [
-            "begin",
-            [
-              "define",
-              "tr",
-              [
-                "proof/prove",
-                {
-                  init: [
-                    "lambda",
-                    ["s"],
-                    [
-                      "and",
-                      ["=", ["object/get", "s", "committed"], 0],
-                      ["=", ["object/get", "s", "unreviewedLeaked"], 0],
-                      ["number/greaterThan", ["object/get", "s", "total"], 0],
-                    ],
-                  ],
-                  invariant: [
-                    "lambda",
-                    ["s"],
-                    [
-                      "and",
-                      ["=", ["object/get", "s", "unreviewedLeaked"], 0],
-                      [
-                        "number/lessThanOrEqualTo",
-                        ["object/get", "s", "committed"],
-                        ["object/get", "s", "total"],
-                      ],
-                    ],
-                  ],
-                  next: [
-                    "lambda",
-                    ["s", "s2"],
-                    [
-                      "and",
-                      [
-                        "number/greaterThan",
-                        ["object/get", "s2", "committed"],
-                        ["object/get", "s", "committed"],
-                      ],
-                      ["=", ["object/get", "s2", "unreviewedLeaked"], 0],
-                    ],
-                  ],
-                  trace: ["quote", trace],
-                },
-              ],
-            ],
-            {
-              proved: ["object/get", "tr", "proved"],
-              steps: ["object/get", "tr", "steps"],
-              valid: ["proof/valid?", "tr"],
-            },
-          ],
-          stdlib
-        )) as { proved: boolean; steps: number; valid: boolean };
-        expect(res).toEqual({ proved: true, steps: 2, valid: true });
-      }),
+      const sys: FinSys = {
+        init: new Set(["s0"]),
+        states: trace.map((t) => t.id),
+        step: new Map([
+          ["s0", new Set(["s1"])],
+          ["s1", new Set(["s2"])],
+          ["s2", new Set(["s2"])],
+        ]),
+      };
+      const safeProp = new Set(
+        trace
+          .filter(
+            (t) =>
+              t.unreviewedLeaked === 0 && t.committed <= t.total && t.total > 0
+          )
+          .map((t) => t.id)
+      );
+      const safety = checkSafety(sys, safeProp);
+      expect(safety.status).toBe("safe");
+      if (safety.status === "safe") {
+        const verdict = verifyProof(safety.cert, {
+          prop: safeProp,
+          sys,
+          tag: "invSafe",
+        });
+        expect(verdict.ok).toBe(true);
+      }
+    },
     { arbitrary: { runs: 12 } }
   );
 });

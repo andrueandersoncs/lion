@@ -1,14 +1,16 @@
 /**
- * Modular policy collector enforcing living-architecture verbatim anchor + workspace Reflexion convergence, direct .lion/model.json Datalog layer_violation and in_cycle evaluation, and .gitignore .lion/* allowlist hygiene.
+ * Modular policy collector enforcing living-architecture verbatim anchor +
+ * workspace Reflexion convergence, direct `.lion/model.json` Datalog
+ * `layer_violation` and `in_cycle` evaluation via `@lionlang/arch` (5-in-1 kernel),
+ * and `.gitignore` `.lion/*` allowlist hygiene.
  */
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { verifyLionArchitecture } from "@lionlang/arch";
-import { readJson, run } from "@lionlang/core/evaluation";
-import { LogicDatabase } from "@lionlang/core/logic";
-import { stdlib } from "@lionlang/core/modules";
-import { Effect } from "effect";
+import {
+  evaluateArchModelInvariants,
+  verifyLionArchitecture,
+} from "@lionlang/arch";
 import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface ArchModelDatalogProblem {
@@ -23,62 +25,38 @@ export const REQUIRED_DOT_LION_ALLOWLIST: readonly string[] = [
   "!.lion/model.json",
 ];
 
-/** Evaluates a .lion/model.json program inside Lion LogicDatabase and reports any derived Datalog layer_violation or in_cycle rows. */
+/** Evaluates a `.lion/model.json` program on the 5-in-1 `@lionlang/core` kernel via `@lionlang/arch` and reports derived `layer_violation` or `in_cycle` rows. */
 export const evaluateArchModelDatalog = (
   modelRaw: string
 ): readonly ArchModelDatalogProblem[] => {
-  const problems = [] as ArchModelDatalogProblem[];
-  const modelExpr = Effect.runSync(readJson(modelRaw));
-  const db = new LogicDatabase();
-  Effect.runSync(run(modelExpr, stdlib, { database: db }));
-  if (db.relations.has("layer_violation")) {
-    const lvRows = Effect.runSync(
-      run(
-        [
-          "find",
-          { reason: "?r", src: "?s", tgt: "?t" },
-          ["layer_violation", "?s", "?t", "?r"],
-        ],
-        stdlib,
-        { database: db }
-      )
-    ) as readonly {
-      readonly reason: unknown;
-      readonly src: unknown;
-      readonly tgt: unknown;
-    }[];
-    for (const row of lvRows) {
-      problems.push({
-        kind: "layer_violation",
-        message: String(row.reason),
-        subject: `${String(row.src)} -> ${String(row.tgt)}`,
-      });
-    }
+  const parsed: unknown = JSON.parse(modelRaw);
+  const summary = evaluateArchModelInvariants(parsed);
+  const problems: ArchModelDatalogProblem[] = [];
+  for (const lv of summary.layerViolations) {
+    problems.push({
+      kind: "layer_violation",
+      message: lv.reason,
+      subject: `${lv.src} -> ${lv.tgt}`,
+    });
   }
-  if (db.relations.has("in_cycle")) {
-    const cycleNodes = Effect.runSync(
-      run(["find", "?n", ["in_cycle", "?n"]], stdlib, { database: db })
-    ) as readonly unknown[];
-    for (const node of cycleNodes) {
-      const nodeId = String(node);
-      problems.push({
-        kind: "in_cycle",
-        message: `architecture cycle involves ${nodeId}`,
-        subject: nodeId,
-      });
-    }
+  for (const nodeId of summary.cycles) {
+    problems.push({
+      kind: "in_cycle",
+      message: `architecture cycle involves ${nodeId}`,
+      subject: nodeId,
+    });
   }
   return problems;
 };
 
-/** Checks .gitignore text for blanket .lion/ directory ignores or missing allowlist negations when .lion/* is ignored. */
+/** Checks `.gitignore` text for blanket `.lion/` directory ignores or missing allowlist negations when `.lion/*` is ignored. */
 export const auditGitignoreForDotLion = (
   content: string
 ): readonly string[] => {
   const lines = content.split(/\r?\n/).map((l) => l.trim());
   const active = lines.filter((l) => l.length > 0 && !l.startsWith("#"));
   const activeSet = new Set(active);
-  const issues = [] as string[];
+  const issues: string[] = [];
   for (const line of active) {
     if (line === ".lion/" || line === ".lion") {
       issues.push(line);
@@ -94,11 +72,11 @@ export const auditGitignoreForDotLion = (
   return issues;
 };
 
-/** Collects living_arch_problem (anchors, Reflexion, and Datalog layer_violation/in_cycle) and gitignore_blanket_ignores_dot_lion Lion fact atoms for a repository. */
+/** Collects `living_arch_problem` (anchors, Reflexion, and Datalog `layer_violation`/`in_cycle`) and `gitignore_blanket_ignores_dot_lion` Lion fact atoms. */
 export const collectLivingArchAndHookHygieneAtoms = (
   repoRoot: string
 ): readonly unknown[] => {
-  const atoms = [] as unknown[];
+  const atoms: unknown[] = [];
   const root = resolve(repoRoot);
   const modelPath = join(root, ".lion", "model.json");
   if (existsSync(modelPath)) {

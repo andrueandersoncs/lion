@@ -1,81 +1,229 @@
-import { run } from "@lionlang/core/evaluation";
-import { stdlib } from "@lionlang/core/modules";
-import { Effect } from "effect";
+/**
+ * Showcase CLI host exercising all five unified engines of `@lionlang/core`:
+ * Lisp (exact Q rationals, closures, ADT pattern matching, host interop),
+ * Datalog+- (`rel`/`fact`/`rule`/`query`/`why`/`assuming`), Proof Engine
+ * (`prove` SAT/LIA + `verify`), and State Machine & TLA+ (`check-system`).
+ */
+
+import {
+  createKernel,
+  encodeWire,
+  err,
+  isDataVal,
+  type JsonExpr,
+  makeHostFn,
+  ok,
+  ratCmp,
+  ratFromNumber,
+  vRat,
+} from "@lionlang/core";
 
 interface Example {
-  readonly expression: unknown;
+  readonly expression: JsonExpr;
   readonly name: string;
 }
 
 const examples: readonly Example[] = [
-  { name: "Arithmetic", expression: ["number/add", 1, 2] },
   {
-    name: "Sequential evaluation",
+    name: "Exact rational arithmetic",
+    expression: {
+      exactDecimal: [
+        "=",
+        ["+", ["rat", "1/10"], ["rat", "2/10"]],
+        ["rat", "3/10"],
+      ],
+      sum: ["+", 1, 2],
+      thirdTimesThree: ["*", ["rat", "1/3"], 3],
+    },
+  },
+  {
+    name: "Sequential binding & closures",
     expression: [
-      "begin",
-      ["define", "value", 10],
-      ["number/multiply", "value", 2],
+      "let",
+      [
+        ["value", 10],
+        ["double", ["fn", ["n"], ["*", "n", 2]]],
+      ],
+      ["double", "value"],
     ],
   },
   {
-    name: "Branching",
+    name: "Branching & collection transform",
     expression: [
-      "cond",
-      [["number/greaterThan", 5, 3], "greater"],
-      ["else", "smaller"],
+      "map",
+      ["fn", ["item"], ["if", [">", "item", 1], ["*", "item", 2], "item"]],
+      ["list", 1, 2, 3],
     ],
   },
   {
-    name: "Collection transform",
-    expression: [
-      "array/map",
-      ["array/make", 1, 2, 3],
-      ["lambda", ["item"], ["number/multiply", "item", 2]],
-    ],
-  },
-  {
-    name: "Structural pattern matching",
+    name: "Structural ADT pattern matching",
     expression: [
       "match",
-      { profile: { name: "Ada" }, type: "user" },
-      [
-        {
-          profile: { name: "value/string?" },
-          type: ["func/partial", "string/equals?", "user"],
-        },
-        ["lambda", ["user"], ["object/get-path", "user", "profile.name"]],
-      ],
-      ["lambda", ["value"], "value"],
+      ["adt", "User", ["quote", "Ada"], 3],
+      [["adt", "User", "name", "tier"], { name: "name", tier: "tier" }],
+      ["_", null],
     ],
   },
   {
-    name: "Nested object lookup",
+    name: "Datalog+- transitive reachability & why provenance",
     expression: [
-      "object/get-path",
-      { users: ["array/make", { name: "Grace" }, { name: "Lin" }] },
-      "users.1.name",
+      "begin",
+      ["rel", "edge", ["quote", ["str", "str"]]],
+      ["rel", "reach", ["quote", ["str", "str"]]],
+      ["fact", "edge", ["quote", "gateway"], ["quote", "auth"]],
+      ["fact", "edge", ["quote", "auth"], ["quote", "ledger"]],
+      ["rule", "r-base", ["reach", "?a", "?b"], ["edge", "?a", "?b"]],
+      [
+        "rule",
+        "r-step",
+        ["reach", "?a", "?c"],
+        ["reach", "?a", "?b"],
+        ["edge", "?b", "?c"],
+      ],
+      {
+        reachable: ["query", ["reach", ["quote", "gateway"], "?dst"]],
+        whyLedger: [
+          "why",
+          ["reach", ["quote", "gateway"], ["quote", "ledger"]],
+        ],
+      },
+    ],
+  },
+  {
+    name: "Proof Engine (CDCL SAT + exact Q LIA + kernel verify)",
+    expression: [
+      "let",
+      [
+        [
+          "satProof",
+          [
+            "prove",
+            { kind: ["quote", "sat"], cnf: ["quote", [[1], [-1, 2], [-2]]] },
+          ],
+        ],
+        [
+          "liaProof",
+          [
+            "prove",
+            {
+              kind: ["quote", "lia"],
+              sys: [
+                "quote",
+                [
+                  { coeffs: [2], rhs: 1 },
+                  { coeffs: [-2], rhs: -1 },
+                ],
+              ],
+            },
+          ],
+        ],
+      ],
+      {
+        satStatus: ["get", "satProof", ["quote", "status"]],
+        satVerified: [
+          "get",
+          ["verify", ["get", "satProof", ["quote", "certId"]]],
+          ["quote", "ok"],
+        ],
+        liaStatus: ["get", "liaProof", ["quote", "status"]],
+        liaVerified: [
+          "get",
+          ["verify", ["get", "liaProof", ["quote", "certId"]]],
+          ["quote", "ok"],
+        ],
+      },
+    ],
+  },
+  {
+    name: "TLA+ safety & weak-fairness liveness",
+    expression: [
+      "let",
+      [
+        [
+          "sys",
+          [
+            "quote",
+            {
+              states: ["idle", "work", "done"],
+              init: ["idle"],
+              step: {
+                idle: ["idle", "work"],
+                work: ["work", "done"],
+                done: ["done"],
+              },
+            },
+          ],
+        ],
+      ],
+      {
+        safety: [
+          "check-system",
+          {
+            kind: ["quote", "safety"],
+            sys: "sys",
+            prop: ["quote", ["idle", "work", "done"]],
+          },
+        ],
+        liveness: [
+          "check-system",
+          {
+            kind: ["quote", "liveness"],
+            sys: "sys",
+            goal: ["quote", ["done"]],
+            fairness: [
+              "quote",
+              [
+                {
+                  name: "progress",
+                  kind: "WF",
+                  act: { idle: ["work"], work: ["done"] },
+                },
+              ],
+            ],
+          },
+        ],
+      },
     ],
   },
 ];
 
-const results: { name: string; result: unknown }[] = [];
+const unwrapEval = (expr: JsonExpr, kernel = createKernel()): unknown => {
+  const out = kernel.eval(expr);
+  if (out.tag !== "ok") {
+    throw new Error(
+      out.tag === "err" ? out.error : `Evaluation halted (${out.tag})`
+    );
+  }
+  return isDataVal(out.value) ? encodeWire(out.value) : `<${out.value.tag}>`;
+};
 
-const hostInterop = await Effect.runPromise(
-  run(["clamp", 0, 100, "reading"], {
-    ...stdlib,
-    clamp: (minimum: number, maximum: number, value: number) =>
-      Math.min(maximum, Math.max(minimum, value)),
-    reading: 142,
-  })
+const clampHostFn = makeHostFn("clamp", (args) => {
+  const [lo, hi, value] = args;
+  if (lo?.tag !== "rat" || hi?.tag !== "rat" || value?.tag !== "rat") {
+    return err("clamp: expected 3 rational arguments (min, max, value)");
+  }
+  if (ratCmp(value.value, lo.value) < 0) {
+    return ok(vRat(lo.value));
+  }
+  if (ratCmp(value.value, hi.value) > 0) {
+    return ok(vRat(hi.value));
+  }
+  return ok(vRat(value.value));
+});
+
+const interopKernel = createKernel({
+  bindings: {
+    clamp: clampHostFn,
+    reading: vRat(ratFromNumber(142)),
+  },
+});
+
+const hostInterop = unwrapEval(["clamp", 0, 100, "reading"], interopKernel);
+const results = examples.map(({ expression, name }) => ({
+  name,
+  result: unwrapEval(expression),
+}));
+
+process.stdout.write(
+  `${JSON.stringify({ examples: results, hostInterop }, null, 2)}\n`
 );
-
-const output = { examples: results, hostInterop };
-
-for (const __item0 of examples) {
-  const expression = __item0.expression;
-  const name = __item0.name;
-  const result = await Effect.runPromise(run(expression, stdlib));
-  results.push({ name, result });
-}
-
-process.stdout.write(`${JSON.stringify(output, null, 2)}\n`);

@@ -2,99 +2,109 @@
   "begin",
   [
     "fact",
+    "blog_post",
     [
-      "blog_post",
-      "declarative-ui-prose-docs-migration",
-      "2026-12-05",
-      "Zero Raw HTML in Lion Docs: Migrating All 51 Diátaxis Pages onto Declarative ui/prose",
-      "How we migrated all 416 raw HTML blocks across 51 docs-model/pages/**/*.json files onto declarative @lionlang/ui programs (ui/prose, ui/heading, ui/table, ui/kv) with 100% bit-for-bit preservation of all 769 search anchors, 826 IDs, and 406 headings, enforced permanently by policy.",
+      "quote",
+      "declarative-ui-prose-docs-migration"
+    ],
+    [
+      "quote",
+      "2026-12-05"
+    ],
+    [
+      "quote",
+      "Zero Raw HTML in Lion Docs: Migrating All 51 Diátaxis Pages onto Declarative ui/prose"
+    ],
+    [
+      "quote",
+      "How we migrated all 416 raw HTML blocks across 51 docs-model/pages/**/*.json files onto declarative @lionlang/ui programs (ui/prose, ui/heading, ui/table, ui/kv) with 100% bit-for-bit preservation of all 769 search anchors, 826 IDs, and 406 headings, enforced permanently by policy."
+    ],
+    [
+      "quote",
       [
-        "quote",
-        [
-          "ui",
-          "docs",
-          "dogfooding",
-          "ssr",
-          "policy"
-        ]
-      ],
+        "ui",
+        "docs",
+        "dogfooding",
+        "ssr",
+        "policy"
+      ]
+    ],
+    [
+      "quote",
       [
-        "quote",
-        [
-          {
-            "kind": "prose",
-            "text": [
-              "After moving `lionlang.dev` onto DOM-free `@lionlang/ui/ssr`, `416` raw HTML `doc_block` strings still remained across our `51` Diátaxis pages in `docs-model/pages/**/*.json` — including unbalanced cross-block `<dl>`/`<dd>` tags in `reference/typescript-api.json` and HTML-attribute regex scrapers in `docs-model.ts` and `policy.ts`.",
-              "We migrated every single one of those `416` blocks onto declarative `@lionlang/ui` Lion programs (`ui/prose`, `ui/heading`, `ui/table`, and `ui/kv`) with `0` changes to `@lionlang/core` and `0` new `UI_KINDS`, achieving exact bit-for-bit parity across all `769` `#docs-index` search entries, `826` anchor IDs, and `406` headings — and locked the invariant permanently in `policy/invariants/docs-model-declarative-ui.json`."
-            ]
-          },
-          {
-            "items": [
-              {
-                "label": "Raw HTML Blocks Migrated",
-                "note": "Across all 51 Diátaxis pages in docs-model/pages/**/*.json (0 remaining)",
-                "value": "416 -> 0"
-              },
-              {
-                "label": "Search & Anchor Parity",
-                "note": "Exact match on #docs-index entries, anchor IDs, and TOC headings",
-                "value": "769 / 826 / 406 (100%)"
-              },
-              {
-                "label": "New UI_KINDS Added",
-                "note": "Extended existing ui/prose, ui/heading, ui/table, and ui/kv specs",
-                "value": "0 (still 47)"
-              },
-              {
-                "label": "Permanent Policy Gate",
-                "note": "policy/invariants/docs-model-declarative-ui.json enforced by bun run policy",
-                "value": "0 violations"
-              }
-            ],
-            "kind": "metrics"
-          },
-          {
-            "kind": "heading",
-            "level": 2,
-            "text": "1. Extending @lionlang/ui for Rich Technical Documentation"
-          },
-          {
-            "kind": "prose",
-            "text": [
-              "Rather than adding a second Markdown pipeline or inflating `UI_KINDS`, we enhanced `@lionlang/ui`'s existing primitives in `specs/ui/render-rich.lion.json` and `specs/ui/lower-ui.lion.json`: `parseInlineProse` now lowers inline links (`[label](href)` sanitized through the verified `isSafeHrefProtocol` kernel), nested bold+code (``**`code`**``), keyboard shortcuts (`[[Ctrl]]`), and line breaks (`<br>`); `ui/prose` supports ordered and unordered lists (`items`, `ordered`) with `data-entry` anchors; `ui/heading` and `ui/table` accept safe `data-*` metadata (`safeDataset`) for release, stdlib, and runtime-guarantee verification; and `ui/kv` adds an `entries` definition-list layout."
-            ]
-          },
-          {
-            "code": "import { renderUiToHtml } from \"@lionlang/ui/ssr\";\nimport type { UiNode } from \"@lionlang/ui/types\";\n\nconst section: UiNode = {\n  $ui: \"prose\",\n  children: [\n    {\n      $ui: \"heading\",\n      children: [],\n      props: { id: \"form-quote\", inline: true, level: 2, text: \"`quote`\" },\n    },\n    {\n      $ui: \"table\",\n      children: [],\n      props: {\n        columns: [\"Function\", \"Returns\"],\n        inline: true,\n        rows: [\n          { cells: [\"`[\\\"number/add\\\", a, b]`\", \"Exact sum `a + b`\"], entry: \"number/add\" },\n        ],\n      },\n    },\n  ],\n  props: {\n    items: [\"Press [[/]] anywhere to search [the docs](#overview).\"],\n    lead: \"Declarative, XSS-safe documentation rendered through `@lionlang/ui/ssr`.\",\n  },\n};\n\nconst html = renderUiToHtml(section);\nconsole.log(html.includes('id=\"form-quote\"'), html.includes('data-entry=\"number/add\"'));",
-            "kind": "code",
-            "label": "Authoring headings, inline links, keyboard shortcuts, and searchable reference tables with @lionlang/ui/ssr",
-            "lang": "ts"
-          },
-          {
-            "kind": "heading",
-            "level": 2,
-            "text": "2. Structured Policy Extractors & Kernel-Checked Completeness Proof"
-          },
-          {
-            "kind": "prose",
-            "text": [
-              "Both `packages/site-runtime/src/docs-model.ts` and `packages/metrics/src/policy.ts` now inspect declarative `ui/*` trees directly for release guides (`release`, `cliRelease`), stdlib entries (`entry`), and Kosha runtime limits/errors (`guaranteeLimit`, `guaranteeError`), while `packages/site-runtime/build-docs.ts` expands `{{ARTIFACT_CATALOG_HTML}}` and `{{UI_PRIMITIVE_COUNT}}` cleanly for both HTML and `llms-full.txt`.",
-              "A new modular invariant (`policy/invariants/docs-model-declarative-ui.json`), the verified VDOM/SSR kernel (`specs/ui-vdom-kernel.lion.json`), and live `proof/prove` (`trace` mode) XSS conformance tests in `ssr-and-unified-compile.test.ts` guarantee that raw HTML `doc_block`s and unescaped inline scripts never return."
-            ]
-          },
-          {
-            "code": "[\n  \"begin\",\n  [\"define\", \"tr\", [\"proof/prove\", {\n    \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"stage\"], 1], [\"=\", [\"object/get\", \"s\", \"inlineXssCount\"], 0]]],\n    \"invariant\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"inlineXssCount\"], 0]],\n    \"next\": [\"lambda\", [\"s\", \"s2\"], [\"and\", [\"=\", [\"object/get\", \"s2\", \"stage\"], [\"number/add\", [\"object/get\", \"s\", \"stage\"], 1]], [\"=\", [\"object/get\", \"s2\", \"inlineXssCount\"], 0]]],\n    \"trace\": [\"quote\", [{\"stage\": 1, \"inlineXssCount\": 0}, {\"stage\": 2, \"inlineXssCount\": 0}, {\"stage\": 3, \"inlineXssCount\": 0}]]\n  }]],\n  {\"proved\": [\"object/get\", \"tr\", \"proved\"], \"valid\": [\"proof/valid?\", \"tr\"]}\n]",
-            "kind": "code",
-            "label": "Kernel-checked Lion proof/trace conformance checking observed SSR -> static page -> compileToHtml HTML traces for zero inline XSS",
-            "lang": "json"
-          },
-          {
-            "kind": "callout",
-            "text": "Every documentation page under docs-model/pages/**/*.json is now a pure declarative Lion UI program — zero raw HTML strings, zero unbalanced cross-block tags, and enforced automatically by bun run policy.",
-            "title": "Permanent class-level guardrail active",
-            "tone": "info"
-          }
-        ]
+        {
+          "kind": "prose",
+          "text": [
+            "After moving `lionlang.dev` onto DOM-free `@lionlang/ui/ssr`, `416` raw HTML `doc_block` strings still remained across our `51` Diátaxis pages in `docs-model/pages/**/*.json` — including unbalanced cross-block `<dl>`/`<dd>` tags in `reference/typescript-api.json` and HTML-attribute regex scrapers in `docs-model.ts` and `policy.ts`.",
+            "We migrated every single one of those `416` blocks onto declarative `@lionlang/ui` Lion programs (`ui/prose`, `ui/heading`, `ui/table`, and `ui/kv`) with `0` changes to `@lionlang/core` and `0` new `UI_KINDS`, achieving exact bit-for-bit parity across all `769` `#docs-index` search entries, `826` anchor IDs, and `406` headings — and locked the invariant permanently in `policy/invariants/docs-model-declarative-ui.json`."
+          ]
+        },
+        {
+          "items": [
+            {
+              "label": "Raw HTML Blocks Migrated",
+              "note": "Across all 51 Diátaxis pages in docs-model/pages/**/*.json (0 remaining)",
+              "value": "416 -> 0"
+            },
+            {
+              "label": "Search & Anchor Parity",
+              "note": "Exact match on #docs-index entries, anchor IDs, and TOC headings",
+              "value": "769 / 826 / 406 (100%)"
+            },
+            {
+              "label": "New UI_KINDS Added",
+              "note": "Extended existing ui/prose, ui/heading, ui/table, and ui/kv specs",
+              "value": "0 (still 47)"
+            },
+            {
+              "label": "Permanent Policy Gate",
+              "note": "policy/invariants/docs-model-declarative-ui.json enforced by bun run policy",
+              "value": "0 violations"
+            }
+          ],
+          "kind": "metrics"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "1. Extending @lionlang/ui for Rich Technical Documentation"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Rather than adding a second Markdown pipeline or inflating `UI_KINDS`, we enhanced `@lionlang/ui`'s existing primitives in `specs/ui/render-rich.lion.json` and `specs/ui/lower-ui.lion.json`: `parseInlineProse` now lowers inline links (`[label](href)` sanitized through the verified `isSafeHrefProtocol` kernel), nested bold+code (``**`code`**``), keyboard shortcuts (`[[Ctrl]]`), and line breaks (`<br>`); `ui/prose` supports ordered and unordered lists (`items`, `ordered`) with `data-entry` anchors; `ui/heading` and `ui/table` accept safe `data-*` metadata (`safeDataset`) for release, stdlib, and runtime-guarantee verification; and `ui/kv` adds an `entries` definition-list layout."
+          ]
+        },
+        {
+          "code": "import { renderUiToHtml } from \"@lionlang/ui/ssr\";\nimport type { UiNode } from \"@lionlang/ui/types\";\n\nconst section: UiNode = {\n  $ui: \"prose\",\n  children: [\n    {\n      $ui: \"heading\",\n      children: [],\n      props: { id: \"form-quote\", inline: true, level: 2, text: \"`quote`\" },\n    },\n    {\n      $ui: \"table\",\n      children: [],\n      props: {\n        columns: [\"Function\", \"Returns\"],\n        inline: true,\n        rows: [\n          { cells: [\"`[\\\"number/add\\\", a, b]`\", \"Exact sum `a + b`\"], entry: \"number/add\" },\n        ],\n      },\n    },\n  ],\n  props: {\n    items: [\"Press [[/]] anywhere to search [the docs](#overview).\"],\n    lead: \"Declarative, XSS-safe documentation rendered through `@lionlang/ui/ssr`.\",\n  },\n};\n\nconst html = renderUiToHtml(section);\nconsole.log(html.includes('id=\"form-quote\"'), html.includes('data-entry=\"number/add\"'));",
+          "kind": "code",
+          "label": "Authoring headings, inline links, keyboard shortcuts, and searchable reference tables with @lionlang/ui/ssr",
+          "lang": "ts"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "2. Structured Policy Extractors & Kernel-Checked Completeness Proof"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Both `packages/site-runtime/src/docs-model.ts` and `packages/metrics/src/policy.ts` now inspect declarative `ui/*` trees directly for release guides (`release`, `cliRelease`), stdlib entries (`entry`), and Kosha runtime limits/errors (`guaranteeLimit`, `guaranteeError`), while `packages/site-runtime/build-docs.ts` expands `{{ARTIFACT_CATALOG_HTML}}` and `{{UI_PRIMITIVE_COUNT}}` cleanly for both HTML and `llms-full.txt`.",
+            "A new modular invariant (`policy/invariants/docs-model-declarative-ui.json`), the verified VDOM/SSR kernel (`specs/ui-vdom-kernel.lion.json`), and live `proof/prove` (`trace` mode) XSS conformance tests in `ssr-and-unified-compile.test.ts` guarantee that raw HTML `doc_block`s and unescaped inline scripts never return."
+          ]
+        },
+        {
+          "code": "[\n  \"let\",\n  [\n    [\n      \"tr\",\n      [\n        \"check-system\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"safety\"\n          ],\n          \"sys\": [\n            \"quote\",\n            {\n              \"states\": [\n                \"stage1_safe\",\n                \"stage2_safe\",\n                \"stage3_safe\"\n              ],\n              \"init\": [\n                \"stage1_safe\"\n              ],\n              \"step\": {\n                \"stage1_safe\": [\n                  \"stage2_safe\"\n                ],\n                \"stage2_safe\": [\n                  \"stage3_safe\"\n                ],\n                \"stage3_safe\": [\n                  \"stage3_safe\"\n                ]\n              }\n            }\n          ],\n          \"prop\": [\n            \"quote\",\n            [\n              \"stage1_safe\",\n              \"stage2_safe\",\n              \"stage3_safe\"\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"tr\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"verified\": [\n      \"get\",\n      [\n        \"verify\",\n        [\n          \"get\",\n          \"tr\",\n          [\n            \"quote\",\n            \"certId\"\n          ]\n        ]\n      ],\n      [\n        \"quote\",\n        \"ok\"\n      ]\n    ]\n  }\n]",
+          "kind": "code",
+          "label": "Kernel-checked Lion proof/trace conformance checking observed SSR -> static page -> compileToHtml HTML traces for zero inline XSS",
+          "lang": "json"
+        },
+        {
+          "kind": "callout",
+          "text": "Every documentation page under docs-model/pages/**/*.json is now a pure declarative Lion UI program — zero raw HTML strings, zero unbalanced cross-block tags, and enforced automatically by bun run policy.",
+          "title": "Permanent class-level guardrail active",
+          "tone": "info"
+        }
       ]
     ]
   ]

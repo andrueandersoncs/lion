@@ -1,80 +1,236 @@
 [
-  "begin",
-  ["define", "meta", ["quote", {
-    "title": "Learn Lion in Y Minutes — Single-File Executable Onboarding Program",
-    "rules_that_catch_newcomers": [
-      "Every Lion program is valid JSON; arrays are calls and empty array [] evaluates to itself.",
-      "Literal lists require [\"quote\", [1, 2]] or [\"array/make\", 1, 2].",
-      "Strings resolve to enclosing bindings; undeclared strings evaluate to themselves EXCEPT ?vars and misspelled module/name calls.",
-      "Quote a string with [\"quote\", \"name\"] whenever it collides with a binding or starts with ?.",
-      "Numbers are exact rationals/decimals (0.1 + 0.2 == 0.3); non-terminating fractions like 1/3 must be rounded before JSON serialization.",
-      "Catch errors with [\"func/catch\", thunk, handler] (error record has \"failure\" and \"message\").",
-      "Use [\"schema/fits?\", \"?x\", \"value/integer?\"] (not bare [\"value/integer?\", \"?x\"]) to bind symbolic variables in proof/prove.",
-      "Use [\"func/hole\", \"name\", Schema] for typed holes during specification-first development; run lion holes and lion check before executing."
+  "let",
+  [
+    [
+      "meta",
+      [
+        "quote",
+        {
+          "title": "Learn Lion 5-in-1 — Single-File Executable Onboarding Program",
+          "rules": [
+            "Every Lion program is valid JSON S-expressions: bare strings are symbols; string literals use [\"quote\", \"...\"].",
+            "Numbers are exact arbitrary-precision rationals (0.1 + 0.2 = 0.3; (1/3) * 3 = 1).",
+            "Five unified engines share one kernel: Lisp, Datalog+-, Proof Engine, TLA+ & Active Disambiguation, and Storage Algebras."
+          ]
+        }
+      ]
+    ],
+    ["exactMath", ["and", ["=", ["+", 0.1, 0.2], 0.3], ["=", ["*", ["rat", "1/3"], 3], 1]]],
+    ["PosInt", ["quote", ["and", "int", ["range", 1, 1000000]]]],
+    [
+      "incPos",
+      [
+        "fn",
+        ["n"],
+        [
+          "if",
+          ["fits?", "n", "PosInt"],
+          ["+", "n", 1],
+          ["raise", ["quote", "ExpectedPositiveInt"]]
+        ]
+      ]
+    ],
+    ["contractResult", ["incPos", 41]],
+    [
+      "caughtError",
+      ["eval", ["quote", ["catch", ["incPos", -3], "e", "e"]]]
+    ],
+    [
+      "effectHandled",
+      [
+        "eval",
+        [
+          "quote",
+          [
+            "handle",
+            ["+", 10, ["perform", "ask_bonus", 5]],
+            [["ask_bonus", "x", "k", ["k", ["*", "x", 2]]]]
+          ]
+        ]
+      ]
+    ],
+    ["lazyVal", ["force", ["delay", ["+", 20, 22]]]],
+    ["adtSample", ["adt", "Ok", 99]],
+    [
+      "matched",
+      [
+        "match",
+        2,
+        [1, ["quote", "one"]],
+        [2, ["quote", "two"]]
+      ]
+    ],
+    [
+      "satProof",
+      ["prove", { "kind": ["quote", "sat"], "cnf": ["quote", [[1], [-1, 2], [-2]]] }]
+    ],
+    [
+      "liaProof",
+      [
+        "prove",
+        {
+          "kind": ["quote", "lia"],
+          "sys": [
+            "quote",
+            [
+              { "coeffs": [2], "rhs": 1 },
+              { "coeffs": [-2], "rhs": -1 }
+            ]
+          ]
+        }
+      ]
+    ],
+    [
+      "sosProof",
+      ["prove", { "kind": ["quote", "sos"], "poly": { "x:2": 1, "x:1": -4, "": 5 } }]
+    ],
+    [
+      "tlaSys",
+      [
+        "quote",
+        {
+          "states": ["init", "done"],
+          "init": ["init"],
+          "step": { "init": ["init", "done"], "done": ["done"] }
+        }
+      ]
+    ],
+    [
+      "safetyProof",
+      [
+        "check-system",
+        {
+          "kind": ["quote", "safety"],
+          "sys": "tlaSys",
+          "prop": ["quote", ["init", "done"]]
+        }
+      ]
+    ],
+    [
+      "livenessProof",
+      [
+        "check-system",
+        {
+          "kind": ["quote", "liveness"],
+          "sys": "tlaSys",
+          "goal": ["quote", ["done"]],
+          "fairness": [
+            "quote",
+            [{ "name": "finish", "kind": "WF", "act": { "init": ["done"] } }]
+          ]
+        }
+      ]
+    ],
+    [
+      "probeChoice",
+      [
+        "disambiguate",
+        {
+          "hypotheses": [
+            "quote",
+            {
+              "strict": { "p_legacy": "deny", "p_new": "deny" },
+              "permissive": { "p_legacy": "deny", "p_new": "allow" }
+            }
+          ],
+          "probes": ["quote", ["p_legacy", "p_new"]],
+          "observations": ["quote", []]
+        }
+      ]
     ]
-  }]],
-  ["define", "exactMath", ["=", ["number/add", 0.1, 0.2], 0.3]],
-  ["schema", "Positive", ["schema/allOf", "value/integer?", ["lambda", ["n"], ["number/greaterThan", "n", 0]]]],
-  ["define", "incPos", ["lambda", [["n", "Positive"]], ["number/add", "n", 1], "Positive"]],
-  ["define", "contractResult", ["incPos", 41]],
-  ["define", "caughtError", ["func/catch",
-    ["lambda", [], ["incPos", -3]],
-    ["lambda", ["e"], ["object/get", "e", "failure"]]]],
-  ["define", "capMax", ["lambda", ["a", "b"], ["cond", [["number/greaterThan", "a", "b"], "a"], ["else", "b"]]]],
-  ["relation", "edge", ["from", "to"]],
-  ["relation", "reach", ["from", "to"]],
-  ["rule", ["reach", "?a", "?b"], ["edge", "?a", "?b"]],
-  ["rule", ["reach", "?a", "?c"], ["edge", "?a", "?b"], ["reach", "?b", "?c"]],
-  ["fact", ["edge", "a", "b"], ["edge", "b", "c"]],
-  ["define", "reachable", ["find", "?to", ["reach", "a", "?to"]]],
-  ["relation", "best_score", ["player", "score"], { "key": "player", "merge": { "score": "aggregate/max" } }],
-  ["fact", ["best_score", "ada", 10], ["best_score", "ada", 25], ["best_score", "ada", 18]],
-  ["define", "adaBest", ["find", "?s", ["best_score", "ada", "?s"]]],
-  ["relation", "epoch", ["node", "n"], { "key": "node" }],
-  ["fact", ["epoch", "n1", 1]],
-  ["invariant", ["and", ["was", ["epoch", "?k", "?old"]], ["epoch", "?k", "?new"], ["number/lessThan", "?new", "?old"]], { "assert": "none" }],
-  ["fact", ["epoch", "n1", 2]],
-  ["define", "lawBundle", ["proof/prove", { "op": "capMax", "domain": "value/integer?", "laws": ["quote", ["associative", "commutative", "idempotent"]] }]],
-  ["define", "smtProof", ["proof/prove", { "formula": ["quote", ["and", [">=", "x", 0], ["<", ["+", "x", 1], "x"]]] }]],
-  ["define", "clk", ["time/virtual-clock", 0]],
-  ["define", "sched", ["object/get", "clk", "schedule"]],
-  ["define", "adv", ["object/get", "clk", "advanceNext"]],
-  ["sched", 250, "timeout"],
-  ["define", "clockAfter", ["adv"]],
-  ["define", "mockDb", ["func/mock", {
-    "testMode": true,
-    "model": { "rows": 0 },
-    "methods": {
-      "insert": {
-        "update": ["lambda", ["st", "args"], { "rows": ["number/add", ["object/get", "st", "rows"], 1] }],
-        "returns": ["lambda", ["st", "args"], ["object/get", "st", "rows"]]
+  ],
+  [
+    "begin",
+    ["rel", "edge", ["quote", ["str", "str"]]],
+    ["rel", "reach", ["quote", ["str", "str"]]],
+    ["fact", "edge", ["quote", "a"], ["quote", "b"]],
+    ["fact", "edge", ["quote", "b"], ["quote", "c"]],
+    ["rule", "r-base", ["reach", "?a", "?b"], ["edge", "?a", "?b"]],
+    [
+      "rule",
+      "r-step",
+      ["reach", "?a", "?c"],
+      ["reach", "?a", "?b"],
+      ["edge", "?b", "?c"]
+    ],
+    ["store/commit", ["store/rev"], { "epoch": 1 }],
+    ["bitemp/append", ["quote", "user:1"], ["quote", "ada"], 1, 0, 100],
+    ["bitemp/excise", ["quote", "user:1"], ["quote", "gdpr"], 2],
+    [
+      "let",
+      [
+        ["reachable", ["query", ["reach", ["quote", "a"], "?to"]]],
+        [
+          "wfsProof",
+          [
+            "prove",
+            {
+              "kind": ["quote", "wfs"],
+              "rel": ["quote", "reach"],
+              "args": ["quote", ["a", "c"]]
+            }
+          ]
+        ],
+        [
+          "mergedKv",
+          [
+            "merge-kv3",
+            ["quote", { "a": 1, "b": 2 }],
+            ["quote", { "a": 10, "b": 2 }],
+            ["quote", { "a": 1, "b": 20 }]
+          ]
+        ],
+        ["satOk", ["get", ["verify", ["get", "satProof", ["quote", "certId"]]], ["quote", "ok"]]],
+        ["liaOk", ["get", ["verify", ["get", "liaProof", ["quote", "certId"]]], ["quote", "ok"]]],
+        ["sosOk", ["get", ["verify", ["get", "sosProof", ["quote", "certId"]]], ["quote", "ok"]]],
+        ["wfsOk", ["get", ["verify", ["get", "wfsProof", ["quote", "certId"]]], ["quote", "ok"]]],
+        ["safeOk", ["get", ["verify", ["get", "safetyProof", ["quote", "certId"]]], ["quote", "ok"]]],
+        ["liveOk", ["get", ["verify", ["get", "livenessProof", ["quote", "certId"]]], ["quote", "ok"]]],
+        ["erasedLen", ["len", ["bitemp/query", ["quote", "user:1"], 2, 50]]]
+      ],
+      {
+        "title": ["get", "meta", ["quote", "title"]],
+        "exactMath": "exactMath",
+        "contractResult": "contractResult",
+        "caughtError": "caughtError",
+        "effectHandled": "effectHandled",
+        "lazyVal": "lazyVal",
+        "adtKind": ["typeof", "adtSample"],
+        "matched": "matched",
+        "reachable": "reachable",
+        "satVerified": "satOk",
+        "liaVerified": "liaOk",
+        "sosVerified": "sosOk",
+        "wfsVerified": "wfsOk",
+        "safetyVerified": "safeOk",
+        "livenessVerified": "liveOk",
+        "distinguishingProbe": ["get", "probeChoice", ["quote", "probe"]],
+        "storeEpoch": ["store/get", ["quote", "epoch"]],
+        "bitempAuditLen": ["bitemp/audit-len"],
+        "mergedConflicts": ["get", "mergedKv", ["quote", "conflicts"]],
+        "allPassed": [
+          "and",
+          "exactMath",
+          ["=", "contractResult", 42],
+          ["=", "caughtError", ["quote", "ExpectedPositiveInt"]],
+          ["=", "effectHandled", 20],
+          ["=", "lazyVal", 42],
+          ["=", ["typeof", "adtSample"], ["quote", "adt"]],
+          ["=", "matched", ["quote", "two"]],
+          ["=", ["len", "reachable"], 2],
+          "satOk",
+          "liaOk",
+          "sosOk",
+          "wfsOk",
+          "safeOk",
+          "liveOk",
+          ["=", ["get", "probeChoice", ["quote", "probe"]], ["quote", "p_new"]],
+          ["=", ["store/get", ["quote", "epoch"]], 1],
+          ["=", "erasedLen", 0],
+          ["=", ["bitemp/audit-len"], 1],
+          ["=", ["len", ["get", "mergedKv", ["quote", "conflicts"]]], 0]
+        ]
       }
-    }
-  }]],
-  ["define", "mockInsert", ["object/get", "mockDb", ["quote", "insert"]]],
-  ["define", "mockRows", ["mockInsert"]],
-  {
-    "exactMath": "exactMath",
-    "contractResult": "contractResult",
-    "caughtError": "caughtError",
-    "reachable": "reachable",
-    "adaBest": "adaBest",
-    "lawsProved": ["object/get", "lawBundle", "proved"],
-    "lawsValid": ["object/get", "lawBundle", "valid"],
-    "smtValid": ["proof/valid?", "smtProof"],
-    "virtualClockNow": ["object/get", "clockAfter", "now"],
-    "mockRows": "mockRows",
-    "allPassed": [
-      "and",
-      "exactMath",
-      ["=", "contractResult", 42],
-      ["=", "caughtError", "LogicError"],
-      ["=", "adaBest", ["quote", [25]]],
-      ["=", ["object/get", "lawBundle", "proved"], true],
-      ["=", ["object/get", "lawBundle", "valid"], true],
-      ["proof/valid?", "smtProof"],
-      ["=", ["object/get", "clockAfter", "now"], 250],
-      ["=", "mockRows", 1]
     ]
-  }
+  ]
 ]

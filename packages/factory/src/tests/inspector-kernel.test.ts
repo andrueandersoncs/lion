@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { describe, expect, it } from "@effect/vitest";
-import { evalLion } from "@lionlang/core";
 import { Arbitrary, Effect, Schema } from "effect";
 import { inspectorProgram, serveInspector } from "../inspector.ts";
 import {
@@ -13,6 +12,7 @@ import {
   stripTrailingSep,
   typesafeProxyMethod,
 } from "../inspector-kernel.ts";
+import { evalLion } from "../lion-runtime.ts";
 
 const SEG_RE = /^[a-z][a-z0-9]{0,7}$/;
 const segArb = Arbitrary.schema(Schema.String.check(Schema.isPattern(SEG_RE)));

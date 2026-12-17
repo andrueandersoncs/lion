@@ -5,7 +5,7 @@
 import { makeUiBindings as __barrel_0 } from "./bindings.ts";
 import { reconcileOp as __barrel_1 } from "./vdom-kernel.ts";
 
-export { makeUiBindings } from "./bindings.ts";
+export { makeUiBindings, makeUiKernelBindings } from "./bindings.ts";
 export { type RenderUiOptions, renderUi } from "./dom.ts";
 export {
   isPropsRecord,

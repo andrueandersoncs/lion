@@ -2,198 +2,186 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "unified-mathematical-kernel",
-      "explanation",
-      8,
-      "Unified mathematical kernel foundation (KERNEL.V2)",
+      "quote",
+      "unified-mathematical-kernel"
+    ],
+    [
+      "quote",
+      "explanation"
+    ],
+    8,
+    [
+      "quote",
+      "Unified mathematical kernel foundation (KERNEL.V2)"
+    ],
+    [
+      "quote",
       "How Lion's 11 approved kernel-boundary decisions and 4-phase Lean 4 mathematical architecture unify Lisp, Datalog, proofs, state machines, and TLA+/SMT solvers."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "unified-mathematical-kernel",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "unified-mathematical-kernel-section-1",
-          "program": [
+      "quote",
+      "unified-mathematical-kernel"
+    ],
+    1,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "unified-mathematical-kernel-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "text": [
+                  "Lion aims to be a radically simpler kernel that is simultaneously a **Lisp**, a **Datalog engine**, a **Proof Engine**, a **State Machine engine**, and a **TLA+/SMT solver**. The research program (`UNIFY.1` → `GREENFIELD.1` → `KERNEL.V2`, tracked in `factory/project.json` and `.lion/research/kernel-v2/scope.md`) formalizes Lion's semantic basis in Lean 4.21.0 with zero `sorry` and zero custom axioms.",
+                  "A full design-level audit mapped all 1,668 capability-inventory entries into **83 canonical design features** across 12 domains and cross-referenced them against all 109 prior Lean files. While discrete planning and finite ground 3-valued Well-Founded Semantics were deeply proved, 63 of 109 Lean files sat in disconnected standalone islands and 27 core design features were unmodeled — tracing directly to six simplifications in the earlier `unified/Core.lean` spine."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Lion aims to be a radically simpler kernel that is simultaneously a **Lisp**, a **Datalog engine**, a **Proof Engine**, a **State Machine engine**, and a **TLA+/SMT solver**. The research program (`UNIFY.1` → `GREENFIELD.1` → `KERNEL.V2`, tracked in `factory/project.json` and `.lion/research/kernel-v2/scope.md`) formalizes Lion's semantic basis in Lean 4.21.0 with zero `sorry` and zero custom axioms.",
-                    "A full design-level audit mapped all 1,668 capability-inventory entries into **83 canonical design features** across 12 domains and cross-referenced them against all 109 prior Lean files. While discrete planning and finite ground 3-valued Well-Founded Semantics were deeply proved, 63 of 109 Lean files sat in disconnected standalone islands and 27 core design features were unmodeled — tracing directly to six simplifications in the earlier `unified/Core.lean` spine."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "text": "The 11 approved kernel-boundary decisions"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "The 11 approved kernel-boundary decisions"
-                }
-              ]
-            ],
+              "quote",
+              {
+                "items": [
+                  "**One algebraic effect + one-shot linear handler + fuel primitive**: derives `set!`, `delay`/`force` (with cycle detection and error non-memoization), `raise`/`catch`, `reset`/`shift`, `assuming`, waiting, and cooperative `ExecutionLimits` over five explicit outcomes (`ok | err | wait | outOfFuel | blocked`) where steering signals are strictly uncatchable.",
+                  "**Universal homoiconic `quote`; capability-gated `eval`**: JSON-as-code remains universal while dynamic `eval` is gated behind an explicit interface capability excluded from pure rules, proofs, and replay scopes.",
+                  "**Linear / affine resource & capability discipline promoted into Layer A**: prevents unclosed resources, capability escapes, and multi-shot continuation leaks by construction rather than relying only on static lints.",
+                  "**Minimal canonical De Bruijn proof kernel (~8–9 primitives)**: Lean verifies small sound certificate checkers (`derivation/wfs`, `rup`, `farkas/split`, `congruence`, `sos`, `induction/ranking`, `invariant`, `refinement`, `combine`), never untrusted solver search heuristics.",
+                  "**Unified equality & witness engine**: Datalog± existential chase (`exists`/`some`/`Unknown` merge/split) unifies with SMT EUF congruence and Skolemization.",
+                  "**Abstract active disambiguation promoted into Layer A**: minimal distinguishing-probe synthesis sits alongside revision-bound planning (`plan/*`), while human UI and ACP Factory orchestration remain in Layer C.",
+                  "**Clean Layer-B/C separation**: `quantity/*`, `time/*`, `graph/*`, ontology/secondary indexes, bitemporal/excision/Prolly/OCC storage algebras, probabilistic `@lionlang/typesafe-ai`, verified UI/UX, dynamic documents, architecture/contracts, and runtime hosts sit cleanly *above* the Layer-A kernel (with Layer-A Z-sets, CALM monotonicity, exact rationals, canonical records, and an executable core reference semantics)."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "**One algebraic effect + one-shot linear handler + fuel primitive**: derives `set!`, `delay`/`force` (with cycle detection and error non-memoization), `raise`/`catch`, `reset`/`shift`, `assuming`, waiting, and cooperative `ExecutionLimits` over five explicit outcomes (`ok | err | wait | outOfFuel | blocked`) where steering signals are strictly uncatchable.",
-                    "**Universal homoiconic `quote`; capability-gated `eval`**: JSON-as-code remains universal while dynamic `eval` is gated behind an explicit interface capability excluded from pure rules, proofs, and replay scopes.",
-                    "**Linear / affine resource & capability discipline promoted into Layer A**: prevents unclosed resources, capability escapes, and multi-shot continuation leaks by construction rather than relying only on static lints.",
-                    "**Minimal canonical De Bruijn proof kernel (~8–9 primitives)**: Lean verifies small sound certificate checkers (`derivation/wfs`, `rup`, `farkas/split`, `congruence`, `sos`, `induction/ranking`, `invariant`, `refinement`, `combine`), never untrusted solver search heuristics.",
-                    "**Unified equality & witness engine**: Datalog± existential chase (`exists`/`some`/`Unknown` merge/split) unifies with SMT EUF congruence and Skolemization.",
-                    "**Abstract active disambiguation promoted into Layer A**: minimal distinguishing-probe synthesis sits alongside revision-bound planning (`plan/*`), while human UI and ACP Factory orchestration remain in Layer C.",
-                    "**Clean Layer-B/C separation**: `quantity/*`, `time/*`, `graph/*`, ontology/secondary indexes, bitemporal/excision/Prolly/OCC storage algebras, probabilistic `@lionlang/typesafe-ai`, verified UI/UX, dynamic documents, architecture/contracts, and runtime hosts sit cleanly *above* the Layer-A kernel (with Layer-A Z-sets, CALM monotonicity, exact rationals, canonical records, and an executable core reference semantics)."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Dependency-ordered four-phase architecture plan"
-                }
-              ]
+              "quote",
+              {
+                "level": 2,
+                "text": "Dependency-ordered four-phase architecture plan"
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "unified-mathematical-kernel",
-      2,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "Four-phase mathematical plan",
-          "program": [
-            "ui/stack",
+      "quote",
+      "unified-mathematical-kernel"
+    ],
+    2,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "Four-phase mathematical plan",
+        "program": [
+          "ui/stack",
+          [
+            "quote",
             {
               "gap": "md"
-            },
+            }
+          ],
+          [
+            "ui/table",
             [
-              "ui/table",
+              "quote",
               {
                 "columns": [
-                  "quote",
-                  [
-                    "Phase",
-                    "Study ID",
-                    "Mathematical Focus",
-                    "Status"
-                  ]
+                  "Phase",
+                  "Study ID",
+                  "Mathematical Focus",
+                  "Status"
                 ],
                 "rows": [
-                  "quote",
                   [
-                    [
-                      "Phase 1 — Core Spine v2",
-                      "KERNEL.P1",
-                      "Fibered interfaces (Morphism, capability attenuation), 5-outcome one-shot linear handlers + fuel, 4-valued bilattice truth & typed-hole soundness, type-valued De Bruijn ProofKernel, and 5-island reunification",
-                      "Verified in Lean 4.21.0 (11 modules, 0 sorry, 5/5 mutations rejected)"
-                    ],
-                    [
-                      "Phase 2 — Temporal & Fairness",
-                      "KERNEL.P2",
-                      "Mixed inductive/coinductive fixpoints (mu/nu), unbounded k-induction, Weak & Strong Fairness (WF/SF), Generalized Buchi lassos, symbolic well-founded ranking liveness, stuttering refinement ([A]_v), scalarset symmetry boundary, and 3 temporal module bridges",
-                      "Verified in Lean 4.21.0 (10 modules, 0 sorry, 5/5 mutations rejected)"
-                    ],
-                    [
-                      "Phase 3 — Canonical Algebra & Checkers",
-                      "KERNEL.P3",
-                      "Canonical JSON + exact rationals + canonical records + ADTs + Value-as-Schema + Lisp-in-Logic deferral + unified Chase/EUF + CALM Z-sets + all 9 canonical De Bruijn checkers + 4 island bridges (Observe, Signs, Domain, Cell)",
-                      "Verified in Lean 4.21.0 (18 modules, 0 sorry, 9 checkers, 6/6 mutations rejected)"
-                    ],
-                    [
-                      "Phase 4 — Layered State & Reference Semantics",
-                      "KERNEL.P4",
-                      "Layer-B bitemporal commutation, audit-preserving excision, Prolly/Merkle 3-way CALM merge, OCC/overlays, executable Layer-A 5-in-1 reference core with trusting-trust trojan detection, active disambiguation, and 4 island bridges (Seed, Commit, Teach, Conflict)",
-                      "Verified in Lean 4.21.0 (23 modules, 0 sorry, 15 prior module families bridged: 10 disconnected islands + 5 Core-connected, 6/6 mutations rejected)"
-                    ]
+                    "Phase 1 — Core Spine v2",
+                    "KERNEL.P1",
+                    "Fibered interfaces (Morphism, capability attenuation), 5-outcome one-shot linear handlers + fuel, 4-valued bilattice truth & typed-hole soundness, type-valued De Bruijn ProofKernel, and 5-island reunification",
+                    "Verified in Lean 4.21.0 (11 modules, 0 sorry, 5/5 mutations rejected)"
+                  ],
+                  [
+                    "Phase 2 — Temporal & Fairness",
+                    "KERNEL.P2",
+                    "Mixed inductive/coinductive fixpoints (mu/nu), unbounded k-induction, Weak & Strong Fairness (WF/SF), Generalized Buchi lassos, symbolic well-founded ranking liveness, stuttering refinement ([A]_v), scalarset symmetry boundary, and 3 temporal module bridges",
+                    "Verified in Lean 4.21.0 (10 modules, 0 sorry, 5/5 mutations rejected)"
+                  ],
+                  [
+                    "Phase 3 — Canonical Algebra & Checkers",
+                    "KERNEL.P3",
+                    "Canonical JSON + exact rationals + canonical records + ADTs + Value-as-Schema + Lisp-in-Logic deferral + unified Chase/EUF + CALM Z-sets + all 9 canonical De Bruijn checkers + 4 island bridges (Observe, Signs, Domain, Cell)",
+                    "Verified in Lean 4.21.0 (18 modules, 0 sorry, 9 checkers, 6/6 mutations rejected)"
+                  ],
+                  [
+                    "Phase 4 — Layered State & Reference Semantics",
+                    "KERNEL.P4",
+                    "Layer-B bitemporal commutation, audit-preserving excision, Prolly/Merkle 3-way CALM merge, OCC/overlays, executable Layer-A 5-in-1 reference core with trusting-trust trojan detection, active disambiguation, and 4 island bridges (Seed, Commit, Teach, Conflict)",
+                    "Verified in Lean 4.21.0 (23 modules, 0 sorry, 15 prior module families bridged: 10 disconnected islands + 5 Core-connected, 6/6 mutations rejected)"
                   ]
                 ]
               }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "unified-mathematical-kernel",
-      3,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Core Spine v2 invariants checked in Lion (capability gating, steering isolation, bilattice hole refusal, and non-vacuous certification)",
-          "program": [
-            "begin",
-            ["relation", "tier_cmd", ["tier", "cmd"]],
-            ["relation", "eval_leaked", ["tier"]],
-            [
-              "fact",
-              ["tier_cmd", "ruleSafe", "pureRead"],
-              ["tier_cmd", "weakSafe", "pureRead"],
-              ["tier_cmd", "weakSafe", "dynamicEval"]
-            ],
-            ["rule", ["eval_leaked", "?t"], ["tier_cmd", "?t", "dynamicEval"]],
-            ["relation", "bel_val", ["name", "lo", "hi"]],
-            [
-              "fact",
-              ["bel_val", "T", true, true],
-              ["bel_val", "U", false, true],
-              ["bel_val", "F", false, false],
-              ["bel_val", "C", true, false]
-            ],
-            ["relation", "bel_consistent", ["name"]],
-            ["rule", ["bel_consistent", "?n"], ["bel_val", "?n", false, "?_"]],
-            ["rule", ["bel_consistent", "?n"], ["bel_val", "?n", true, true]],
-            ["relation", "bel_certifies", ["name"]],
-            ["rule", ["bel_certifies", "?n"], ["bel_val", "?n", true, "?_"], ["bel_consistent", "?n"]],
-            ["relation", "spine_violation", ["kind"]],
-            ["rule", ["spine_violation", "eval_leak"], ["eval_leaked", "ruleSafe"]],
-            ["rule", ["spine_violation", "hole_cert"], ["bel_certifies", "U"]],
-            ["rule", ["spine_violation", "conflict_cert"], ["bel_certifies", "C"]],
-            ["define", "p", ["proof/prove", ["not", ["spine_violation", "?k"]]]],
-            {
-              "proved": ["proof/valid?", ["object/get", "p", "proof"], ["quote", ["not", ["spine_violation", "?k"]]]],
-              "certifiedTruthValues": ["query", ["bel_certifies", "?n"]],
-              "evalLeakedTiers": ["query", ["eval_leaked", "?t"]]
-            }
-          ]
-        }
-      ]
+      "quote",
+      "unified-mathematical-kernel"
+    ],
+    3,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Core Spine v2 invariants checked in Lion (capability gating, steering isolation, bilattice hole refusal, and non-vacuous certification)",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"tier_cmd\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"eval_leaked\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"tier_cmd\",\n    [\n      \"quote\",\n      \"ruleSafe\"\n    ],\n    [\n      \"quote\",\n      \"pureRead\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"tier_cmd\",\n    [\n      \"quote\",\n      \"weakSafe\"\n    ],\n    [\n      \"quote\",\n      \"pureRead\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"tier_cmd\",\n    [\n      \"quote\",\n      \"weakSafe\"\n    ],\n    [\n      \"quote\",\n      \"dynamicEval\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-leak\",\n    [\n      \"eval_leaked\",\n      \"?tier\"\n    ],\n    [\n      \"tier_cmd\",\n      \"?tier\",\n      [\n        \"quote\",\n        \"dynamicEval\"\n      ]\n    ]\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"satCert\",\n        [\n          \"prove\",\n          {\n            \"kind\": [\n              \"quote\",\n              \"sat\"\n            ],\n            \"cnf\": [\n              \"quote\",\n              [\n                [\n                  1\n                ],\n                [\n                  -1\n                ]\n              ]\n            ]\n          }\n        ]\n      ],\n      [\n        \"holeRefused\",\n        [\n          \"prove\",\n          {\n            \"kind\": [\n              \"quote\",\n              \"sat\"\n            ],\n            \"cnf\": [\n              \"hole\",\n              \"missing-cnf\"\n            ]\n          }\n        ]\n      ]\n    ],\n    {\n      \"leaks\": [\n        \"query\",\n        [\n          \"eval_leaked\",\n          \"?tier\"\n        ]\n      ],\n      \"satVerified\": [\n        \"verify\",\n        [\n          \"get\",\n          \"satCert\",\n          [\n            \"quote\",\n            \"certId\"\n          ]\n        ]\n      ],\n      \"holeStatus\": [\n        \"get\",\n        \"holeRefused\",\n        [\n          \"quote\",\n          \"status\"\n        ]\n      ],\n      \"bilatticeConflict\": [\n        \"bel/join-k\",\n        \"bel/T\",\n        \"bel/F\"\n      ]\n    }\n  ]\n]"
+      }
     ]
   ]
 ]

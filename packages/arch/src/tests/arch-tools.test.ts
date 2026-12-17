@@ -1,73 +1,94 @@
 /**
- * Property-based tests for Wave 1 & Wave 2 living-architecture tooling in `@lionlang/cli`:
+ * Property-based tests for living-architecture tooling in `@lionlang/arch`:
  * - Symlink/case/self-ref safe code-snippet anchor verification & credential linting
- * - Two-sided Reflexion static-import divergence checking
- * - Canonical declarative Lion JSON formatting (idempotence, fact and imperative order)
- * - Separated model.json + evidence.json formatting & Markdown PR diff reports
- * - Zero-server #deflate-raw fragment encode/decode round-trip & allowlist validation
- * - Recursive skill installation (including lion-arch) & runnable arch-rules.json kernel
+ * - Two-sided Reflexion static-import divergence checking & kernel invariants
+ * - Canonical 5-in-1 Lion JSON formatting (idempotence & statement/fact order)
+ * - Separated model.json + evidence.json splitting & Markdown PR diff reports
+ * - Sanitized git ref loading & 5-in-1 `@lionlang/core` Datalog architecture rules
  */
 import { execFileSync } from "node:child_process";
 import {
-  existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation";
-import { LogicDatabase } from "@lionlang/core/logic";
-import { stdlib } from "@lionlang/core/modules";
-import { Arbitrary, Effect, Schema } from "effect";
-import { runFmtCli } from "../arch-commands.ts";
 import {
-  exceedsShareUrlBudget,
-  SHARE_LINK_FORMAT,
-  SHARE_LINK_MAX_BYTES,
-  SNIPPET_MAX_CHARS,
-} from "../arch-kernel.ts";
+  BEL_T,
+  createKernel,
+  type JsonExpr,
+  objGet,
+  vBel,
+  vStr,
+} from "@lionlang/core";
+import { Arbitrary, Schema } from "effect";
 import {
+  ARCH_RULES_PROGRAM,
+  classifyReflexionEdgeStatus,
   cleanGitEnv,
   containsCredentialSecret,
-  decodeShareFragment,
-  encodeShareFragment,
+  effectiveSnippetCap,
+  evaluateArchModelInvariants,
+  extractAnchorsFromJson,
+  extractModeledEdgesFromJson,
   formatCanonicalLionJson,
   loadGitRefFile,
   renderMarkdownPrDiffReport,
   resolveAnchorFileSafe,
+  SNIPPET_MAX_CHARS,
   scrubCredentialSnippet,
   splitModelAndEvidence,
   verifyAnchorsInRepo,
-} from "../arch-ops.ts";
+} from "../index.ts";
 
-const REPO_ROOT = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "..",
-  "..",
-  ".."
-);
 const OPTIONS = { arbitrary: { runs: 25 } };
 const FAST_OPTIONS = { arbitrary: { runs: 60 } };
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
 
-const element = <A>(items: readonly A[]): Arbitrary.Arbitrary<A> =>
-  Arbitrary.map(int(0, items.length - 1), (i) => items[i] as A);
-
 const identArb = Arbitrary.map(
   Arbitrary.array(int(0, 25), { maxLength: 8, minLength: 3 }),
   (codes) => codes.map((c) => String.fromCharCode(97 + c)).join("")
 );
 
-describe("@lionlang/cli architecture anchor verification & reflexion", () => {
+describe("@lionlang/arch anchor verification, reflexion & kernel", () => {
+  it.prop(
+    "classifyReflexionEdgeStatus and effectiveSnippetCap satisfy verified kernel bounds",
+    {
+      inCode: Arbitrary.schema(Schema.Boolean),
+      inModel: Arbitrary.schema(Schema.Boolean),
+      requested: int(-200, 400),
+    },
+    ({ inCode, inModel, requested }) => {
+      const status = classifyReflexionEdgeStatus(inModel, inCode);
+      if (inModel && inCode) {
+        expect(status).toBe("convergent");
+      } else if (!inModel && inCode) {
+        expect(status).toBe("divergent");
+      } else if (inModel && !inCode) {
+        expect(status).toBe("absent");
+      } else {
+        expect(status).toBe("none");
+      }
+
+      const cap = effectiveSnippetCap(requested);
+      expect(cap).toBeGreaterThanOrEqual(20);
+      if (requested <= 0) {
+        expect(cap).toBe(SNIPPET_MAX_CHARS);
+      } else if (requested < 20) {
+        expect(cap).toBe(20);
+      } else {
+        expect(cap).toBe(requested);
+      }
+    },
+    FAST_OPTIONS
+  );
+
   it.prop(
     "verifyAnchorsInRepo verifies verbatim anchors and flags symlinks, case mismatches, self-refs, credentials, and unmodeled static edges",
     {
@@ -102,15 +123,54 @@ describe("@lionlang/cli architecture anchor verification & reflexion", () => {
           join(repoDir, "src", "escape.txt")
         );
 
+        // Extract from canonical 5-in-1 single-atom fact forms
+        const canonicalEvidenceProg: JsonExpr = [
+          "begin",
+          ["rel", "anchor", ["quote", ["str", "str", "str"]]],
+          [
+            "fact",
+            "anchor",
+            ["quote", aName],
+            ["quote", aFile],
+            ["quote", snippet],
+          ],
+          [
+            "fact",
+            "known_anchor",
+            ["quote", "external_api"],
+            ["quote", "third-party SaaS"],
+          ],
+        ];
+        const canonicalModelProg: JsonExpr = [
+          "begin",
+          ["rel", "edge", ["quote", ["str", "str", "str", "str", "str"]]],
+          [
+            "fact",
+            "edge",
+            ["quote", aFile],
+            ["quote", `./${bName}.ts`],
+            ["quote", "import"],
+            ["quote", "observed"],
+            ["quote", ""],
+          ],
+        ];
+        const extractedEvidence = extractAnchorsFromJson(canonicalEvidenceProg);
+        const extractedEdges = extractModeledEdgesFromJson(canonicalModelProg);
+        expect(extractedEvidence).toHaveLength(2);
+        expect(extractedEdges).toEqual([
+          { kind: "import", src: aFile, tgt: `./${bName}.ts` },
+        ]);
+
         // 1. Valid anchor + matching modeled edge passes Reflexion cleanly
         const okRes = verifyAnchorsInRepo({
-          evidence: [{ path: aFile, snippet, subject: aName }],
-          modeledEdges: [{ kind: "import", src: aFile, tgt: `./${bName}.ts` }],
+          evidence: extractedEvidence,
+          modeledEdges: extractedEdges,
           reflexion: true,
           repoRoot: repoDir,
         });
         expect(okRes.ok).toBe(true);
         expect(okRes.checkedAnchors).toBe(1);
+        expect(okRes.knownAnchors).toBe(1);
         expect(
           okRes.reflexion.some(
             (r) => r.src === aFile && r.status === "convergent"
@@ -119,7 +179,7 @@ describe("@lionlang/cli architecture anchor verification & reflexion", () => {
 
         // 2. Missing modeled edge triggers reflexion_divergence
         const divRes = verifyAnchorsInRepo({
-          evidence: [{ path: aFile, snippet, subject: aName }],
+          evidence: extractedEvidence,
           modeledEdges: [],
           reflexion: true,
           repoRoot: repoDir,
@@ -167,25 +227,30 @@ describe("@lionlang/cli architecture anchor verification & reflexion", () => {
   );
 });
 
-describe("@lionlang/cli canonical formatter & separated evidence", () => {
+describe("@lionlang/arch canonical formatter & separated evidence", () => {
   it.prop(
-    "formatCanonicalLionJson is idempotent, preserves both fact and imperative order",
+    "formatCanonicalLionJson is idempotent and preserves both declarative fact and let-binding order",
     {
       names: Arbitrary.array(identArb, { maxLength: 6, minLength: 2 }),
     },
     ({ names }) => {
       const uniq = [...new Set(names)];
-      const factsForward = uniq.map((n) => ["node", n, "service"]);
+      const factsForward: JsonExpr[] = uniq.map((n) => [
+        "fact",
+        "node",
+        ["quote", n],
+        ["quote", "service"],
+      ]);
       const factsReverse = [...factsForward].reverse();
-      const progA = [
+      const progA: JsonExpr = [
         "begin",
-        ["relation", "node", ["id", "kind"]],
-        ["fact", ...factsForward],
+        ["rel", "node", ["quote", ["str", "str"]]],
+        ...factsForward,
       ];
-      const progB = [
+      const progB: JsonExpr = [
         "begin",
-        ["fact", ...factsReverse],
-        ["relation", "node", ["id", "kind"]],
+        ...factsReverse,
+        ["rel", "node", ["quote", ["str", "str"]]],
       ];
 
       const fmtA = formatCanonicalLionJson(progA);
@@ -193,95 +258,92 @@ describe("@lionlang/cli canonical formatter & separated evidence", () => {
       expect(JSON.parse(fmtA)).toEqual(progA);
       expect(JSON.parse(fmtB)).toEqual(progB);
       expect(fmtA).not.toBe(fmtB);
-      // Idempotence
-      expect(formatCanonicalLionJson(JSON.parse(fmtA))).toBe(fmtA);
+      expect(formatCanonicalLionJson(JSON.parse(fmtA) as JsonExpr)).toBe(fmtA);
 
-      // Imperative define/set! order MUST be strictly preserved
-      const imperative = [
-        "begin",
-        ["define", "x", 1],
-        ["set!", "x", 2],
-        ["define", "y", "x"],
+      // Lexical binding order MUST be strictly preserved
+      const lexical: JsonExpr = [
+        "let",
+        [
+          ["x", 1],
+          ["y", ["+", "x", 2]],
+        ],
+        ["*", "x", "y"],
       ];
-      const canonImp = JSON.parse(
-        formatCanonicalLionJson(imperative)
-      ) as unknown[];
-      expect(canonImp).toEqual(imperative);
+      expect(JSON.parse(formatCanonicalLionJson(lexical))).toEqual(lexical);
     },
     FAST_OPTIONS
   );
 
   it.prop(
-    "splitModelAndEvidence and runFmtCli --separate-evidence cleanly isolate anchor facts into evidence.json",
+    "splitModelAndEvidence cleanly isolates anchor facts in both canonical 5-in-1 and multi-atom programs",
     {
       nodeName: identArb,
       snippet: identArb,
     },
     ({ nodeName, snippet }) => {
-      const dir = mkdtempSync(join(tmpdir(), "lion-fmt-ev-"));
-      try {
-        const combined = [
-          "begin",
-          ["relation", "node", ["id", "kind"]],
-          [
-            "fact",
-            ["node", nodeName, "service"],
-            ["anchor", nodeName, "src/index.ts", snippet],
-            ["known_anchor", "stripe", "external SaaS"],
-          ],
-        ];
-        const split = splitModelAndEvidence(combined);
-        expect(JSON.stringify(split.model)).not.toContain("anchor");
-        expect(JSON.stringify(split.evidence)).toContain(snippet);
+      // Canonical 5-in-1 single-atom form
+      const canonicalCombined: JsonExpr = [
+        "begin",
+        ["rel", "node", ["quote", ["str", "str"]]],
+        ["fact", "node", ["quote", nodeName], ["quote", "service"]],
+        [
+          "fact",
+          "anchor",
+          ["quote", nodeName],
+          ["quote", "src/index.ts"],
+          ["quote", snippet],
+        ],
+        [
+          "fact",
+          "known_anchor",
+          ["quote", "stripe"],
+          ["quote", "external SaaS"],
+        ],
+      ];
+      const canonicalSplit = splitModelAndEvidence(canonicalCombined);
+      expect(JSON.stringify(canonicalSplit.model)).not.toContain("anchor");
+      expect(JSON.stringify(canonicalSplit.evidence)).toContain(snippet);
+      expect(extractAnchorsFromJson(canonicalSplit.evidence)).toEqual([
+        { path: "src/index.ts", snippet, subject: nodeName },
+        { known: "external SaaS", subject: "stripe" },
+      ]);
+      // Both split outputs are idempotently formattable
+      const fmtModel = formatCanonicalLionJson(
+        canonicalSplit.model as JsonExpr
+      );
+      const fmtEv = formatCanonicalLionJson(
+        canonicalSplit.evidence as JsonExpr
+      );
+      expect(formatCanonicalLionJson(JSON.parse(fmtModel) as JsonExpr)).toBe(
+        fmtModel
+      );
+      expect(formatCanonicalLionJson(JSON.parse(fmtEv) as JsonExpr)).toBe(
+        fmtEv
+      );
 
-        const modelPath = join(dir, "model.json");
-        writeFileSync(modelPath, JSON.stringify(combined), "utf8");
-        const first = runFmtCli({
-          check: false,
-          files: [modelPath],
-          separateEvidence: true,
-        });
-        expect(first.changed.length).toBeGreaterThan(0);
-        expect(existsSync(join(dir, "evidence.json"))).toBe(true);
-
-        expect(JSON.parse(readFileSync(modelPath, "utf8"))).toEqual(
-          split.model
-        );
-        const evPath = join(dir, "evidence.json");
-        const run = () =>
-          runFmtCli({
-            check: false,
-            files: [modelPath],
-            separateEvidence: true,
-          });
-        writeFileSync(modelPath, JSON.stringify(combined));
-        expect(run().writtenEvidence).toEqual([]);
-        writeFileSync(modelPath, JSON.stringify(combined));
-        writeFileSync(evPath, "[]");
-        expect(run).toThrow();
-        expect(readFileSync(evPath, "utf8")).toBe("[]");
-        expect(JSON.parse(readFileSync(modelPath, "utf8"))).toEqual(combined);
-        writeFileSync(evPath, formatCanonicalLionJson(split.evidence));
-        expect(() =>
-          runFmtCli({ check: false, files: [evPath], separateEvidence: true })
-        ).toThrow();
-        run();
-        // Second check run is clean
-        const second = runFmtCli({
-          check: true,
-          files: [modelPath],
-          separateEvidence: true,
-        });
-        expect(second.ok).toBe(true);
-      } finally {
-        rmSync(dir, { force: true, recursive: true });
-      }
+      // Transitional multi-atom fact block form
+      const legacyCombined = [
+        "begin",
+        ["relation", "node", ["id", "kind"]],
+        [
+          "fact",
+          ["node", nodeName, "service"],
+          ["anchor", nodeName, "src/index.ts", snippet],
+          ["known_anchor", "stripe", "external SaaS"],
+        ],
+      ];
+      const legacySplit = splitModelAndEvidence(legacyCombined);
+      expect(JSON.stringify(legacySplit.model)).not.toContain("anchor");
+      expect(extractAnchorsFromJson(legacySplit.evidence)).toEqual([
+        { path: "src/index.ts", snippet, subject: nodeName },
+        { known: "external SaaS", subject: "stripe" },
+      ]);
     },
     OPTIONS
   );
 });
 
-describe("@lionlang/cli Markdown PR diff & #deflate-raw share links", () => {
+describe("@lionlang/arch Markdown PR diff & git-ref loading", () => {
   it.prop(
     "renderMarkdownPrDiffReport separates semantic+derived impact from collapsed anchor churn and scrubs credentials",
     {
@@ -357,7 +419,7 @@ describe("@lionlang/cli Markdown PR diff & #deflate-raw share links", () => {
         });
         writeFileSync(
           join(repoDir, "model.json"),
-          JSON.stringify(["begin", ["fact", ["node", svc]]]),
+          JSON.stringify(["begin", ["fact", "node", ["quote", svc]]]),
           "utf8"
         );
         execFileSync("git", ["add", "model.json"], { cwd: repoDir, env });
@@ -381,119 +443,138 @@ describe("@lionlang/cli Markdown PR diff & #deflate-raw share links", () => {
     },
     { arbitrary: { runs: 8 } }
   );
-
-  it.prop(
-    "encodeShareFragment / decodeShareFragment round-trips allowlisted pages and rejects XSS words",
-    {
-      ch: element(["same", "add", "del", "mod"]),
-      kind: element(["service", "store", "queue", "external", "library", "ui"]),
-      nodeId: identArb,
-      presence: element(["observed", "planned", "removed"]),
-    },
-    ({ ch, kind, nodeId, presence }) => {
-      const page = {
-        edges: [],
-        nodes: [{ ch, id: nodeId, kind, label: nodeId, presence }],
-        title: `Diff ${nodeId}`,
-      };
-      const enc = encodeShareFragment(
-        page,
-        "https://lionlang.org/view.html",
-        "0.25.0",
-        "change"
-      );
-      expect(enc.url).toContain(`#${enc.fragment}~change`);
-      expect(enc.exceedsBudget).toBe(exceedsShareUrlBudget(enc.bytes));
-      expect(enc.bytes).toBeLessThan(SHARE_LINK_MAX_BYTES);
-
-      const dec = decodeShareFragment(`${enc.fragment}~change`);
-      expect(dec.ok).toBe(true);
-      if (dec.ok) {
-        expect(dec.format).toBe(SHARE_LINK_FORMAT);
-        expect(dec.page).toEqual(page);
-      }
-
-      // Injected XSS kind must be rejected by strict allowlist validation
-      const evil = encodeShareFragment(
-        {
-          nodes: [{ ch: "add", id: nodeId, kind: "<script>alert(1)</script>" }],
-        },
-        "https://lionlang.org/view.html",
-        "0.25.0"
-      );
-      const decEvil = decodeShareFragment(evil.fragment);
-      expect(decEvil.ok).toBe(false);
-    },
-    FAST_OPTIONS
-  );
 });
 
-describe("@lionlang/cli lion-arch rule kernel", () => {
-  it.effect.prop(
-    "skills/lion-arch/assets/arch-rules.json derives transitive reachability, cycles, via hops, and layer violations",
+describe("@lionlang/arch 5-in-1 Datalog architecture rule kernel", () => {
+  it.prop(
+    "ARCH_RULES_PROGRAM derives transitive reachability, cycles, via hops, layer violations, and why provenance in @lionlang/core",
     {
       a: identArb,
       b: identArb,
       c: identArb,
     },
-    ({ a, b, c }) =>
-      Effect.gen(function* () {
-        const nA = `svc_${a}`;
-        const nB = `svc_${b}`;
-        const nC = `db_${c}`;
-        const rulesProg = JSON.parse(
-          readFileSync(
-            join(REPO_ROOT, "skills", "lion-arch", "assets", "arch-rules.json"),
-            "utf8"
-          )
-        );
-        const db = new LogicDatabase();
-        yield* run(rulesProg, stdlib, { database: db });
-        const modelProg = [
-          "begin",
-          [
-            "fact",
-            ["node", nA, nA, "ui", "observed"],
-            ["node", nB, nB, "service", "observed"],
-            ["node", nC, nC, "store", "observed"],
-            ["group", "frontend", "Frontend", ""],
-            ["group", "data", "Data", ""],
-            ["member", nA, "frontend"],
-            ["member", nC, "data"],
-            ["forbidden_edge", "frontend", "data", "UI cannot touch DB"],
-            ["edge", nA, nB, "call", "observed", "gateway"],
-            ["edge", nB, nA, "call", "observed", ""],
-            ["edge", nA, nC, "read", "observed", ""],
-          ],
-        ];
-        yield* run(modelProg, stdlib, { database: db });
-        const cycles = (yield* run(["find", "?n", ["in_cycle", "?n"]], stdlib, {
-          database: db,
-        })) as unknown[];
-        const viaHops = (yield* run(
-          [
-            "find",
-            ["array/make", "?s", "?v", "?t"],
-            ["via_hop", "?s", "?v", "?t"],
-          ],
-          stdlib,
-          { database: db }
-        )) as unknown[];
-        const violations = (yield* run(
-          [
-            "find",
-            ["array/make", "?s", "?t", "?r"],
-            ["layer_violation", "?s", "?t", "?r"],
-          ],
-          stdlib,
-          { database: db }
-        )) as unknown[];
+    ({ a, b, c }) => {
+      const nA = `svc_${a}`;
+      const nB = `svc_${b}`;
+      const nC = `db_${c}`;
+      const modelProg: JsonExpr = [
+        "begin",
+        [
+          "fact",
+          "node",
+          ["quote", nA],
+          ["quote", nA],
+          ["quote", "ui"],
+          ["quote", "observed"],
+        ],
+        [
+          "fact",
+          "node",
+          ["quote", nB],
+          ["quote", nB],
+          ["quote", "service"],
+          ["quote", "observed"],
+        ],
+        [
+          "fact",
+          "node",
+          ["quote", nC],
+          ["quote", nC],
+          ["quote", "store"],
+          ["quote", "observed"],
+        ],
+        [
+          "fact",
+          "group",
+          ["quote", "frontend"],
+          ["quote", "Frontend"],
+          ["quote", ""],
+        ],
+        ["fact", "group", ["quote", "data"], ["quote", "Data"], ["quote", ""]],
+        ["fact", "member", ["quote", nA], ["quote", "frontend"]],
+        ["fact", "member", ["quote", nC], ["quote", "data"]],
+        [
+          "fact",
+          "forbidden_edge",
+          ["quote", "frontend"],
+          ["quote", "data"],
+          ["quote", "UI cannot touch DB"],
+        ],
+        [
+          "fact",
+          "edge",
+          ["quote", nA],
+          ["quote", nB],
+          ["quote", "call"],
+          ["quote", "observed"],
+          ["quote", "gateway"],
+        ],
+        [
+          "fact",
+          "edge",
+          ["quote", nB],
+          ["quote", nA],
+          ["quote", "call"],
+          ["quote", "observed"],
+          ["quote", ""],
+        ],
+        [
+          "fact",
+          "edge",
+          ["quote", nA],
+          ["quote", nC],
+          ["quote", "read"],
+          ["quote", "observed"],
+          ["quote", ""],
+        ],
+      ];
 
-        expect(cycles).toContain(nA);
-        expect(cycles).toContain(nB);
-        expect(viaHops).toContainEqual([nA, "gateway", nB]);
-        expect(violations).toContainEqual([nA, nC, "UI cannot touch DB"]);
-      }),
+      // 1. Direct evaluation in a fresh 5-in-1 kernel session
+      const kernel = createKernel();
+      expect(kernel.eval(ARCH_RULES_PROGRAM).tag).toBe("ok");
+      expect(kernel.eval(modelProg).tag).toBe("ok");
+      expect(
+        kernel.eval([
+          "truth",
+          [
+            "layer_violation",
+            ["quote", nA],
+            ["quote", nC],
+            ["quote", "UI cannot touch DB"],
+          ],
+        ])
+      ).toEqual({ tag: "ok", value: vBel(BEL_T) });
+
+      const whyRes = kernel.eval([
+        "why",
+        [
+          "layer_violation",
+          ["quote", nA],
+          ["quote", nC],
+          ["quote", "UI cannot touch DB"],
+        ],
+      ]);
+      expect(whyRes.tag).toBe("ok");
+      if (whyRes.tag === "ok" && whyRes.value.tag === "obj") {
+        expect(objGet(whyRes.value, "kind")).toEqual(vStr("derived"));
+      }
+
+      // 2. High-level evaluateArchModelInvariants matches direct query output
+      const summary = evaluateArchModelInvariants(modelProg);
+      expect(summary.ok).toBe(false);
+      expect(summary.cycles).toContain(nA);
+      expect(summary.cycles).toContain(nB);
+      expect(summary.viaHops).toContainEqual({
+        src: nA,
+        tgt: nB,
+        via: "gateway",
+      });
+      expect(summary.layerViolations).toContainEqual({
+        reason: "UI cannot touch DB",
+        src: nA,
+        tgt: nC,
+      });
+    },
     OPTIONS
   );
 });

@@ -2,772 +2,276 @@
   "begin",
   [
     "fact",
+    "doc_page",
+    ["quote", "typescript-api"],
+    ["quote", "reference"],
+    9,
+    ["quote", "TypeScript API"],
     [
-      "doc_page",
-      "typescript-api",
-      "reference",
-      9,
-      "TypeScript API",
-      "The exports of @lionlang/core and @lionlang/typesafe-ai that host applications use."
+      "quote",
+      "The unified zero-dependency exports of @lionlang/core and @lionlang/typesafe-ai for host applications."
     ]
   ],
   [
     "fact",
+    "doc_block",
+    ["quote", "typescript-api"],
+    1,
+    ["quote", "ui"],
     [
-      "doc_block",
-      "typescript-api",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "typescript-api-section-1",
-          "program": [
+      "quote",
+      {
+        "name": "typescript-api-section-1",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "text": [
+                  "`@lionlang/core` is a pure strict TypeScript, zero-runtime-dependency package exporting all five mathematical engines from a single entrypoint (`@lionlang/core`). Every evaluation returns a synchronous, discriminated `Outcome<RuntimeVal, string>` (`ok`, `err`, `wait`, `outOfFuel`, `blocked`). See [Run Lion from TypeScript](#run-from-typescript)."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`@lionlang/core` exposes 10 curated entrypoints: `@lionlang/core` (Promise/sync facade), `@lionlang/core/effect`, `@lionlang/core/dsl` (`l` builder), `@lionlang/core/evaluation`, `@lionlang/core/logic`, `@lionlang/core/analysis`, `@lionlang/core/modules`, `@lionlang/core/numbers`, `@lionlang/core/schemas`, and `@lionlang/core/errors`. These are the exports meant for host applications. Evaluation results are Effects; see [Run Lion from TypeScript](#run-from-typescript)."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "id": "api-evaluate",
+                "inline": true,
+                "text": "Kernel & Evaluation (`@lionlang/core`)"
+              }
+            ]
+          ],
+          [
+            "ui/kv",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "api-evaluate",
-                  "inline": true,
-                  "text": "`@lionlang/core/evaluation`"
-                }
-              ]
-            ],
-            [
-              "ui/kv",
-              [
-                "quote",
-                {
-                  "inline": true,
-                  "items": [
-                    {
-                      "label": "`run(expression, environment, options?)`",
-                      "value": [
-                        "Decodes `expression` as a Lion program and evaluates it with `environment`, a record of bindings. Returns an `Effect` of the result, failing with a [Lion error](#errors).",
-                        "`options.database`: a `LogicDatabase` to use instead of an empty one. Its relations are bound by name, unless `environment` binds the same name."
-                      ],
-                      "entry": "run"
-                    },
-                    {
-                      "label": "`watch(query, environment, database, onChange)`",
-                      "value": [
-                        "Watches a query of a database: `query` is Lion code, such as a `find`, run as `run` runs it against `database`. Returns an `Effect` of `{answers, stop}`: what the query gives now, and a function that stops the watching. After each change a `fact`, `retract`, `rule`, or `invariant` form makes that adds or takes away an answer, `onChange` is called with `{answers, added, removed}`. The database keeps what it derived up to date as facts change, so asking again costs what the change costs. A change an invariant refuses, and what `assuming` asks, tell nothing."
-                      ],
-                      "entry": "watch"
-                    }
-                  ],
-                  "variant": "entries"
-                }
-              ]
+              "quote",
+              {
+                "inline": true,
+                "items": [
+                  {
+                    "label": "`createKernel(options?)`",
+                    "value": [
+                      "Creates a stateful 5-in-1 `KernelSession` (`{ env, state, eval }`) preloaded with all 50 canonical primitives (`PRIM_NAMES`), `bel/T`, `bel/F`, `bel/U`, `bel/C`, and optional host `bindings` plus `fuelBudget`."
+                    ],
+                    "entry": "createKernel"
+                  },
+                  {
+                    "label": "`evaluate(expr, env?, state?)`",
+                    "value": [
+                      "Evaluates a standalone canonical JSON S-expression in a fresh 5-in-1 kernel session and returns `Outcome<RuntimeVal, string>`."
+                    ],
+                    "entry": "evaluate"
+                  },
+                  {
+                    "label": "`runIncomplete(expr, env?, state?)`",
+                    "value": [
+                      "Evaluates a program containing typed holes (`[\"hole\", label]`), returning `{ complete, holes, outcome }` with every hole's structural path, JSON pointer, and lexical scope."
+                    ],
+                    "entry": "runIncomplete"
+                  },
+                  {
+                    "label": "`makeHostFn(name, fn)`",
+                    "value": [
+                      "Wraps a synchronous TypeScript callback `(args, state) => Outcome<RuntimeVal, string>` into a `RuntimeVal` host binding for `createKernel({ bindings })`."
+                    ],
+                    "entry": "makeHostFn"
+                  }
+                ],
+                "variant": "entries"
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
+    ["quote", "typescript-api"],
+    2,
+    ["quote", "code"],
     [
-      "doc_block",
-      "typescript-api",
-      2,
-      "code",
-      [
-        "quote",
-        {
-          "code": "const database = new LogicDatabase();\nawait Effect.runPromise(run(setup, stdlib, { database }));\nconst { answers, stop } = await Effect.runPromise(\n  watch([\"find\", \"?to\", [\"path\", \"a\", \"?to\"]], stdlib, database, ({ added, removed }) =>\n    console.log(\"reachable now\", added, \"no longer\", removed)\n  )\n);\nawait Effect.runPromise(run([\"fact\", [\"edge\", \"c\", \"d\"]], stdlib, { database }));\n// reachable now [ \"d\" ] no longer []\nstop();",
-          "lang": "ts"
-        }
-      ]
+      "quote",
+      {
+        "code": "import { createKernel, isDataVal, valToJson } from \"@lionlang/core\";\n\nconst kernel = createKernel();\nkernel.eval([\n  \"begin\",\n  [\"rel\", \"edge\", [\"quote\", [\"str\", \"str\"]]],\n  [\"rel\", \"path\", [\"quote\", [\"str\", \"str\"]]],\n  [\"fact\", \"edge\", [\"quote\", \"a\"], [\"quote\", \"b\"]],\n  [\"fact\", \"edge\", [\"quote\", \"b\"], [\"quote\", \"c\"]],\n  [\"rule\", \"r-base\", [\"path\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\"rule\", \"r-step\", [\"path\", \"?x\", \"?z\"], [\"path\", \"?x\", \"?y\"], [\"edge\", \"?y\", \"?z\"]]\n]);\nconst out = kernel.eval([\"query\", [\"path\", [\"quote\", \"a\"], \"?to\"]]);\nif (out.tag === \"ok\" && isDataVal(out.value)) {\n  console.log(valToJson(out.value)); // [{ \"?to\": \"b\" }, { \"?to\": \"c\" }]\n}",
+        "lang": "ts"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
+    ["quote", "typescript-api"],
+    3,
+    ["quote", "ui"],
     [
-      "doc_block",
-      "typescript-api",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "typescript-api-section-3",
-          "program": [
+      "quote",
+      {
+        "name": "typescript-api-section-3",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "api-database",
+                "inline": true,
+                "text": "Datalog+- Engine & Snapshots"
+              }
+            ]
+          ],
+          [
+            "ui/kv",
+            [
+              "quote",
+              {
+                "inline": true,
+                "items": [
+                  {
+                    "label": "`DatalogEngine`",
+                    "value": [
+                      "Three-valued Well-Founded Semantics Datalog+- engine with CALM Z-set base facts, Skolem chase (`exists`), EGD congruence closure, `why()` provenance, and `emitWfsCert()`."
+                    ],
+                    "entry": "DatalogEngine"
+                  },
+                  {
+                    "label": "`saveDatabase(db)` / `loadDatabase(expr)` / `snapshotDatabase(db)`",
+                    "value": [
+                      "Serialize a `DatalogEngine` to a canonical `[\"begin\", ...]` program, reload it into a fresh engine, or compute a structural summary with its SHA-256 Prolly Merkle root."
+                    ],
+                    "entry": "saveDatabase"
+                  }
+                ],
+                "variant": "entries"
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "api-function",
+                "inline": true,
+                "text": "Host Functions, Values & Wire Codecs"
+              }
+            ]
+          ],
+          [
+            "ui/kv",
+            [
+              "quote",
+              {
+                "inline": true,
+                "items": [
+                  {
+                    "label": "`valFromJson(x)` / `valToJson(v)` / `encodeWire(v)` / `decodeWire(x)`",
+                    "value": [
+                      "Convert between plain JSON values and Lion's canonical `Val` algebra (preserving exact rationals, ADTs, holes, unknowns, and 4-valued `Bel` truths losslessly)."
+                    ],
+                    "entry": "encodeWire"
+                  },
+                  {
+                    "label": "`fits(val, schema)` / `schemaIncludes(sub, sup)`",
+                    "value": [
+                      "Single canonical Value-as-Schema membership and subtyping relations shared across plain expressions, `match`, and relation schemas."
+                    ],
+                    "entry": "fits"
+                  }
+                ],
+                "variant": "entries"
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "api-analyze",
+                "inline": true,
+                "text": "Static Analysis, Proofs, Temporal & Storage"
+              }
+            ]
+          ],
+          [
+            "ui/kv",
+            [
+              "quote",
+              {
+                "inline": true,
+                "items": [
+                  {
+                    "label": "`analyze(expr)` / `lint(expr)` / `extractHoles(expr)` / `fillHoleAtPointer(expr, ptr, val)`",
+                    "value": [
+                      "Static AST analysis, semantic tree projection, JSON-pointer diagnostics, effect-tier classification, and typed-hole extraction/refinement."
+                    ],
+                    "entry": "analyze"
+                  },
+                  {
+                    "label": "`verifyProof(cert, claim)` / `solveSat` / `solveLRA` / `solveLIA` / `solveSOS`",
+                    "value": [
+                      "The 9-primitive De Bruijn proof kernel and untrusted exact solvers for propositional SAT (RUP), exact-Q linear arithmetic (Farkas/LIA), and polynomial SOS."
+                    ],
+                    "entry": "verifyProof"
+                  },
+                  {
+                    "label": "`checkSafety` / `checkFairLiveness` / `checkRefinement` / `checkSymmetrySafety` / `findDistinguishingProbe`",
+                    "value": [
+                      "TLA+ state-machine safety, Tarjan SCC WF/SF fair liveness, stuttering refinement, safety-only symmetry, and Decision #10 minimax probe selection."
+                    ],
+                    "entry": "checkSafety"
+                  },
+                  {
+                    "label": "`VersionedStore` / `BitemporalStore` / `prollyRoot` / `mergeKv3`",
+                    "value": [
+                      "Layer-B OCC key-value store, bitemporal `(tx, valid)` log with physical excision and audit trail, history-independent SHA-256 Prolly roots, and 3-way merge."
+                    ],
+                    "entry": "VersionedStore"
+                  }
+                ],
+                "variant": "entries"
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "api-typesafe",
+                "inline": true,
+                "text": "`@lionlang/typesafe-ai`"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/kv",
-              [
-                "quote",
-                {
-                  "inline": true,
-                  "items": [
-                    {
-                      "label": "`evaluate(expression)`",
-                      "value": [
-                        "Evaluates an already decoded expression. Requires `LionEnvironmentService` and, for logic forms, `LionDatabaseService`. Most hosts use `run`."
-                      ],
-                      "entry": "evaluate"
-                    }
-                  ],
-                  "variant": "entries"
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "api-modules",
-                  "inline": true,
-                  "text": "`@lionlang/core/modules`"
-                }
-              ]
-            ],
-            [
-              "ui/kv",
-              [
-                "quote",
-                {
-                  "inline": true,
-                  "items": [
-                    {
-                      "label": "`stdlib`",
-                      "value": [
-                        "The [standard library](#standard-library) as a record of bindings."
-                      ],
-                      "entry": "stdlib"
-                    },
-                    {
-                      "label": "`namespaceEntries(namespace, record)`",
-                      "value": [
-                        "Returns a copy of `record` with every key prefixed by `namespace/`."
-                      ],
-                      "entry": "namespaceEntries"
-                    }
-                  ],
-                  "variant": "entries"
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "api-database",
-                  "inline": true,
-                  "text": "`@lionlang/core/logic`"
-                }
-              ]
-            ],
-            [
-              "ui/kv",
-              [
-                "quote",
-                {
-                  "inline": true,
-                  "items": [
-                    {
-                      "label": "`new LogicDatabase(options?)`",
-                      "value": [
-                        "A logic database to share across runs. It holds relations, schemas, facts, rules, invariants, reified transaction history (`txLog`), and excision audit records (`excisions`).",
-                        "`options.goalDirected`: when `false`, every query derives every row of the relations it reads instead of only what it can reach. Defaults to `true`."
-                      ],
-                      "entry": "LogicDatabase"
-                    },
-                    {
-                      "label": "`listenDatabase(database, listener)`",
-                      "value": [
-                        "Subscribes a callback to structured `TxReport` deltas (`tx`, `revision`, `touched`, `txData`, `meta?`) after each committed fact change. Returns an unsubscribe function."
-                      ],
-                      "entry": "listenDatabase"
-                    },
-                    {
-                      "label": "`exciseDatabase(database, predicate, reason?)`",
-                      "value": [
-                        "Permanently removes matching facts from live relations, spines, and `txLog` while appending an un-excisable `ExcisionRecord`."
-                      ],
-                      "entry": "exciseDatabase"
-                    },
-                    {
-                      "label": "`openDistributedStore(objectStore, options?)`",
-                      "value": [
-                        "Opens a pure `DistributedStore` over any `ObjectStore` with per-relation `O(k log N)` Prolly trees, Merkle Commit DAG (`commit`, `branch`, `deleteBranch`, `forceBranch`, `diffCommits`, `mergeBranch`, `verifyCommitChain`, `warmCommit`), and lazy `O(1)` `openSnapshot` (`DistributedSnapshot`). See [Distributed Index Space](#distributed-index-space)."
-                      ],
-                      "entry": "openDistributedStore"
-                    },
-                    {
-                      "label": "`new DurableGcRoots(store)` / `gcDistributedStore(store, options?)`",
-                      "value": [
-                        "Manages durable TTL GC leases (`pin`, `checkpoint`, `ref`, `renew`, `assertLive`, `release`) and runs fail-closed mark-and-sweep GC across all live branches and unexpired leases."
-                      ],
-                      "entry": "gcDistributedStore"
-                    },
-                    {
-                      "label": "`walkCommitReachable(store, targetRef, options?)` / `syncDistributedReplica(localStore, targetRef, fetchWalk)`",
-                      "value": [
-                        "Bottom-up `O(delta)` reachability walker and fail-closed replica synchronizer enforcing block-before-commit hash verification and `EpochSyncController` epoch fencing."
-                      ],
-                      "entry": "syncDistributedReplica"
-                    },
-                    {
-                      "label": "`openOptimisticOverlay(baseDb, options?)`",
-                      "value": [
-                        "Local-first speculative transaction overlay (`transact`, `ack`, `abandon`, `advanceBase`) with atomic per-transaction rollback on conflict and watermark supersession."
-                      ],
-                      "entry": "openOptimisticOverlay"
-                    },
-                    {
-                      "label": "`parseCrossDbRef(uri)` / `queryAcrossDatabases(registry, slices, program)` / `new DependencyTracker()` / `ensureNorms(db, norms)` / `explainQuery(db, goal)`",
-                      "value": [
-                        "Canonical `lion://` cross-database URI references & federated joins, `O(1)` snapshot dependency validity tokens, SHA-256 idempotent migration norms, and static DP cost query plan inspection."
-                      ],
-                      "entry": "explainQuery"
-                    }
-                  ],
-                  "variant": "entries"
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "api-fit",
-                  "inline": true,
-                  "text": "`@lionlang/core/logic`"
-                }
-              ]
-            ],
-            [
-              "ui/kv",
-              [
-                "quote",
-                {
-                  "inline": true,
-                  "items": [
-                    {
-                      "label": "`fits(schema, value)`",
-                      "value": [
-                        "An Effect that gives whether a value [fits](#schema-fitting) a schema. A host function that takes a schema can check values with it. Like `call`, it needs what an evaluation provides."
-                      ],
-                      "entry": "fits"
-                    },
-                    {
-                      "label": "`problemsOf(schema, value)`",
-                      "value": [
-                        "An Effect that gives every place where the value does not fit, as [`schema/problems`](#module-schema) does."
-                      ],
-                      "entry": "problemsOf"
-                    },
-                    {
-                      "label": "`misfit(schema, value)`",
-                      "value": [
-                        "An Effect that gives the sentence `schema/assert` fails with, or `undefined` when the value fits."
-                      ],
-                      "entry": "misfit"
-                    }
-                  ],
-                  "variant": "entries"
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "api-model",
-                  "inline": true,
-                  "text": "`@lionlang/core/logic`"
-                }
-              ]
-            ],
-            [
-              "ui/kv",
-              [
-                "quote",
-                {
-                  "inline": true,
-                  "items": [
-                    {
-                      "label": "`MAX_LATTICE_ROUNDS`",
-                      "value": [
-                        "10,000: the rounds recursion through lattice aggregates may take before failing."
-                      ],
-                      "entry": "MAX_LATTICE_ROUNDS"
-                    }
-                  ],
-                  "variant": "entries"
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "api-function",
-                  "inline": true,
-                  "text": "`@lionlang/core/evaluation`"
-                }
-              ]
-            ],
-            [
-              "ui/kv",
-              [
-                "quote",
-                {
-                  "inline": true,
-                  "items": [
-                    {
-                      "label": "`call(fn, ...args)`",
-                      "value": [
-                        "Calls a Lion function, such as a lambda a host function was given, and returns an `Effect` of its value. A goal the function returns is [asked](#logic-asking), so the value is `true` or `false`. If the value is not known yet, the Effect fails with `WaitingError` and the call the host function is part of waits. Use it in a host function that works with what its callback returns."
-                      ],
-                      "entry": "call"
-                    },
-                    {
-                      "label": "`apply(fn, args)`",
-                      "value": [
-                        "Calls a function the way a Lion call does, and returns an `Effect` of what the call evaluates to, which can be a value that waits."
-                      ],
-                      "entry": "apply"
-                    }
-                  ],
-                  "variant": "entries"
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "api-snapshot",
-                  "inline": true,
-                  "text": "`@lionlang/core/logic`"
-                }
-              ]
-            ],
-            [
-              "ui/kv",
-              [
-                "quote",
-                {
-                  "inline": true,
-                  "items": [
-                    {
-                      "label": "`saveDatabase(database, options?)`",
-                      "value": [
-                        "Returns an `Effect` of the database as a snapshot program. Recursive and mutually recursive lambdas are closed into self-contained blocks; fails with `LogicError` only if a rule or invariant holds a function the environment does not name and cannot write.",
-                        "`options.isBound(name)`: names bound where the snapshot will be loaded; strings equal to them are quoted."
-                      ],
-                      "entry": "saveDatabase"
-                    },
-                    {
-                      "label": "`loadDatabase(program, environment)`",
-                      "value": [
-                        "Evaluates `program` into a new `LogicDatabase` and returns an `Effect` of it."
-                      ],
-                      "entry": "loadDatabase"
-                    }
-                  ],
-                  "variant": "entries"
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "api-scaling",
-                  "text": "Scaling, persistence, and sync modules"
-                }
-              ]
-            ],
-            [
-              "ui/kv",
-              [
-                "quote",
-                {
-                  "inline": true,
-                  "items": [
-                    {
-                      "label": "`@lionlang/core/logic` — `openJournal`, `openReadReplica`",
-                      "value": [
-                        "Read `journal.database` again after a commit. An existing reference retains its prior view. Use `expectedRevision` to detect conflicts and stable idempotency keys to retry. Even a keyed no-op advances the journal revision. Use an adapter with atomic batch append for grouped writes."
-                      ],
-                      "entry": "openJournal"
-                    },
-                    {
-                      "label": "`@lionlang/core/logic` — `listProposedActs`, `previewActs`, `reconcileOnce`, `reconcileUntilIdle`, `startReconciler`, `checkTrajectory`, `replayTrajectory`",
-                      "value": [
-                        "Derive `want_act(id, kind, payload)` from current facts. Reconciliation checks that each proposal still holds, commits its claim, then passes the stable `context.id` to the handler. After interruption, check the destination with this key before recording completion. Manual redelivery to a destination without deduplication can repeat an effect."
-                      ],
-                      "entry": "reconcileUntilIdle"
-                    },
-                    {
-                      "label": "`@lionlang/core/logic` — `buildProllyTree`, `applyProllyMutations`, `diffProllyTrees`, `syncProllyTrees`, `snapshotDatabaseToProlly`, `loadDatabaseFromProlly`, `CachedBlockStore`",
-                      "value": [
-                        "History-independent, SHA-256 content-addressed Prolly trees with localized prefix reuse, O(log N + K) range scans (`scanProllyRange`), O(diff) Merkle range-sync with hash verification, and bounded LRU block caching."
-                      ],
-                      "entry": "buildProllyTree"
-                    },
-                    {
-                      "label": "`@lionlang/core/logic` — `openObjectStoreJournal`, `ObjectStoreJournalStore`, `ObjectStoreBlockStore`, `DurableObjectObjectStore`, `sweepUnreferencedBlocks`, `sliceByteRange`, `readObjectRange`, `probeObjectStoreConditionalWrites`",
-                      "value": [
-                        "Object journals fence writers and publish epoch-qualified version 2 WAL keys through the manifest. Old data remains readable. Upgrade all clients before enabling new writes. Use `readRange` to follow committed batches and the current checkpoint."
-                      ],
-                      "entry": "openObjectStoreJournal"
-                    },
-                    {
-                      "label": "`@lionlang/core` & `@lionlang/core/logic` — `analyzeCalm`, `proveCalm`, `verifyCalmCertificate`, `computeZSetDelta`, `zsetDelta`, `extractMonotonicDelta`, `mergeMonotonicDelta`, `classifyEffectTier`, `isCopyNatural`, `isDiscardNatural`, `joinEffectTiers`",
-                      "value": [
-                        "Static CALM monotonicity analysis partitioning coordination-free confluent relations (including lattice-merged keys) from non-monotonic points of order, kernel-checkable CALM coordination-freedom & Z-set monotonicity proof certificates (`proveCalm` / `verifyCalmCertificate`), counterfactual Z-set (`+1`/`-1`) relation delta computation with `why` provenance (`computeZSetDelta` / `zsetDelta`), three-tier categorical effect stratification (`effectTiers`: `\"cartesian\"` copy+discard-natural, `\"markov\"` discard-only probabilistic/non-deterministic, and `\"linear\"` stateful/I/O), and order-independent monotonic delta exchange."
-                      ],
-                      "entry": "analyzeCalm"
-                    },
-                    {
-                      "label": "`@lionlang/core/evaluation` — `encodeWireDag`, `decodeWireDag`, `stringifyWireDag`, `parseWireDag`",
-                      "value": [
-                        "Opt-in valid-JSON acyclic DAG wire codec (`$lion/dag`) deduplicating repeated subtrees via forward-only integer references with bounded expansion (`maxExpandedNodes`, `maxDepth`) to prevent billion-laughs bombs while keeping default `encodeWire`/`decodeWire` output unchanged."
-                      ],
-                      "entry": "encodeWireDag"
-                    },
-                    {
-                      "label": "`@lionlang/server/client` — `LionClient`, `LionClientError`",
-                      "value": [
-                        "Zero-dependency typed HTTP + SSE client SDK for `@lionlang/server` with lossless wire encoding for exact rationals, automatic OCC retry (`commitWithRetry`), idempotent commit receipts (`getCommitReceipt`), counterfactual act previews (`previewActs`), multi-tenant scoping (`.tenant(id)`), hierarchical actor threads (`allocateThread`, `listThreads`, `threadLineage`, `mergeThread`), streaming SSE `watch()` async iterators, CALM/Prolly sync, and hibernation controls."
-                      ],
-                      "entry": "LionClient"
-                    }
-                  ],
-                  "variant": "entries"
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "api-algorithms",
-                  "inline": true,
-                  "text": "`@lionlang/core/logic`"
-                }
-              ]
-            ],
-            [
-              "ui/kv",
-              [
-                "quote",
-                {
-                  "inline": true,
-                  "items": [
-                    {
-                      "label": "`defineAlgorithm({ name, inputs, columns, run })`",
-                      "value": [
-                        "Returns a function to bind under `name`. Called in Lion with its inputs and one term per column, it builds a goal over the rows `run` computes.",
-                        {
-                          "$ui": "prose",
-                          "children": [],
-                          "props": {
-                            "items": [
-                              "`inputs`: a list of `{ kind: \"relation\" | \"value\", name }`. A relation input is given as a relation's name or value; a value input as JSON data, or as a logic variable that another goal binds.",
-                              "`columns`: the output column names.",
-                              "`run(inputs)`: receives each relation input as its list of tuples and each value input as itself. Returns a list of rows, each with one value per column, or a string that explains why it cannot. It runs once for each combination of input values a goal asks about."
-                            ]
-                          }
-                        }
-                      ],
-                      "entry": "defineAlgorithm"
-                    }
-                  ],
-                  "variant": "entries"
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "api-terms",
-                  "inline": true,
-                  "text": "`@lionlang/core/logic`"
-                }
-              ]
-            ],
-            [
-              "ui/kv",
-              [
-                "quote",
-                {
-                  "inline": true,
-                  "items": [
-                    {
-                      "label": "`logicFunction(fn)`",
-                      "value": [
-                        "Marks a function that takes logic variables as they are, and returns it. Every other function [waits](#logic-waiting) when it is called with a logic variable, so mark a function only when it builds a goal from the variables it is given, as a relation does."
-                      ],
-                      "entry": "logicFunction"
-                    },
-                    {
-                      "label": "`new LogicForm(name, parts)`",
-                      "value": [
-                        "A logic form, held the way it is written: `new LogicForm(\"=\", [left, right])` is the goal `[\"=\", left, right]` makes, for a logic function to return. The names are `\"not\"`, `\"and\"`, `\"or\"`, `\"=\"`, `\"in\"`, `\"find\"`, and `\"schema/fits?\"`. A relation call is an `Atom`, of the same module."
-                      ],
-                      "entry": "LogicForm"
-                    },
-                    {
-                      "label": "`builtBy(fn, by, args)`",
-                      "value": [
-                        "Records that calling `by` with `args` built `fn`, and returns `fn`. The function is then written as that call, in messages and snapshots, as the functions that `func/partial` and the `schema` module make are."
-                      ],
-                      "entry": "builtBy"
-                    },
-                    {
-                      "label": "`readsOnlyArguments(bindings)`",
-                      "value": [
-                        "Marks the functions among the values of a record as reading nothing but their arguments, as every function of the standard library does. Lion cannot see what any other host function reads, so an [invariant](#form-invariant) that calls one is asked in full after every change to facts. Marking a function lets such an invariant be asked only about what a change can have broken."
-                      ],
-                      "entry": "readsOnlyArguments"
-                    },
-                    {
-                      "label": "`render(value)`",
-                      "value": [
-                        "Converts logic values, such as goals and variables, back into the Lion JSON that produces them."
-                      ],
-                      "entry": "render"
-                    },
-                    {
-                      "label": "`compareValues(a, b)`",
-                      "value": [
-                        "The [value order](#value-order) Lion sorts by: negative, zero, or positive."
-                      ],
-                      "entry": "compareValues"
-                    }
-                  ],
-                  "variant": "entries"
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "api-analyze",
-                  "inline": true,
-                  "text": "`@lionlang/core/analysis`"
-                }
-              ]
-            ],
-            [
-              "ui/kv",
-              [
-                "quote",
-                {
-                  "inline": true,
-                  "items": [
-                    {
-                      "label": "`analyze(expression, environment?)`",
-                      "value": [
-                        "Returns a tree describing each part of a program without evaluating it: its kind, its special form, the role of each child, and what each string means there, read by the [scopes](#names-and-scope) a run with `environment` reads it by. A string's `meaning` is a `name` or a `binding`, each with the binding it means or makes (a `parameter`, a `define`, a `relation`, a `schema`, or the `environment`'s, with the pointers of the strings that bind it), a `logic-variable`, `data`, `unbound` where only a name can stand and nothing binds one, as at the head of a call, a `form`'s name, or the `keyword` `else`. A part that fails when it runs, a malformed form or an unbound name, has a `diagnostic`: the message of the error the run fails with. The head of a call has none, since it is looked up where the call runs, and code `eval` ran may have bound it by then. The graph editor is built on it."
-                      ],
-                      "entry": "analyze"
-                    }
-                  ],
-                  "variant": "entries"
-                }
-              ]
+              {
+                "text": [
+                  "Provides the algebraic-effect host bridge connecting Lion programs to TypeSafe AI's Jev judgment primitives and Understudy shadow-distillation proxy. See [Ask AI models](#ask-ai-models)."
+                ]
+              }
             ]
           ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "typescript-api",
-      4,
-      "code",
-      [
-        "quote",
-        {
-          "code": "const program = [\n  \"begin\",\n  [\"define\", \"total\", 0],\n  [[\"lambda\", [\"n\"], [\"array/make\", \"n\", \"total\", \"?x\", \"done\"]], 1],\n];\nfor (const { pointer, value, meaning } of flattenAnalysis(\n  analyze(program, stdlib)\n)) {\n  if (meaning?.kind === \"name\" || meaning?.kind === \"binding\") {\n    console.log(pointer, value, meaning.kind, meaning.binding.kind);\n  } else if (meaning) {\n    console.log(pointer, value, meaning.kind);\n  }\n}\n// /0 begin form\n// /1/0 define form\n// /1/1 total binding define\n// /2/0/0 lambda form\n// /2/0/1/0 n binding parameter\n// /2/0/2/0 array/make name environment\n// /2/0/2/1 n name parameter\n// /2/0/2/2 total name define\n// /2/0/2/3 ?x logic-variable\n// /2/0/2/4 done data",
-          "lang": "typescript"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "typescript-api",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "typescript-api-section-5",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/kv",
-              [
-                "quote",
-                {
-                  "inline": true,
-                  "items": [
-                    {
-                      "label": "`flattenAnalysis(node)`",
-                      "value": [
-                        "The nodes of an analysis tree, in order."
-                      ],
-                      "entry": "flattenAnalysis"
-                    },
-                    {
-                      "label": "`isSpecialFormName(value)`",
-                      "value": [
-                        "Whether `value` names a special or logic form."
-                      ],
-                      "entry": "isSpecialFormName"
-                    }
-                  ],
-                  "variant": "entries"
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "api-errors",
-                  "inline": true,
-                  "text": "`@lionlang/core/errors`"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`InvalidFunctionCallError`, `LogicError`, and `WaitingError`, the tagged error classes described in [Errors](#errors)."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "api-services",
-                  "text": "Services"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`LionEnvironmentService` (`@lionlang/core/logic`) and `LionDatabaseService` (`@lionlang/core/logic`) carry the environment and database through evaluation. `run` provides both. `LionAskerService` (`@lionlang/core/logic`) says who answers [questions](#logic-asking) at the moment: evaluation sets it while a rule is being written and while one runs."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "api-typesafe",
-                  "inline": true,
-                  "text": "`@lionlang/typesafe-ai`"
-                }
-              ]
-            ],
-            [
-              "ui/kv",
-              [
-                "quote",
-                {
-                  "inline": true,
-                  "items": [
-                    {
-                      "label": "`makeTypeSafeBindings(config?, namespace?)`",
-                      "value": [
-                        "Returns bindings to spread into an environment: `noul`, `choice`, `score`, `system-one`, and `models`, under `namespace/`, `\"typesafe\"` by default. `config` is the TypeSafe client configuration. See [Ask AI models with TypeSafe](#ask-ai-models)."
-                      ],
-                      "entry": "makeTypeSafeBindings"
-                    },
-                    {
-                      "label": "`makeTypeSafeModule(config?)`",
-                      "value": [
-                        "The same functions without a namespace."
-                      ],
-                      "entry": "makeTypeSafeModule"
-                    }
-                  ],
-                  "variant": "entries"
-                }
-              ]
-            ]
-          ]
-        }
-      ]
+        ]
+      }
     ]
   ]
 ]

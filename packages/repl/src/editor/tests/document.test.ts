@@ -7,16 +7,16 @@ import {
 
 describe("CanonicalDocument", () => {
   it("keeps source and graph changes in one chronological history", () => {
-    const document = new CanonicalDocument('["number/add", 1, 2]');
-    document.replaceSource('["number/add", 10, 2]');
+    const document = new CanonicalDocument('["+", 1, 2]');
+    document.replaceSource('["+", 10, 2]');
     document.applyIntent(
       { type: "replace", path: [2], value: 20 },
       document.snapshot.revision
     );
-    expect(document.snapshot.sourceText).toBe('["number/add", 10, 20]');
-    expect(document.undo().sourceText).toBe('["number/add", 10, 2]');
-    expect(document.undo().sourceText).toBe('["number/add", 1, 2]');
-    expect(document.redo().sourceText).toBe('["number/add", 10, 2]');
+    expect(document.snapshot.sourceText).toBe('["+", 10, 20]');
+    expect(document.undo().sourceText).toBe('["+", 10, 2]');
+    expect(document.undo().sourceText).toBe('["+", 1, 2]');
+    expect(document.redo().sourceText).toBe('["+", 10, 2]');
   });
 
   it("derives dirty state from exact saved source through undo", () => {

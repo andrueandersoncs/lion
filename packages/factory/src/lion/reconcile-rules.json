@@ -1,76 +1,101 @@
 [
   "begin",
-
-  ["relation", "run_task", ["task_id", "stage", "worker", "head_sha", "retries", "max_retries", "status"], { "certified": true, "key": ["task_id"], "description": "Active or completed factory task execution state" }],
-  ["relation", "trace_policy", ["revision", "machine"], { "certified": true, "key": ["revision"] }],
-  ["relation", "trace_event", ["seq", "event"], { "certified": true, "key": ["seq"] }],
-  ["relation", "run_generation", ["task_id", "seq"], { "certified": true, "key": ["task_id"] }],
-  ["relation", "stage_policy", ["stage", "requires_gate", "gate_name", "requires_review", "next_stage"], { "certified": true, "key": ["stage"], "description": "Declarative gate, review, and routing policy per stage" }],
-  ["relation", "gate_approval", ["task_id", "gate_name", "approved_sha", "decision"], { "certified": true, "key": ["task_id", "gate_name"], "description": "Recorded human gate approvals pinned to a commit SHA" }],
-  ["relation", "review_verdict", ["task_id", "reviewed_sha", "verdict"], { "certified": true, "key": ["task_id", "reviewed_sha"], "description": "Clean-context adversarial review verdict pinned to a commit SHA" }],
-  ["relation", "act_done", ["id", "kind", "payload"], { "certified": true, "key": ["id"], "description": "Completed side-effect acts recorded by the reconciler" }],
-  ["relation", "act_failed", ["id", "kind", "payload"], { "certified": true, "key": ["id"], "description": "Failed side-effect acts recorded by the reconciler" }],
-  ["relation", "trace_step", ["seq", "idem_key", "task_id", "action", "stage", "status", "head_sha", "retries", "gate_required", "gate_approved", "review_passed"], { "certified": true, "key": ["seq"], "description": "Durable ordered runtime trace steps for crash-safe proof/trace conformance" }],
-  ["relation", "score_record", ["task_id", "scorer_slug", "stage", "attempt", "label", "score", "passed", "scored_at"], { "certified": true, "key": ["task_id", "scorer_slug", "stage", "attempt"], "description": "Durable quality scorer evaluations recorded in the WAL per attempt" }],
-
-  ["relation", "gate_satisfied", ["task_id", "stage"]],
-  ["rule", ["gate_satisfied", "?tid", "?st"], ["run_task", "?tid", "?st", "?_", "?_", "?_", "?_", "running"], ["stage_policy", "?st", false, "?_", "?_", "?_"]],
+  ["rel", "$rel_key", ["quote", ["str", "any"]]],
+  ["rel", "run_task", ["quote", ["any", "any", "any", "any", "any", "any", "any"]]],
+  ["rel", "trace_policy", ["quote", ["any", "any"]]],
+  ["rel", "trace_event", ["quote", ["any", "any"]]],
+  ["rel", "run_generation", ["quote", ["any", "any"]]],
+  ["rel", "stage_policy", ["quote", ["any", "any", "any", "any", "any"]]],
+  ["rel", "gate_approval", ["quote", ["any", "any", "any", "any"]]],
+  ["rel", "review_verdict", ["quote", ["any", "any", "any"]]],
+  ["rel", "act_done", ["quote", ["any", "any", "any"]]],
+  ["rel", "act_failed", ["quote", ["any", "any", "any"]]],
+  ["rel", "trace_step", ["quote", ["any", "any", "any", "any", "any", "any", "any", "any", "any", "any", "any"]]],
+  ["rel", "score_record", ["quote", ["any", "any", "any", "any", "any", "any", "any", "any"]]],
+  ["rel", "gate_satisfied", ["quote", ["any", "any"]]],
+  ["rel", "review_satisfied", ["quote", ["any", "any"]]],
+  ["rel", "want_act", ["quote", ["any", "any", "any"]]],
+  ["fact", "$rel_key", ["quote", "run_task"], ["quote", [0]]],
+  ["fact", "$rel_key", ["quote", "trace_policy"], ["quote", [0]]],
+  ["fact", "$rel_key", ["quote", "trace_event"], ["quote", [0]]],
+  ["fact", "$rel_key", ["quote", "run_generation"], ["quote", [0]]],
+  ["fact", "$rel_key", ["quote", "stage_policy"], ["quote", [0]]],
+  ["fact", "$rel_key", ["quote", "gate_approval"], ["quote", [0, 1]]],
+  ["fact", "$rel_key", ["quote", "review_verdict"], ["quote", [0, 1]]],
+  ["fact", "$rel_key", ["quote", "act_done"], ["quote", [0]]],
+  ["fact", "$rel_key", ["quote", "act_failed"], ["quote", [0]]],
+  ["fact", "$rel_key", ["quote", "trace_step"], ["quote", [0]]],
+  ["fact", "$rel_key", ["quote", "score_record"], ["quote", [0, 1, 2, 3]]],
   [
     "rule",
+    "r_gate_not_required",
     ["gate_satisfied", "?tid", "?st"],
-    ["run_task", "?tid", "?st", "?_", "?sha", "?_", "?_", "running"],
+    ["run_task", "?tid", "?st", "?_", "?_", "?_", "?_", ["quote", "running"]],
+    ["stage_policy", "?st", false, "?_", "?_", "?_"]
+  ],
+  [
+    "rule",
+    "r_gate_approved",
+    ["gate_satisfied", "?tid", "?st"],
+    ["run_task", "?tid", "?st", "?_", "?sha", "?_", "?_", ["quote", "running"]],
     ["stage_policy", "?st", true, "?g", "?_", "?_"],
     ["run_generation", "?tid", "?seq"],
-    ["trace_step", "?seq", "?_", "?tid", "?_", "?st", "running", "?sha", "?_", true, true, "?_"],
-    ["gate_approval", "?tid", "?g", "?sha", "approved"]
+    ["trace_step", "?seq", "?_", "?tid", "?_", "?st", ["quote", "running"], "?sha", "?_", true, true, "?_"],
+    ["gate_approval", "?tid", "?g", "?sha", ["quote", "approved"]]
   ],
-
-  ["relation", "review_satisfied", ["task_id", "stage"]],
-  ["rule", ["review_satisfied", "?tid", "?st"], ["run_task", "?tid", "?st", "?_", "?_", "?_", "?_", "running"], ["stage_policy", "?st", "?_", "?_", false, "?_"]],
   [
     "rule",
+    "r_review_not_required",
     ["review_satisfied", "?tid", "?st"],
-    ["run_task", "?tid", "?st", "?_", "?sha", "?_", "?_", "running"],
+    ["run_task", "?tid", "?st", "?_", "?_", "?_", "?_", ["quote", "running"]],
+    ["stage_policy", "?st", "?_", "?_", false, "?_"]
+  ],
+  [
+    "rule",
+    "r_review_approved",
+    ["review_satisfied", "?tid", "?st"],
+    ["run_task", "?tid", "?st", "?_", "?sha", "?_", "?_", ["quote", "running"]],
     ["stage_policy", "?st", "?_", "?_", true, "?_"],
     ["run_generation", "?tid", "?seq"],
-    ["trace_step", "?seq", "?_", "?tid", "?_", "?st", "running", "?sha", "?_", "?_", "?_", true],
-    ["review_verdict", "?tid", "?sha", "approved"]
+    ["trace_step", "?seq", "?_", "?tid", "?_", "?st", ["quote", "running"], "?sha", "?_", "?_", "?_", true],
+    ["review_verdict", "?tid", "?sha", ["quote", "approved"]]
   ],
-
-  ["relation", "want_act", ["id", "kind", "payload"]],
-
   [
     "rule",
-    ["want_act", "?aid", "open_gate", { "taskId": "?tid", "stage": "?st", "gate": "?g", "headSha": "?sha" }],
-    ["run_task", "?tid", "?st", "?_", "?sha", "?r", "?max", "running"],
-    ["number/lessThan", "?r", "?max"],
+    "r_want_open_gate",
+    ["want_act", "?aid", ["quote", "open_gate"], "?payload"],
+    ["run_task", "?tid", "?st", "?_", "?sha", "?r", "?max", ["quote", "running"]],
+    ["when", ["<", "?r", "?max"]],
     ["stage_policy", "?st", true, "?g", "?_", "?_"],
     ["not", ["gate_satisfied", "?tid", "?st"]],
     ["run_generation", "?tid", "?seq"],
-    ["=", "?aid", ["string/concat", "gate:", "?tid", ":", ["number/toString", "?seq"]]]
+    ["bind", "?aid", ["concat", ["quote", "gate:"], "?tid", ["quote", ":"], ["num/to-str", "?seq"]]],
+    ["bind", "?payload", { "taskId": "?tid", "stage": "?st", "gate": "?g", "headSha": "?sha" }]
   ],
-
   [
     "rule",
-    ["want_act", "?aid", "dispatch_stage", { "taskId": "?tid", "stage": "?st", "worker": "?w", "headSha": "?sha", "attempt": "?r" }],
-    ["run_task", "?tid", "?st", "?w", "?sha", "?r", "?max", "running"],
-    ["number/greaterThanOrEqualTo", "?r", 0],
-    ["number/lessThan", "?r", "?max"],
+    "r_want_dispatch_stage",
+    ["want_act", "?aid", ["quote", "dispatch_stage"], "?payload"],
+    ["run_task", "?tid", "?st", "?w", "?sha", "?r", "?max", ["quote", "running"]],
+    ["when", [">=", "?r", 0]],
+    ["when", ["<", "?r", "?max"]],
     ["gate_satisfied", "?tid", "?st"],
     ["review_satisfied", "?tid", "?st"],
-    ["not", ["=", "?st", "handoff"]],
+    ["when", ["not", ["=", "?st", ["quote", "handoff"]]]],
     ["run_generation", "?tid", "?seq"],
-    ["=", "?aid", ["string/concat", "run:", "?tid", ":", ["number/toString", "?seq"]]]
+    ["bind", "?aid", ["concat", ["quote", "run:"], "?tid", ["quote", ":"], ["num/to-str", "?seq"]]],
+    ["bind", "?payload", { "taskId": "?tid", "stage": "?st", "worker": "?w", "headSha": "?sha", "attempt": "?r" }]
   ],
-
   [
     "rule",
-    ["want_act", "?aid", "emit_handoff", { "taskId": "?tid", "worker": "?w", "headSha": "?sha" }],
-    ["run_task", "?tid", "handoff", "?w", "?sha", "?r", "?max", "running"],
-    ["number/lessThan", "?r", "?max"],
-    ["gate_satisfied", "?tid", "handoff"],
-    ["review_satisfied", "?tid", "handoff"],
+    "r_want_emit_handoff",
+    ["want_act", "?aid", ["quote", "emit_handoff"], "?payload"],
+    ["run_task", "?tid", ["quote", "handoff"], "?w", "?sha", "?r", "?max", ["quote", "running"]],
+    ["when", ["<", "?r", "?max"]],
+    ["gate_satisfied", "?tid", ["quote", "handoff"]],
+    ["review_satisfied", "?tid", ["quote", "handoff"]],
     ["run_generation", "?tid", "?seq"],
-    ["=", "?aid", ["string/concat", "handoff:", "?tid", ":", ["number/toString", "?seq"]]]
+    ["bind", "?aid", ["concat", ["quote", "handoff:"], "?tid", ["quote", ":"], ["num/to-str", "?seq"]]],
+    ["bind", "?payload", { "taskId": "?tid", "worker": "?w", "headSha": "?sha" }]
   ]
 ]

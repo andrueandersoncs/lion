@@ -1,5 +1,9 @@
-import { run } from "@lionlang/core/evaluation";
-import { stdlib } from "@lionlang/core/modules";
+import {
+  createKernel,
+  isDataVal,
+  type JsonExpr,
+  valToJson,
+} from "@lionlang/core";
 import { canCommitSuggestion } from "@lionlang/ui/dynamic-document-kernel";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
@@ -17,6 +21,14 @@ const intBetween = (minimum: number, maximum: number) =>
 
 const pick = <A>(items: readonly A[]): Arbitrary.Arbitrary<A> =>
   Arbitrary.map(intBetween(0, items.length - 1), (index) => items[index] as A);
+
+const evalCore = (expr: JsonExpr): unknown => {
+  const outcome = createKernel().eval(expr);
+  if (outcome.tag !== "ok" || !isDataVal(outcome.value)) {
+    throw new Error(`Core eval failed: ${JSON.stringify(outcome)}`);
+  }
+  return valToJson(outcome.value);
+};
 
 describe("@lionlang/repl gradual enrichment dynamic document workbench", () => {
   it("enforces ambiguity gating on blind accept and accept-safe, and resolves ambiguity via explicit edit", () => {
@@ -68,15 +80,15 @@ describe("@lionlang/repl gradual enrichment dynamic document workbench", () => {
     expect(resolved?.fields.value).toBe(16);
   });
 
-  it("deeply integrates enriched architecture notes with Lion core Datalog evaluation and Moldable Dependency Graph views", async () => {
+  it("deeply integrates enriched architecture notes with Lion core Datalog evaluation and Moldable Dependency Graph views", () => {
     const initial = createDynamicDocWorkbenchState("architecture-notes");
     const accepted = reduceDynamicDocAction(initial, {
       type: "dynamic-doc-accept-safe",
     });
     expect(accepted.snapshot.committedCount).toBeGreaterThanOrEqual(4);
 
-    const parsed = JSON.parse(accepted.snapshot.lionSource);
-    const evaluated = await Effect.runPromise(run(parsed, stdlib));
+    const parsed = JSON.parse(accepted.snapshot.lionSource) as JsonExpr;
+    const evaluated = evalCore(parsed);
     expect(Array.isArray(evaluated)).toBe(true);
     expect((evaluated as readonly unknown[]).length).toBeGreaterThanOrEqual(4);
 
@@ -142,11 +154,9 @@ describe("@lionlang/repl gradual enrichment dynamic document workbench", () => {
       }
 
       const dialogTree = buildDynamicDocDialogUi(sc.open, state);
-      const report = await Effect.runPromise(
-        verifyUiTree(dialogTree, {
-          viewId: `repl-dyndoc-${sc.presetId}-${sc.stepAction}-${String(sc.open)}`,
-        })
-      );
+      const report = await verifyUiTree(dialogTree, {
+        viewId: `repl-dyndoc-${sc.presetId}-${sc.stepAction}-${String(sc.open)}`,
+      });
       expect(report.violations).toEqual([]);
       expect(report.hardPassed).toBe(true);
     }

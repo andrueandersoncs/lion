@@ -8,40 +8,47 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { loadDatabase } from "@lionlang/core";
 import { renderUiToHtml } from "@lionlang/ui/ssr";
 import { Effect, Schema } from "effect";
+import { loadFactoryDb, quoteFactExpr } from "../lion-runtime.ts";
 import { projectTree } from "../project-studio.ts";
 import { threadView } from "../project-thread.ts";
 
 const id = "00000000-1111-7222-8333-444444444444";
 const address = `thread://${id}?hostId=local`;
 const source = (uri: string, detail = uri) =>
-  loadDatabase([
-    "begin",
-    ["relation", "source", ["id", "uri", "title", "publisher", "kind", "year"]],
-    ["relation", "project_kind", ["name", "label"]],
-    ["relation", "project_link", ["from_kind", "from_id", "to_kind", "to_id"]],
-    [
-      "relation",
-      "project_item",
-      ["kind", "id", "title", "category", "summary", "detail"],
-    ],
-    [
-      "fact",
-      ["project_kind", "research", "Research"],
-      ["source", "chat", uri, "Sample <title>", "Codex", "primary", 2026],
+  Promise.resolve(
+    loadFactoryDb([
+      "begin",
+      ["rel", "source", ["quote", ["any", "any", "any", "any", "any", "any"]]],
+      ["rel", "project_kind", ["quote", ["any", "any"]]],
+      ["rel", "project_link", ["quote", ["any", "any", "any", "any"]]],
       [
+        "rel",
+        "project_item",
+        ["quote", ["any", "any", "any", "any", "any", "any"]],
+      ],
+      quoteFactExpr(["project_kind", "research", "Research"]),
+      quoteFactExpr([
+        "source",
+        "chat",
+        uri,
+        "Sample <title>",
+        "Codex",
+        "primary",
+        2026,
+      ]),
+      quoteFactExpr([
         "project_item",
         "research",
         "chat",
         "Sample <title>",
-        ["quote", "source"],
+        "source",
         "Codex",
         detail,
-      ],
-    ],
-  ]);
+      ]),
+    ])
+  );
 const fixture = async (
   archive: boolean,
   run: (dir: string, file: string) => Promise<void>

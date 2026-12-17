@@ -7,11 +7,8 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { evalLion, safeStdlib } from "@lionlang/core";
-import { makeUiBindings } from "@lionlang/ui/bindings";
 import type { UiNode } from "@lionlang/ui/types";
 import { type UiUxVerificationResult, verifyUiTree } from "@lionlang/ui/verify";
-import { Effect } from "effect";
 import type {
   FactoryOrchestrator,
   LiveFactoryTask,
@@ -22,6 +19,7 @@ import {
   type IntentScope,
   isSecretBearingText,
 } from "./intent-kernel.ts";
+import { evalLion, makeUiKernelBindings } from "./lion-runtime.ts";
 import type {
   FactoryConfigSnapshot,
   FactoryRuntimeTelemetry,
@@ -48,7 +46,7 @@ const FACTORY_UI_PATH = join(import.meta.dirname, "lion", "factory-ui.json");
 const FACTORY_UI_PROGRAM = JSON.parse(
   readFileSync(FACTORY_UI_PATH, "utf8")
 ) as unknown;
-const UI_BINDINGS = makeUiBindings();
+const UI_BINDINGS = makeUiKernelBindings();
 
 const VALID_TABS = new Set<FactoryUiTab>(["runs", "guardrails", "factory"]);
 const VALID_RUN_FILTERS = new Set<RunQueueFilter>([
@@ -128,14 +126,14 @@ export const evaluateFactoryUiTree = async (
   };
 
   return (await evalLion(FACTORY_UI_PROGRAM, {
-    environment: { ...safeStdlib, ...UI_BINDINGS, ui_vm: uiVm },
+    environment: { ...UI_BINDINGS, ui_vm: uiVm },
   })) as UiNode;
 };
 
 /** Formally verifies a rendered Factory UiNode tree via @lionlang/ui/verify. */
 export const verifyFactoryUiTree = (
   tree: UiNode
-): Promise<UiUxVerificationResult> => Effect.runPromise(verifyUiTree(tree));
+): Promise<UiUxVerificationResult> => verifyUiTree(tree);
 
 const resolveTargetTaskId = (
   ui: FactoryUiSessionState,

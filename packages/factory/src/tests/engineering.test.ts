@@ -2,8 +2,6 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { evalLionSync, LogicDatabase, loadDatabase } from "@lionlang/core";
-import { copyOf } from "@lionlang/core/logic";
 import { Effect, Schema } from "effect";
 import {
   collectEvidence,
@@ -15,8 +13,15 @@ import {
 } from "../engineering.ts";
 import type { LiveFactoryTask, LiveStageRun } from "../factory-types.ts";
 import { buildInitialFactoryTask } from "../factory-types.ts";
-
 import { createMockHarness } from "../harness.ts";
+import {
+  copyDb,
+  evalLionSync,
+  type FactoryDatabase,
+  loadFactoryDb,
+  queryDb,
+  quoteFactExpr,
+} from "../lion-runtime.ts";
 import { openFactoryRuntime } from "../runtime.ts";
 
 const genuineTrace = async (retry: boolean) => {
@@ -59,9 +64,8 @@ const stages = [
 ] as const;
 const policy = JSON.parse(
   readFileSync(join(import.meta.dirname, "../lion/engineering.json"), "utf8")
-);
-const base = new LogicDatabase();
-evalLionSync(policy, { database: base });
+) as unknown[];
+const base = loadFactoryDb(policy);
 const report = (id: string, value: number, claim = "replayed") =>
   `EVIDENCE ${JSON.stringify({
     id,
@@ -122,19 +126,23 @@ const run = (task: LiveFactoryTask, i: number) => {
   }
   return item;
 };
-const query = {
-  controller: ["find", "?t", ["controller_checked", "?t", "?_"]],
-  admitted: ["find", "?t", ["matched_report", "?t", "?_"]],
-  compared: ["find", "?v", ["comparison", "?_", "?_", "?_", "?_", "?v"]],
-  ready: ["find", "?id", ["follow_up", "?_", "?id", "?_", "?_", "?_"]],
-  problems: ["query", ["concern", "?_", "?id", "?reason"]],
-  blocked: ["query", ["blocked_by", "?_", "?id", "?before"]],
-};
+const queryAll = (db: FactoryDatabase) => ({
+  controller: queryDb(db, ["controller_checked", "?t", "?_"]).map((r) => r.t),
+  admitted: queryDb(db, ["matched_report", "?t", "?_"]).map((r) => r.t),
+  compared: queryDb(db, ["comparison", "?_", "?_", "?_", "?_", "?v"]).map(
+    (r) => r.v
+  ),
+  ready: queryDb(db, ["follow_up", "?_", "?id", "?_", "?_", "?_"]).map(
+    (r) => r.id
+  ),
+  problems: queryDb(db, ["concern", "?_", "?id", "?reason"]),
+  blocked: queryDb(db, ["blocked_by", "?_", "?id", "?before"]),
+});
 const check = (t: LiveFactoryTask) => {
-  const facts = engineeringProgram([t], "absent", []).at(-1);
-  return evalLionSync(["begin", facts, query], {
-    database: copyOf(base, [], true),
-  }) as {
+  const factStmts = engineeringProgram([t], "absent", []).slice(policy.length);
+  const db = copyDb(base);
+  evalLionSync(["begin", ...factStmts], { database: db });
+  return queryAll(db) as {
     controller: string[];
     admitted: string[];
     compared: number[];
@@ -312,29 +320,39 @@ describe("engineering feedback", () => {
           expect(engineeringPrompt("verify", t)).toContain(
             '"metric":"failures"'
           );
-          const snapshot = async () =>
-            loadDatabase(
+          const snapshot = () =>
+            loadFactoryDb(
               JSON.parse(readFileSync(join(dir, "engineering.json"), "utf8"))
             );
           await recordEngineering(dir, []);
-          expect(
-            evalLionSync(query, { database: await snapshot() })
-          ).toMatchObject({ admitted: [], ready: [] });
+          expect(queryAll(snapshot())).toMatchObject({
+            admitted: [],
+            ready: [],
+          });
           const path = join(
             import.meta.dirname,
             "../../../../factory/project.json"
           );
           await recordEngineering(dir, [t, { ...t, id: "second" }], path);
-          expect(
-            evalLionSync(
-              {
-                old: ["find", "?id", ["concern", "second", "?id", "stale"]],
-                count: ["find", "?n", ["recurring", "purpose", "?n"]],
-                active: ["find", "?i", ["governed_by", "second", "?i"]],
-              },
-              { database: await snapshot() }
-            )
-          ).toMatchObject({
+          const snapDb = snapshot();
+          expect({
+            old: queryDb(snapDb, [
+              "concern",
+              ["quote", "second"],
+              "?id",
+              ["quote", "stale"],
+            ]).map((r) => r.id),
+            count: queryDb(snapDb, [
+              "recurring",
+              ["quote", "purpose"],
+              "?n",
+            ]).map((r) => r.n),
+            active: queryDb(snapDb, [
+              "governed_by",
+              ["quote", "second"],
+              "?i",
+            ]).map((r) => r.i),
+          }).toMatchObject({
             old: expect.arrayContaining(["purpose", "forecast", "outcome"]),
             count: [2],
             active: expect.arrayContaining(["intent_0f17d1912066"]),
@@ -360,7 +378,7 @@ it.prop(
   "checks the grounded catalog, induction, bounded safety, fair progress and refinement against omission and approval bypass",
   { high: Schema.Boolean },
   ({ high }) => {
-    const database = copyOf(base, [], true);
+    const database = copyDb(base);
     expect(evalLionSync(proofs, { database })).toEqual({
       complete: true,
       valid: true,
@@ -393,29 +411,41 @@ it.prop(
       },
     });
     const selected = high ? "proof-integrity" : "intent-fit";
-    const without = evalLionSync(
-      [
-        "assuming",
+    const practiceRows = queryDb(database, [
+      "practice",
+      ["quote", selected],
+      "?a",
+      "?b",
+      "?c",
+      "?d",
+      "?e",
+      "?f",
+      "?g",
+      "?h",
+      "?i",
+    ]);
+    const withoutDb = copyDb(database);
+    for (const r of practiceRows) {
+      evalLionSync(
         [
           "retract",
-          [
-            "practice",
-            "?id",
-            "?_",
-            "?_",
-            "?_",
-            "?_",
-            "?_",
-            "?_",
-            "?_",
-            "?_",
-            "?_",
-          ],
-          { where: ["=", "?id", selected] },
+          "practice",
+          ["quote", selected],
+          ["quote", r.a],
+          ["quote", r.b],
+          ["quote", r.c],
+          ["quote", r.d],
+          ["quote", r.e],
+          ["quote", r.f],
+          ["quote", r.g],
+          ["quote", r.h],
+          ["quote", r.i],
         ],
-        ["find", "?id", ["accounting_gap", "?id"]],
-      ],
-      { database }
+        { database: withoutDb }
+      );
+    }
+    const without = queryDb(withoutDb, ["accounting_gap", "?id"]).map(
+      (r) => r.id
     );
     expect(without).toContain(selected);
   },
@@ -446,16 +476,23 @@ it.prop(
 );
 
 const trial = program("experiment");
-const trialDb = new LogicDatabase();
-evalLionSync(trial.slice(0, -1), { database: trialDb });
+const trialDb = loadFactoryDb(trial.slice(0, -1));
 it.prop(
   "only comparable pairs can show a gain, and extra cost stays visible",
   { gain: Schema.Boolean, extra: Schema.Boolean },
   ({ gain, extra }) => {
     const measure = (...rows: unknown[][]) =>
-      evalLionSync(["begin", ["fact", ["batch", 0], ...rows], trial.at(-1)], {
-        database: copyOf(trialDb, [], true),
-      });
+      evalLionSync(
+        [
+          "begin",
+          quoteFactExpr(["batch", 0]),
+          ...rows.map(quoteFactExpr),
+          trial.at(-1),
+        ],
+        {
+          database: copyDb(trialDb),
+        }
+      );
     const a = ["arm", 0, "control", "fixed", 2, 1, 0, 20, 30, 40, true];
     const b: (string | number | boolean | null)[] = [
       "arm",

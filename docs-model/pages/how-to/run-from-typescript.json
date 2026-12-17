@@ -2,386 +2,440 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "run-from-typescript",
-      "how-to",
-      1,
-      "Run Lion from TypeScript",
+      "quote",
+      "run-from-typescript"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    1,
+    [
+      "quote",
+      "Run Lion from TypeScript"
+    ],
+    [
+      "quote",
       "Evaluate Lion programs inside your own application, give them your values and functions, and handle their results and errors."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "run-from-typescript",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "run-from-typescript-section-1",
-          "program": [
+      "quote",
+      "run-from-typescript"
+    ],
+    1,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "run-from-typescript-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "text": [
+                  "This guide shows how to evaluate Lion from a TypeScript or JavaScript project with `@lionlang/core`. It assumes you know the basics of [Effect](https://effect.website); every evaluation is an Effect you run."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "This guide shows how to evaluate Lion from a TypeScript or JavaScript project with `@lionlang/core`. It assumes you know the basics of [Effect](https://effect.website); every evaluation is an Effect you run."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Install the package"
-                }
-              ]
+              "quote",
+              {
+                "level": 2,
+                "text": "Install the package"
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "run-from-typescript",
-      2,
-      "code",
-      [
-        "quote",
-        {
-          "code": "bun add @lionlang/core effect",
-          "lang": "shell"
-        }
-      ]
+      "quote",
+      "run-from-typescript"
+    ],
+    2,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "bun add @lionlang/core effect",
+        "lang": "shell"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "run-from-typescript",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "run-from-typescript-section-3",
-          "program": [
+      "quote",
+      "run-from-typescript"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "run-from-typescript-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Evaluate a program"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Evaluate a program"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Pass the program and an environment to `run`. The standard library, `stdlib`, is the usual environment. A program can be any JSON value, so it can come straight from `JSON.parse`, a database, or a request body."
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "Pass the program and an environment to `run`. The standard library, `stdlib`, is the usual environment. A program can be any JSON value, so it can come straight from `JSON.parse`, a database, or a request body."
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "run-from-typescript",
-      4,
-      "code",
-      [
-        "quote",
-        {
-          "code": "import { Effect } from \"effect\";\nimport { run } from \"@lionlang/core/evaluation\";\nimport { stdlib } from \"@lionlang/core/modules\";\n\nconst program = JSON.parse('[\"number/add\", 1, 2]');\nconst result = await Effect.runPromise(run(program, stdlib));\n// => 3",
-          "lang": "ts"
-        }
-      ]
+      "quote",
+      "run-from-typescript"
+    ],
+    4,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "import { Effect } from \"effect\";\nimport { run } from \"@lionlang/core/evaluation\";\nimport { stdlib } from \"@lionlang/core/modules\";\n\nconst program = JSON.parse('[\"number/add\", 1, 2]');\nconst result = await Effect.runPromise(run(program, stdlib));\n// => 3",
+        "lang": "ts"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "run-from-typescript",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "run-from-typescript-section-5",
-          "program": [
+      "quote",
+      "run-from-typescript"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "run-from-typescript-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Give programs your own values and functions"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Give programs your own values and functions"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Spread `stdlib` into an object and add names. Any value can be bound. A function can return a plain value or an Effect; Lion waits for an Effect to finish."
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "Spread `stdlib` into an object and add names. Any value can be bound. A function can return a plain value or an Effect; Lion waits for an Effect to finish."
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "run-from-typescript",
-      6,
-      "code",
-      [
-        "quote",
-        {
-          "code": "const env = {\n  ...stdlib,\n  taxRate: 0.08,\n  \"shop/price\": (sku: string) => Effect.succeed(sku === \"lamp\" ? 120 : 35),\n};\n\nawait Effect.runPromise(\n  run([\"number/multiply\", [\"shop/price\", \"lamp\"], [\"number/add\", 1, \"taxRate\"]], env)\n);\n// => 129.6",
-          "lang": "ts"
-        }
-      ]
+      "quote",
+      "run-from-typescript"
+    ],
+    6,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "const env = {\n  ...stdlib,\n  taxRate: 0.08,\n  \"shop/price\": (sku: string) => Effect.succeed(sku === \"lamp\" ? 120 : 35),\n};\n\nawait Effect.runPromise(\n  run([\"number/multiply\", [\"shop/price\", \"lamp\"], [\"number/add\", 1, \"taxRate\"]], env)\n);\n// => 129.6",
+        "lang": "ts"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "run-from-typescript",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "run-from-typescript-section-7",
-          "program": [
+      "quote",
+      "run-from-typescript"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "run-from-typescript-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Prefix your names with a module, as the standard library does, so they never collide with Lion's names or with strings in your data."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Handle errors"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A failed evaluation is a typed failure, not a thrown exception. Run with `Effect.runPromiseExit`, or catch by tag:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "Prefix your names with a module, as the standard library does, so they never collide with Lion's names or with strings in your data."
+                ]
+              }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "run-from-typescript",
-      8,
-      "code",
-      [
-        "quote",
-        {
-          "code": "const safe = run([\"number/add\", \"one\", 2], stdlib).pipe(\n  Effect.catchTag(\"LogicError\", (error) => Effect.succeed(`Bad input: ${error.message}`))\n);",
-          "lang": "ts"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "run-from-typescript",
-      9,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "run-from-typescript-section-9",
-          "program": [
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Handle errors"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "See [Errors](#errors) for every error a program can fail with."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Keep a logic database between runs"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Each `run` starts with an empty logic database. To keep relations, facts, rules, and invariants across runs, create a `LogicDatabase` and pass it to each run:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "A failed evaluation is a typed failure, not a thrown exception. Run with `Effect.runPromiseExit`, or catch by tag:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "run-from-typescript",
-      10,
-      "code",
-      [
-        "quote",
-        {
-          "code": "import { LogicDatabase } from \"@lionlang/core/logic\";\n\nconst database = new LogicDatabase();\nawait Effect.runPromise(run([\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"]]], stdlib, { database }));\n\nawait Effect.runPromise(run([\"query\", [\"edge\", \"a\", \"?to\"]], stdlib, { database }));\n// => [{ to: \"b\" }]",
-          "lang": "ts"
-        }
-      ]
+      "quote",
+      "run-from-typescript"
+    ],
+    8,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "const safe = run([\"number/add\", \"one\", 2], stdlib).pipe(\n  Effect.catchTag(\"LogicError\", (error) => Effect.succeed(`Bad input: ${error.message}`))\n);",
+        "lang": "ts"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "run-from-typescript",
-      11,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "run-from-typescript-section-11",
-          "program": [
+      "quote",
+      "run-from-typescript"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "run-from-typescript-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "text": [
+                  "See [Errors](#errors) for every error a program can fail with."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Later runs see the database's relations by name, so they can query `edge` without declaring it again. Names you bind in the environment win over relations with the same name."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "text": "Keep a logic database between runs"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Related"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "[TypeScript API](#typescript-api) lists every export and option.",
-                    "[Add your own functions and algorithms](#extend-with-host-code) covers functions that work inside rules.",
-                    "[Names, scope, and environments](#names-and-scope) explains how lookups work."
-                  ]
-                }
-              ]
+              "quote",
+              {
+                "text": [
+                  "Each `run` starts with an empty logic database. To keep relations, facts, rules, and invariants across runs, create a `LogicDatabase` and pass it to each run:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "run-from-typescript"
+    ],
+    10,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "import { LogicDatabase } from \"@lionlang/core/logic\";\n\nconst database = new LogicDatabase();\nawait Effect.runPromise(run([\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"]]], stdlib, { database }));\n\nawait Effect.runPromise(run([\"query\", [\"edge\", \"a\", \"?to\"]], stdlib, { database }));\n// => [{ to: \"b\" }]",
+        "lang": "ts"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "run-from-typescript"
+    ],
+    11,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "run-from-typescript-section-11",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Later runs see the database's relations by name, so they can query `edge` without declaring it again. Names you bind in the environment win over relations with the same name."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Related"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "[TypeScript API](#typescript-api) lists every export and option.",
+                  "[Add your own functions and algorithms](#extend-with-host-code) covers functions that work inside rules.",
+                  "[Names, scope, and environments](#names-and-scope) explains how lookups work."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
     ]
   ]
 ]

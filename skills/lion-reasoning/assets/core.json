@@ -1,410 +1,142 @@
 [
   "begin",
+  ["rel", "source", ["quote", ["str", "str", "str"]]],
+  ["rel", "about", ["quote", ["str", "str", "str"]]],
+  ["rel", "observed", ["quote", ["str", "str", "any", "any", "any"]]],
+  ["rel", "belief", ["quote", ["str", "str"]]],
+  ["rel", "predicts", ["quote", ["str", "any", "any"]]],
+  ["rel", "problem", ["quote", ["str", "str", "any", "any"]]],
+  ["rel", "explains", ["quote", ["str", "str"]]],
+  ["rel", "needed", ["quote", ["any"]]],
+  ["rel", "ask", ["quote", ["any", "str"]]],
+  ["rel", "violated", ["quote", ["str", "any"]]],
+  ["rel", "version", ["quote", ["str", "int"]]],
+  ["rel", "since", ["quote", ["str", "int"]]],
+  ["rel", "at", ["quote", ["str", "str", "str"]]],
+  ["rel", "scored", ["quote", ["any", "str"]]],
+  ["rel", "requires", ["quote", ["any", "any", "any"]]],
+  ["rel", "direction", ["quote", ["str", "str", "int"]]],
+  ["rel", "tries", ["quote", ["str", "str"]]],
+  ["rel", "needs", ["quote", ["str", "any", "any"]]],
+  ["rel", "expects", ["quote", ["str", "str"]]],
+  ["rel", "addresses", ["quote", ["str", "str"]]],
+  ["rel", "heard_kind", ["quote", ["str"]]],
+  ["rel", "direct_kind", ["quote", ["str"]]],
+  ["fact", "heard_kind", ["quote", "told"]],
+  ["fact", "heard_kind", ["quote", "recalled"]],
+  ["fact", "direct_kind", ["quote", "ran"]],
+  ["fact", "direct_kind", ["quote", "read"]],
+  ["rel", "stale_in", ["quote", ["str", "str"]]],
+  ["rel", "valid", ["quote", ["str", "str"]]],
+  ["rel", "seen_in", ["quote", ["str", "str", "any", "any", "str"]]],
+  ["rel", "overruled_in", ["quote", ["str", "str", "str"]]],
+  ["rel", "is_overruled_in", ["quote", ["str", "str"]]],
+  ["rel", "answer_in", ["quote", ["str", "any", "any", "str"]]],
+  ["rel", "has_answer_in_val", ["quote", ["str", "any", "any"]]],
+  ["rel", "answer", ["quote", ["any", "any", "str"]]],
+  ["rel", "answer_val_now", ["quote", ["any", "any"]]],
+  ["rel", "past_answer", ["quote", ["any", "any"]]],
+  ["rel", "has_answer_now", ["quote", ["any"]]],
+  ["rel", "overruled", ["quote", ["str", "str"]]],
+  ["rel", "stale", ["quote", ["str", "str"]]],
+  ["rel", "is_scored", ["quote", ["any"]]],
+  ["rel", "disputed", ["quote", ["any", "any"]]],
+  ["rel", "direct_answer_now", ["quote", ["any", "any"]]],
+  ["rel", "hearsay", ["quote", ["any", "any"]]],
+  ["rel", "changed", ["quote", ["any", "any", "any"]]],
+  ["rel", "occurs", ["quote", ["str", "str"]]],
+  ["rel", "explains_occurring", ["quote", ["str"]]],
+  ["rel", "has_since", ["quote", ["str"]]],
+  ["rel", "is_expected", ["quote", ["str"]]],
+  ["rel", "judged_from", ["quote", ["str", "int"]]],
+  ["rel", "judged_in", ["quote", ["str", "str"]]],
+  ["rel", "contradicted", ["quote", ["str", "any", "any", "any", "str"]]],
+  ["rel", "is_violated", ["quote", ["str"]]],
+  ["rel", "holds", ["quote", ["str"]]],
+  ["rel", "borne_out", ["quote", ["str", "any", "any", "str"]]],
+  ["rel", "has_borne_out", ["quote", ["str"]]],
+  ["rel", "answered_for_belief", ["quote", ["str", "any"]]],
+  ["rel", "untested", ["quote", ["str", "any", "any"]]],
+  ["rel", "has_untested", ["quote", ["str"]]],
+  ["rel", "splits", ["quote", ["str", "any"]]],
+  ["rel", "decisive", ["quote", ["str", "any", "str", "any"]]],
+  ["rel", "remaining", ["quote", ["str", "str"]]],
+  ["rel", "has_remaining", ["quote", ["str"]]],
+  ["rel", "other_remaining", ["quote", ["str", "str"]]],
+  ["rel", "unexplained", ["quote", ["str"]]],
+  ["rel", "settled", ["quote", ["str", "str"]]],
+  ["rel", "open", ["quote", ["any"]]],
+  ["rel", "answered_by_authority", ["quote", ["any", "str"]]],
+  ["rel", "undecided", ["quote", ["any", "str"]]],
+  ["rel", "is_undecided", ["quote", ["any"]]],
+  ["rel", "presumed", ["quote", ["any", "any", "str"]]],
+  ["rel", "has_earlier_ver", ["quote", ["str", "int"]]],
+  ["rel", "first", ["quote", ["str", "int"]]],
+  ["rel", "unmet", ["quote", ["str", "any", "any", "any"]]],
+  ["rel", "has_unmet", ["quote", ["str", "any"]]],
+  ["rel", "valid_score", ["quote", ["str", "any", "rat"]]],
+  ["rel", "not_min_in", ["quote", ["str", "any", "rat"]]],
+  ["rel", "not_max_in", ["quote", ["str", "any", "rat"]]],
+  ["rel", "min_in", ["quote", ["str", "any", "rat"]]],
+  ["rel", "max_in", ["quote", ["str", "any", "rat"]]],
+  ["rel", "range_in", ["quote", ["str", "any", "rat", "rat"]]],
+  ["rel", "score_in", ["quote", ["str", "any", "rat", "rat"]]],
+  ["rel", "has_score_now", ["quote", ["any"]]],
+  ["rel", "worst_in", ["quote", ["str", "any", "rat"]]],
+  ["rel", "worst_val", ["quote", ["any", "rat"]]],
+  ["rel", "not_best_worst_low", ["quote", ["any", "rat"]]],
+  ["rel", "not_best_worst_high", ["quote", ["any", "rat"]]],
+  ["rel", "best", ["quote", ["any", "rat"]]],
+  ["rel", "earlier_score", ["quote", ["str", "any", "rat"]]],
+  ["rel", "not_best_before_low", ["quote", ["str", "any", "rat"]]],
+  ["rel", "not_best_before_high", ["quote", ["str", "any", "rat"]]],
+  ["rel", "sure_before", ["quote", ["str", "any", "rat"]]],
+  ["rel", "improved", ["quote", ["any", "str", "rat", "rat"]]],
+  ["rel", "regressed", ["quote", ["any", "rat", "rat"]]],
+  ["rel", "obs_ver", ["quote", ["str", "int"]]],
+  ["rel", "not_first_obs_ver", ["quote", ["str", "int"]]],
+  ["rel", "ran_in", ["quote", ["str", "int"]]],
+  ["rel", "experiment", ["quote", ["str", "str"]]],
+  ["rel", "aims", ["quote", ["str", "str", "any", "any"]]],
+  ["rel", "targets", ["quote", ["str", "str", "str", "str"]]],
+  ["rel", "fixed", ["quote", ["str", "str", "str", "str"]]],
+  ["rel", "has_fixed", ["quote", ["str", "str", "str"]]],
+  ["rel", "unfixed", ["quote", ["str", "str", "str", "any", "str"]]],
+  ["rel", "has_unfixed", ["quote", ["str", "str", "str"]]],
+  ["rel", "paid_off", ["quote", ["str", "str", "any"]]],
+  ["rel", "did_pay_off", ["quote", ["str", "str"]]],
+  ["rel", "payoff_ver", ["quote", ["str", "int"]]],
+  ["rel", "not_last_payoff", ["quote", ["str", "int"]]],
+  ["rel", "last_payoff", ["quote", ["str", "int"]]],
+  ["rel", "before_last_payoff", ["quote", ["str", "int"]]],
+  ["rel", "miss", ["quote", ["str", "str"]]],
+  ["rel", "blocked", ["quote", ["str", "any"]]],
+  ["rel", "is_blocked", ["quote", ["str"]]],
+  ["rel", "ruled_out", ["quote", ["str", "any", "any", "any"]]],
+  ["rel", "is_ruled_out", ["quote", ["str"]]],
+  ["rel", "live", ["quote", ["str"]]],
+  ["rel", "has_live_direction", ["quote", ["str"]]],
+  ["rel", "exp_scored_before", ["quote", ["str", "any"]]],
+  ["rel", "carried", ["quote", ["str", "any"]]],
   [
-    "schema",
-    "Source",
-    {
-      "id": "value/string?",
-      "kind": ["schema/anyOf", "ran", "read", "told", "recalled"],
-      "what": "value/string?"
-    }
-  ],
-  [
-    "relation",
-    "source",
-    ["id", "kind", "what"],
-    {
-      "key": "id",
-      "schema": "Source"
-    }
-  ],
-  ["relation", "about", ["source", "path", "hash"]],
-  [
-    "relation",
-    "observed",
-    ["id", "source", "quote", "question", "value"],
-    {
-      "key": "id"
-    }
-  ],
-  [
-    "relation",
-    "belief",
-    ["id", "statement"],
-    {
-      "key": "id"
-    }
-  ],
-  ["relation", "predicts", ["belief", "question", "value"]],
-  [
-    "relation",
-    "problem",
-    ["id", "statement", "question", "value"],
-    {
-      "key": "id"
-    }
-  ],
-  ["relation", "explains", ["belief", "problem"]],
-  ["relation", "needed", ["question"]],
-  ["relation", "ask", ["question", "of"]],
-  ["relation", "violated", ["belief", "witness"]],
-  ["relation", "version", ["name", "number"]],
-  [
-    "relation",
-    "since",
-    ["belief", "number"],
-    {
-      "key": "belief"
-    }
-  ],
-  [
-    "relation",
-    "at",
-    ["version", "path", "hash"],
-    {
-      "key": ["version", "path"]
-    }
-  ],
-  [
-    "relation",
-    "scored",
-    ["question", "better"],
-    {
-      "key": "question"
-    }
-  ],
-  ["relation", "requires", ["score", "question", "value"]],
-  [
-    "relation",
-    "direction",
-    ["id", "statement", "patience"],
-    {
-      "key": "id"
-    }
-  ],
-  ["relation", "tries", ["observation", "direction"]],
-  ["relation", "needs", ["direction", "question", "value"]],
-  ["relation", "expects", ["direction", "belief"]],
-  ["relation", "addresses", ["direction", "problem"]],
-  ["relation", "valid", ["observation", "version"]],
-  [
-    "relation",
-    "seen_in",
-    ["version", "observation", "question", "value", "kind"]
-  ],
-  ["relation", "overruled_in", ["version", "observation", "by"]],
-  ["relation", "answer_in", ["version", "question", "value", "observation"]],
-  ["relation", "answer", ["question", "value", "observation"]],
-  ["relation", "overruled", ["observation", "by"]],
-  ["relation", "stale", ["source", "path"]],
-  ["relation", "answers", ["question", "values"]],
-  ["relation", "disputed", ["question", "values"]],
-  ["relation", "hearsay", ["question", "value"]],
-  ["relation", "changed", ["question", "before", "after"]],
-  ["relation", "occurs", ["problem", "version"]],
-  ["relation", "judged_from", ["belief", "number"]],
-  ["relation", "judged_in", ["belief", "version"]],
-  [
-    "relation",
-    "contradicted",
-    ["belief", "question", "predicted", "found", "observation"]
-  ],
-  ["relation", "holds", ["belief"]],
-  ["relation", "borne_out", ["belief", "question", "value", "observation"]],
-  ["relation", "untested", ["belief", "question", "value"]],
-  ["relation", "splits", ["problem", "question"]],
-  ["relation", "decisive", ["problem", "question", "predictions"]],
-  ["relation", "remaining", ["problem", "beliefs"]],
-  ["relation", "unexplained", ["problem"]],
-  ["relation", "settled", ["problem", "belief"]],
-  ["relation", "open", ["question"]],
-  ["relation", "undecided", ["question", "of"]],
-  ["relation", "presumed", ["question", "value", "observation"]],
-  ["relation", "unmet", ["version", "score", "question", "needed"]],
-  ["relation", "first", ["version", "number"]],
-  ["relation", "range_in", ["version", "question", "low", "high"]],
-  ["relation", "score_in", ["version", "question", "best", "worst"]],
-  ["relation", "sure_ever", ["question", "lowest_worst", "highest_worst"]],
-  ["relation", "best", ["question", "value"]],
-  [
-    "relation",
-    "sure_before",
-    ["version", "question", "lowest_worst", "highest_worst"]
-  ],
-  ["relation", "improved", ["question", "version", "before", "after"]],
-  ["relation", "regressed", ["question", "now", "best"]],
-  ["relation", "ran_in", ["observation", "number"]],
-  ["relation", "experiment", ["direction", "version"]],
-  ["relation", "paid_off", ["direction", "version", "question"]],
-  ["relation", "last_payoff", ["direction", "number"]],
-  ["relation", "miss", ["direction", "version"]],
-  ["relation", "exhausted", ["direction"]],
-  ["relation", "blocked", ["direction", "question"]],
-  ["relation", "ruled_out", ["direction", "question", "needed", "found"]],
-  ["relation", "live", ["direction"]],
-  ["relation", "progress", ["direction", "tried", "paid_off", "misses"]],
-  ["relation", "aims", ["belief", "problem", "question", "predicted"]],
-  ["relation", "targets", ["direction", "version", "problem", "belief"]],
-  ["relation", "fixed", ["direction", "version", "problem", "observation"]],
-  [
-    "relation",
-    "unfixed",
-    ["direction", "version", "problem", "found", "observation"]
-  ],
-  ["relation", "carried", ["direction", "score"]],
-  [
-    "invariant",
-    [
-      "and",
-      ["observed", "?id", "?source", "?_", "?_", "?_"],
-      ["not", ["source", "?source", "?_", "?_"]]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["about", "?source", "?_", "?_"],
-      ["not", ["source", "?source", "?_", "?_"]]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["observed", "?id", "?_", "?quote", "?question", "?_"],
-      [
-        "not",
-        [
-          "and",
-          ["or", ["value/string?", "?quote"], ["value/array?", "?quote"]],
-          ["value/object?", "?question"]
-        ]
-      ]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["predicts", "?belief", "?question", "?_"],
-      [
-        "not",
-        ["and", ["belief", "?belief", "?_"], ["value/object?", "?question"]]
-      ]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["problem", "?id", "?_", "?question", "?_"],
-      ["not", ["value/object?", "?question"]]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["explains", "?belief", "?problem"],
-      [
-        "not",
-        [
-          "and",
-          ["belief", "?belief", "?_"],
-          ["problem", "?problem", "?_", "?_", "?_"]
-        ]
-      ]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["violated", "?belief", "?_"],
-      ["not", ["belief", "?belief", "?_"]]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    ["and", ["since", "?belief", "?_"], ["not", ["belief", "?belief", "?_"]]],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    ["and", ["needed", "?question"], ["not", ["value/object?", "?question"]]],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["ask", "?question", "?_"],
-      ["not", ["value/object?", "?question"]]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["scored", "?q", "?b"],
-      [
-        "not",
-        [
-          "and",
-          ["value/object?", "?q"],
-          ["in", "?b", ["quote", ["lower", "higher"]]]
-        ]
-      ]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["scored", "?q", "?_"],
-      ["observed", "?_", "?_", "?_", "?q", "?value"],
-      ["not", ["value/number?", "?value"]]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["direction", "?d", "?_", "?patience"],
-      [
-        "not",
-        [
-          "and",
-          ["value/integer?", "?patience"],
-          ["number/greaterThan", "?patience", 0]
-        ]
-      ]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["tries", "?o", "?d"],
-      [
-        "not",
-        [
-          "and",
-          ["observed", "?o", "?_", "?_", "?_", "?_"],
-          ["direction", "?d", "?_", "?_"]
-        ]
-      ]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["needs", "?d", "?q", "?_"],
-      ["not", ["and", ["direction", "?d", "?_", "?_"], ["value/object?", "?q"]]]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["expects", "?d", "?b"],
-      ["not", ["and", ["direction", "?d", "?_", "?_"], ["belief", "?b", "?_"]]]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["addresses", "?d", "?p"],
-      [
-        "not",
-        [
-          "and",
-          ["direction", "?d", "?_", "?_"],
-          ["problem", "?p", "?_", "?_", "?_"]
-        ]
-      ]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["requires", "?s", "?q", "?_"],
-      ["not", ["and", ["scored", "?s", "?_"], ["value/object?", "?q"]]]
-    ],
-    {
-      "assert": "none"
-    }
+    "rule",
+    "stale-in",
+    ["stale_in", "?s", "?v"],
+    ["about", "?s", "?path", "?then"],
+    ["at", "?v", "?path", "?there"],
+    ["when", ["not", ["=", "?then", "?there"]]]
   ],
   [
     "rule",
+    "valid-obs",
     ["valid", "?o", "?v"],
     ["version", "?v", "?_"],
     ["observed", "?o", "?s", "?_", "?_", "?_"],
-    [
-      "not",
-      [
-        "and",
-        ["about", "?s", "?path", "?then"],
-        ["at", "?v", "?path", "?there"],
-        ["not", ["=", "?then", "?there"]]
-      ]
-    ]
+    ["not", ["stale_in", "?s", "?v"]]
   ],
   [
     "rule",
+    "seen-in",
     ["seen_in", "?v", "?o", "?q", "?value", "?kind"],
     ["valid", "?o", "?v"],
     ["observed", "?o", "?s", "?_", "?q", "?value"],
@@ -412,96 +144,149 @@
   ],
   [
     "rule",
+    "overruled-in",
     ["overruled_in", "?v", "?o", "?by"],
     ["seen_in", "?v", "?o", "?q", "?said", "?heard"],
-    ["in", "?heard", ["quote", ["told", "recalled"]]],
+    ["heard_kind", "?heard"],
     ["seen_in", "?v", "?by", "?q", "?seen", "?kind"],
-    ["in", "?kind", ["quote", ["ran", "read"]]],
-    ["not", ["=", "?said", "?seen"]]
+    ["direct_kind", "?kind"],
+    ["when", ["not", ["=", "?said", "?seen"]]]
   ],
   [
     "rule",
+    "is-overruled-in",
+    ["is_overruled_in", "?v", "?o"],
+    ["overruled_in", "?v", "?o", "?_"]
+  ],
+  [
+    "rule",
+    "answer-in",
     ["answer_in", "?v", "?q", "?value", "?o"],
     ["seen_in", "?v", "?o", "?q", "?value", "?_"],
-    ["not", ["overruled_in", "?v", "?o", "?_"]]
+    ["not", ["is_overruled_in", "?v", "?o"]]
   ],
   [
     "rule",
+    "has-answer-in-val",
+    ["has_answer_in_val", "?v", "?q", "?value"],
+    ["answer_in", "?v", "?q", "?value", "?_"]
+  ],
+  [
+    "rule",
+    "answer-now",
     ["answer", "?q", "?value", "?o"],
-    ["answer_in", "now", "?q", "?value", "?o"]
-  ],
-  ["rule", ["overruled", "?o", "?by"], ["overruled_in", "now", "?o", "?by"]],
-  [
-    "rule",
-    ["stale", "?s", "?path"],
-    ["about", "?s", "?path", "?then"],
-    ["at", "now", "?path", "?now"],
-    ["not", ["=", "?then", "?now"]]
+    ["answer_in", ["quote", "now"], "?q", "?value", "?o"]
   ],
   [
     "rule",
-    ["answers", "?q", ["aggregate/unique", "?value"]],
+    "answer-val-now",
+    ["answer_val_now", "?q", "?value"],
     ["answer", "?q", "?value", "?_"]
   ],
   [
     "rule",
-    ["disputed", "?q", "?values"],
-    ["answers", "?q", "?values"],
-    ["number/greaterThan", ["array/length", "?values"], 1],
-    ["not", ["scored", "?q", "?_"]]
+    "past-answer",
+    ["past_answer", "?q", "?before"],
+    ["has_answer_in_val", "?v", "?q", "?before"],
+    ["when", ["not", ["=", "?v", ["quote", "now"]]]]
   ],
   [
     "rule",
+    "has-answer-now",
+    ["has_answer_now", "?q"],
+    ["answer_val_now", "?q", "?_"]
+  ],
+  [
+    "rule",
+    "overruled-now",
+    ["overruled", "?o", "?by"],
+    ["overruled_in", ["quote", "now"], "?o", "?by"]
+  ],
+  [
+    "rule",
+    "stale-now",
+    ["stale", "?s", "?path"],
+    ["about", "?s", "?path", "?then"],
+    ["at", ["quote", "now"], "?path", "?now"],
+    ["when", ["not", ["=", "?then", "?now"]]]
+  ],
+  ["rule", "is-scored", ["is_scored", "?q"], ["scored", "?q", "?_"]],
+  [
+    "rule",
+    "disputed-now",
+    ["disputed", "?q", "?v"],
+    ["answer_val_now", "?q", "?v"],
+    ["not", ["is_scored", "?q"]],
+    ["answer_val_now", "?q", "?other"],
+    ["when", ["not", ["=", "?v", "?other"]]]
+  ],
+  [
+    "rule",
+    "direct-answer-now",
+    ["direct_answer_now", "?q", "?value"],
+    ["seen_in", ["quote", "now"], "?_", "?q", "?value", "?kind"],
+    ["direct_kind", "?kind"]
+  ],
+  [
+    "rule",
+    "hearsay-now",
     ["hearsay", "?q", "?value"],
-    ["answer", "?q", "?value", "?_"],
-    [
-      "not",
-      [
-        "and",
-        ["seen_in", "now", "?_", "?q", "?value", "?kind"],
-        ["in", "?kind", ["quote", ["ran", "read"]]]
-      ]
-    ]
+    ["answer_val_now", "?q", "?value"],
+    ["not", ["direct_answer_now", "?q", "?value"]]
   ],
   [
     "rule",
+    "changed-now",
     ["changed", "?q", "?before", "?after"],
-    ["answer_in", "?v", "?q", "?before", "?_"],
-    ["not", ["=", "?v", "now"]],
-    ["answer", "?q", "?after", "?_"],
-    ["not", ["=", "?before", "?after"]]
+    ["past_answer", "?q", "?before"],
+    ["answer_val_now", "?q", "?after"],
+    ["when", ["not", ["=", "?before", "?after"]]]
   ],
   [
     "rule",
+    "occurs-in",
     ["occurs", "?p", "?v"],
     ["problem", "?p", "?_", "?q", "?value"],
     ["answer_in", "?v", "?q", "?value", "?_"]
   ],
   [
     "rule",
+    "explains-occurring",
+    ["explains_occurring", "?b"],
+    ["explains", "?b", "?p"],
+    ["occurs", "?p", "?_"]
+  ],
+  ["rule", "has-since", ["has_since", "?b"], ["since", "?b", "?_"]],
+  ["rule", "is-expected", ["is_expected", "?b"], ["expects", "?_", "?b"]],
+  ["rule", "judged-from-since", ["judged_from", "?b", "?n"], ["since", "?b", "?n"]],
+  [
+    "rule",
+    "judged-from-default",
+    ["judged_from", "?b", 0],
+    ["belief", "?b", "?_"],
+    ["not", ["has_since", "?b"]]
+  ],
+  [
+    "rule",
+    "judged-in-problem",
     ["judged_in", "?b", "?v"],
     ["explains", "?b", "?p"],
     ["occurs", "?p", "?v"]
   ],
-  ["rule", ["judged_from", "?b", "?n"], ["since", "?b", "?n"]],
   [
     "rule",
-    ["judged_from", "?b", 0],
-    ["belief", "?b", "?_"],
-    ["not", ["since", "?b", "?_"]]
-  ],
-  [
-    "rule",
+    "judged-in-general",
     ["judged_in", "?b", "?v"],
     ["belief", "?b", "?_"],
-    ["not", ["and", ["explains", "?b", "?p"], ["occurs", "?p", "?_"]]],
-    ["not", ["expects", "?_", "?b"]],
+    ["not", ["explains_occurring", "?b"]],
+    ["not", ["is_expected", "?b"]],
     ["judged_from", "?b", "?first"],
     ["version", "?v", "?n"],
-    ["number/greaterThanOrEqualTo", "?n", "?first"]
+    ["when", [">=", "?n", "?first"]]
   ],
   [
     "rule",
+    "judged-in-expect",
     ["judged_in", "?b", "?v"],
     ["expects", "?_", "?b"],
     ["judged_from", "?b", "?n"],
@@ -509,42 +294,55 @@
   ],
   [
     "rule",
+    "contradicted-belief",
     ["contradicted", "?b", "?q", "?predicted", "?found", "?o"],
     ["judged_in", "?b", "?v"],
     ["predicts", "?b", "?q", "?predicted"],
     ["answer_in", "?v", "?q", "?found", "?o"],
-    ["not", ["=", "?predicted", "?found"]]
+    ["when", ["not", ["=", "?predicted", "?found"]]]
   ],
   [
     "rule",
+    "violated-from-contradicted",
     ["violated", "?b", "?o"],
     ["contradicted", "?b", "?_", "?_", "?_", "?o"]
   ],
+  ["rule", "is-violated", ["is_violated", "?b"], ["violated", "?b", "?_"]],
   [
     "rule",
+    "holds-belief",
     ["holds", "?b"],
     ["belief", "?b", "?_"],
-    ["not", ["violated", "?b", "?_"]]
+    ["not", ["is_violated", "?b"]]
   ],
   [
     "rule",
+    "borne-out",
     ["borne_out", "?b", "?q", "?value", "?o"],
     ["judged_in", "?b", "?v"],
     ["predicts", "?b", "?q", "?value"],
     ["answer_in", "?v", "?q", "?value", "?o"]
   ],
+  ["rule", "has-borne-out", ["has_borne_out", "?b"], ["borne_out", "?b", "?_", "?_", "?_"]],
   [
     "rule",
-    ["untested", "?b", "?q", "?value"],
-    ["holds", "?b"],
-    ["predicts", "?b", "?q", "?value"],
-    [
-      "not",
-      ["and", ["judged_in", "?b", "?v"], ["answer_in", "?v", "?q", "?_", "?_"]]
-    ]
+    "answered-for-belief",
+    ["answered_for_belief", "?b", "?q"],
+    ["judged_in", "?b", "?v"],
+    ["answer_in", "?v", "?q", "?_", "?_"]
   ],
   [
     "rule",
+    "untested-prediction",
+    ["untested", "?b", "?q", "?value"],
+    ["holds", "?b"],
+    ["predicts", "?b", "?q", "?value"],
+    ["not", ["answered_for_belief", "?b", "?q"]]
+  ],
+  ["rule", "has-untested", ["has_untested", "?b"], ["untested", "?b", "?_", "?_"]],
+  [
+    "rule",
+    "splits-problem",
     ["splits", "?p", "?q"],
     ["explains", "?b1", "?p"],
     ["holds", "?b1"],
@@ -552,22 +350,12 @@
     ["explains", "?b2", "?p"],
     ["holds", "?b2"],
     ["predicts", "?b2", "?q", "?v2"],
-    ["not", ["=", "?v1", "?v2"]]
+    ["when", ["not", ["=", "?v1", "?v2"]]]
   ],
   [
     "rule",
-    [
-      "decisive",
-      "?p",
-      "?q",
-      [
-        "aggregate/unique",
-        {
-          "belief": "?b",
-          "predicts": "?value"
-        }
-      ]
-    ],
+    "decisive-question",
+    ["decisive", "?p", "?q", "?b", "?value"],
     ["splits", "?p", "?q"],
     ["explains", "?b", "?p"],
     ["holds", "?b"],
@@ -575,149 +363,323 @@
   ],
   [
     "rule",
-    ["remaining", "?p", ["aggregate/unique", "?b"]],
+    "remaining-explanation",
+    ["remaining", "?p", "?b"],
     ["explains", "?b", "?p"],
     ["holds", "?b"]
   ],
+  ["rule", "has-remaining", ["has_remaining", "?p"], ["remaining", "?p", "?_"]],
   [
     "rule",
+    "other-remaining",
+    ["other_remaining", "?p", "?b"],
+    ["remaining", "?p", "?b"],
+    ["remaining", "?p", "?b2"],
+    ["when", ["not", ["=", "?b", "?b2"]]]
+  ],
+  [
+    "rule",
+    "unexplained-problem",
     ["unexplained", "?p"],
     ["explains", "?_", "?p"],
-    ["not", ["and", ["explains", "?b", "?p"], ["holds", "?b"]]]
+    ["not", ["has_remaining", "?p"]]
   ],
   [
     "rule",
+    "settled-problem",
     ["settled", "?p", "?b"],
-    ["remaining", "?p", ["array/make", "?b"]],
-    ["borne_out", "?b", "?_", "?_", "?_"],
-    ["not", ["untested", "?b", "?_", "?_"]]
+    ["remaining", "?p", "?b"],
+    ["not", ["other_remaining", "?p", "?b"]],
+    ["has_borne_out", "?b"],
+    ["not", ["has_untested", "?b"]]
   ],
   [
     "rule",
+    "open-needed",
     ["open", "?q"],
     ["needed", "?q"],
-    ["not", ["answer", "?q", "?_", "?_"]]
+    ["not", ["has_answer_now", "?q"]]
   ],
   [
     "rule",
+    "answered-by-authority",
+    ["answered_by_authority", "?q", "?of"],
+    ["observed", "?_", "?of", "?_", "?q", "?_"]
+  ],
+  [
+    "rule",
+    "undecided-ask",
     ["undecided", "?q", "?of"],
     ["ask", "?q", "?of"],
-    ["not", ["observed", "?_", "?of", "?_", "?q", "?_"]]
+    ["not", ["answered_by_authority", "?q", "?of"]]
   ],
+  ["rule", "is-undecided", ["is_undecided", "?q"], ["undecided", "?q", "?_"]],
   [
     "rule",
+    "presumed-ask",
     ["presumed", "?q", "?value", "?o"],
     ["ask", "?q", "?of"],
     ["observed", "?o", "?source", "?_", "?q", "?value"],
-    ["not", ["=", "?source", "?of"]]
-  ],
-  ["rule", ["first", "?v", ["aggregate/min", "?n"]], ["version", "?v", "?n"]],
-  [
-    "rule",
-    ["range_in", "?v", "?q", ["aggregate/min", "?x"], ["aggregate/max", "?x"]],
-    ["scored", "?q", "?_"],
-    ["answer_in", "?v", "?q", "?x", "?_"],
-    ["not", ["unmet", "?v", "?q", "?_", "?_"]]
+    ["when", ["not", ["=", "?source", "?of"]]]
   ],
   [
     "rule",
-    ["score_in", "?v", "?q", "?low", "?high"],
-    ["scored", "?q", "lower"],
-    ["range_in", "?v", "?q", "?low", "?high"]
+    "has-earlier-ver",
+    ["has_earlier_ver", "?v", "?n"],
+    ["version", "?v", "?n"],
+    ["version", "?v", "?m"],
+    ["when", ["<", "?m", "?n"]]
   ],
   [
     "rule",
-    ["score_in", "?v", "?q", "?high", "?low"],
-    ["scored", "?q", "higher"],
-    ["range_in", "?v", "?q", "?low", "?high"]
-  ],
-  [
-    "rule",
-    ["sure_ever", "?q", ["aggregate/min", "?high"], ["aggregate/max", "?low"]],
-    ["range_in", "?_", "?q", "?low", "?high"]
-  ],
-  [
-    "rule",
-    ["best", "?q", "?sure"],
-    ["scored", "?q", "lower"],
-    ["sure_ever", "?q", "?sure", "?_"]
-  ],
-  [
-    "rule",
-    ["best", "?q", "?sure"],
-    ["scored", "?q", "higher"],
-    ["sure_ever", "?q", "?_", "?sure"]
-  ],
-  [
-    "rule",
-    [
-      "sure_before",
-      "?v",
-      "?q",
-      ["aggregate/min", "?high"],
-      ["aggregate/max", "?low"]
-    ],
+    "first-ver",
     ["first", "?v", "?n"],
-    ["range_in", "?u", "?q", "?low", "?high"],
-    ["first", "?u", "?m"],
-    ["number/lessThan", "?m", "?n"]
+    ["version", "?v", "?n"],
+    ["not", ["has_earlier_ver", "?v", "?n"]]
   ],
   [
     "rule",
-    ["improved", "?q", "?v", "?before", "?after"],
-    ["scored", "?q", "lower"],
-    ["range_in", "?v", "?q", "?_", "?after"],
-    ["sure_before", "?v", "?q", "?before", "?_"],
-    ["number/lessThan", "?after", "?before"]
-  ],
-  [
-    "rule",
-    ["improved", "?q", "?v", "?before", "?after"],
-    ["scored", "?q", "higher"],
-    ["range_in", "?v", "?q", "?after", "?_"],
-    ["sure_before", "?v", "?q", "?_", "?before"],
-    ["number/greaterThan", "?after", "?before"]
-  ],
-  [
-    "rule",
-    ["regressed", "?q", "?now", "?best"],
-    ["scored", "?q", "lower"],
-    ["range_in", "now", "?q", "?now", "?_"],
-    ["best", "?q", "?best"],
-    ["number/greaterThan", "?now", "?best"]
-  ],
-  [
-    "rule",
-    ["regressed", "?q", "?now", "?best"],
-    ["scored", "?q", "higher"],
-    ["range_in", "now", "?q", "?_", "?now"],
-    ["best", "?q", "?best"],
-    ["number/lessThan", "?now", "?best"]
-  ],
-  [
-    "rule",
+    "unmet-missing",
     ["unmet", "?v", "?s", "?q", "?needed"],
     ["requires", "?s", "?q", "?needed"],
     ["answer_in", "?v", "?s", "?_", "?_"],
-    ["not", ["answer_in", "?v", "?q", "?needed", "?_"]]
+    ["not", ["has_answer_in_val", "?v", "?q", "?needed"]]
   ],
   [
     "rule",
+    "unmet-mismatch",
     ["unmet", "?v", "?s", "?q", "?needed"],
     ["requires", "?s", "?q", "?needed"],
     ["answer_in", "?v", "?s", "?_", "?_"],
     ["answer_in", "?v", "?q", "?found", "?_"],
-    ["not", ["=", "?found", "?needed"]]
+    ["when", ["not", ["=", "?found", "?needed"]]]
+  ],
+  ["rule", "has-unmet", ["has_unmet", "?v", "?s"], ["unmet", "?v", "?s", "?_", "?_"]],
+  [
+    "rule",
+    "valid-score",
+    ["valid_score", "?v", "?q", "?x"],
+    ["scored", "?q", "?_"],
+    ["answer_in", "?v", "?q", "?x", "?_"],
+    ["not", ["has_unmet", "?v", "?q"]],
+    ["when", ["=", ["typeof", "?x"], ["quote", "rat"]]]
   ],
   [
     "rule",
-    ["ran_in", "?o", ["aggregate/min", "?n"]],
+    "not-min-in",
+    ["not_min_in", "?v", "?q", "?x"],
+    ["valid_score", "?v", "?q", "?x"],
+    ["valid_score", "?v", "?q", "?y"],
+    ["when", ["<", "?y", "?x"]]
+  ],
+  [
+    "rule",
+    "not-max-in",
+    ["not_max_in", "?v", "?q", "?x"],
+    ["valid_score", "?v", "?q", "?x"],
+    ["valid_score", "?v", "?q", "?y"],
+    ["when", [">", "?y", "?x"]]
+  ],
+  [
+    "rule",
+    "min-in",
+    ["min_in", "?v", "?q", "?low"],
+    ["valid_score", "?v", "?q", "?low"],
+    ["not", ["not_min_in", "?v", "?q", "?low"]]
+  ],
+  [
+    "rule",
+    "max-in",
+    ["max_in", "?v", "?q", "?high"],
+    ["valid_score", "?v", "?q", "?high"],
+    ["not", ["not_max_in", "?v", "?q", "?high"]]
+  ],
+  [
+    "rule",
+    "range-in",
+    ["range_in", "?v", "?q", "?low", "?high"],
+    ["min_in", "?v", "?q", "?low"],
+    ["max_in", "?v", "?q", "?high"]
+  ],
+  [
+    "rule",
+    "score-in-lower",
+    ["score_in", "?v", "?q", "?low", "?high"],
+    ["scored", "?q", ["quote", "lower"]],
+    ["range_in", "?v", "?q", "?low", "?high"]
+  ],
+  [
+    "rule",
+    "score-in-higher",
+    ["score_in", "?v", "?q", "?high", "?low"],
+    ["scored", "?q", ["quote", "higher"]],
+    ["range_in", "?v", "?q", "?low", "?high"]
+  ],
+  [
+    "rule",
+    "has-score-now",
+    ["has_score_now", "?q"],
+    ["score_in", ["quote", "now"], "?q", "?_", "?_"]
+  ],
+  [
+    "rule",
+    "worst-in-lower",
+    ["worst_in", "?v", "?q", "?w"],
+    ["scored", "?q", ["quote", "lower"]],
+    ["max_in", "?v", "?q", "?w"]
+  ],
+  [
+    "rule",
+    "worst-in-higher",
+    ["worst_in", "?v", "?q", "?w"],
+    ["scored", "?q", ["quote", "higher"]],
+    ["min_in", "?v", "?q", "?w"]
+  ],
+  [
+    "rule",
+    "worst-val",
+    ["worst_val", "?q", "?w"],
+    ["worst_in", "?_", "?q", "?w"]
+  ],
+  [
+    "rule",
+    "not-best-worst-low",
+    ["not_best_worst_low", "?q", "?w"],
+    ["scored", "?q", ["quote", "lower"]],
+    ["worst_val", "?q", "?w"],
+    ["worst_val", "?q", "?w2"],
+    ["when", ["<", "?w2", "?w"]]
+  ],
+  [
+    "rule",
+    "not-best-worst-high",
+    ["not_best_worst_high", "?q", "?w"],
+    ["scored", "?q", ["quote", "higher"]],
+    ["worst_val", "?q", "?w"],
+    ["worst_val", "?q", "?w2"],
+    ["when", [">", "?w2", "?w"]]
+  ],
+  [
+    "rule",
+    "best-lower",
+    ["best", "?q", "?sure"],
+    ["scored", "?q", ["quote", "lower"]],
+    ["worst_val", "?q", "?sure"],
+    ["not", ["not_best_worst_low", "?q", "?sure"]]
+  ],
+  [
+    "rule",
+    "best-higher",
+    ["best", "?q", "?sure"],
+    ["scored", "?q", ["quote", "higher"]],
+    ["worst_val", "?q", "?sure"],
+    ["not", ["not_best_worst_high", "?q", "?sure"]]
+  ],
+  [
+    "rule",
+    "earlier-score",
+    ["earlier_score", "?v", "?q", "?w"],
+    ["first", "?v", "?n"],
+    ["worst_in", "?u", "?q", "?w"],
+    ["first", "?u", "?m"],
+    ["when", ["<", "?m", "?n"]]
+  ],
+  [
+    "rule",
+    "not-best-before-low",
+    ["not_best_before_low", "?v", "?q", "?w"],
+    ["scored", "?q", ["quote", "lower"]],
+    ["earlier_score", "?v", "?q", "?w"],
+    ["earlier_score", "?v", "?q", "?w2"],
+    ["when", ["<", "?w2", "?w"]]
+  ],
+  [
+    "rule",
+    "not-best-before-high",
+    ["not_best_before_high", "?v", "?q", "?w"],
+    ["scored", "?q", ["quote", "higher"]],
+    ["earlier_score", "?v", "?q", "?w"],
+    ["earlier_score", "?v", "?q", "?w2"],
+    ["when", [">", "?w2", "?w"]]
+  ],
+  [
+    "rule",
+    "sure-before-lower",
+    ["sure_before", "?v", "?q", "?before"],
+    ["scored", "?q", ["quote", "lower"]],
+    ["earlier_score", "?v", "?q", "?before"],
+    ["not", ["not_best_before_low", "?v", "?q", "?before"]]
+  ],
+  [
+    "rule",
+    "sure-before-higher",
+    ["sure_before", "?v", "?q", "?before"],
+    ["scored", "?q", ["quote", "higher"]],
+    ["earlier_score", "?v", "?q", "?before"],
+    ["not", ["not_best_before_high", "?v", "?q", "?before"]]
+  ],
+  [
+    "rule",
+    "improved-lower",
+    ["improved", "?q", "?v", "?before", "?after"],
+    ["scored", "?q", ["quote", "lower"]],
+    ["worst_in", "?v", "?q", "?after"],
+    ["sure_before", "?v", "?q", "?before"],
+    ["when", ["<", "?after", "?before"]]
+  ],
+  [
+    "rule",
+    "improved-higher",
+    ["improved", "?q", "?v", "?before", "?after"],
+    ["scored", "?q", ["quote", "higher"]],
+    ["worst_in", "?v", "?q", "?after"],
+    ["sure_before", "?v", "?q", "?before"],
+    ["when", [">", "?after", "?before"]]
+  ],
+  [
+    "rule",
+    "regressed-lower",
+    ["regressed", "?q", "?now", "?best"],
+    ["scored", "?q", ["quote", "lower"]],
+    ["score_in", ["quote", "now"], "?q", "?now", "?_"],
+    ["best", "?q", "?best"],
+    ["when", [">", "?now", "?best"]]
+  ],
+  [
+    "rule",
+    "regressed-higher",
+    ["regressed", "?q", "?now", "?best"],
+    ["scored", "?q", ["quote", "higher"]],
+    ["score_in", ["quote", "now"], "?q", "?now", "?_"],
+    ["best", "?q", "?best"],
+    ["when", ["<", "?now", "?best"]]
+  ],
+  [
+    "rule",
+    "obs-ver",
+    ["obs_ver", "?o", "?n"],
     ["tries", "?o", "?_"],
     ["valid", "?o", "?v"],
     ["first", "?v", "?n"]
   ],
   [
     "rule",
+    "not-first-obs-ver",
+    ["not_first_obs_ver", "?o", "?n"],
+    ["obs_ver", "?o", "?n"],
+    ["obs_ver", "?o", "?m"],
+    ["when", ["<", "?m", "?n"]]
+  ],
+  [
+    "rule",
+    "ran-in",
+    ["ran_in", "?o", "?n"],
+    ["obs_ver", "?o", "?n"],
+    ["not", ["not_first_obs_ver", "?o", "?n"]]
+  ],
+  [
+    "rule",
+    "experiment-ver",
     ["experiment", "?d", "?v"],
     ["tries", "?o", "?d"],
     ["ran_in", "?o", "?n"],
@@ -725,145 +687,157 @@
   ],
   [
     "rule",
-    ["paid_off", "?d", "?v", "?q"],
-    ["experiment", "?d", "?v"],
-    ["improved", "?q", "?v", "?_", "?_"]
-  ],
-  [
-    "rule",
-    ["paid_off", "?d", "?v", "?q"],
-    ["experiment", "?d", "?v"],
-    ["targets", "?d", "?v", "?p", "?b"],
-    ["aims", "?b", "?p", "?q", "?predicted"],
-    ["answer_in", "?v", "?q", "?predicted", "?_"]
-  ],
-  [
-    "rule",
-    ["last_payoff", "?d", ["aggregate/max", "?n"]],
-    ["paid_off", "?d", "?v", "?_"],
-    ["first", "?v", "?n"]
-  ],
-  [
-    "rule",
-    ["miss", "?d", "?v"],
-    ["experiment", "?d", "?v"],
-    ["not", ["paid_off", "?d", "?v", "?_"]],
-    ["first", "?v", "?n"],
-    [
-      "not",
-      [
-        "and",
-        ["last_payoff", "?d", "?last"],
-        ["number/lessThan", "?n", "?last"]
-      ]
-    ]
-  ],
-  [
-    "rule",
-    ["exhausted", "?d"],
-    ["direction", "?d", "?_", "?patience"],
-    [
-      "number/greaterThanOrEqualTo",
-      [
-        "array/length",
-        ["aggregate/unique", ["find", "?v", ["miss", "?d", "?v"]]]
-      ],
-      "?patience"
-    ]
-  ],
-  [
-    "rule",
-    ["blocked", "?d", "?q"],
-    ["needs", "?d", "?q", "?_"],
-    ["undecided", "?q", "?_"]
-  ],
-  [
-    "rule",
-    ["blocked", "?d", "?q"],
-    ["needs", "?d", "?q", "?_"],
-    ["not", ["answer", "?q", "?_", "?_"]]
-  ],
-  [
-    "rule",
-    ["ruled_out", "?d", "?q", "?needed", "?found"],
-    ["needs", "?d", "?q", "?needed"],
-    ["not", ["undecided", "?q", "?_"]],
-    ["answer", "?q", "?found", "?_"],
-    ["not", ["=", "?found", "?needed"]]
-  ],
-  [
-    "rule",
-    ["live", "?d"],
-    ["direction", "?d", "?_", "?_"],
-    ["not", ["exhausted", "?d"]],
-    ["not", ["blocked", "?d", "?_"]],
-    ["not", ["ruled_out", "?d", "?_", "?_", "?_"]]
-  ],
-  [
-    "rule",
-    [
-      "progress",
-      "?d",
-      [
-        "array/length",
-        ["aggregate/unique", ["find", "?v", ["experiment", "?d", "?v"]]]
-      ],
-      [
-        "array/length",
-        ["aggregate/unique", ["find", "?v", ["paid_off", "?d", "?v", "?_"]]]
-      ],
-      [
-        "array/length",
-        ["aggregate/unique", ["find", "?v", ["miss", "?d", "?v"]]]
-      ]
-    ],
-    ["direction", "?d", "?_", "?_"]
-  ],
-  [
-    "rule",
+    "aims-problem",
     ["aims", "?b", "?p", "?q", "?predicted"],
     ["predicts", "?b", "?q", "?predicted"],
     ["problem", "?p", "?_", "?q", "?shows"],
-    ["not", ["=", "?predicted", "?shows"]]
+    ["when", ["not", ["=", "?predicted", "?shows"]]]
   ],
   [
     "rule",
+    "targets-problem",
     ["targets", "?d", "?v", "?p", "?b"],
     ["expects", "?d", "?b"],
     ["judged_from", "?b", "?n"],
     ["version", "?v", "?n"],
     ["aims", "?b", "?p", "?_", "?_"]
   ],
-  ["rule", ["addresses", "?d", "?p"], ["targets", "?d", "?_", "?p", "?_"]],
   [
     "rule",
+    "addresses-from-targets",
+    ["addresses", "?d", "?p"],
+    ["targets", "?d", "?_", "?p", "?_"]
+  ],
+  [
+    "rule",
+    "fixed-problem",
     ["fixed", "?d", "?v", "?p", "?o"],
     ["targets", "?d", "?v", "?p", "?b"],
     ["aims", "?b", "?p", "?q", "?predicted"],
     ["answer_in", "?v", "?q", "?predicted", "?o"]
   ],
+  ["rule", "has-fixed", ["has_fixed", "?d", "?v", "?p"], ["fixed", "?d", "?v", "?p", "?_"]],
   [
     "rule",
+    "unfixed-problem",
     ["unfixed", "?d", "?v", "?p", "?found", "?o"],
     ["targets", "?d", "?v", "?p", "?b"],
     ["aims", "?b", "?p", "?q", "?predicted"],
     ["answer_in", "?v", "?q", "?found", "?o"],
-    ["not", ["=", "?found", "?predicted"]]
+    ["when", ["not", ["=", "?found", "?predicted"]]]
+  ],
+  ["rule", "has-unfixed", ["has_unfixed", "?d", "?v", "?p"], ["unfixed", "?d", "?v", "?p", "?_", "?_"]],
+  [
+    "rule",
+    "paid-off-score",
+    ["paid_off", "?d", "?v", "?q"],
+    ["experiment", "?d", "?v"],
+    ["improved", "?q", "?v", "?_", "?_"]
   ],
   [
     "rule",
+    "paid-off-problem",
+    ["paid_off", "?d", "?v", "?q"],
+    ["experiment", "?d", "?v"],
+    ["targets", "?d", "?v", "?p", "?b"],
+    ["aims", "?b", "?p", "?q", "?predicted"],
+    ["answer_in", "?v", "?q", "?predicted", "?_"]
+  ],
+  ["rule", "did-pay-off", ["did_pay_off", "?d", "?v"], ["paid_off", "?d", "?v", "?_"]],
+  [
+    "rule",
+    "payoff-ver",
+    ["payoff_ver", "?d", "?n"],
+    ["paid_off", "?d", "?v", "?_"],
+    ["first", "?v", "?n"]
+  ],
+  [
+    "rule",
+    "not-last-payoff",
+    ["not_last_payoff", "?d", "?n"],
+    ["payoff_ver", "?d", "?n"],
+    ["payoff_ver", "?d", "?m"],
+    ["when", [">", "?m", "?n"]]
+  ],
+  [
+    "rule",
+    "last-payoff",
+    ["last_payoff", "?d", "?n"],
+    ["payoff_ver", "?d", "?n"],
+    ["not", ["not_last_payoff", "?d", "?n"]]
+  ],
+  [
+    "rule",
+    "before-last-payoff",
+    ["before_last_payoff", "?d", "?n"],
+    ["last_payoff", "?d", "?last"],
+    ["first", "?_", "?n"],
+    ["when", ["<", "?n", "?last"]]
+  ],
+  [
+    "rule",
+    "miss-experiment",
+    ["miss", "?d", "?v"],
+    ["experiment", "?d", "?v"],
+    ["not", ["did_pay_off", "?d", "?v"]],
+    ["first", "?v", "?n"],
+    ["not", ["before_last_payoff", "?d", "?n"]]
+  ],
+  [
+    "rule",
+    "blocked-undecided",
+    ["blocked", "?d", "?q"],
+    ["needs", "?d", "?q", "?_"],
+    ["undecided", "?q", "?_"]
+  ],
+  [
+    "rule",
+    "blocked-unanswered",
+    ["blocked", "?d", "?q"],
+    ["needs", "?d", "?q", "?_"],
+    ["not", ["has_answer_now", "?q"]]
+  ],
+  ["rule", "is-blocked", ["is_blocked", "?d"], ["blocked", "?d", "?_"]],
+  [
+    "rule",
+    "ruled-out-direction",
+    ["ruled_out", "?d", "?q", "?needed", "?found"],
+    ["needs", "?d", "?q", "?needed"],
+    ["not", ["is_undecided", "?q"]],
+    ["answer", "?q", "?found", "?_"],
+    ["when", ["not", ["=", "?found", "?needed"]]]
+  ],
+  ["rule", "is-ruled-out", ["is_ruled_out", "?d"], ["ruled_out", "?d", "?_", "?_", "?_"]],
+  [
+    "rule",
+    "live-direction",
+    ["live", "?d"],
+    ["direction", "?d", "?_", "?_"],
+    ["not", ["is_blocked", "?d"]],
+    ["not", ["is_ruled_out", "?d"]]
+  ],
+  [
+    "rule",
+    "has-live-direction",
+    ["has_live_direction", "?p"],
+    ["addresses", "?d", "?p"],
+    ["live", "?d"]
+  ],
+  [
+    "rule",
+    "exp-scored-before",
+    ["exp_scored_before", "?d", "?q"],
+    ["experiment", "?d", "?v"],
+    ["answer_in", "?v", "?q", "?_", "?_"],
+    ["sure_before", "?v", "?q", "?_"]
+  ],
+  [
+    "rule",
+    "carried-direction",
     ["carried", "?d", "?q"],
     ["experiment", "?d", "?_"],
     ["scored", "?q", "?_"],
-    [
-      "not",
-      [
-        "and",
-        ["experiment", "?d", "?v"],
-        ["answer_in", "?v", "?q", "?_", "?_"],
-        ["sure_before", "?v", "?q", "?_", "?_"]
-      ]
-    ]
+    ["not", ["exp_scored_before", "?d", "?q"]]
   ],
-  "ready"
+  ["quote", "ready"]
 ]

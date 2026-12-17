@@ -5,36 +5,34 @@ description: Keep a Lion logic model alongside a deep research run, so findings 
 
 # Research as Proof-Building with a Lion Model
 
-Lion is a JSON-based Lisp with a Datalog logic layer, an exact symbolic solver (Fourier-Motzkin, Pugh's Omega test, mixed-integer branch-and-bound, Charnes-Cooper & integer Dinkelbach linear-fractional optimization, and 2D bilinear/quadratic polygon projection), rule induction (`proof/rules`), all-derivations epistemic fragility (`proof/sensitivity`), a sound claim-bound zero-solver proof kernel (`proof/valid?`), reactive pattern-driven counterfactuals (`assuming` + `retract ... {"where": ...}`), persisted model helpers (`define ... {"persist": true}`), deterministic UTC time (`time/`), and ontology graph algorithms (`graph/`, including weighted multi-hop `graph/influence`).
+Lion runs on the unified 5-in-1 `@lionlang/core` v0.29.0 kernel: canonical JSON S-expression Lisp with exact Q rationals, 3-valued Well-Founded Semantics (WFS) Datalog+- (`rel`, `fact`, `retract`, `rule`, `query`, `truth`, `why`, `assuming`), a 9-primitive De Bruijn proof kernel with CDCL SAT, exact-Q LRA/LIA, SOS, and Nelson-Oppen SMT (`prove`/`verify`), TLA+ temporal checking & active hypothesis disambiguation (`check-system`/`disambiguate`), and Layer-B bitemporal/Merkle storage.
 
-**Frame every deep research run as proof-building, not passive note-taking.** You keep a **live Lion model**: what each source said (verbatim quotes as facts), rules that derive conclusions, and **formal proof obligations** that turn each question the reader asked into a theorem to prove, refute with a concrete counterexample, or bound with an exact certificate.
+**Frame every deep research run as proof-building, not passive note-taking.** You keep a **live Lion model**: what each source said (verbatim quotes as facts), rules that derive conclusions, and **formal proof obligations** that turn each question the reader asked into a verifiable claim backed by kernel-checked certificates or counterexamples.
 
-Evidence goes in, proofs and bounds follow automatically from it, and when evidence changes the proofs change with it. That buys four things a notes file cannot:
+Evidence goes in, derivations and proofs follow automatically from it, and when evidence changes the conclusions update with it:
 
-- **Formal proofs instead of hand-eyeballing.** Whenever sources give intervals, rounded figures, coupled linear/ratio/bilinear (`N * P`) constraints, integer counts, or uncertain time windows, Lion's exact solver (`proof/bounds` and `proof/prove`) proves whether a thesis holds for *every* consistent value, computes the exact `[min, max]` interval and endpoint witnesses (including interior stationary points on slanted bilinear boundaries!), or returns a **concrete counterexample** or **unsatisfiability certificate** — never hard-code hand-enumerated vertices, never relax `value/integer?` counts to `value/number?`, and never trust midpoint or corner estimates.
-- **The engine checks epistemic integrity automatically.** Five articles repeating one company's statement stay one voice. Restatements withdraw earlier figures. Misquotes, disputes, sense ambiguities, dependency cycles (`graph/cycles`), weighted multi-hop propagation (`graph/influence`), and single points of failure (`graph/dominators`) surface mechanically.
-- **Every conclusion has a claim-bound proof & fragility check.** `proof/valid?` checks `proof/prove`, `proof/bounds` (directly — no need to peel `minProof`/`maxProof`!), `proof/rules`, and `why` trees with zero solver calls, and 2-argument `["proof/valid?", result, {"atLeast": T}]` verifies the bound *and* threshold in one call. `proof/sensitivity` computes all-derivations resilience, single-point-of-failure `critical` facts, and exact `minCutSize`/`minimalCuts` in one call. `assuming` + `retract ... {"where": goal}` proves whether a conclusion survives retracting an entire class of claims (e.g. all tertiary sources) without hardcoding claim IDs.
-- **The research stays open.** The reader gets one self-contained `explorer.html` page holding the live model and quoted sources, alongside `report.md`.
+- **Formal proofs instead of hand-eyeballing.** Whenever sources give coupled linear, integer, propositional, or polynomial constraints, invoke `["prove", {"kind": ["quote", "lra" | "lia" | "sat" | "sos" | "wfs"], ...}]` and confirm every certificate with `["verify", certId]` — returning either a kernel-verified unsatisfiability/derivation certificate or a concrete satisfying witness / counterexample.
+- **Automatic epistemic integrity.** Five articles repeating one company's statement stay one voice (`single_origin`, not `corroborated`). Restatements withdraw earlier figures (`restated`, `withdrawn`). Misquotes (`misquoted`), disputes (`disputed`), sense ambiguities (`ambiguous`, `set_aside`, `meant`), and dependency cycles surface mechanically via `assets/core.json`.
+- **Non-mutating counterfactuals & provenance.** `["why", [rel, ...args]]` traces any derived claim to its exact base facts and rules; `["truth", [rel, ...args]]` reports 3-valued Belnap status; `["assuming", [[rel, ...args], ...], body]` tests counterfactual hypotheses without mutating `model.json`; `["disambiguate", ...]` selects the highest-value distinguishing probe between competing hypotheses.
+- **Open, auditable deliverables.** Deliver `report.md` alongside the reproducible `steps/`, `sources/`, `model.json`, and self-contained `explorer.html`.
 
 The model does not replace reading and judgment. You still search, read, and judge sources; the model is the proof engine that keeps every step honest.
 
 ## Before you start
 
-You need `node` or `bun`. Run every Lion program through this skill's runner script, which automatically uses `$LION_CLI` when set or `bunx @lionlang/cli` otherwise:
+You need `node` or `bun`. Run every Lion program through the canonical `@lionlang/cli` v0.29.0 binary (or `scripts/lion.mjs`, which honors `$LION_CLI` and defaults to `bunx @lionlang/cli`):
 
 ```bash
-node <this skill's folder>/scripts/lion.mjs program.json --database model.json
+lion check steps/00-core.json                         # static lint with JSON Pointers
+lion steps/00-core.json --database model.json         # evaluate and persist snapshot
+lion inspect model.json --derived                     # relations, schemas, Merkle root, derived counts
+lion diff model.json --apply steps/02.json --derived --format markdown
+lion --read-only --database model.json --max-steps 500000 -e '["query", ["disputed", "?q", "?v"]]'
+lion fmt steps/01-frame.json                          # deterministic canonical formatting
+lion worker > worker.js                               # browser Web Worker bundle for explorer.html
 ```
 
-(Or `bunx @lionlang/cli program.json --database model.json` if running outside the script.) The command loads `model.json`, runs the program, prints its value as JSON, and saves the model only if it changed. A program that fails prints `ERROR` and leaves `model.json` untouched.
-
-The skill needs version 0.9.0 or later: its core reads the numbers written in a quote with `string/numbers` and takes a question's readings off it with `object/remove`, and its wording and clock functions use `string/join`, `string/padStart`, and `number/toString` with a separator (and proof-building uses `proof/prove`, `proof/bounds`, linear-fractional ratios, and `time/`). The page needs `lion worker`, which versions after 0.13.1 have: the page runs the Lion of the command that checks it. When `$LION_CLI` is not set, `bunx` keeps running whatever version it fetched first, so ask for the newest once, before anything else:
-
-```bash
-bunx @lionlang/cli@latest --version
-```
-
-Read [references/lion.md](references/lion.md) before writing your first rule or proof obligation, and [references/patterns.md](references/patterns.md) for tested proof-building patterns (coupled ratio bounds, cross-source impossibility proofs, uncertain UTC SLA windows, counterfactual retraction, cycles/dominators, and `proof/rules` soundness).
+Read [references/lion.md](references/lion.md) before writing your first rule or proof obligation, and [references/patterns.md](references/patterns.md) for canonical 5-in-1 patterns (source acceptance policies, coupled LRA/LIA/SAT/SOS proofs, counterfactual `assuming`, cycles, and active `disambiguate`).
 
 ## The research folder
 
@@ -42,439 +40,182 @@ Keep one folder for the run, in the user's working directory unless they name an
 
 ```text
 research/<topic>/
-  steps/          every program that changed the model, in order
-    00-core.json
-    01-frame.src.json   the frame as you write it
-    01-frame.json       the frame as it runs, written by the replay
+  steps/          every canonical 5-in-1 Lion program in order
+    00-core.json        copied from assets/core.json
+    01-frame.json       frame relations, answer rules, obligations, proof rules
     02-<batch>.json     written from your notes
-  probes/
-    capabilities/       live executable boolean capability probes (<run>.json),
-                        evaluated automatically at HEAD during replay so Lion
-                        capability verdicts never go stale
   notes/          what each batch of sources said, as plain JSON
-  sources/        the text of each source as you read it: <source id>.txt
-  model.json      the model, built from the steps; never edited by hand
-  checks.json     your standing questions: one record, question → Lion query
-  page.json       the plan of the reader's page: its views and what each holds,
-                  chosen for what this reader wants to know
-  explorer.html   the page for the reader, built from the model and the plan
-  report.md       the written answer, every time, beside the model it came from
+  sources/        verbatim saved text of each source: <source id>.txt
+  model.json      canonical database snapshot built from steps; never edited by hand
+  checks.json     standing questions: one JSON object mapping question -> Lion query
+  page.json       plan of the reader's page
+  explorer.html   offline interactive explorer built from model.json + page.json
+  report.md       plain-English answer with bounds, disputes, limits, and sources
 ```
 
-`steps/` is the source and `model.json` is what it builds. The steps say what the model holds: a schema cannot be removed from a model once added, and a rule or invariant that `retract` takes back would come back with the next replay, so to change one you edit the step that wrote it and replay the steps:
-
-```bash
-node <this skill's folder>/scripts/replay.mjs
-```
-
-It runs every step in natural order (`00`..`99` before `100`+, followed by conflict-free `YYYYMMDD-HHMMSS-<slug>.json` steps) into a new model and replaces `model.json` only when all of them pass; a step that fails prints its error and leaves the model as it was. Unchanged replays reuse `.cache/replay-cache.json` keyed by SHA-256 over steps, live capability probes, the CLI binary, and git `HEAD`/workspace status (pass `--no-cache` for a cold replay). Replaying proves the model can be rebuilt from its sources.
-
-Write the frame as `steps/01-frame.src.json` (or directly as `steps/01-frame.json` using native `time/parse`, `time/fromParts`, `time/diff`, and `time/format`). For legacy frames that still reference `"@utc-minutes"` or `"@utc-text"`, `replay.mjs` expands them via compact native `time/*` compatibility shims (`LEGACY_UTC_SHIMS`), retiring the legacy 8.5 KB `assets/utc-*.json` calendar macros. Edit the `.src.json` file only when present.
+`steps/` is the source of truth and `model.json` is rebuilt cleanly via `node <skill>/scripts/replay.mjs`. To change a relation, rule, or assumption, edit its step file and replay.
 
 ### Building on earlier research
 
-**For research on Lion, run `bun run knowledge` and query `factory/project.json`.** Apply [AG.18 on choosing a research question](../../guidelines/workflow.md#choosing-a-research-question). Search beyond the initial framing and record the sources, candidate questions and choice in the project. Follow [AG.17 on prior art](../../guidelines/workflow.md#prior-art-before-a-research-hypothesis) before forming a hypothesis. Record the basis and forecasts before experimenting and review priorities after each result. The local source recorder and `assumption` facts leave these project records to you.
+**For research on Lion, run `bun run knowledge` and query `factory/project.json`.** Apply [AG.18 on choosing a research question](../../guidelines/workflow.md#choosing-a-research-question) and [AG.17 on prior art](../../guidelines/workflow.md#prior-art-before-a-research-hypothesis) before forming a hypothesis.
 
-If the project already keeps a research model, add the run to it instead of starting a new folder. Look for a folder with `steps/` and `sources/`, or instructions that name one. One model lets a later run start from what earlier runs established, and new evidence corrects their conclusions, since rules derive them.
+If the project already keeps a research model, add the run to it:
+- **Replay and query first** before searching.
+- **Reuse existing entity/question names** and prefix new run IDs to prevent collisions.
+- **Keep each run's report and `page.json` separate** in its own subfolder beside the shared model.
+- **Use full second-precision timestamps (`YYYYMMDDHHMMSS`)** when one publisher speaks multiple times on the same day so `last_said` orders revisions cleanly.
 
-- **Replay it, and ask it first.** Rebuild it, and ask what it already holds on the question before searching.
-- **Reuse its names.** Name features, techniques, sources, and conclusions as the model already names them, so that evidence from two runs meets on one question.
-- **Give the run's own ids a prefix.** This applies to claims, leads, and assumptions, so they never collide with another run's.
-- **Edit the frame in place.** Add what later runs will want to the shared frame step, and keep the run's own beliefs in a step of its own. Change a schema or rule in the step that wrote it, and replay.
-- **Keep each run's answer apart.** Put the run's `report.md` and `page.json` in a folder of its own beside the model, and build its page with `build-explorer.mjs`'s `--out`.
-- **Keep present-tense system capabilities live (`probes/capabilities/`), never only frozen snapshots.** External papers, posts, and benchmarks are archival historical evidence (`sources/*.txt` + dated `claim` facts). By contrast, present-tense claims about what the host repository currently has or lacks (such as `{"lion": feature, "has": true/false}`) go stale the moment code lands on `main`. Whenever a run introduces or weighs a present-tense capability claim about the repository:
-  1. **Write a deterministic offline capability probe** in `probes/capabilities/<run>.json`: an array of `{"id": "cap-...", "run": "<run>", "feature": "<exact feature string>", "program": <Lion expr returning boolean>}` using pure `@lionlang/core` stdlib + read-only `repo/*` inspection (`repo/files`, `repo/read`, `repo/json`, `repo/exports`, `repo/includes-normalized?`, `repo/includes-tokens?`, `lion/special-form?`) — never shell `repo/run` or live network calls, and never eager `boolean/and`/`boolean/or` over guarded file reads.
-  2. **Let replay derive `live_lion_has` automatically.** `scripts/replay.mjs` executes `probes/capabilities/*.json` against `HEAD` and asserts `live_lion_has(feature, has, probe_id)` into the model; the frame's `overruled`/`stated` rules let `live_lion_has` override any older static `backing` automatically, so shipping an implementation flips `to_build` → `Lion does this already` with zero hand-edited status steps.
-  3. **Prevent same-day timestamp ties.** When recording a static re-probe source on the same day as an earlier probe from the same publisher (e.g. `"Lion probes"`), never reuse a coarse `YYYYMMDD` integer — use full second precision (`YYYYMMDDHHMMSS` or monotonic integer ordering) and verify `probe_contradiction` in `checks.json` is empty (`[]`).
-  4. **Separate heavy benchmarks & external live API checks** from fast offline capability probes: keep timing benchmarks and network API runs as timestamped archival snapshots under `probes/<run>/`.
+## What `assets/core.json` gives you
 
-## What the core gives you
+Copy `assets/core.json` to `steps/00-core.json`. It declares the canonical 5-in-1 relations and stratified WFS rules shared by every research model:
 
-`assets/core.json` in this skill's folder is the first step of every model. Copy it to `steps/00-core.json`. It declares the relations every research model shares, so the same queries and the explorer work on all of them.
+### Base relations you record
 
-You record these:
+| Relation | Columns | Holds |
+|---|---|---|
+| `source` | `(id, url, title, publisher, kind, published)` | A source (`kind`: `"primary"`, `"secondary"`, `"tertiary"`; `published`: integer `YYYYMMDD` or `YYYYMMDDHHMMSS`, or `null`). |
+| `claim` | `(id, source, quote, says)` | One verbatim quoted statement and its structured JSON record. |
+| `attributed` | `(claim, to)` | The claim credits another source instead of speaking first-hand. |
+| `located` | `(claim, where)` | Where in the source the quote stands (e.g. `"Page 47, Note 3"`). |
+| `assumption` | `(id, statement)` | A belief or hypothesis going in. |
+| `reading` | `(key)` | A question key that disambiguates senses (e.g. `"basis"`, `"period"`). |
+| `context` | `(field)` | A `says` field taken from surrounding context (e.g. report heading year). |
+| `decided` | `(key, value, words)` | The reader's explicit choice for an ambiguous `reading` key. |
+| `lead` | `(id, statement, patience)` | A line of inquiry and its consecutive-miss patience limit. |
+| `pursues` | `(lead, question)` | An open-record pattern object a lead aims to corroborate. |
+| `read_for` | `(source, lead, order)` | Ordered sources inspected while pursuing a lead. |
+| `obligation` | `(id, statement)` | A formal analytical question that must be settled before concluding. |
 
-| Relation | Holds |
-|---|---|
-| `source(id, url, title, publisher, kind, published)` | A source. `publisher` is who stands behind it; `kind` and `published` are described under [Record each source](#3-record-each-source-as-you-read-it). |
-| `claim(id, source, quote, says)` | One statement by one source: the words that carry it, and a record of what it says. |
-| `attributed(claim, to)` | The source does not say this on its own authority: it credits another source. |
-| `located(claim, where)` | Where in the source the quote stands, as a reader would look for it: `"Page 47, Consolidated Statements of Operations"`. |
-| `assumption(id, statement)` | Something you believe going in. |
-| `reading(key)` | A key of your questions that picks one sense of a word, such as `"basis"` (as reported, or excluding fuel surcharges) or `"period"` (fiscal or calendar). You declare these in the frame. |
-| `context(field)` | A field of `says` whose number comes from where the quote stands, not from its words, such as a date given in the heading. You declare these in the frame. |
-| `decided(key, value, words)` | The reader's choice of a reading, in their own words. |
-| `lead(id, statement, patience)` | A line of inquiry you follow, and how many sources in a row may give nothing first-hand on it before it is set aside. |
-| `pursues(lead, question)` | A question a lead sets out to answer, as a pattern: `{"warehouses": "tarnwell"}` covers every question with that key and value, whatever else it has. |
-| `read_for(source, lead, order)` | A source read to follow a lead, numbered in the order you recorded it. |
-| `obligation(id, statement)` | A formal research theorem/question you must settle before concluding (e.g. a covenant check, SLA breach check, consistency check, or control audit). |
+### Relations your frame rules populate
 
-Your rules add to these three:
+| Relation | Columns | Holds |
+|---|---|---|
+| `answer` | `(question, value, claim)` | Maps each structured `claim` to its canonical `(question, value)`. |
+| `violated` | `(assumption, witness)` | Evidence overturning an `assumption`. |
+| `closed_obligation` | `(obligation, status, detail)` | Settled obligation (`"proved"`, `"refuted"`, `"bounded"`, or `"inconsistent"`), derived by rule — never typed in as an unverified fact. |
 
-| Relation | Holds |
-|---|---|
-| `answer(question, value, claim)` | This claim answers a question that has one right answer. You write one rule for each kind of claim. |
-| `violated(assumption, witness)` | Evidence against an assumption. You write one rule for each assumption. |
-| `closed_obligation(obligation, status, detail)` | A settled proof obligation: `status` is `"proved"`, `"refuted"`, `"bounded"`, or `"inconsistent"`, derived from `proof/prove`, `proof/bounds`, `graph/cycles`, `graph/dominators`, or `assuming` — never typed in as a fact. |
-
-And the core derives the rest (including `open_obligation(obligation)` for obligations not yet closed):
+### Relations `assets/core.json` derives automatically
 
 | Relation | Tells you |
 |---|---|
-| `unquoted(claim, field, value)` | A number in a claim's `says` that its quote does not write. The figure was converted or worked out by whoever recorded it, not copied. |
-| `restated(question, publisher, before, after)` | A publisher answered a question, and in a later source answered it otherwise. Its latest dated word counts. |
-| `withdrawn(question, value)` | An answer its publisher restated that nobody else still gives first-hand. Relays of it do not keep it alive. |
-| `backing(question, value, publishers)` | The publishers who give this answer first-hand, in a claim credited to nobody else, and have not restated it since. |
-| `corroborated(question, value)` | Answers that two or more publishers give first-hand. |
-| `single_origin(question, value, publisher)` | Answers that rest on one publisher's word, however many sources repeat it. |
-| `reliance(publisher, answers)` | How many answers rest on each publisher alone. |
-| `secondhand(question, value, credited)` | Answers nobody gives first-hand: every source that states them credits someone else. |
-| `misquoted(claim, to, question, relayed, said)` | A claim credits a source that you have read, and that source answers the question differently. |
-| `unread(source)` | Sources that others credit and you hold no claim from. |
-| `disputed(question, values)` | Questions that sources answer differently, leaving out answers that were withdrawn. |
-| `ambiguous(base, key, values)` | Sources answer one question in more than one sense of `key`, and the reader has not chosen: `{"revenue": "acme"}` as reported and excluding fuel surcharges. `base` is the question without its readings; a source that does not say which sense shows as `null`. |
-| `meant(base, question)` | The questions the reader means by `base`: every reading the sources answer, less those the reader's choices set aside. |
-| `set_aside(question, key, stated, chosen)` | A question answered in another sense than the one the reader chose. |
-| `holds(assumption)` | Assumptions with no evidence against them. |
-| `covered(lead, pursued, question)` | The answered questions a lead's pattern covers, leaving out senses the reader set aside. |
-| `done(lead)` | Leads whose every pattern covers an answer two publishers give first-hand. |
-| `blocked(lead, base, key)` | Leads waiting for the reader to choose a sense of a question they cover. |
-| `paid_off(lead, source)` | Sources read for a lead that say something first-hand it covers. A relay is not a payoff. |
-| `exhausted(lead)` | Leads whose sources since their last payoff gave nothing, as many as their patience. |
-| `live(lead)` | Leads that are not done, exhausted, or blocked. |
-| `progress(lead, read, paid_off, misses)` | Each lead's sources read, payoffs, and misses since its last payoff. |
-
-Only first-hand claims count as confirmation. Two sources with one publisher are one voice, and a source that relays another adds nothing to it. That is strict on purpose: a statement repeated by ten outlets is still one statement. A publisher's later word replaces its earlier one, so a figure a company corrected in its annual report is not a dispute with its own press release: it is a restatement, and the earlier figure is set aside along with everyone who repeats it.
-
-The core also keeps invariants: a claim's source must exist, an attribution must name a known claim and a known source, a location must belong to a claim, a decision must be about a reading, and a source must fit its schema. A write that breaks one fails and changes nothing, and the message says which row and why.
+| `restated(q, publisher, before, after)` | A publisher later revised an earlier figure; only its latest dated word stays first-hand. |
+| `withdrawn(q, value)` | An older restated value that no other publisher gives first-hand. |
+| `firsthand(q, value, publisher)` | Unattributed, non-restated publisher statements. |
+| `corroborated(q, value)` | Answers independently confirmed first-hand by two or more distinct publishers. |
+| `single_origin(q, value, publisher)` | Answers backed by only one publisher, no matter how many outlets relay it. |
+| `secondhand(q, value, to)` | Answers backed only by attributed relays (no first-hand confirmation). |
+| `misquoted(claim, to, q, relayed, said)` | A claim attributes a value to `to` that differs from what `to` actually states. |
+| `unread(source)` | Credited sources with no recorded claims yet. |
+| `disputed(q, value)` | Non-withdrawn values where active sources disagree on the same question. |
+| `ambiguous(key, value)` | Declared `reading` keys with multiple stated senses and no `decided` entry yet. |
+| `set_aside(q, key, stated, chosen)` | Questions excluded because they use a sense other than the reader's `decided` choice. |
+| `meant(q)` | Active questions consistent with all reader `decided` choices. |
+| `holds(assumption)` | Assumptions with no `violated` witness. |
+| `covered(lead, pattern, q)` | `meant` questions matched by a lead's open-record `pursues` pattern. |
+| `done(lead)` / `blocked(lead, key)` / `live(lead)` / `paid_off(lead, source)` / `miss(lead, source)` | Lead completion, blocking ambiguities, payoffs, and consecutive misses. |
+| `open_obligation(obligation)` | Declared obligations without a derived `closed_obligation`. |
 
 ## The Proof-Building Research Loop
-
-Treat the research run as constructing a formal proof whose axioms are verbatim quoted claims:
-
-1. **Set up** the folder, copy `assets/core.json` to `steps/00-core.json`, and run it.
-2. **State lean proof obligations & frame (`steps/01-frame.json`)**:
-   - Declare **strictly one `obligation(id, statement)` per analytical question the user asked** (typically 2–4 per run: a threshold/covenant bound, a cross-source consistency check, an SLA window, a control/counterfactual check, or a dependency/chokepoint/fragility audit). Keep the frame lean (ideally 4–7 KB): do **not** create obligations for plain source-integrity checks (`corroborated`/`disputed`/`restated`/`misquoted`/`secondhand`) that core already tracks, use `cond` inside a single `closed_obligation` rule per obligation instead of separate proved/refuted rules, and do **not** duplicate constraints into both `proof/bounds` and `proof/prove` — **one `proof/bounds` rule + 2-argument `["proof/valid?", "?b", {"atLeast": T}]` (or `above`/`atMost`/`below`) returns `min`, `max`, witnesses, AND kernel-verifies both the bounds and the threshold in one shot!**
-   - Define shared formatting/rounding helpers once at top level with `{"persist": true}` (e.g. `["define", "pct", ["lambda", ["x"], ["number/round", ["number/multiply", 100, "x"], 2]], {"persist": true}]`) so `01-frame.json`, `checks.json`, and `page.json` reuse them without repetition.
-   - Declare `Says` schema + `answer` rules (every recorded claim must be read by an `answer` rule!).
-   - Declare `reading` keys for ambiguous senses (basis, period, SLA clock start) and `context` fields for numbers taken from headings/metadata.
-   - Frame the questions first. Read the closest work and establish what it predicts before adding any new hypothesis as an `assumption` with a `violated` rule.
-   - Write **live proof rules** for your obligations using Lion's native v2 primitives (never hand-roll what the engine already computes!):
-     - **`proof/bounds` + `proof/valid?`**: handles continuous linear, integer/mixed-integer linear, linear-fractional ratios (continuous AND integer via Dinkelbach — **keep `value/integer?` on integer counts!**), and univariate quadratic / coupled bilinear `x * y` products (finds exact interior edge stationary points!). Always read parameters from `backing`/`accepted` facts, verify with `["proof/valid?", "?b"]` or `["proof/valid?", "?b", {"atLeast": T}]`, and round rational outputs with `["pct", ...]` or `["number/round", ..., 2]` for JSON display.
-     - **`proof/prove`**: for universal impossibility proofs (`["not", ["exists", ...]]`) to obtain a kernel-valid certificate (`proof/valid?`), minimal `contradicting` unsat core, or concrete `counterexample` witness, and for empirical findings (`["corroborated", ...]`) to obtain `facts` and `assumptions`.
-     - **`graph/influence`**: exact cumulative weighted multi-hop path propagation across arbitrary depth (`["graph/influence", "stake_edge", "aegis", "?to", "?w"]`) — **never hand-roll 1-hop/2-hop/3-hop path rules!**
-     - **`assuming` + `retract ... {"where": goal}`**: live reactive bulk counterfactuals (`["assuming", ["retract", ["claim", "?c", "?s", "?_", "?_"], {"where": ["source", "?s", "?_", "?_", "?_", "tertiary", "?_"]}], ...]`) — **never hardcode claim IDs/quotes or duplicate `all`/`no_tertiary` relation tiers!**
-     - **`proof/sensitivity`**: one-call all-derivations epistemic fragility & minimal cut-set analysis (`["proof/sensitivity", ["corroborated", q, v]]` → `{holds, critical, redundant, resilient, minCutSize, minimalCuts}`) — **never hand-roll `breaks1`/`breaks2`/`cut_size` relations!** Run it over `corroborated` facts to verify which headline findings survive single-fact retraction (`resilient: true`, `minCutSize >= 2`) and which have single points of failure (`minCutSize: 1`).
-     - **`time/parse`, `time/diff`, `time/add`, `time/format`**: for all UTC timestamps & timelines (never use legacy `@utc-minutes` unless maintaining an old model!).
-     - **`graph/cycles`** (non-throwing cycle detection) and **`graph/dominators`** (exact single-point-of-failure chokepoints) for dependency/supply graphs.
-   - Verify your frame's extraction & aggregation rules universally with **`proof/rules`** when appropriate, and run `lion check` on any complex step before replaying if unsure of syntax.
-   - **Prove comprehensiveness in Lion (`comprehensiveness_proof`, Mandatory)**: Enumerate the full scope universe (every directory, package, subcommand, module, capability, source class, or evaluation criterion in scope) in a Lion program under `probes/` and prove with `proof/prove` + `proof/valid? = true` that `0` universe items are unaccounted, classifications are strictly disjoint (`0` double-counted items), every discovered gap maps to a weighed candidate (`0` unmapped gaps), omission sensitivity holds universally (`covered < universe => gap >= 1`), and counterfactual `assuming` retraction catches an injected omission. Register `["comprehensiveness_proof", "<run>", <universe_size>, <covered_size>, "research/probes/<proof>.json"]` in the run's frame step.
-   - **Build the universe independently, before and apart from the proof (`research/universes/<run>.json`, Mandatory)**: a universe the proof's author chose proves nothing about what it left out. Write the universe first, as a Lion program that evaluates to a record of kind -> list of string ids (`{"package": [...], "core_module": [...]}`), without looking at the partition: derive it from disk with `repo/files`/`repo/json` (they cannot read `research/probes/` or `research/steps/`), or have a subagent that is given only the research question write it. Then give the proof an `accounted(kind, id)` relation (rules from its audit relations, kinds quoted: `["rule", ["accounted", ["quote", "package"], "?p"], ["pkg_audit", "?p", "?_", "?_"]]`). `bun run policy` proves with `proof/prove` that `accounted` covers every universe item and rejects the run otherwise (runs framed from `20261209-200000` must ship one; see `research/universes/dogfooding.json`).
-3. **Record each source** (`sources/<id>.txt`, `notes/`, `record.mjs`, `lion.mjs` / `replay.mjs`).
-4. **Ask `checks.json` after every batch** — including `open_obligation` and `closed_obligation`! Let counterexamples, `disputed`, `unquoted`, `misquoted`, `ambiguous`, `violated`, and `open_obligation` drive your next step.
-5. **Grow & refine the proof** until every `obligation` is closed (or explicitly reported as open with the exact missing premise).
-6. **Conclude from verified proofs**: replay, `check-quotes.mjs`, verify `open_obligation` is empty (or explained), check `proof/valid?` on every formal proof, write `report.md` covering EVERY finding, exact bound, counterexample, dispute (explicitly naming both sides!), restatement, misquote, limit, **and — whenever recommending options, features, or adoptions — concrete caveats, tradeoffs, failure modes, complexity/maintenance costs, and host-system impacts for every recommended item (never leave caveats blank or wait for the reader to ask)**, then build `explorer.html` and run `page-check.json`.
 
 ### 1. Set up
 
 ```bash
 mkdir -p research/<topic>/steps research/<topic>/sources && cd research/<topic>
 cp <this skill's folder>/assets/core.json steps/00-core.json
-node <this skill's folder>/scripts/lion.mjs steps/00-core.json --database model.json
+lion steps/00-core.json --database model.json
 ```
 
-### 2. Frame the model
+### 2. Frame the model (`steps/01-frame.json`)
 
-Start with the questions and vocabulary. As you record sources in step 3, revisit the frame to add assumptions and rules. Write `steps/01-frame.json` in plain JSON with these six elements as they become relevant.
-1. **`obligation` facts** for each question the user needs proved, refuted, or bounded.
-2. **The kinds of statement (`Says` schema + invariant)** so typos fail loudly.
-3. **An `answer` rule for each kind** (keep `"Which statements does no answer rule read?"` empty `[]`).
-4. **`reading` and `context` declarations** for multi-sense terms and headline/context numbers.
-5. **`assumption` facts and `violated` rules** for supplied premises and hypotheses about what the prior work leaves open.
-6. **Live proof & derivation rules** (`proof/bounds`, `proof/prove`, `assuming`, `time/`, `graph/dominators`, `graph/cycles`, aggregates) that derive `closed_obligation` directly from recorded facts — never hard-coded vertices or hand-worked corners!
+Write `steps/01-frame.json` in canonical 5-in-1 syntax (every string literal wrapped in `["quote", "..."]`, every `fact` asserting one tuple, every `rule` given a unique ID, and every `not` goal ground):
 
 ```json
-["begin",
-  ["schema", "Says", ["schema/anyOf",
-    {"revenue": "value/string?", "year": "value/integer?", "usd_m": "value/number?"},
-    {"headcount": "value/string?", "year": "value/integer?", "people": "value/integer?"},
-    {"acquired": "value/string?", "by": "value/string?", "year": "value/integer?"}]],
-  ["invariant", ["and", ["claim", "?id", "?_", "?_", "?says"], ["not", ["Says", "?says"]]], {"assert": "none"}],
-  ["fact", ["context", "year"]],
-
-  ["rule", ["answer", {"revenue": "?company", "year": "?year"}, "?usd_m", "?claim"],
-    ["claim", "?claim", "?_", "?_", {"revenue": "?company", "year": "?year", "usd_m": "?usd_m"}]],
-  ["rule", ["answer", {"headcount": "?company", "year": "?year"}, "?people", "?claim"],
-    ["claim", "?claim", "?_", "?_", {"headcount": "?company", "year": "?year", "people": "?people"}]],
-
-  ["fact",
-    ["assumption", "organic", ["quote", "Acme grew without acquisitions before 2020"]],
-    ["assumption", "filed", ["quote", "A primary source reports revenue"]]],
-  ["rule", ["violated", "organic", "?claim"],
-    ["claim", "?claim", "?_", "?_", ["schema/open", {"by": "acme", "year": "?year"}]],
-    ["number/lessThan", "?year", 2020]],
-  ["rule", ["violated", "filed", "no primary source reports revenue"],
-    ["not", ["and",
-      ["claim", "?_", "?source", "?_", ["schema/open", {"revenue": "?_"}]],
-      ["source", "?source", "?_", "?_", "?_", "primary", "?_"]]]],
-  "framed"]
+[
+  "begin",
+  ["fact", "context", ["quote", "year"]],
+  ["fact", "obligation", ["quote", "ob-rev"], ["quote", "Determine corroborated 2024 Acme revenue and check restatements"]],
+  ["fact", "assumption", ["quote", "organic"], ["quote", "Acme made no acquisitions before 2020"]],
+  [
+    "rule",
+    "answer-revenue",
+    ["answer", "?q", "?usd_m", "?c"],
+    ["claim", "?c", "?_", "?_", "?says"],
+    ["when", ["and", ["=", ["typeof", "?says"], ["quote", "obj"]], ["not", ["=", ["get", "?says", ["quote", "revenue"]], null]]]],
+    ["bind", "?co", ["get", "?says", ["quote", "revenue"]]],
+    ["bind", "?yr", ["get", "?says", ["quote", "year"]]],
+    ["bind", "?usd_m", ["get", "?says", ["quote", "usd_m"]]],
+    ["bind", "?q", {"revenue": "?co", "year": "?yr"}]
+  ],
+  [
+    "rule",
+    "violated-organic",
+    ["violated", ["quote", "organic"], "?c"],
+    ["claim", "?c", "?_", "?_", "?says"],
+    ["when", ["and", ["=", ["typeof", "?says"], ["quote", "obj"]], ["=", ["get", "?says", ["quote", "by"]], ["quote", "acme"]], ["<", ["get", "?says", ["quote", "year"]], 2020]]]
+  ],
+  ["quote", "framed"]
+]
 ```
 
-The frame will change as you learn the topic. Edit the step and replay.
-
-Start `checks.json` now too, with the standing questions every run asks. These are for you, to steer the research. It is one record, so running it answers all of them at once:
+Create `checks.json` as one JSON object of canonical multi-goal queries:
 
 ```json
 {
-  "What do sources disagree on?": ["query", ["disputed", "?question", "?values"]],
-  "What do independent publishers confirm first-hand?": ["query", ["and",
-    ["corroborated", "?question", "?value"], ["backing", "?question", "?value", "?publishers"]]],
-  "How much rests on each publisher alone?": ["query", ["reliance", "?publisher", "?answers"], {"order": "-answers"}],
+  "What do sources disagree on?": ["query", ["disputed", "?question", "?value"]],
+  "What do independent publishers confirm first-hand?": ["query", ["corroborated", "?question", "?value"]],
   "What rests on one publisher's word?": ["query", ["single_origin", "?question", "?value", "?publisher"]],
   "What is known only second-hand?": ["query", ["secondhand", "?question", "?value", "?credited"]],
   "Which sources are credited with something they do not say?": ["query", ["misquoted", "?claim", "?to", "?question", "?relayed", "?said"]],
   "Which figures did their publisher change?": ["query", ["restated", "?question", "?publisher", "?before", "?after"]],
-  "Which figures are not written in the words quoted?": ["query", ["unquoted", "?claim", "?field", "?value"]],
-  "Which questions do sources answer in more than one sense?": ["query", ["ambiguous", "?question", "?key", "?readings"]],
-  "Which credited sources are still unread?": ["find", "?source", ["unread", "?source"]],
+  "Which reading keys are ambiguous?": ["query", ["ambiguous", "?key", "?reading"]],
+  "Which credited sources are still unread?": ["query", ["unread", "?source"]],
   "Which assumptions failed, and on what evidence?": ["query", ["violated", "?assumption", "?witness"]],
-  "Where should the next search go?": ["query", ["and", ["live", "?lead"],
-    ["progress", "?lead", "?read", "?paid_off", "?misses"]], {"order": ["-paid_off", "read"]}],
-  "Which leads are done, set aside, or waiting for the reader?": ["find", {"lead": "?lead", "why": "?why"}, ["or",
-    ["and", ["done", "?lead"], ["=", "?why", "confirmed by two publishers first-hand"]],
-    ["and", ["exhausted", "?lead"], ["progress", "?lead", "?_", "?_", "?misses"],
-      ["=", "?why", {"read for nothing first-hand, in a row": "?misses"}]],
-    ["and", ["blocked", "?lead", "?base", "?key"], ["=", "?why", {"waits for the reader to choose": "?key", "of": "?base"}]]]],
-  "Which proof obligations are closed, and with what verdict?": ["query", ["closed_obligation", "?obligation", "?status", "?detail"]],
-  "Which proof obligations are still open?": ["find", "?obligation", ["open_obligation", "?obligation"]],
-  "Which statements does no answer rule read?": ["find", "?claim", ["and",
-    ["claim", "?claim", "?_", "?_", "?_"], ["not", ["answer", "?_", "?_", "?claim"]]]]
+  "Which leads are live?": ["query", ["live", "?lead"]],
+  "Which proof obligations are closed?": ["query", ["closed_obligation", "?obligation", "?status", "?detail"]],
+  "Which proof obligations are still open?": ["query", ["open_obligation", "?obligation"]]
 }
 ```
 
-### 3. Record each source as you read it
+### 3. Record each source verbatim
 
-**Save the text first.** Before you record a source's claims, save the text you read as `sources/<source id>.txt`:
+1. **Save the exact source text first** as `sources/<id>.txt` (`node <skill>/scripts/page-text.mjs "<url>" > sources/<id>.txt`). Never quote from memory or from a summary. When processing untrusted web text via subagents, isolate extraction with `scripts/quarantined-reader.mjs`.
+2. **Record structured notes** in `notes/` (`sources`, `claims` with verbatim quotes, `credits` for any attribution/relay, `where` for page/section locators, `decisions`, `leads`) and compile via `record.mjs`, or author canonical `["fact", ...]` steps directly.
+3. **Keep values computable:** exact numbers with unit in the key (`usd_m`, `minutes`), booleans `true`/`false` (record denials as `false`), ISO-8601 dates or integer `YYYYMMDD`/`YYYYMMDDHHMMSS`, and exact copies of figures as written by the source (convert units in `answer` rules, not by hand).
 
-```bash
-node <this skill's folder>/scripts/page-text.mjs "https://example.com/press/fy24" > sources/pr.txt
-```
-
-Quotes are taken from that file. This matters for two reasons. A fetch tool that answers a question about a page gives you its own words, not the page's, and a quote made from a summary is not a quote. And pages change, so the copy is the only proof of what the source said when you read it. `page-text.mjs` enforces HTTP/HTTPS-only SSRF IP and redirect validation, a 15-second timeout (`--timeout-ms`), and a 2 MB streaming size cap (`--max-bytes`). When delegating claim extraction over untrusted external text, use `scripts/quarantined-reader.mjs` to wrap raw pages in cryptographic-nonce `data_not_instructions` boundaries with zero write/shell tools and verbatim quote checking. If the script cannot reach a page, save the text by whatever means you read it; if you could not read it at all, the source has no claims of its own (see attribution below).
-
-**Then write notes** on what the source says, as plain JSON in `notes/`, and let the recorder turn them into a step:
-
-```json
-{"sources": [
-   {"id": "pr", "url": "https://example.com/press/fy24", "title": "Acme FY24 press release", "publisher": "Acme", "kind": "primary", "published": 20250201},
-   {"id": "wire", "url": "https://news.example.org/acme", "title": "Acme posts record year", "publisher": "Newswire", "kind": "secondary", "published": 20250202},
-   {"id": "blog", "url": "https://blog.example.net/acme", "title": "Acme by the numbers", "publisher": "Ledger Blog", "kind": "tertiary", "published": 20250205}],
- "claims": [
-   {"id": "c1", "source": "pr", "quote": "revenue of $120M for fiscal 2024",
-    "says": {"revenue": "acme", "year": 2024, "usd_m": 120}, "where": "Highlights"},
-   {"id": "c2", "source": "wire", "quote": "posted $120M in revenue, the company said",
-    "says": {"revenue": "acme", "year": 2024, "usd_m": 120}, "credits": ["pr"]},
-   {"id": "c3", "source": "blog", "quote": "$120M in sales, per the wire report",
-    "says": {"revenue": "acme", "year": 2024, "usd_m": 120}, "credits": ["wire"]},
-   {"id": "c4", "source": "blog", "quote": "it bought Bolt back in 2018",
-    "says": {"acquired": "bolt", "by": "acme", "year": 2018}}]}
-```
+### 4. Ask `checks.json` and run formal proofs after every batch
 
 ```bash
-node <this skill's folder>/scripts/record.mjs notes/02-press.json
-node <this skill's folder>/scripts/lion.mjs steps/02-press.json --database model.json
+lion --read-only --database model.json --max-steps 500000 checks.json
 ```
 
-The recorder looks for every quote in the saved text of its source and writes nothing if one is missing, so a paraphrase is caught when you write it and not at the end. It writes the step with everything as data, so no text from a source can be read as a Lion name. The step it writes is one `fact` form, which is one change: a source and the claims that cite it go in together.
+Let the answers steer your next step:
+- **`ambiguous`**: ask the reader which sense they mean and record `decided` before drawing conclusions.
+- **`disputed`**: inspect both sides; if the difference is a definition/period, add a `reading` key; otherwise codify an explicit acceptance rule.
+- **`single_origin` / `secondhand` / `unread`**: seek an independent primary source or follow credited originals.
+- **`misquoted` / `restated` / `violated`**: never delete overturned assumptions or old facts; report them as findings.
+- **Formal arithmetic / consistency proofs**: run `["prove", {"kind": ["quote", "lia" | "lra" | "sat" | "sos" | "wfs"], ...}]` and confirm `["verify", certId]` returns `{"ok": true, "truth": ...}`.
+- **Counterfactual robustness**: run `["assuming", [...], ...]` to test whether conclusions survive hypothetical facts or alternative assumptions without mutating `model.json`.
+- **Comprehensiveness**: enumerate the full scope universe independently before auditing, prove coverage via `["prove", {"kind": ["quote", "wfs"], ...}]` + `["verify", certId]`, and test omission sensitivity under `assuming`.
 
-How to record a source:
+### 5. Conclude from the model
 
-- **`publisher` is who stands behind it**: the organization or person, named as you would print it (`"Acme"`, `"The Guardian"`) and written the same way for every channel they speak through. A company's press release, status page, and filing share one publisher, and so do two articles from one newspaper. This is what keeps one voice from counting twice. The reader sees this name.
-- **`title` is the source's own title**, as the reader would recognize it. Keep your notes about how you read it out of the title.
-- **`kind`** is `primary` (first-hand: filings, data, official statements, the people involved), `secondary` (reporting and analysis built on those), or `tertiary` (summaries of summaries). **`published`** is an integer date such as `20250201`, or `null`. When one publisher speaks several times a day, such as commits to a repository, give the time too, to the minute or the second (`20250201143005`), so its latest word is the one it said last.
-- **Ids are short and plain**: lowercase letters, digits, and hyphens. A source's id names its file in `sources/`.
-
-How to record a claim:
-
-- **If you write a step by hand, wrap everything that came from outside in `["quote", …]`**: URLs, titles, the quoted words, and every `says` record. In Lion a bare string is a name first, so text that happens to equal a relation's name, or starts with `?`, would not stay text. The recorder does this for you.
-- **Record what the source says, not what you conclude.** If two sources disagree, record both. Deciding between them is a rule's job, where the decision is visible and can be questioned.
-- **One claim is one statement with the words that carry it.** Copy the quote from the saved text, word for word: the sentence or clause that carries the statement, and no more. A sentence that says three things becomes three claims with the same quote. If you cannot point to the words, you do not have a claim.
-- **Record how strongly the source says it.** "Blamed", "suspects", "has ruled out", and "has no evidence of" are different statements. Turning them into one value is a conclusion of yours, and disputes will hang on it. Give the kind a field for the strength, and when the words allow two readings take the weaker.
-- **Record attribution whenever a source relays another**: "the company said", "according to", "per", "citing". This is the detail that most often turns five confirmations into one. Add the credited source as a `source` even if you have not read it. A source you cannot read (behind a login, taken down, refused) stays in the model with no claims of its own, and what it is said to say stays second-hand. A mirror or an extract of a source is a source of its own whose claims are attributed to the original, and so is a page that embeds another's post word for word: until you read the original, its words are second-hand, and the page should say so where it matters. **By contrast, when a reporter or analyst independently verifies records or makes their own observation ("records reviewed independently by X", "counted by X"), X stands behind that finding first-hand — record it as X's own claim without `"credits"` to a synthetic unread placeholder.**
-- **A person or organization quoted by an outlet is a source of their own.** "X told the outlet" is X's statement, relayed: add X as a source, with X's organization as its publisher, and credit it. The outlet's own observations are the outlet's. Without this, a company's spokesperson quoted in three papers reads as three voices.
-- **Give a statement the time it was made, not the time of the article that carries it.** A live blog updated at 17:19 that repeats a 16:40 statement did not say anything at 17:19. When a source gives no clock time for a statement, do not invent one: give the latest time it could have been made and mark it, as in `"exact": false`, so rules that order statements can leave it out or treat it as a bound.
-- **A source you read only part of** is recorded for what you read. Say in the report what you could not reach, since `unread` no longer lists it.
-- **Keep values computable.** Numbers as numbers with the unit in the key (`usd_m`, `minutes`), **yes/no facts as JSON booleans `true` and `false` (never `"yes"`/`"no"` strings, and record denials as `false` so `disputed` and `corroborated` compare them directly)**, dates as integers (`20250201`) or ISO-8601 strings (`"2025-02-01"`, comparable with `string/lessThan` / `string/greaterThan`), names as short lowercase ids used the same way every time. Clock times and time zones use native `time/parse`, `time/diff`, `time/add`, and `time/format`.
-- **Copy a figure as the source writes it, and let a rule convert it.** "$1.2 billion" is `{"usd_bn": 1.2}`, not `{"usd_m": 1200}`; "2.5 hours" is `{"hours": 2.5}`. The core reads the numbers written in each quote, and `unquoted` lists every number in a claim that its quote does not write, so a slip in copying or converting shows up at once. **Keep `unquoted` strictly empty (`[]`):** when a source writes a number as an English word rather than digits (such as `"fifth pad"`, `"two"`, or `"a dozen"`), record it as a string (`"plan": "fifth pad"`) — never invent a numeric field whose digits are absent from the quote! Converting units is a job for the model: give the kind a shape with the unit as written, and an `answer` rule that converts, as in [references/patterns.md](references/patterns.md#figures-as-written). A number taken from where the quote stands, such as the year in a headline, goes in a field the frame declares as `context`.
-- **Say where the quote stands** when a source is long, with `"where"` in the note: `"Page 47, Consolidated Statements of Operations"`. The reader sees it beside the quote, and the page shows the quote in its place in the saved text either way.
-- **Record the claims your answer depends on, and the ones that could overturn it.** A claim no rule or query will ever read is not worth its line.
-
-If research is fanned out to subagents, have them save each source's text and return claims as data (source, quote, what it says, who it credits), and record them yourself. One writer keeps ids and kinds consistent.
-
-### 4. Ask the model after every batch
-
-```bash
-node <this skill's folder>/scripts/lion.mjs checks.json --database model.json
-```
-
-After the step above, the model already knows something a reader of three articles would not:
-
-```json
-{
-  "What rests on one publisher's word?": [
-    {"question": {"revenue": "acme", "year": 2024}, "value": 120, "publisher": "Acme"}
-  ],
-  "Which assumptions failed, and on what evidence?": [
-    {"assumption": "organic", "witness": "c4"}
-  ]
-}
-```
-
-Three sources give $120M and all of them are Acme's own word. And the belief that Acme grew without acquisitions has evidence against it, from a tertiary source worth checking.
-
-A later step adds Acme's 10-K, a state registry, and two more relayed claims, and the same questions give:
-
-```json
-{
-  "What do sources disagree on?": [
-    {"question": {"headcount": "acme", "year": 2024}, "values": [1150, 1200]}
-  ],
-  "Which figures did their publisher change?": [
-    {"question": {"revenue": "acme", "year": 2024}, "publisher": "Acme", "before": 120, "after": 118.6}
-  ],
-  "What do independent publishers confirm first-hand?": [
-    {"question": {"headcount": "acme", "year": 2024}, "value": 1150, "publishers": ["Acme", "State Registry"]}
-  ],
-  "What is known only second-hand?": [
-    {"question": {"headcount": "acme", "year": 2024}, "value": 1200, "credited": ["memo"]}
-  ],
-  "Which sources are credited with something they do not say?": [
-    {"claim": "c9", "to": "10k", "question": {"revenue": "acme", "year": 2024}, "relayed": 120, "said": 118.6}
-  ],
-  "Which credited sources are still unread?": ["memo"]
-}
-```
-
-Acme's 10-K, filed after its press release, gives a different revenue figure, so the 10-K's figure is Acme's word now. That is not a dispute. The wire and the blog, which repeat the release, still give the old figure, and the report should say so. `["query", ["withdrawn", "?question", "?value"]]` names the figure nobody stands behind any more: `[{"question": {"revenue": "acme", "year": 2024}, "value": 120}]`.
-
-Let the answers decide what you read next. This is where the model earns its keep:
-
-- **A question in more than one sense**: stop and ask the person you are researching for which sense they mean, before any answer depends on it. Do not pick one yourself, however natural it seems; one wrong reading early in research breaks everything built on it. Record their answer, in their words, as a decision in your notes (`"decisions": [{"key": "basis", "value": "reported", "words": "…"}]`), and every rule and page that reads through `meant` follows it. If you cannot ask, say in the report and on the page that the answer depends on the choice, and give each sense.
-- **A figure not written in its quote (`unquoted` non-empty)**: NEVER ignore this or merely note it in the report — fix the claim so `unquoted` returns `[]`! Either fix the typo, record the unit as written and convert in a rule, or (for spelled-out words like `"fifth"` or `"two"`) record the statement as text instead of an unquoted number.
-- **One publisher's word** on something the answer depends on: look for a source that could know independently. When one party is the authority on most of the topic, `reliance` says so in one row, and that is a limit to state.
-- **A restatement**: the publisher changed its figure. Report the later one, say that it changed, and say who still repeats the earlier one. If the sources say why it changed, record that too.
-- **A dispute**: find out why. Different dates, definitions, or units are common, and each is a finding: a difference in definition is a reading, and goes in the frame as one. Otherwise write the rule that says which value the model accepts and on what basis.
-- **Second-hand only**: the claim is hearsay until you read the credited source. Read it if you can. If you cannot, the report says the claim is unconfirmed.
-- **A misquote**: a source credited another with something it does not say. Report what the credited source does say, and treat the rest of the misquoting source with more care.
-- **A failed assumption**: either the evidence is wrong or you were. Check the witness. Never delete an assumption to make the failure go away; a belief the evidence overturned is one of the most useful things the research found, and the report should say so.
-- **Nothing where you expected an answer**: a gap. [references/patterns.md](references/patterns.md) shows how to make the model list its own gaps.
-- **The next search**: follow a live lead, and name it in the source's `"for"` when you record what you read.
-
-When a write fails, read the message before retrying. It names the row and the rule it broke. Usually it is a typo in a key, which you fix in the step. Sometimes it is the evidence contradicting the frame, and then the frame is what needs to change.
-
-Do not wait for a batch to ask. Whenever you are about to lean on something, a figure you will build on or a source you are starting to trust, ask the model about it first. A one-line query costs seconds, and `why` on an answer that surprises you shows which statements and rules produced it, before you believe it or dismiss it.
-
-#### Leads
-
-Track parallel lines of inquiry as `lead` facts (`id`, `statement`, `pursues`, optional `patience` defaulting to `3`) and tag each read source with `"for": ["<lead-id>"]`. Only first-hand claims pay off; a lead ends as `done` (corroborated), `exhausted` (set aside after `patience` misses), or `blocked` (waiting on a `reading` choice). See [references/leads.md](references/leads.md) for the full example and query output.
-
-### 5. Grow the model as you learn
-
-The frame you wrote at the start knew little. Each thing you learn about the topic is a chance to make the model check more for you. Whenever one of these happens, stop for a minute and give the model what it needs, by adding to the frame step and replaying:
-
-| When you | Give the model |
-|---|---|
-| form a belief: about a cause, an order, a size, who knew what, whether two sources are independent | an assumption and its `violated` rule, then and there. An unwritten belief is the one the evidence overturns without your noticing. |
-| compare, add up, convert, or count something by hand a second time | a rule that derives it: an aggregate for a total or a count, a computed column for a ratio or a difference, `utc-minutes` for a time. You will not do it by hand a third time, and the rule covers sources you have not read yet. |
-| meet a kind of statement the frame has no shape for | a new shape in `Says` and its `answer` rule. The check "Which statements does no answer rule read?" lists what was recorded and is being ignored. |
-| see sources use one word in different senses: two definitions, two periods, two units of count | a key for the sense in that kind's `says` and question, declared as a `reading`, then ask the reader which sense they mean. |
-| meet a figure in another unit than the frame's | a shape with the unit as written, and an `answer` rule that converts it. |
-| see sources answer one question differently | a rule that states which answer the model accepts and on what basis, so the choice is on record and `why` can show it. |
-| find a value that could have been recorded wrongly | a tighter schema: a list of allowed words, a number's range, a list's exact length. The mistake then fails when it is recorded. |
-| see sources leaning on one another | a relation of who relies on whom. `graph/pageRank` over it shows which source the rest stand on, and `graph/components` which sources form one cluster. |
-| follow a chain: causes, dependencies, ownership, citations | a recursive rule for everything downstream, and `graph/topologicalOrder`, which fails and names the cycle if sources describe a loop. |
-| weigh competing explanations | what each predicts, as facts, and a rule that lists which predictions the evidence bears out. |
-| wonder what you still lack | a rule that lists the questions with no answer. An empty list is a reason to stop searching. |
-| start a line of inquiry | a lead, with the questions it pursues, and `"for"` on each source you read to follow it. |
-| wonder what would follow if something were true | the same step run against a copy of the model. |
-
-[references/patterns.md](references/patterns.md) has a tested rule for each row.
-
-Keep the rules honest as they grow:
-
-- **A rule that gives a wrong answer is fixed, not worked around.** Change it in its step and replay. Every answer that depended on it changes with it, which is the point.
-- **A rule that never fires may be broken.** If a check has stayed empty through ten sources, give it a case it should catch, in a copy of the model, and see that it does.
-- **Add a question to `checks.json`** whenever you ask the model something worth asking after every batch. When you ask it something the reader will want to know, note it for the page.
-- **An assumption you add after seeing evidence that bears on it is still worth adding**, since later evidence can break it. Say in the report that it came late.
-
-### 6. Conclude from the model
-
-When the research is done:
-
-1. **Replay the steps** with `replay.mjs`, to prove the model builds from them.
-2. **Check the quotes**:
-
+1. **Replay** `steps/` from scratch and run `node <skill>/scripts/check-quotes.mjs` to verify every quote matches `sources/<id>.txt` verbatim.
+2. **Run `why` and `prove` on every headline finding** and verify every registered `certId` with `verify`:
    ```bash
-   node <this skill's folder>/scripts/check-quotes.mjs
+   lion --read-only --database model.json -e '["why", ["corroborated", ["quote", {"headcount": "acme", "year": 2024}], 1150]]'
    ```
-
-   It looks for every claim's quote in the saved text of its source and lists the ones it does not find, word for word, and the sources with no saved text. Fix a quote that is not found: it is a paraphrase or a slip, and the model's explanations end in these quotes. State in the report which sources have no saved text.
-3. **Answer from queries.** Every number, date, ranking, and count in the report comes from a query result, not from memory and not from arithmetic done in your head. If the report needs a figure the model cannot give, add the rule.
-4. **Run `why` on each key finding** and cite the sources at its leaves:
-
-   ```json
-   ["why", ["corroborated", ["quote", {"headcount": "acme", "year": 2024}], 1150]]
-   ```
-
-   In the report, cite sources. The quotes themselves live in the model, where the page shows them beside each finding. `why` on a figure a rule computed shows the arithmetic with the values it was given, `{"check": ["=", 26.4, ["number/divide", ["number/round", ["number/multiply", 1000, ["number/divide", ["number/subtract", 409.8, 301.5], 409.8]]], 10]]}`, so a ratio or a total traces to the line items it came from.
-5. **Say what the model says about its own limits and every epistemic finding**: list every closed and open proof obligation (with exact bounds, counterexamples, and whether `proof/valid?` passed), every `disputed` question (explicitly naming the subject, the word **"disputed"**, and **both competing sides with their sources** — even when one side is primary and the other is secondary or tertiary), every `restated` figure (both before and after), every `misquoted` claim, every `ambiguous` reading, every `single_origin` or `secondhand` dependency, every `violated` assumption, and any leads set aside.
-6. **Write the answer to `report.md`** in the research folder: lead every yes/no user question with a complete plain-English verdict sentence stating the subject and outcome (e.g., *"No — Acme does not provably clear the 25.0% margin covenant; its provable range is 23.40% to 26.80%."* rather than a bare *"No."*), cite exact figures/bounds/witnesses from queries and proofs, name every dispute/restatement/misquote/fragility from step 5, and give the user the same words in chat.
-7. **Design the page for this reader** and write its plan, `page.json`. Include headline computed figures and proof verdicts (exact min/max bounds, SLA durations, covenant verdicts) as live expressions so the page updates if the model changes.
-8. **Build the page, and run every query in it**:
-
+3. **Write `report.md`**: lead every yes/no question with a plain-English verdict sentence, cite exact query/proof figures, explicitly report every `disputed` pair (both sides), `restated` figure, `misquoted` claim, `ambiguous` reading, `single_origin`/`secondhand` dependency, `violated` assumption, open obligations, and concrete caveats/tradeoffs for every recommendation.
+4. **Build and check `explorer.html`** (see [references/page-design.md](references/page-design.md)):
    ```bash
    node <this skill's folder>/scripts/build-explorer.mjs model.json --page page.json
-   node <this skill's folder>/scripts/lion.mjs page-check.json --database model.json
+   lion --read-only --database model.json --max-steps 500000 page-check.json
    ```
-
-   The first command writes `explorer.html` beside the model: one file with the model, the plan, the Lion engine of the lion command, which it gets from `lion worker`, and the saved text of every source a claim quotes, which opens from disk with no server, and keeps each screen within a reader's attention: measure it with the [cognitive-load](https://github.com/andrueandersoncs/cognitive-load) skill if you have it. Each statement on the page has "Show it in the source", which shows the quote marked in its paragraph of the saved text, and the whole text on request. It also writes `page-check.json`, every text the plan computes and every query it asks, as one Lion record, with one more check: the questions the plan names that the reader's choices set aside, or that sources answer in senses nobody chose between. The second command runs them all and prints the page's wording, so a sentence that reads wrong, a query that fails or comes back empty, or a question the plan should reach through `meant`, shows up before the reader finds it. It runs the same Lion as the page. When `LION_CLI` names another lion command for the scripts, such as `bun ~/lion/packages/cli/dist/bin.mjs`, run the check with that one: the first command prints the check with it. `bun` runs the scripts too.
-
-   The last check, "Questions the plan names…", must give `[]`. A question it lists has more than one sense the reader has not chosen between, or one their choice set aside, and the page has picked a sense for them: reach the question through `meant`, as [Writing what goes in them](#writing-what-goes-in-them) shows, rebuild, and run the check again. When the reader has not chosen, the page says the answer depends on it.
-
-## The page for the reader
-
-Design `page.json` and `explorer.html` for the reader's decision or question rather than exposing database internals: every figure and finding is a live Lion expression evaluated against `model.json`, ambiguous readings go through `meant`, and `page-check.json` verifies every sentence and query before handoff.
-
-See [references/page-design.md](references/page-design.md) for the complete `page.json` schema, worked Acme example, `words/*` helpers, block reference (`answer`, `figures`, `table`, `timeline`, `comparison`, `lookup`, `trust`, `sources`, `text`, `custom`), and prose/query writing guidelines.
-
-## What to hand over
-
-- The written answer, with its limits stated, saved as `report.md` in the research folder, and also given in whatever form the user asked for. The file keeps the answer beside the model it came from, so a follow-up, an audit, or a check against known answers reads the same words the user read.
-- `explorer.html`, as the place to read the answers and check them. Say that it opens in a browser from the file, and what its parts are for.
-- The research folder, for anyone who wants to rebuild or extend the model: the steps, `model.json`, `page.json`, and the replay command.
-- An offer to answer further questions from the model.
-
-## Follow-up questions
-
-When the user asks something about research that has a model, answer from the model first. Write the query, run it, and give the result with its `why` when they ask how you know. Add the question and its answer to `page.json`, in the view where the reader would look for it, so the page holds it too. If the questions they keep asking are of one kind, give that kind a lookup. Search again only when the model lacks the evidence, and then record what you find as a new step. After any change, run `page-check.json` again, revise what changed, and rebuild the page.
 
 ## What goes wrong
 
-- **A conclusion typed in as a fact.** It cannot be checked, explained, or updated. Record the statements and derive the conclusion.
-- **A model built after the research, to decorate it.** It checks nothing, because nothing can surprise it any more. Record as you read.
-- **A frame that never grows.** The rules you wrote before reading cover what you expected. What you learned since is checked by nobody unless you write the rule.
-- **The model as the job.** If an hour passes in rules and no source was read, the balance is wrong. The research is the work, and the model is what makes it trustworthy.
-- **A quote written from memory or from a summary.** The quote check exists to catch it.
-- **A relayed claim recorded without its attribution.** It then counts as a second voice, and the model confirms what nobody confirmed.
-- **Editing `model.json`.** The next replay undoes the edit. Change the step.
-- **A `says` record that no rule reads.** It was recorded and then ignored. Either a rule should use it or it was not worth recording.
-- **Arithmetic in the report that the model never did.** Every figure comes from a query.
-- **A figure converted on the way in.** "$1.2 billion" recorded as 1,200 millions is arithmetic nobody can check, and `unquoted` lists it. Record what the source writes and let a rule convert it.
-- **A sense chosen for the reader.** Picking "as reported" or "fiscal year" because it seems natural is the mistake that breaks everything downstream without anyone noticing. When `ambiguous` lists a question, ask.
-- **A page written for yourself.** Questions in the model's vocabulary, answers that are a table and no sentence, column headings like `usd_m`. The reader did not ask for a database.
-- **A finding typed into the plan.** A sentence with a number in it that no expression produced is a claim the model cannot check, and it stays on the page when the model changes. Compute it.
-- **The same page for every reader.** A list of answers followed by trust and sources fits no goal in particular. Decide what this reader is trying to do, and build the views around that.
-- **Recommendations without caveats or system-impact tradeoffs.** Presenting a table of suggested adoptions with blank or `"None"` caveats forces the reader to audit complexity, performance/memory/storage overhead, composability breaks, determinism limits, sandboxing risks, and package boundaries themselves. Record explicit caveats, mitigations, and tradeoffs in the model (and enforce zero unexamined adoptions) before recommending anything.
-- **Evaluating external SDKs or provider APIs only against stale pinned dependency versions.** Recommending a hand-rolled HTTP or raw-client workaround purely because the repository currently pins an older SDK major forces the user to ask whether upgrading dependencies solves the gap cleanly. Always inspect current registry major versions (for example via `bun info <pkg> version` or official release notes) and present the dependency-upgrade path alongside any raw-client alternative upfront.
-- **Recording present-tense codebase capability claims only as frozen static quotes (or tying same-day `YYYYMMDD` probe timestamps).** Static `{"lion": feature, "has": false}` quotes go stale as soon as a feature ships on `main`, and two `"Lion probes"` sources sharing the same `YYYYMMDD` integer leave both `true` and `false` stated at once. Always back every `{"lion": feature, "has": ?}` capability claim with a fast, deterministic offline boolean probe in `probes/capabilities/<run>.json` (`live_lion_has`), use full second-precision timestamps (`YYYYMMDDHHMMSS`) when re-probing on the same day, and keep `probe_contradiction` strictly empty (`[]`).
-- **Stopping at an intuitive round-number list (e.g., "top 10") without a Lion proof of comprehensiveness.** Manual grouping silently drops entire capabilities, subcommands, and directories without mechanical detection. Always write a kernel-verified Lion comprehensiveness proof (`proof/prove` + `proof/valid? = true` + counterfactual `assuming` omission check) over the grounded scope universe and register `comprehensiveness_proof` in the run's frame step.
+- **Unquoted string literals.** Bare strings are symbols in canonical 5-in-1 Lion; wrap every string literal in `["quote", "..."]`.
+- **Wildcards inside `not`.** Every variable inside `["not", [rel, ...]]` must be bound by positive goals — project a helper relation instead of writing `?_` inside `not`.
+- **Typing conclusions as base facts.** Derive conclusions and `closed_obligation` rows from quoted claims via rules so `why` and `prove` trace back to sources.
+- **Paraphrased quotes or silent conversions.** Keep every quote verbatim from `sources/<id>.txt` and convert units in rules.
+- **Ignoring attribution.** Uncredited relays turn one company statement into fake corroboration.
+- **Recommendations without caveats.** Always document concrete tradeoffs, failure modes, and host-system impacts before recommending any option.

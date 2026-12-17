@@ -79,18 +79,18 @@ export const EXPRESSION_TEMPLATES = [
   {
     description: "Invoke a binding",
     label: "Call",
-    value: '["number/add", 1, 2]',
+    value: '["+", 1, 2]',
   },
   { description: "Run in order", label: "Sequence", value: '["begin", null]' },
   {
     description: "Parameters and body",
     label: "Function",
-    value: '["lambda", ["x"], "x"]',
+    value: '["fn", ["x"], "x"]',
   },
   {
     description: "Conditional paths",
     label: "Branch",
-    value: '["cond", [true, null]]',
+    value: '["if", true, 1, 0]',
   },
 ] as const;
 
@@ -149,7 +149,8 @@ const buildSpecializedEvalResult = (
   result: unknown,
   rendered: string,
   proofTraceStep: number,
-  moldableViewId: string | undefined
+  moldableViewId: string | undefined,
+  precomputedProof?: ReturnType<typeof extractProofInspection>
 ): UiNode | null => {
   const jevResult = asJevResult(result);
   if (jevResult) {
@@ -159,7 +160,7 @@ const buildSpecializedEvalResult = (
   if (explainPlan) {
     return buildExplainPlanResultUi(explainPlan, rendered);
   }
-  const proofInspection = extractProofInspection(result);
+  const proofInspection = precomputedProof ?? extractProofInspection(result);
   if (proofInspection) {
     return buildProofResultUi(proofInspection, rendered, proofTraceStep);
   }
@@ -240,9 +241,11 @@ export const buildEvaluationBodyUi = (
       evaluation.result,
       evaluation.rendered,
       proofTraceStep,
-      moldableViewId
+      moldableViewId,
+      evaluation.proofInspection
     ),
-    evaluation.holeReport
+    evaluation.holeReport &&
+    (!evaluation.holeReport.complete || evaluation.holeReport.holes.length > 0)
       ? buildTypedHolePreviewUi(evaluation.holeReport, holeFillDrafts)
       : null,
   ];

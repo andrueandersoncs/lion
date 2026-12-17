@@ -1,0 +1,339 @@
+/**
+ * Causal `why` explanations and indexed De Bruijn `WfsCert` emission for `DatalogEngine`.
+ */
+import {
+  atomKey,
+  type DerivCert,
+  type GroundAtom,
+  type GroundRuleInstance,
+  type WfsCert,
+  type WfsProofRecord,
+  type WfsRoundSnapshot,
+  type WfsSnapshot,
+  type WhyExplanation,
+} from "./datalog-ir.ts";
+import { type CongruenceEngine, type FTerm, ftermKey } from "./euf-chase.ts";
+import {
+  BEL_C,
+  BEL_F,
+  BEL_T,
+  BEL_U,
+  containsHole,
+  type Val,
+  vArr,
+  valEq,
+  valKey,
+  vObj,
+  vStr,
+} from "./value.ts";
+
+/**
+ * Materializes explicit ground congruence-bridge rules `rel(..., v', ...) :- rel(..., v, ...), ...egdPremises`
+ * when non-conflicting EGDs equate terms in `derived`, keeping `WfsCert` 100% closed under congruence!
+ */
+export const materializeCongruenceBridges = (
+  cong: CongruenceEngine,
+  derived: Set<string>,
+  atomsByKey: Map<string, GroundAtom>,
+  groundedByKey: Map<string, GroundRuleInstance>,
+  proofs: Map<string, WfsProofRecord>,
+  egdPos: ReadonlySet<string>,
+  egdNeg: ReadonlySet<string>,
+  egdVals: readonly Val[],
+  valToTerm: (v: Val) => FTerm
+): boolean => {
+  if (cong.eqs.length === 0) {
+    return false;
+  }
+  // Collect active domain values (both active `derived` atom args AND values directly equated by EGDs).
+  // Two-pass register-then-bucket ensures every value maps to its post-congruence representative.
+  const activeVals = new Map<string, Val>();
+  const trackVal = (v: Val): void => {
+    const vk = valKey(v);
+    if (!activeVals.has(vk)) {
+      activeVals.set(vk, v);
+      cong.register(valToTerm(v));
+    }
+  };
+  for (const ak of derived) {
+    const a = atomsByKey.get(ak);
+    if (a !== undefined) {
+      for (const arg of a.args) {
+        trackVal(arg);
+      }
+    }
+  }
+  for (const ev of egdVals) {
+    trackVal(ev);
+  }
+  const classes = new Map<string, Map<string, Val>>();
+  for (const [vk, v] of activeVals) {
+    const rep = cong.find(cong.register(valToTerm(v)));
+    let bucket = classes.get(rep);
+    if (bucket === undefined) {
+      bucket = new Map();
+      classes.set(rep, bucket);
+    }
+    bucket.set(vk, v);
+  }
+  let changed = false;
+  const derivedKeys = [...derived];
+  for (const ak of derivedKeys) {
+    const a = atomsByKey.get(ak);
+    if (a === undefined) {
+      continue;
+    }
+    for (let i = 0; i < a.args.length; i++) {
+      const curVal = a.args[i] as Val;
+      const rep = cong.find(cong.register(valToTerm(curVal)));
+      const peers = classes.get(rep);
+      if (peers === undefined || peers.size <= 1) {
+        continue;
+      }
+      for (const altVal of peers.values()) {
+        if (valEq(curVal, altVal)) {
+          continue;
+        }
+        const nextArgs = [...a.args];
+        nextArgs[i] = altVal;
+        const hk = atomKey(a.rel, nextArgs);
+        if (derived.has(hk)) {
+          continue;
+        }
+        const posKeys = [ak];
+        for (const ep of egdPos) {
+          if (!posKeys.includes(ep)) {
+            posKeys.push(ep);
+          }
+        }
+        const negKeys = [...egdNeg];
+        const gKey = `$egd_cong|${hk}|${posKeys.join(",")}|${negKeys.join(",")}`;
+        if (!atomsByKey.has(hk)) {
+          atomsByKey.set(hk, { rel: a.rel, args: nextArgs });
+        }
+        if (!groundedByKey.has(gKey)) {
+          groundedByKey.set(gKey, {
+            ruleId: "$egd_cong",
+            head: hk,
+            posBody: posKeys,
+            negBody: negKeys,
+          });
+        }
+        derived.add(hk);
+        proofs.set(hk, {
+          groundKey: gKey,
+          ruleId: "$egd_cong",
+          posKeys,
+          negKeys,
+        });
+        changed = true;
+      }
+    }
+  }
+  return changed;
+};
+
+/** Projects query bindings, deduplicating EGD-congruent wildcard rows while keeping distinct bags. */
+export const projectQueryRows = (
+  envs: readonly ReadonlyMap<string, Val>[],
+  wildcards: ReadonlySet<string>,
+  snap: WfsSnapshot,
+  valToTerm: (v: Val) => FTerm
+): Val => {
+  const seen = new Set<string>();
+  const out: Val[] = [];
+  for (const env of envs) {
+    const keyFields: [string, Val][] = [];
+    const projFields: [string, Val][] = [];
+    for (const [k, v] of env) {
+      if (wildcards.has(k)) {
+        keyFields.push([k, vStr(snap.cong.find(ftermKey(valToTerm(v))))]);
+      } else {
+        keyFields.push([k, v]);
+        projFields.push([k, v]);
+      }
+    }
+    const rk = valKey(vObj(keyFields));
+    if (!seen.has(rk)) {
+      seen.add(rk);
+      out.push(vObj(projFields));
+    }
+  }
+  return vArr(out);
+};
+
+/** Deduplicates query binding environments by canonical sorted value key. */
+export const dedupQueryEnvs = (
+  states: readonly { readonly env: ReadonlyMap<string, Val> }[]
+): readonly ReadonlyMap<string, Val>[] => {
+  const seen = new Set<string>();
+  const out: ReadonlyMap<string, Val>[] = [];
+  for (const m of states) {
+    const rk = valKey(vObj([...m.env.entries()]));
+    if (!seen.has(rk)) {
+      seen.add(rk);
+      out.push(m.env);
+    }
+  }
+  return out;
+};
+
+/** Builds a causal `why` explanation for true, false, undecided, or inconsistent atoms. */
+export const buildWhyExplanation = (
+  rel: string,
+  args: readonly Val[],
+  snap: WfsSnapshot
+): WhyExplanation => {
+  const k = atomKey(rel, args);
+  const atom: GroundAtom = { rel, args };
+  if (snap.inconsistent) {
+    return {
+      truth: BEL_C,
+      atom,
+      kind: "undecided",
+      reason: "inconsistent EGD rigid-constant conflict in database",
+    };
+  }
+  if (!snap.converged || snap.steering !== undefined) {
+    return {
+      truth: BEL_U,
+      atom,
+      kind: "undecided",
+      reason: "WFS evaluation did not converge or encountered steering signal",
+    };
+  }
+  const visited = new Set<string>();
+  const build = (ak: string, ga: GroundAtom): WhyExplanation => {
+    if (snap.baseKeys.has(ak)) {
+      return { truth: BEL_T, atom: ga, kind: "base" };
+    }
+    if (snap.loKeys.has(ak)) {
+      const p = snap.proofs.get(ak);
+      if (p === undefined || visited.has(ak)) {
+        return { truth: BEL_T, atom: ga, kind: "base" };
+      }
+      visited.add(ak);
+      return {
+        truth: BEL_T,
+        atom: ga,
+        kind: "derived",
+        ruleId: p.ruleId,
+        premises: p.posKeys.map((pk) =>
+          build(pk, snap.atomsByKey.get(pk) ?? ga)
+        ),
+        absentNegs: p.negKeys,
+      };
+    }
+    if (snap.hiKeys.has(ak)) {
+      return {
+        truth: BEL_U,
+        atom: ga,
+        kind: "undecided",
+        reason:
+          "undecided under 3-valued WFS (negative cycle or unfounded ambiguity)",
+      };
+    }
+    return {
+      truth: BEL_F,
+      atom: ga,
+      kind: "absent",
+      reason: `not derivable from base facts or rules for "${ga.rel}"`,
+    };
+  };
+  return build(k, atom);
+};
+
+/** Emits an indexed De Bruijn `WfsCert` for any converged, consistent, hole-free `BEL_T` atom. */
+export const buildWfsCert = (
+  rel: string,
+  args: readonly Val[],
+  snap: WfsSnapshot
+): WfsCert | undefined => {
+  if (
+    snap.inconsistent ||
+    !snap.converged ||
+    snap.steering !== undefined ||
+    args.some(containsHole)
+  ) {
+    return undefined;
+  }
+  const target = atomKey(rel, args);
+  if (!snap.loKeys.has(target)) {
+    return undefined;
+  }
+  const groundRules: GroundRuleInstance[] = [];
+  const ruleIndex = new Map<string, number>();
+  for (const [gk, gr] of snap.groundedByKey) {
+    ruleIndex.set(gk, groundRules.length);
+    groundRules.push(gr);
+  }
+  const buildTree = (
+    ak: string,
+    proofs: ReadonlyMap<string, WfsProofRecord>,
+    seen: Set<string>
+  ): DerivCert | undefined => {
+    if (snap.baseKeys.has(ak)) {
+      return { tag: "baseFact", atom: ak };
+    }
+    if (seen.has(ak)) {
+      return undefined;
+    }
+    const p = proofs.get(ak);
+    if (p === undefined) {
+      return undefined;
+    }
+    const idx = ruleIndex.get(p.groundKey);
+    if (idx === undefined) {
+      return undefined;
+    }
+    const nextSeen = new Set(seen);
+    nextSeen.add(ak);
+    const posSub: DerivCert[] = [];
+    for (const pk of p.posKeys) {
+      const sub = buildTree(pk, proofs, nextSeen);
+      if (sub === undefined) {
+        return undefined;
+      }
+      posSub.push(sub);
+    }
+    return { tag: "ruleApp", ruleIdx: idx, posSub };
+  };
+
+  const finalTree = buildTree(target, snap.proofs, new Set());
+  if (finalTree === undefined) {
+    return undefined;
+  }
+  const roundsOut: {
+    hi: readonly string[];
+    witnesses: readonly { atom: string; tree: DerivCert }[];
+  }[] = [];
+  for (let i = 0; i + 1 < snap.rounds.length; i++) {
+    const rd = snap.rounds[i] as WfsRoundSnapshot;
+    const ws: { atom: string; tree: DerivCert }[] = [];
+    for (const a of rd.lo) {
+      const t = buildTree(a, rd.proofs, new Set());
+      if (t !== undefined) {
+        ws.push({ atom: a, tree: t });
+      }
+    }
+    roundsOut.push({ hi: [...rd.hi], witnesses: ws });
+  }
+  const universe = new Set<string>([...snap.baseKeys, ...snap.hiKeys, target]);
+  for (const r of groundRules) {
+    universe.add(r.head);
+    for (const p of r.posBody) {
+      universe.add(p);
+    }
+    for (const n of r.negBody) {
+      universe.add(n);
+    }
+  }
+  return {
+    baseFacts: [...snap.baseKeys],
+    universe: [...universe],
+    groundRules,
+    rounds: roundsOut,
+    finalHi: [...snap.hiKeys],
+    finalTree,
+  };
+};

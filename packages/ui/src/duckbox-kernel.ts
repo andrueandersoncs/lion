@@ -1,4 +1,3 @@
-// Generated from specs/ui/duckbox-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Formally verified pure kernel for DuckDB-inspired DuckBox TTY table rendering, non-TTY pipe JSON safety, middle-elision conservation, large-number footer gating, query-stats timing-heat folding, and monotonic progress bars.
  *

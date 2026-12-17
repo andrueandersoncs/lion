@@ -1,55 +1,111 @@
 [
   "begin",
-  ["relation", "live_fact", ["id"]],
-  ["fact", ["live_fact", "base1"]],
-  ["define", "inside_assuming", ["assuming", ["fact", ["live_fact", "temp_overlay"]], ["array/length", ["query", ["live_fact", "?id"]]]]],
-  ["define", "after_assuming", ["array/length", ["query", ["live_fact", "?id"]]]],
-  ["define", "overlay_isolated_ok", ["and", ["=", "inside_assuming", 2], ["=", "after_assuming", 1]]],
+  ["rel", "live_fact", ["quote", ["str"]]],
+  ["fact", "live_fact", ["quote", "base1"]],
 
-  ["relation", "storage_check", ["kind", "safe"]],
-  ["fact",
-    ["storage_check", "bitemporal_commute", true],
-    ["storage_check", "excision_erases_all_tx", true],
-    ["storage_check", "excision_keeps_audit", true],
-    ["storage_check", "prolly_order_invariant", true],
-    ["storage_check", "merge3_conflict_explicit", true],
-    ["storage_check", "occ_rejects_stale", true],
-    ["storage_check", "trojan_pass_refuted", true]
-  ],
-  ["relation", "storage_violation", ["kind"]],
-  ["rule", ["storage_violation", "?k"], ["storage_check", "?k", false]],
+  ["rel", "storage_check", ["quote", ["str", "bool"]]],
+  ["fact", "storage_check", ["quote", "bitemporal_commute"], true],
+  ["fact", "storage_check", ["quote", "excision_erases_all_tx"], true],
+  ["fact", "storage_check", ["quote", "excision_keeps_audit"], true],
+  ["fact", "storage_check", ["quote", "prolly_order_invariant"], true],
+  ["fact", "storage_check", ["quote", "merge3_conflict_explicit"], true],
+  ["fact", "storage_check", ["quote", "occ_rejects_stale"], true],
+  ["fact", "storage_check", ["quote", "trojan_pass_refuted"], true],
+  ["rel", "storage_violation", ["quote", ["str"]]],
+  ["rule", "storage_violation_r", ["storage_violation", "?k"], ["storage_check", "?k", false]],
+  ["rel", "has_storage_violation", ["quote", []]],
+  ["rule", "has_storage_violation_r", ["has_storage_violation"], ["storage_violation", "?_"]],
+  ["rel", "storage_ok", ["quote", []]],
+  ["rule", "storage_ok_r", ["storage_ok"], ["not", ["has_storage_violation"]]],
 
-  ["relation", "probe_obs", ["probe", "hyp", "obs"]],
-  ["fact",
-    ["probe_obs", "p0", "h1", 10],
-    ["probe_obs", "p0", "h2", 10],
-    ["probe_obs", "p1", "h1", 1],
-    ["probe_obs", "p1", "h2", 2]
-  ],
-  ["relation", "separates", ["probe", "h1", "h2"]],
-  ["rule", ["separates", "?p", "?h1", "?h2"],
+  ["rel", "probe_obs", ["quote", ["str", "str", "int"]]],
+  ["fact", "probe_obs", ["quote", "p0"], ["quote", "h1"], 10],
+  ["fact", "probe_obs", ["quote", "p0"], ["quote", "h2"], 10],
+  ["fact", "probe_obs", ["quote", "p1"], ["quote", "h1"], 1],
+  ["fact", "probe_obs", ["quote", "p1"], ["quote", "h2"], 2],
+  ["rel", "separates", ["quote", ["str", "str", "str"]]],
+  [
+    "rule",
+    "separates_r",
+    ["separates", "?p", "?h1", "?h2"],
     ["probe_obs", "?p", "?h1", "?o1"],
     ["probe_obs", "?p", "?h2", "?o2"],
-    ["not", ["=", "?o1", "?o2"]]
+    ["when", ["not", ["=", "?o1", "?o2"]]]
   ],
 
-  ["define", "p_storage", ["proof/prove", ["not", ["storage_violation", "?k"]]]],
-  ["define", "p_probe", ["proof/prove", ["separates", "p1", "h1", "h2"]]],
-  ["define", "p_occ_guard", ["proof/prove", ["quote",
-    ["and", ["=", "rev", 1], ["=", "expected", 0], ["=", "expected", "rev"]]
-  ]]],
+  ["bitemp/append", ["quote", "secret"], ["quote", "pii"], 1, 0, 100],
+  ["bitemp/excise", ["quote", "secret"], ["quote", "gdpr"], 2],
 
-  {
-    "verified": ["and",
-      "overlay_isolated_ok",
-      ["proof/valid?", ["object/get", "p_storage", "proof"], ["quote", ["not", ["storage_violation", "?k"]]]],
-      ["proof/valid?", ["object/get", "p_probe", "proof"], ["quote", ["separates", "p1", "h1", "h2"]]],
-      ["=", ["object/get", "p_occ_guard", "satisfiable"], false],
-      ["proof/valid?", ["object/get", "p_occ_guard", "proof"]]
+  [
+    "let",
+    [
+      ["inside_assuming", ["assuming", [["live_fact", ["quote", "temp_overlay"]]], ["len", ["query", ["live_fact", "?id"]]]]],
+      ["after_assuming", ["len", ["query", ["live_fact", "?id"]]]],
+      ["overlay_isolated_ok", ["and", ["=", "inside_assuming", 2], ["=", "after_assuming", 1]]],
+      ["prolly_order_ok", ["=", ["prolly-root", ["quote", {"a": 1, "b": 2}]], ["prolly-root", ["quote", {"b": 2, "a": 1}]]]],
+      ["merge3_res", ["merge-kv3", ["quote", {"k": 0}], ["quote", {"k": 1}], ["quote", {"k": 2}]]],
+      ["merge3_conflict_ok", ["=", ["len", ["get", "merge3_res", ["quote", "conflicts"]]], 1]],
+      ["excision_ok", ["and", ["=", ["len", ["bitemp/query", ["quote", "secret"], 1, 50]], 0], ["=", ["bitemp/audit-len"], 1]]],
+      ["c1", ["store/commit", 0, ["quote", {"k": 1}]]],
+      ["c2", ["store/commit", 0, ["quote", {"k": 2}]]],
+      ["occ_runtime_ok", ["and", ["get", "c1", ["quote", "ok"]], ["not", ["get", "c2", ["quote", "ok"]]]]],
+      [
+        "disambig_res",
+        [
+          "disambiguate",
+          {
+            "hypotheses": ["quote", {"h1": {"p0": "10", "p1": "1"}, "h2": {"p0": "10", "p1": "2"}}],
+            "probes": ["quote", ["p0", "p1"]],
+            "observations": ["quote", []]
+          }
+        ]
+      ],
+      ["p_storage", ["prove", {"kind": ["quote", "wfs"], "rel": ["quote", "storage_ok"], "args": ["list"]}]],
+      ["p_probe", ["prove", {"kind": ["quote", "wfs"], "rel": ["quote", "separates"], "args": ["list", ["quote", "p1"], ["quote", "h1"], ["quote", "h2"]]}]],
+      [
+        "p_occ_guard",
+        [
+          "prove",
+          {
+            "kind": ["quote", "lra"],
+            "sys": [
+              "quote",
+              [
+                {"coeffs": [1, 0], "rhs": 1},
+                {"coeffs": [-1, 0], "rhs": -1},
+                {"coeffs": [0, 1], "rhs": 0},
+                {"coeffs": [0, -1], "rhs": 0},
+                {"coeffs": [1, -1], "rhs": 0},
+                {"coeffs": [-1, 1], "rhs": 0}
+              ]
+            ]
+          }
+        ]
+      ],
+      ["v_forged", ["verify", ["quote", "forged:refinement"]]],
+      ["p_wrong", ["prove", {"kind": ["quote", "wfs"], "rel": ["quote", "separates"], "args": ["list", ["quote", "p0"], ["quote", "h1"], ["quote", "h2"]]}]]
     ],
-    "vacuous": ["proof/valid?", ["quote", {"kind": "refinement", "vacuous": true}]],
-    "wrongClaim": ["proof/valid?", ["object/get", "p_probe", "proof"], ["quote", ["separates", "p0", "h1", "h2"]]],
-    "distinguishingProbes": ["query", ["separates", "?p", "h1", "h2"], {"order": "p"}],
-    "violations": ["query", ["storage_violation", "?k"]]
-  }
+    {
+      "verified": [
+        "and",
+        "overlay_isolated_ok",
+        "prolly_order_ok",
+        "merge3_conflict_ok",
+        "excision_ok",
+        "occ_runtime_ok",
+        ["=", ["get", "disambig_res", ["quote", "status"]], ["quote", "probe"]],
+        ["=", ["get", "disambig_res", ["quote", "probe"]], ["quote", "p1"]],
+        ["=", ["get", "p_storage", ["quote", "status"]], ["quote", "proved"]],
+        ["get", ["verify", ["get", "p_storage", ["quote", "certId"]]], ["quote", "ok"]],
+        ["=", ["get", "p_probe", ["quote", "status"]], ["quote", "proved"]],
+        ["get", ["verify", ["get", "p_probe", ["quote", "certId"]]], ["quote", "ok"]],
+        ["=", ["get", "p_occ_guard", ["quote", "status"]], ["quote", "unsat"]],
+        ["get", ["verify", ["get", "p_occ_guard", ["quote", "certId"]]], ["quote", "ok"]]
+      ],
+      "vacuous": ["get", "v_forged", ["quote", "ok"]],
+      "wrongClaim": ["=", ["get", "p_wrong", ["quote", "status"]], ["quote", "proved"]],
+      "distinguishingProbes": ["map", ["fn", ["r"], {"p": ["get", "r", ["quote", "?p"]]}], ["query", ["separates", "?p", ["quote", "h1"], ["quote", "h2"]]]],
+      "violations": ["map", ["fn", ["r"], {"k": ["get", "r", ["quote", "?k"]]}], ["query", ["storage_violation", "?k"]]]
+    }
+  ]
 ]

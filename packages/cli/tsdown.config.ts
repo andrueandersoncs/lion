@@ -7,6 +7,7 @@ export default defineConfig([
         /^@lionlang\/core(?:\/|$)/,
         /^@lionlang\/server(?:\/|$)/,
         /^@lionlang\/store(?:\/|$)/,
+        /^@lionlang\/ui(?:\/|$)/,
       ],
     },
     entry: ["src/bin.ts"],
@@ -17,6 +18,7 @@ export default defineConfig([
     deps: {
       neverBundle: [
         /^@lionlang\/core(?:\/|$)/,
+        /^@lionlang\/server(?:\/|$)/,
         /^@lionlang\/store(?:\/|$)/,
         /^@lionlang\/typesafe-ai(?:\/|$)/,
       ],

@@ -1,11 +1,26 @@
 /**
- * Post-Lowering HTML/ARIA Datalog Verification (`@lionlang/ui`). Verifies the *actual lowered `DomVNode` HTML/ARIA tree* produced by `lowerUiToVNode()` — closing the gap between abstract `UiNode` checks and the concrete HTML/ARIA elements that `patchDom` mounts and `vnodeToHtml` serializes.
+ * Post-Lowering HTML/ARIA Datalog Verification (`@lionlang/ui`).
+ * Verifies the concrete lowered `DomVNode` HTML/ARIA tree produced by
+ * `lowerUiToVNode()` directly on `@lionlang/core`'s `DatalogEngine`.
  */
 
-import { run } from "@lionlang/core/evaluation";
-import { LogicDatabase } from "@lionlang/core/logic";
-import { stdlib } from "@lionlang/core/modules";
-import { Effect } from "effect";
+import { DatalogEngine, type DatalogRule } from "@lionlang/core";
+import {
+  addRules,
+  anyCols,
+  assertRawFacts,
+  c,
+  declareRelations,
+  numOf,
+  pos,
+  queryRel,
+  type RawFact,
+  type RelDecl,
+  rule,
+  strOf,
+  v,
+  when,
+} from "./datalog-helpers.ts";
 import { type DomVChild, type DomVNode, isDomElementVNode } from "./vdom.ts";
 import { isSafeHrefProtocol } from "./vdom-kernel.ts";
 
@@ -16,83 +31,110 @@ export interface VDomViolation {
   readonly viewId: string;
 }
 
-export const VDOM_RELATION_DECLS: readonly unknown[] = [
-  [
-    "relation",
-    "vdom_el",
-    [
-      "view",
-      "id",
-      "tag",
-      "role",
-      "has_label_ancestor",
-      "has_aria_label",
-      "has_type",
-      "has_alt",
-    ],
-  ],
-  ["relation", "vdom_href", ["view", "id", "href", "safe"]],
-  ["relation", "vdom_dialog_aria", ["view", "id", "has_modal", "has_name"]],
+export const VDOM_RELATION_DECLS: readonly RelDecl[] = [
+  ["vdom_el", anyCols(8)],
+  ["vdom_href", anyCols(4)],
+  ["vdom_dialog_aria", anyCols(4)],
 ];
 
-export const VDOM_DATALOG_RULES: readonly unknown[] = [
-  [
-    "rule",
+export const VDOM_DATALOG_RULES: readonly DatalogRule[] = [
+  rule(
+    "vdom/unsafe-href",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "vdom/unsafe-href",
-      "?v",
-      "?id",
-      "Lowered <a> element carries a disallowed href scheme.",
+      c("vdom/unsafe-href"),
+      v("?v"),
+      v("?id"),
+      c("Lowered <a> element carries a disallowed href scheme."),
     ],
-    ["vdom_href", "?v", "?id", "?_", 0],
-  ],
-  [
-    "rule",
+    pos("vdom_href", v("?v"), v("?id"), v("?_"), c(0))
+  ),
+  rule(
+    "vdom/button-missing-type",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "vdom/button-missing-type",
-      "?v",
-      "?id",
-      "Lowered <button> element lacks an explicit type attribute.",
+      c("vdom/button-missing-type"),
+      v("?v"),
+      v("?id"),
+      c("Lowered <button> element lacks an explicit type attribute."),
     ],
-    ["vdom_el", "?v", "?id", "button", "?_", "?_", "?_", 0, "?_"],
-  ],
-  [
-    "rule",
+    pos(
+      "vdom_el",
+      v("?v"),
+      v("?id"),
+      c("button"),
+      v("?_"),
+      v("?_"),
+      v("?_"),
+      c(0),
+      v("?_")
+    )
+  ),
+  rule(
+    "vdom/dialog-missing-aria",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "vdom/dialog-missing-aria",
-      "?v",
-      "?id",
-      'Lowered [role="dialog"] element lacks aria-modal="true" or an accessible label.',
+      c("vdom/dialog-missing-aria"),
+      v("?v"),
+      v("?id"),
+      c(
+        'Lowered [role="dialog"] element lacks aria-modal="true" or an accessible label.'
+      ),
     ],
-    ["vdom_dialog_aria", "?v", "?id", "?modal", "?named"],
-    ["or", ["=", "?modal", 0], ["=", "?named", 0]],
-  ],
-  [
-    "rule",
+    pos("vdom_dialog_aria", v("?v"), v("?id"), v("?modal"), v("?named")),
+    when(
+      ["?modal", "?named"],
+      (e) => numOf(e, "?modal") === 0 || numOf(e, "?named") === 0
+    )
+  ),
+  rule(
+    "vdom/input-unlabeled",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "vdom/input-unlabeled",
-      "?v",
-      "?id",
-      "Lowered <input>/<textarea> element has neither a wrapping <label> nor an aria-label/aria-labelledby.",
+      c("vdom/input-unlabeled"),
+      v("?v"),
+      v("?id"),
+      c(
+        "Lowered <input>/<textarea> element has neither a wrapping <label> nor an aria-label/aria-labelledby."
+      ),
     ],
-    ["vdom_el", "?v", "?id", "?tag", "?_", 0, 0, "?_", "?_"],
-    ["or", ["=", "?tag", "input"], ["=", "?tag", "textarea"]],
-  ],
-  [
-    "rule",
+    pos(
+      "vdom_el",
+      v("?v"),
+      v("?id"),
+      v("?tag"),
+      v("?_"),
+      c(0),
+      c(0),
+      v("?_"),
+      v("?_")
+    ),
+    when(["?tag"], (e) => {
+      const tag = strOf(e, "?tag");
+      return tag === "input" || tag === "textarea";
+    })
+  ),
+  rule(
+    "vdom/img-missing-alt",
+    "raw_ux_violation",
     [
-      "raw_ux_violation",
-      "vdom/img-missing-alt",
-      "?v",
-      "?id",
-      "Lowered <img> element is missing an alt attribute.",
+      c("vdom/img-missing-alt"),
+      v("?v"),
+      v("?id"),
+      c("Lowered <img> element is missing an alt attribute."),
     ],
-    ["vdom_el", "?v", "?id", "img", "?_", "?_", "?_", "?_", 0],
-  ],
+    pos(
+      "vdom_el",
+      v("?v"),
+      v("?id"),
+      c("img"),
+      v("?_"),
+      v("?_"),
+      v("?_"),
+      v("?_"),
+      c(0)
+    )
+  ),
 ];
 
 const hasNonEmptyAttr = (
@@ -104,14 +146,7 @@ const hasNonEmptyAttr = (
 };
 
 const resolveVNodeId = (
-  child: ReturnType<typeof Object> & {
-    readonly attrs?: Readonly<
-      Record<string, string | number | boolean | undefined>
-    >;
-    readonly dataset?: Readonly<Record<string, string | undefined>>;
-    readonly key?: string;
-    readonly tag: string;
-  },
+  child: Extract<DomVChild, { readonly tag: string }>,
   seq: number
 ): string => {
   const idAttr = child.attrs?.id;
@@ -126,7 +161,7 @@ const emitSingleVNodeFact = (
   child: Extract<DomVChild, { readonly tag: string }>,
   inLabel: boolean,
   seq: number,
-  facts: unknown[]
+  facts: RawFact[]
 ): void => {
   const attrs = child.attrs ?? {};
   const id = resolveVNodeId(child, seq);
@@ -171,7 +206,7 @@ const emitSingleVNodeFact = (
 export const emitLoweredVNodeFacts = (
   viewId: string,
   root: DomVNode,
-  facts: unknown[]
+  facts: RawFact[]
 ): void => {
   let seq = 0;
   const walk = (child: DomVChild, inLabel: boolean) => {
@@ -181,8 +216,8 @@ export const emitLoweredVNodeFacts = (
     seq += 1;
     emitSingleVNodeFact(viewId, child, inLabel, seq, facts);
     const nextInLabel = inLabel || child.tag === "label";
-    for (const c of child.children ?? []) {
-      walk(c, nextInLabel);
+    for (const ch of child.children ?? []) {
+      walk(ch, nextInLabel);
     }
   };
   walk(root, false);
@@ -190,34 +225,32 @@ export const emitLoweredVNodeFacts = (
 
 export const verifyDomVNode = (
   vnode: DomVNode,
-  viewId = '"main"'
-): Effect.Effect<
-  { readonly passed: boolean; readonly violations: readonly VDomViolation[] },
-  unknown
-> =>
-  Effect.gen(function* () {
-    const db = new LogicDatabase();
-    const facts = [] as unknown[];
-    emitLoweredVNodeFacts(viewId, vnode, facts);
-    yield* run(
-      [
-        "begin",
-        ...VDOM_RELATION_DECLS,
-        ["relation", "raw_ux_violation", ["rule", "view", "node", "message"]],
-        ...(facts.length > 0 ? [["fact", ...facts]] : []),
-        ...VDOM_DATALOG_RULES,
-      ],
-      { ...stdlib },
-      { database: db }
-    );
-    const violations = (yield* run(
-      [
-        "find",
-        { message: "?msg", nodeId: "?node", rule: "?rule", viewId: "?v" },
-        ["raw_ux_violation", "?rule", "?v", "?node", "?msg"],
-      ],
-      { ...stdlib },
-      { database: db }
-    )) as readonly VDomViolation[];
-    return { passed: violations.length === 0, violations };
-  });
+  viewId = "main"
+): {
+  readonly passed: boolean;
+  readonly violations: readonly VDomViolation[];
+} => {
+  const db = new DatalogEngine();
+  declareRelations(db, [
+    ...VDOM_RELATION_DECLS,
+    ["raw_ux_violation", anyCols(4)],
+  ]);
+  addRules(db, VDOM_DATALOG_RULES);
+  const facts: RawFact[] = [];
+  emitLoweredVNodeFacts(viewId, vnode, facts);
+  assertRawFacts(db, facts);
+  const snap = db.evaluateWFS();
+  const rows = queryRel(
+    db,
+    "raw_ux_violation",
+    ["?rule", "?viewId", "?nodeId", "?message"],
+    snap
+  );
+  const violations: VDomViolation[] = rows.map((row) => ({
+    message: String(row.message ?? ""),
+    nodeId: String(row.nodeId ?? ""),
+    rule: String(row.rule ?? ""),
+    viewId: String(row.viewId ?? ""),
+  }));
+  return { passed: violations.length === 0, violations };
+};

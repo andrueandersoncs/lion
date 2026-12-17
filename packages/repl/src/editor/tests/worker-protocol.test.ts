@@ -7,7 +7,7 @@ describe("editor worker protocol", () => {
       type: "analyze",
       requestId: 4,
       revision: 9,
-      sourceText: '["number/add", 1, 2]',
+      sourceText: '["+", 1, 2]',
     });
     expect(response.type).toBe("analysis");
     if (response.type === "analysis") {

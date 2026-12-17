@@ -1,197 +1,233 @@
 [
   "begin",
-  ["relation", "member", ["user", "role"], { "key": ["user"] }],
-  ["relation", "inherits", ["role", "parent"]],
-  ["relation", "grants", ["role", "action"]],
-  ["relation", "suspended", ["user"]],
-  ["relation", "setting", ["k", "v"], { "key": ["k"] }],
-  ["relation", "has-role", ["user", "role"]],
-  ["relation", "can", ["user", "action"]],
-  [
-    "fact",
-    ["member", "bo", "lead"],
-    ["inherits", "lead", "editor"],
-    ["inherits", "editor", "viewer"],
-    ["grants", "editor", "deploy"],
-    ["suspended", "bo"],
-    ["setting", "limit", 450]
-  ],
-  ["rule", ["has-role", "?u", "?r"], ["member", "?u", "?r"]],
+  ["rel", "member", ["quote", ["str", "str"]]],
+  ["rel", "inherits", ["quote", ["str", "str"]]],
+  ["rel", "grants", ["quote", ["str", "str"]]],
+  ["rel", "suspended", ["quote", ["str"]]],
+  ["rel", "has_role", ["quote", ["str", "str"]]],
+  ["rel", "can", ["quote", ["str", "str"]]],
+  ["fact", "member", ["quote", "bo"], ["quote", "lead"]],
+  ["fact", "inherits", ["quote", "lead"], ["quote", "editor"]],
+  ["fact", "inherits", ["quote", "editor"], ["quote", "viewer"]],
+  ["fact", "grants", ["quote", "editor"], ["quote", "deploy"]],
+  ["fact", "suspended", ["quote", "bo"]],
+  ["store/commit", ["store/rev"], { "bo_role": ["quote", "lead"], "limit": 450 }],
+  ["rule", "r-role-base", ["has_role", "?u", "?r"], ["member", "?u", "?r"]],
   [
     "rule",
-    ["has-role", "?u", "?p"],
-    ["has-role", "?u", "?r"],
+    "r-role-step",
+    ["has_role", "?u", "?p"],
+    ["has_role", "?u", "?r"],
     ["inherits", "?r", "?p"]
   ],
   [
     "rule",
+    "r-can",
     ["can", "?u", "?a"],
-    ["has-role", "?u", "?r"],
+    ["has_role", "?u", "?r"],
     ["grants", "?r", "?a"],
     ["not", ["suspended", "?u"]]
   ],
   [
-    "define",
-    "view",
+    "fn",
+    [],
     [
-      "lambda",
-      [],
+      "let",
       [
-        "begin",
+        ["boRole", ["store/get", ["quote", "bo_role"]]],
+        ["lim", ["store/get", ["quote", "limit"]]],
+        ["isSuspended", ["=", ["truth", ["suspended", ["quote", "bo"]]], "bel/T"]],
         [
-          "define",
-          "bo-role",
-          ["array/head", ["find", "?r", ["member", "bo", "?r"]]]
-        ],
-        [
-          "define",
-          "lim",
-          ["array/head", ["find", "?v", ["setting", "limit", "?v"]]]
-        ],
-        ["define", "allowed", ["can", "bo", "deploy"]],
-        [
-          "define",
-          "cap",
+          "allowed",
           [
-            "proof/prove",
-            [
-              "not",
-              [
-                "exists",
-                ["?spend"],
-                [
-                  "and",
-                  ["schema/fits?", "?spend", "value/number?"],
-                  ["number/greaterThanOrEqualTo", "?spend", 0],
-                  ["number/lessThanOrEqualTo", "?spend", "lim"],
-                  ["number/greaterThan", "?spend", 500]
-                ]
-              ]
-            ]
+            "=",
+            ["truth", ["can", ["quote", "bo"], ["quote", "deploy"]]],
+            "bel/T"
           ]
         ],
         [
-          "ui/stack",
-          { "gap": "lg" },
+          "capProof",
           [
-            "ui/hero",
+            "prove",
             {
-              "eyebrow": "Building Block · Verifiable Policy & Auth",
-              "title": "Audit every RBAC decision with why and prove spend invariants",
-              "subtitle": "Unsuspend Bo to watch the provenance tree flip to Allowed, or drag the spend limit past $500 to synthesize a live counterexample."
+              "kind": ["quote", "lra"],
+              "sys": [
+                "list",
+                { "coeffs": ["quote", [-1]], "rhs": 0 },
+                { "coeffs": ["quote", [1]], "rhs": "lim" },
+                { "coeffs": ["quote", [-1]], "rhs": -500, "strict": true }
+              ]
             }
+          ]
+        ],
+        [
+          "capSafe",
+          ["=", ["get", "capProof", ["quote", "status"]], ["quote", "unsat"]]
+        ],
+        [
+          "capVerified",
+          [
+            "if",
+            "capSafe",
+            ["get", ["verify", ["get", "capProof", ["quote", "certId"]]], ["quote", "ok"]],
+            false
+          ]
+        ]
+      ],
+      [
+        "ui/stack",
+        { "gap": ["quote", "lg"] },
+        [
+          "ui/hero",
+          {
+            "eyebrow": ["quote", "Building Block · Verifiable Policy & Auth"],
+            "title": [
+              "quote",
+              "Audit every RBAC decision with why and prove spend invariants"
+            ],
+            "subtitle": [
+              "quote",
+              "Unsuspend Bo to watch the provenance tree flip to Allowed, or drag the spend limit past $500 to synthesize a live counterexample."
+            ]
+          }
+        ],
+        [
+          "ui/grid",
+          { "columns": 2, "gap": ["quote", "lg"] },
+          [
+            "ui/card",
+            {
+              "title": ["quote", "Policy controls"],
+              "subtitle": ["quote", "Mutate facts & test invariants live"]
+            },
+            [
+              "ui/stack",
+              { "gap": ["quote", "md"] },
+              [
+                "ui/toggle",
+                {
+                  "id": ["quote", "suspend"],
+                  "label": ["quote", "Suspend Bo"],
+                  "checked": "isSuspended",
+                  "onChange": [
+                    "quote",
+                    [
+                      "if",
+                      "value",
+                      ["fact", "suspended", ["quote", "bo"]],
+                      ["retract", "suspended", ["quote", "bo"]]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "ui/select",
+                {
+                  "id": ["quote", "role"],
+                  "label": ["quote", "Bo role"],
+                  "value": "boRole",
+                  "options": ["quote", ["viewer", "editor", "lead"]],
+                  "onChange": [
+                    "quote",
+                    [
+                      "begin",
+                      ["retract", "member", ["quote", "bo"], ["quote", "viewer"]],
+                      ["retract", "member", ["quote", "bo"], ["quote", "editor"]],
+                      ["retract", "member", ["quote", "bo"], ["quote", "lead"]],
+                      ["fact", "member", ["quote", "bo"], "value"],
+                      ["store/commit", ["store/rev"], { "bo_role": "value" }]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "ui/slider",
+                {
+                  "id": ["quote", "limit"],
+                  "label": ["quote", "Account spend limit"],
+                  "prefix": ["quote", "$"],
+                  "min": 200,
+                  "max": 700,
+                  "step": 50,
+                  "value": "lim",
+                  "onChange": [
+                    "quote",
+                    ["store/commit", ["store/rev"], { "limit": "value" }]
+                  ]
+                }
+              ],
+              [
+                "ui/text",
+                { "tone": ["quote", "muted"] },
+                [
+                  "quote",
+                  "Drag spend limit above $500 to watch the exact-Q LRA solver refute the invariant with a counterexample."
+                ]
+              ]
+            ]
           ],
           [
-            "ui/grid",
-            { "columns": 2, "gap": "lg" },
+            "ui/stack",
+            { "gap": ["quote", "md"] },
             [
               "ui/card",
               {
-                "title": "Policy controls",
-                "subtitle": "Mutate facts & test invariants live"
+                "title": ["quote", "Deploy decision"],
+                "subtitle": ["quote", "Datalog + why provenance"]
               },
               [
                 "ui/stack",
-                { "gap": "md" },
+                { "gap": ["quote", "sm"] },
                 [
-                  "ui/toggle",
-                  {
-                    "id": "suspend",
-                    "label": "Suspend Bo",
-                    "checked": ["suspended", "bo"],
-                    "onChange": [
-                      "quote",
-                      [
-                        "cond",
-                        ["value", ["fact", ["suspended", "bo"]]],
-                        ["else", ["retract", ["suspended", "bo"]]]
+                  "ui/row",
+                  { "gap": ["quote", "sm"], "align": ["quote", "center"] },
+                  [
+                    "ui/badge",
+                    {
+                      "tone": [
+                        "if",
+                        "allowed",
+                        ["quote", "ok"],
+                        ["quote", "error"]
                       ]
+                    },
+                    ["if", "allowed", ["quote", "Allowed"], ["quote", "Denied"]]
+                  ],
+                  [
+                    "ui/text",
+                    { "tone": ["quote", "muted"] },
+                    [
+                      "concat",
+                      ["quote", "bo ("],
+                      "boRole",
+                      ["quote", ") -> deploy"]
                     ]
-                  }
+                  ]
                 ],
                 [
-                  "ui/select",
-                  {
-                    "id": "role",
-                    "label": "Bo role",
-                    "value": "bo-role",
-                    "options": ["quote", ["viewer", "editor", "lead"]],
-                    "onChange": ["quote", ["fact", ["member", "bo", "value"]]]
-                  }
-                ],
-                [
-                  "ui/slider",
-                  {
-                    "id": "limit",
-                    "label": "Account spend limit",
-                    "prefix": "$",
-                    "min": 200,
-                    "max": 700,
-                    "step": 50,
-                    "value": "lim",
-                    "onChange": [
-                      "quote",
-                      ["fact", ["setting", "limit", "value"]]
-                    ]
-                  }
-                ],
-                [
-                  "ui/text",
-                  { "tone": "muted" },
-                  "Drag spend limit above $500 to watch the symbolic solver refute the invariant with a counterexample."
+                  "ui/why",
+                  { "title": ["quote", "Exact trace"] },
+                  ["why", ["can", ["quote", "bo"], ["quote", "deploy"]]]
                 ]
               ]
             ],
             [
-              "ui/stack",
-              { "gap": "md" },
-              [
-                "ui/card",
-                {
-                  "title": "Deploy decision",
-                  "subtitle": "Datalog + why provenance"
-                },
-                [
-                  "ui/stack",
-                  { "gap": "sm" },
-                  [
-                    "ui/row",
-                    { "gap": "sm", "align": "center" },
-                    [
-                      "ui/badge",
-                      {
-                        "tone": ["cond", ["allowed", "ok"], ["else", "error"]]
-                      },
-                      ["cond", ["allowed", "Allowed"], ["else", "Denied"]]
-                    ],
-                    [
-                      "ui/text",
-                      { "tone": "muted" },
-                      ["string/concat", "bo (", "bo-role", ") -> deploy"]
-                    ]
-                  ],
-                  [
-                    "ui/why",
-                    { "title": "Exact trace" },
-                    ["why", ["can", "bo", "deploy"]]
-                  ]
+              "ui/proof",
+              {
+                "title": ["quote", "Invariant: spend never exceeds $500"],
+                "valid": "capVerified",
+                "summary": [
+                  "if",
+                  "capSafe",
+                  ["quote", "Proved UNSAT for spend in [0, limit] with spend > 500."],
+                  ["quote", "Counterexample synthesized: spend can exceed $500."]
                 ]
-              ],
-              [
-                "ui/proof",
-                {
-                  "title": "Invariant: spend never exceeds $500",
-                  "valid": ["proof/valid?", "cap"],
-                  "summary": "Proved for all spend in [0, limit]."
-                },
-                "cap"
-              ]
+              },
+              "capProof"
             ]
           ]
         ]
       ]
-    ],
-    { "persist": true }
-  ],
-  ["view"]
+    ]
+  ]
 ]

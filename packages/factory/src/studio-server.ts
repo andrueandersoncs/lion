@@ -560,6 +560,7 @@ export const startFactoryStudioServer = async (
   const server = createServer((req, res) => {
     handleRequest(req, res).catch(() => undefined);
   });
+  server.keepAliveTimeout = 0;
 
   await new Promise<void>((resolveListen, rejectListen) => {
     server.once("error", rejectListen);
@@ -584,6 +585,7 @@ export const startFactoryStudioServer = async (
           client.end();
         }
         taskSseClients.clear();
+        server.closeIdleConnections();
         server.close(() => resolveClose());
       }),
     getConfig: () => cachedConfig,

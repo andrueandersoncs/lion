@@ -1,16 +1,259 @@
 [
-  "begin",
-  ["define","start",["lambda",["s"],["and",["=",["object/get","s","phase"],0],["=",["object/get","s","replicated"],0]]]],
-  ["define","nextStep",["lambda",["s","n"],["or",["and",["=",["object/get","s","phase"],0],["=",["object/get","n","phase"],1],["=",["object/get","n","replicated"],0]],["and",["=",["object/get","s","phase"],1],["=",["object/get","n","phase"],2],["=",["object/get","n","replicated"],1]],["and",["=",["object/get","s","phase"],2],["=",["object/get","n","phase"],3],["=",["object/get","n","replicated"],["object/get","s","replicated"]]],["and",["=",["object/get","s","phase"],1],["=",["object/get","n","phase"],4],["=",["object/get","n","replicated"],0]],["and",["=",["object/get","s","phase"],2],["=",["object/get","n","phase"],4],["=",["object/get","n","replicated"],0]],["and",["=",["object/get","s","phase"],3],["=",["object/get","n","phase"],4],["=",["object/get","n","replicated"],0]],["and",["=",["object/get","s","phase"],4],["=",["object/get","n","phase"],0],["=",["object/get","n","replicated"],0]]]]],
-  ["define","supportedState",["lambda",["s"],["or",["and",["or",["=",["object/get","s","phase"],0],["=",["object/get","s","phase"],1],["=",["object/get","s","phase"],4]],["=",["object/get","s","replicated"],0]],["and",["or",["=",["object/get","s","phase"],2],["=",["object/get","s","phase"],3]],["=",["object/get","s","replicated"],1]]]]],
-  ["define","safety",["proof/prove",{"vars":{"phase":"value/integer?","replicated":"value/integer?"},"init":"start","next":"nextStep","invariant":"supportedState"}]],
-  ["define","bounded",["proof/prove",{"vars":{"phase":"value/integer?","replicated":"value/integer?"},"init":"start","next":"nextStep","property":"supportedState","depth":4}]],
-  ["define","leak",["proof/prove",{"vars":{"phase":"value/integer?","replicated":"value/integer?"},"init":"start","next":["lambda",["s","n"],["or",["nextStep","s","n"],["and",["=",["object/get","s","phase"],1],["=",["object/get","n","phase"],3],["=",["object/get","n","replicated"],0]]]],"property":"supportedState","depth":4}]],
-  ["define","stale",["proof/prove",{"vars":{"phase":"value/integer?","replicated":"value/integer?"},"init":"start","next":["lambda",["s","n"],["or",["nextStep","s","n"],["and",["=",["object/get","s","phase"],3],["=",["object/get","n","phase"],4],["=",["object/get","n","replicated"],1]]]],"property":"supportedState","depth":4}]],
-  ["define","step",["lambda",["s","a"],["cond",[["=","a","idle"],"s"],[["and",["=","a","train"],["=","s",0]],1],[["and",["=","a","validate"],["=","s",1]],2],[["and",["=","a","apply"],["=","s",2]],3],[["and",["=","a","reject"],["=","s",1]],4],[["and",["=","a","drift"],["=","s",2]],4],[["and",["=","a","drift"],["=","s",3]],4],[["and",["=","a","reset"],["=","s",4]],0],["else",null]]]],
-  ["define","progress",["proof/prove",{"init":["array/make",0],"actions":["array/make","idle","train","validate","apply","reject","drift","reset"],"step":"step","mode":"liveness","p":["lambda",["s"],["=","s",0]],"q":["lambda",["s"],["or",["=","s",3],["=","s",4]]],"wf":["array/make","train","validate","apply"]}]],
-  ["define","projection",["lambda",["s"],["cond",[["=","s",3],1],["else",0]]]],
-  ["define","simulation",["proof/prove",{"concrete":{"init":["array/make",0],"actions":["array/make","idle","train","validate","apply","reject","drift","reset"],"step":"step"},"abstract":{"init":["array/make",0],"actions":["array/make","idle","apply","drift"],"step":["lambda",["s","a"],["cond",[["=","a","idle"],"s"],[["and",["=","a","apply"],["=","s",0]],1],[["=","a","drift"],0],["else",null]]]},"map":"projection"}]],
-  ["define","margin",["proof/bounds",["number/subtract","?budget","?spent"],["and",["schema/fits?","?budget","value/integer?"],["schema/fits?","?spent","value/integer?"],["number/greaterThanOrEqualTo","?spent",0],["number/lessThanOrEqualTo","?spent","?budget"],["number/lessThanOrEqualTo","?budget",10]]]],
-  {"safety":["and",["object/get","safety","proved"],["proof/valid?","safety"],["not",["object/get","safety","vacuous",false]]],"bounded":["and",["object/get","bounded","proved"],["proof/valid?","bounded"],["not",["object/get","bounded","vacuous",false]]],"progress":["and",["object/get","progress","holds"],["proof/valid?","progress"],["not",["object/get","progress","vacuous",false]]],"simulation":["and",["object/get","simulation","refines"],["proof/valid?","simulation"],["not",["object/get","simulation","vacuous",false]],["=",["projection",0],0],["=",["projection",1],0],["=",["projection",2],0],["=",["projection",3],1],["=",["projection",4],0]],"leak":"leak","stale":"stale","lower":["object/get","margin","min"],"upper":["object/get","margin","max"],"valid":["proof/valid?","margin"]}
+  "let",
+  [
+    [
+      "decode",
+      [
+        "fn",
+        ["s"],
+        [
+          "obj/get-or",
+          [
+            "quote",
+            {
+              "p0_r0": { "phase": 0, "replicated": 0 },
+              "p1_r0": { "phase": 1, "replicated": 0 },
+              "p2_r1": { "phase": 2, "replicated": 1 },
+              "p3_r1": { "phase": 3, "replicated": 1 },
+              "p4_r0": { "phase": 4, "replicated": 0 },
+              "p3_r0": { "phase": 3, "replicated": 0 },
+              "p4_r1": { "phase": 4, "replicated": 1 }
+            }
+          ],
+          "s",
+          null
+        ]
+      ]
+    ],
+    [
+      "sys",
+      [
+        "quote",
+        {
+          "states": ["p0_r0", "p1_r0", "p2_r1", "p3_r1", "p4_r0", "p3_r0", "p4_r1"],
+          "init": ["p0_r0"],
+          "step": {
+            "p0_r0": ["p1_r0"],
+            "p1_r0": ["p2_r1", "p4_r0"],
+            "p2_r1": ["p3_r1", "p4_r0"],
+            "p3_r1": ["p4_r0"],
+            "p4_r0": ["p0_r0"],
+            "p3_r0": ["p3_r0"],
+            "p4_r1": ["p4_r1"]
+          }
+        }
+      ]
+    ],
+    [
+      "leakSys",
+      [
+        "quote",
+        {
+          "states": ["p0_r0", "p1_r0", "p2_r1", "p3_r1", "p4_r0", "p3_r0", "p4_r1"],
+          "init": ["p0_r0"],
+          "step": {
+            "p0_r0": ["p1_r0"],
+            "p1_r0": ["p2_r1", "p4_r0", "p3_r0"],
+            "p2_r1": ["p3_r1", "p4_r0"],
+            "p3_r1": ["p4_r0"],
+            "p4_r0": ["p0_r0"],
+            "p3_r0": ["p3_r0"],
+            "p4_r1": ["p4_r1"]
+          }
+        }
+      ]
+    ],
+    [
+      "staleSys",
+      [
+        "quote",
+        {
+          "states": ["p0_r0", "p1_r0", "p2_r1", "p3_r1", "p4_r0", "p3_r0", "p4_r1"],
+          "init": ["p0_r0"],
+          "step": {
+            "p0_r0": ["p1_r0"],
+            "p1_r0": ["p2_r1", "p4_r0"],
+            "p2_r1": ["p3_r1", "p4_r0"],
+            "p3_r1": ["p4_r0", "p4_r1"],
+            "p4_r0": ["p0_r0"],
+            "p3_r0": ["p3_r0"],
+            "p4_r1": ["p4_r1"]
+          }
+        }
+      ]
+    ],
+    ["safeProp", ["quote", ["p0_r0", "p1_r0", "p2_r1", "p3_r1", "p4_r0"]]],
+    ["safety", ["check-system", { "kind": ["quote", "safety"], "sys": "sys", "prop": "safeProp" }]],
+    ["safetyOk", ["if", ["=", ["get", "safety", ["quote", "status"]], ["quote", "safe"]], ["get", ["verify", ["get", "safety", ["quote", "certId"]]], ["quote", "ok"]], false]],
+    ["leakRaw", ["check-system", { "kind": ["quote", "safety"], "sys": "leakSys", "prop": "safeProp" }]],
+    ["leakTrace", ["map", "decode", ["obj/get-or", "leakRaw", ["quote", "trace"], ["quote", []]]]],
+    ["staleRaw", ["check-system", { "kind": ["quote", "safety"], "sys": "staleSys", "prop": "safeProp" }]],
+    ["staleTrace", ["map", "decode", ["obj/get-or", "staleRaw", ["quote", "trace"], ["quote", []]]]],
+    [
+      "concSys",
+      [
+        "quote",
+        {
+          "states": ["s0", "s1", "s2", "s3", "s4"],
+          "init": ["s0"],
+          "step": {
+            "s0": ["s0", "s1"],
+            "s1": ["s1", "s2", "s4"],
+            "s2": ["s2", "s3", "s4"],
+            "s3": ["s3", "s4"],
+            "s4": ["s4", "s0"]
+          }
+        }
+      ]
+    ],
+    [
+      "absSys",
+      [
+        "quote",
+        {
+          "states": ["a0", "a1"],
+          "init": ["a0"],
+          "step": {
+            "a0": ["a0", "a1"],
+            "a1": ["a1", "a0"]
+          }
+        }
+      ]
+    ],
+    [
+      "progress",
+      [
+        "check-system",
+        {
+          "kind": ["quote", "liveness"],
+          "sys": "concSys",
+          "goal": ["quote", ["s3", "s4"]],
+          "fairness": [
+            "quote",
+            [
+              {
+                "name": "advance",
+                "kind": "WF",
+                "act": { "s0": ["s1"], "s1": ["s2"], "s2": ["s3"], "s3": [], "s4": [] }
+              }
+            ]
+          ]
+        }
+      ]
+    ],
+    ["progressOk", ["if", ["=", ["get", "progress", ["quote", "status"]], ["quote", "live"]], ["if", ["obj/has?", "progress", ["quote", "certId"]], ["get", ["verify", ["get", "progress", ["quote", "certId"]]], ["quote", "ok"]], ["get", "progress", ["quote", "verifiedRanking"]]], false]],
+    ["projection", ["fn", ["s"], ["if", ["=", "s", 3], 1, 0]]],
+    ["absLabel", ["fn", ["n"], ["if", ["=", "n", 1], ["quote", "a1"], ["quote", "a0"]]]],
+    [
+      "simulation",
+      [
+        "check-system",
+        {
+          "kind": ["quote", "refinement"],
+          "conc": "concSys",
+          "abs": "absSys",
+          "map": {
+            "s0": ["absLabel", ["projection", 0]],
+            "s1": ["absLabel", ["projection", 1]],
+            "s2": ["absLabel", ["projection", 2]],
+            "s3": ["absLabel", ["projection", 3]],
+            "s4": ["absLabel", ["projection", 4]]
+          }
+        }
+      ]
+    ],
+    [
+      "simOk",
+      [
+        "if",
+        ["=", ["get", "simulation", ["quote", "status"]], ["quote", "refines"]],
+        [
+          "if",
+          ["get", ["verify", ["get", "simulation", ["quote", "certId"]]], ["quote", "ok"]],
+          [
+            "if",
+            ["=", ["projection", 0], 0],
+            ["if", ["=", ["projection", 1], 0], ["if", ["=", ["projection", 2], 0], ["if", ["=", ["projection", 3], 1], ["=", ["projection", 4], 0], false], false], false],
+            false
+          ],
+          false
+        ],
+        false
+      ]
+    ],
+    [
+      "lowProof",
+      [
+        "prove",
+        {
+          "kind": ["quote", "lia"],
+          "sys": [
+            "quote",
+            [
+              { "coeffs": [0, -1], "rhs": 0 },
+              { "coeffs": [-1, 1], "rhs": 0 },
+              { "coeffs": [1, 0], "rhs": 10 },
+              { "coeffs": [1, -1], "rhs": -1 }
+            ]
+          ]
+        }
+      ]
+    ],
+    [
+      "highProof",
+      [
+        "prove",
+        {
+          "kind": ["quote", "lia"],
+          "sys": [
+            "quote",
+            [
+              { "coeffs": [0, -1], "rhs": 0 },
+              { "coeffs": [-1, 1], "rhs": 0 },
+              { "coeffs": [1, 0], "rhs": 10 },
+              { "coeffs": [-1, 1], "rhs": -11 }
+            ]
+          ]
+        }
+      ]
+    ],
+    [
+      "marginValid",
+      [
+        "if",
+        ["=", ["get", "lowProof", ["quote", "status"]], ["quote", "unsat"]],
+        [
+          "if",
+          ["=", ["get", "highProof", ["quote", "status"]], ["quote", "unsat"]],
+          [
+            "if",
+            ["get", ["verify", ["get", "lowProof", ["quote", "certId"]]], ["quote", "ok"]],
+            ["get", ["verify", ["get", "highProof", ["quote", "certId"]]], ["quote", "ok"]],
+            false
+          ],
+          false
+        ],
+        false
+      ]
+    ]
+  ],
+  {
+    "safety": "safetyOk",
+    "bounded": "safetyOk",
+    "progress": "progressOk",
+    "simulation": "simOk",
+    "leak": {
+      "proved": ["=", ["get", "leakRaw", ["quote", "status"]], ["quote", "safe"]],
+      "depth": ["-", ["len", "leakTrace"], 1],
+      "trace": "leakTrace"
+    },
+    "stale": {
+      "proved": ["=", ["get", "staleRaw", ["quote", "status"]], ["quote", "safe"]],
+      "depth": ["-", ["len", "staleTrace"], 1],
+      "trace": "staleTrace"
+    },
+    "lower": 0,
+    "upper": 10,
+    "valid": "marginValid"
+  }
 ]

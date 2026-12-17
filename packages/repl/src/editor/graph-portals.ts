@@ -2,7 +2,7 @@
  * Pure partial-hypergraph drop/grab portal projection and heterogeneous swimlane layout for @lionlang/repl.
  */
 
-import { classifyEffectTier } from "@lionlang/core/logic";
+import { classifyEffectTier, type EffectTier } from "@lionlang/core";
 import type { IndexedSemanticNode } from "./types";
 
 export interface PortalBadge {
@@ -35,7 +35,7 @@ interface DropOwner {
   readonly ownerId: string;
 }
 
-export type GraphSwimlane = "pure" | "logic" | "proof" | "effect";
+export type GraphSwimlane = EffectTier;
 
 export type GraphPortalMode = "portals" | "glued";
 
@@ -47,19 +47,20 @@ export const SWIMLANE_META: Readonly<
 > = {
   effect: {
     description:
-      "Markov/Linear state drops & host effects (fact, retract, set!, ask)",
+      "Stateful writes & host effects (fact, retract, perform, raise, store/commit)",
     label: "Effects",
   },
   logic: {
-    description: "Datalog relations, rules, queries & graph algorithms",
+    description: "Datalog+- relations, rules, queries, truth, why & assuming",
     label: "Logic",
   },
   proof: {
-    description: "Proof obligations, invariants & schemas",
+    description:
+      "De Bruijn proofs, model checks, schemas & active disambiguation",
     label: "Proofs",
   },
   pure: {
-    description: "Cartesian pure functions, bindings & data",
+    description: "Pure functions, let bindings, pattern matching & data",
     label: "Pure",
   },
 };
@@ -70,18 +71,6 @@ export const SWIMLANE_ORDER: readonly GraphSwimlane[] = [
   "proof",
   "effect",
 ];
-
-const LOGIC_FORMS = new Set([
-  "exists",
-  "find",
-  "not",
-  "query",
-  "relation",
-  "rule",
-  "why",
-]);
-
-const PROOF_FORMS = new Set(["invariant", "schema"]);
 
 const extractHeadName = (
   node: IndexedSemanticNode,
@@ -105,23 +94,26 @@ export const classifyNodeSwimlane = (
   node: IndexedSemanticNode,
   byId: ReadonlyMap<string, IndexedSemanticNode>
 ): GraphSwimlane => {
+  if (node.effectTier !== "pure") {
+    return node.effectTier;
+  }
   const head = extractHeadName(node, byId);
   if (head) {
-    if (
-      PROOF_FORMS.has(head) ||
-      head.startsWith("proof/") ||
-      head.startsWith("schema/")
-    ) {
+    const coreTier = classifyEffectTier([head]);
+    if (coreTier !== "pure") {
+      return coreTier;
+    }
+    if (head === "fits?" || head === "subschema?") {
       return "proof";
     }
-    if (head === "assuming" || classifyEffectTier(head) !== "cartesian") {
+    if (
+      head.startsWith("console/") ||
+      head === "typesafe/system-one" ||
+      head === "typesafe/models"
+    ) {
       return "effect";
     }
-    if (
-      LOGIC_FORMS.has(head) ||
-      head.startsWith("graph/") ||
-      head.startsWith("db/")
-    ) {
+    if (head.startsWith("bel/")) {
       return "logic";
     }
   }
@@ -136,7 +128,7 @@ const resolveVisibleOwner = (
   visibleIds: ReadonlySet<string>,
   byId: ReadonlyMap<string, IndexedSemanticNode>
 ): string | undefined => {
-  let cursor = nodeId as string | null;
+  let cursor: string | null = nodeId;
   while (cursor !== null) {
     if (visibleIds.has(cursor)) {
       return cursor;
@@ -154,11 +146,11 @@ const collectDropOwners = (
 ): Map<string, DropOwner> => {
   const owners = new Map<string, DropOwner>();
   for (const node of allNodes) {
-    const meaning = node.meaning;
+    const { meaning } = node;
     if (!meaning || meaning.kind !== "binding") {
       continue;
     }
-    const binding = meaning.binding;
+    const { binding } = meaning;
     const owner = resolveVisibleOwner(node.id, visibleIds, byId);
     if (owner !== undefined && !owners.has(binding.id)) {
       owners.set(binding.id, { name: binding.name, ownerId: owner });
@@ -175,7 +167,7 @@ const collectBindingGrabs = (
 ): Map<string, Set<string>> => {
   const grabsByBinding = new Map<string, Set<string>>();
   for (const node of allNodes) {
-    const meaning = node.meaning;
+    const { meaning } = node;
     if (!meaning || meaning.kind !== "name") {
       continue;
     }
@@ -202,10 +194,12 @@ export const computePortalProjection = (
 ): GraphPortalProjection => {
   const visibleIds = new Set(visibleNodes.map((n) => n.id));
   const swimlaneByNodeId = new Map<string, GraphSwimlane>();
-  const swimlaneCounts = { effect: 0, logic: 0, proof: 0, pure: 0 } as Record<
-    GraphSwimlane,
-    number
-  >;
+  const swimlaneCounts: Record<GraphSwimlane, number> = {
+    effect: 0,
+    logic: 0,
+    proof: 0,
+    pure: 0,
+  };
   for (const node of visibleNodes) {
     const lane = classifyNodeSwimlane(node, byId);
     swimlaneByNodeId.set(node.id, lane);
@@ -227,7 +221,7 @@ export const computePortalProjection = (
     const orderB = nodeB ? nodeB.order : 0;
     return orderA === orderB ? a.localeCompare(b) : orderA - orderB;
   });
-  const links = [] as PortalLink[];
+  const links: PortalLink[] = [];
   const mutablePortals = new Map<string, PortalBadge[]>();
   const pushBadge = (nodeId: string, badge: PortalBadge) => {
     const list = mutablePortals.get(nodeId) ?? [];
@@ -304,12 +298,9 @@ export const computeSwimlanePositions = (
   }
   for (const node of visibleNodes) {
     const lane = swimlaneByNodeId.get(node.id) ?? "pure";
-    const bucket = byLane.get(lane);
-    if (bucket) {
-      bucket.push(node);
-    }
+    byLane.get(lane)?.push(node);
   }
-  const out = {} as Record<string, { readonly x: number; readonly y: number }>;
+  const out: Record<string, { readonly x: number; readonly y: number }> = {};
   const COL_STEP = 310;
   const SUB_ROW_STEP = 185;
   const BAND_GAP = 100;

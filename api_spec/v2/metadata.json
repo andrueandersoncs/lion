@@ -1,0 +1,24 @@
+{
+  "schema_version": "2.0.0",
+  "api_version": "v2",
+  "package": "@lionlang/core",
+  "current_release": "0.29.0",
+  "known_versions": ["0.29.0"],
+  "lifecycle_states": ["unstable", "stable", "deprecated", "removed"],
+  "modules": [
+    "kernel",
+    "datalog",
+    "proof",
+    "temporal",
+    "storage",
+    "analysis",
+    "cli"
+  ],
+  "bwc_policy": {
+    "fixture_cadence": "minor",
+    "max_fixtures_per_minor": 1,
+    "min_confirmation_runs": 30,
+    "max_confirmation_runs": 100,
+    "default_initial_pair_runs": 5
+  }
+}

@@ -2,954 +2,673 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "order-desk",
-      "tutorials",
-      3,
-      "Run an order desk",
+      "quote",
+      "order-desk"
+    ],
+    [
+      "quote",
+      "tutorials"
+    ],
+    3,
+    [
+      "quote",
+      "Run an order desk"
+    ],
+    [
+      "quote",
       "Track orders whose status changes over time, keep the data consistent with an invariant, and save the whole desk as a Lion program."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "order-desk",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "order-desk-section-1",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "In this tutorial we will run a small order desk. Orders change status as they move along, the desk refuses changes that would leave the data inconsistent, and at the end we save everything to a file. We will build on the logic forms from [Build a family tree](#family-tree)."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 1: Keep one row per order"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Each order has an id, a customer, a status, and an amount. Give the relation a key, `{\"key\": \"id\"}`, so it holds at most one row per id:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
+      "quote",
+      "order-desk"
+    ],
+    1,
     [
-      "doc_block",
-      "order-desk",
-      2,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A keyed relation",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "order",
-              [
-                "id",
-                "customer",
-                "status",
-                "amount"
-              ],
-              {
-                "key": "id"
-              }
-            ],
-            [
-              "fact",
-              [
-                "order",
-                1,
-                "ana",
-                "open",
-                30
-              ],
-              [
-                "order",
-                2,
-                "ana",
-                "open",
-                20
-              ],
-              [
-                "order",
-                3,
-                "bo",
-                "open",
-                50
-              ]
-            ],
-            [
-              "query",
-              [
-                "order",
-                "?id",
-                "?customer",
-                "?status",
-                "?amount"
-              ],
-              {
-                "order": "id"
-              }
-            ]
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "order-desk-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"customer\", \"status\", \"amount\"], {\"key\": \"id\"}],\n  [\"fact\",\n    [\"order\", 1, \"ana\", \"open\", 30],\n    [\"order\", 2, \"ana\", \"open\", 20],\n    [\"order\", 3, \"bo\", \"open\", 50]],\n  [\"query\", [\"order\", \"?id\", \"?customer\", \"?status\", \"?amount\"], {\"order\": \"id\"}]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "order-desk",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "order-desk-section-3",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 2: Change an order's status"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "To move order 1 along, add a fact with the same id. Because `id` is the key, the new row replaces the old one instead of sitting next to it:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "order-desk",
-      4,
-      "example",
-      [
-        "quote",
-        {
-          "name": "An update",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "order",
-              [
-                "id",
-                "customer",
-                "status",
-                "amount"
-              ],
-              {
-                "key": "id"
-              }
-            ],
-            [
-              "fact",
-              [
-                "order",
-                1,
-                "ana",
-                "open",
-                30
-              ],
-              [
-                "order",
-                2,
-                "ana",
-                "open",
-                20
-              ],
-              [
-                "order",
-                3,
-                "bo",
-                "open",
-                50
-              ]
-            ],
-            [
-              "fact",
-              [
-                "order",
-                1,
-                "ana",
-                "paid",
-                30
-              ]
-            ],
-            [
-              "query",
-              [
-                "order",
-                "?id",
-                "?customer",
-                "?status",
-                "?amount"
-              ],
-              {
-                "order": "id"
-              }
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"customer\", \"status\", \"amount\"], {\"key\": \"id\"}],\n  [\"fact\",\n    [\"order\", 1, \"ana\", \"open\", 30],\n    [\"order\", 2, \"ana\", \"open\", 20],\n    [\"order\", 3, \"bo\", \"open\", 50]],\n  [\"fact\", [\"order\", 1, \"ana\", \"paid\", 30]],\n  [\"query\", [\"order\", \"?id\", \"?customer\", \"?status\", \"?amount\"], {\"order\": \"id\"}]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "order-desk",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "order-desk-section-5",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 3: Total what each customer owes"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A rule with `aggregate/sum` in its head adds up the amounts of each customer's open orders:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "order-desk",
-      6,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A running total",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "order",
-              [
-                "id",
-                "customer",
-                "status",
-                "amount"
-              ],
-              {
-                "key": "id"
-              }
-            ],
-            [
-              "relation",
-              "owed",
-              [
-                "customer",
-                "total"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "order",
-                1,
-                "ana",
-                "paid",
-                30
-              ],
-              [
-                "order",
-                2,
-                "ana",
-                "open",
-                20
-              ],
-              [
-                "order",
-                3,
-                "bo",
-                "open",
-                50
-              ]
-            ],
-            [
-              "rule",
-              [
-                "owed",
-                "?c",
-                [
-                  "aggregate/sum",
-                  "?amount"
-                ]
-              ],
-              [
-                "order",
-                "?_",
-                "?c",
-                "open",
-                "?amount"
-              ]
-            ],
-            [
-              "query",
-              [
-                "owed",
-                "?customer",
-                "?total"
-              ],
-              {
-                "order": "customer"
-              }
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"customer\", \"status\", \"amount\"], {\"key\": \"id\"}],\n  [\"relation\", \"owed\", [\"customer\", \"total\"]],\n  [\"fact\",\n    [\"order\", 1, \"ana\", \"paid\", 30],\n    [\"order\", 2, \"ana\", \"open\", 20],\n    [\"order\", 3, \"bo\", \"open\", 50]],\n  [\"rule\", [\"owed\", \"?c\", [\"aggregate/sum\", \"?amount\"]],\n    [\"order\", \"?_\", \"?c\", \"open\", \"?amount\"]],\n  [\"query\", [\"owed\", \"?customer\", \"?total\"], {\"order\": \"customer\"}]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "order-desk",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "order-desk-section-7",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Change order 3 to `\"paid\"`, and Bo drops out of the answer."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 4: Refuse to ship without an address"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "An order must not ship to a customer without an address. Store addresses, and add an invariant: a question that must never have an answer. Then try to ship Bo's order:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "order-desk",
-      8,
-      "example",
-      [
-        "quote",
-        {
-          "name": "An invariant",
-          "expect": "error",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "order",
-              [
-                "id",
-                "customer",
-                "status",
-                "amount"
-              ],
-              {
-                "key": "id"
-              }
-            ],
-            [
-              "relation",
-              "address",
-              [
-                "customer",
-                "street"
-              ],
-              {
-                "key": "customer"
-              }
-            ],
-            [
-              "fact",
-              [
-                "order",
-                1,
-                "ana",
-                "paid",
-                30
-              ],
-              [
-                "order",
-                3,
-                "bo",
-                "open",
-                50
-              ]
-            ],
-            [
-              "fact",
-              [
-                "address",
-                "ana",
-                "1 Elm St"
-              ]
-            ],
-            [
-              "invariant",
-              [
-                "and",
-                [
-                  "order",
-                  "?id",
-                  "?c",
-                  "shipped",
-                  "?_"
-                ],
-                [
-                  "not",
-                  [
-                    "address",
-                    "?c",
-                    "?_"
-                  ]
-                ]
-              ],
-              {
-                "assert": "none"
-              }
-            ],
-            [
-              "fact",
-              [
-                "order",
-                3,
-                "bo",
-                "shipped",
-                50
-              ]
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"customer\", \"status\", \"amount\"], {\"key\": \"id\"}],\n  [\"relation\", \"address\", [\"customer\", \"street\"], {\"key\": \"customer\"}],\n  [\"fact\",\n    [\"order\", 1, \"ana\", \"paid\", 30],\n    [\"order\", 3, \"bo\", \"open\", 50]],\n  [\"fact\", [\"address\", \"ana\", \"1 Elm St\"]],\n  [\"invariant\",\n    [\"and\", [\"order\", \"?id\", \"?c\", \"shipped\", \"?_\"], [\"not\", [\"address\", \"?c\", \"?_\"]]],\n    {\"assert\": \"none\"}],\n  [\"fact\", [\"order\", 3, \"bo\", \"shipped\", 50]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "order-desk",
-      9,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "order-desk-section-9",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "The desk refuses: the change would ship order 3 to a customer with no address. Nothing changed, so order 3 is still open."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 5: Make both changes at once"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Bo sends an address. A single `fact` form can add the address and ship the order together. The invariant is checked once the whole form is done, so this succeeds:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "order-desk",
-      10,
-      "example",
-      [
-        "quote",
-        {
-          "name": "One change, two facts",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "order",
-              [
-                "id",
-                "customer",
-                "status",
-                "amount"
-              ],
-              {
-                "key": "id"
-              }
-            ],
-            [
-              "relation",
-              "address",
-              [
-                "customer",
-                "street"
-              ],
-              {
-                "key": "customer"
-              }
-            ],
-            [
-              "fact",
-              [
-                "order",
-                1,
-                "ana",
-                "paid",
-                30
-              ],
-              [
-                "order",
-                3,
-                "bo",
-                "open",
-                50
-              ]
-            ],
-            [
-              "fact",
-              [
-                "address",
-                "ana",
-                "1 Elm St"
-              ]
-            ],
-            [
-              "invariant",
-              [
-                "and",
-                [
-                  "order",
-                  "?id",
-                  "?c",
-                  "shipped",
-                  "?_"
-                ],
-                [
-                  "not",
-                  [
-                    "address",
-                    "?c",
-                    "?_"
-                  ]
-                ]
-              ],
-              {
-                "assert": "none"
-              }
-            ],
-            [
-              "fact",
-              [
-                "address",
-                "bo",
-                "9 Oak Ave"
-              ],
-              [
-                "order",
-                3,
-                "bo",
-                "shipped",
-                50
-              ]
-            ],
-            [
-              "query",
-              [
-                "order",
-                "?id",
-                "?customer",
-                "?status",
-                "?_"
-              ],
-              {
-                "order": "id"
-              }
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"customer\", \"status\", \"amount\"], {\"key\": \"id\"}],\n  [\"relation\", \"address\", [\"customer\", \"street\"], {\"key\": \"customer\"}],\n  [\"fact\",\n    [\"order\", 1, \"ana\", \"paid\", 30],\n    [\"order\", 3, \"bo\", \"open\", 50]],\n  [\"fact\", [\"address\", \"ana\", \"1 Elm St\"]],\n  [\"invariant\",\n    [\"and\", [\"order\", \"?id\", \"?c\", \"shipped\", \"?_\"], [\"not\", [\"address\", \"?c\", \"?_\"]]],\n    {\"assert\": \"none\"}],\n  [\"fact\", [\"address\", \"bo\", \"9 Oak Ave\"], [\"order\", 3, \"bo\", \"shipped\", 50]],\n  [\"query\", [\"order\", \"?id\", \"?customer\", \"?status\", \"?_\"], {\"order\": \"id\"}]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "order-desk",
-      11,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "order-desk-section-11",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 6: Save the desk"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`[\"snapshot\"]` writes the whole database as a Lion program: its relations, facts, and invariant. Running that program rebuilds the desk exactly."
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "order-desk",
-      12,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A snapshot",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "order",
-              [
-                "id",
-                "customer",
-                "status",
-                "amount"
-              ],
-              {
-                "key": "id"
-              }
-            ],
-            [
-              "relation",
-              "address",
-              [
-                "customer",
-                "street"
-              ],
-              {
-                "key": "customer"
-              }
-            ],
-            [
-              "fact",
-              [
-                "order",
-                1,
-                "ana",
-                "paid",
-                30
-              ],
-              [
-                "order",
-                3,
-                "bo",
-                "shipped",
-                50
-              ]
-            ],
-            [
-              "fact",
-              [
-                "address",
-                "ana",
-                "1 Elm St"
-              ],
-              [
-                "address",
-                "bo",
-                "9 Oak Ave"
-              ]
-            ],
-            [
-              "invariant",
-              [
-                "and",
-                [
-                  "order",
-                  "?id",
-                  "?c",
-                  "shipped",
-                  "?_"
-                ],
-                [
-                  "not",
-                  [
-                    "address",
-                    "?c",
-                    "?_"
-                  ]
-                ]
-              ],
-              {
-                "assert": "none"
-              }
-            ],
-            [
-              "snapshot"
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"customer\", \"status\", \"amount\"], {\"key\": \"id\"}],\n  [\"relation\", \"address\", [\"customer\", \"street\"], {\"key\": \"customer\"}],\n  [\"fact\", [\"order\", 1, \"ana\", \"paid\", 30], [\"order\", 3, \"bo\", \"shipped\", 50]],\n  [\"fact\", [\"address\", \"ana\", \"1 Elm St\"], [\"address\", \"bo\", \"9 Oak Ave\"]],\n  [\"invariant\",\n    [\"and\", [\"order\", \"?id\", \"?c\", \"shipped\", \"?_\"], [\"not\", [\"address\", \"?c\", \"?_\"]]],\n    {\"assert\": \"none\"}],\n  [\"snapshot\"]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "order-desk",
-      13,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "order-desk-section-13",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "On your own machine, the `lion` command does this for you. Save the program from Step 5 as `desk.json` and run it with a database file; later programs then run against the saved desk, and the invariant still guards it:"
+                  "In this tutorial we will run a small order desk. Orders change status as they move along, the desk refuses changes that would leave the data inconsistent, and at the end we save everything to a file. We will build on the logic forms from [Build a family tree](#family-tree)."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 1: Keep one row per order"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Each order has an id, a customer, a status, and an amount. Give the relation a key, `{\"key\": \"id\"}`, so it holds at most one row per id:"
                 ]
               }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "order-desk",
-      14,
-      "code",
-      [
-        "quote",
-        {
-          "code": "bun add --dev @lionlang/cli\nbun run lion desk.json --database store.json",
-          "lang": "shell"
-        }
-      ]
+      "quote",
+      "order-desk"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A keyed relation",
+        "program": [
+          "begin",
+          [
+            "relation",
+            "order",
+            [
+              "id",
+              "customer",
+              "status",
+              "amount"
+            ],
+            {
+              "key": "id"
+            }
+          ],
+          [
+            "fact",
+            [
+              "order",
+              1,
+              "ana",
+              "open",
+              30
+            ],
+            [
+              "order",
+              2,
+              "ana",
+              "open",
+              20
+            ],
+            [
+              "order",
+              3,
+              "bo",
+              "open",
+              50
+            ]
+          ],
+          [
+            "query",
+            [
+              "order",
+              "?id",
+              "?customer",
+              "?status",
+              "?amount"
+            ],
+            {
+              "order": "id"
+            }
+          ]
+        ],
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"order\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\",\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    1,\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    [\n      \"quote\",\n      \"open\"\n    ],\n    30\n  ],\n  [\n    \"fact\",\n    \"order\",\n    2,\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    [\n      \"quote\",\n      \"open\"\n    ],\n    20\n  ],\n  [\n    \"fact\",\n    \"order\",\n    3,\n    [\n      \"quote\",\n      \"bo\"\n    ],\n    [\n      \"quote\",\n      \"open\"\n    ],\n    50\n  ],\n  [\n    \"query\",\n    [\n      \"order\",\n      \"?id\",\n      \"?customer\",\n      \"?status\",\n      \"?amount\"\n    ]\n  ]\n]"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "order-desk",
-      15,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "order-desk-section-15",
-          "program": [
+      "quote",
+      "order-desk"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "order-desk-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 2: Change an order's status"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "What we built"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "We kept one row per order with a key, changed statuses by adding facts, totaled what customers owe, refused an inconsistent change with an invariant, made two changes together, and saved the desk as a Lion program.",
-                    "To use these features in your own project, see [Enforce rules on your data](#enforce-rules) and [Save and load a logic database](#save-and-load). To understand why a change is all or nothing, read [One set of rules for every feature](#consistent-semantics)."
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "To move order 1 along, add a fact with the same id. Because `id` is the key, the new row replaces the old one instead of sitting next to it:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "order-desk"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "An update",
+        "program": [
+          "begin",
+          [
+            "relation",
+            "order",
+            [
+              "id",
+              "customer",
+              "status",
+              "amount"
+            ],
+            {
+              "key": "id"
+            }
+          ],
+          [
+            "fact",
+            [
+              "order",
+              1,
+              "ana",
+              "open",
+              30
+            ],
+            [
+              "order",
+              2,
+              "ana",
+              "open",
+              20
+            ],
+            [
+              "order",
+              3,
+              "bo",
+              "open",
+              50
+            ]
+          ],
+          [
+            "fact",
+            [
+              "order",
+              1,
+              "ana",
+              "paid",
+              30
+            ]
+          ],
+          [
+            "query",
+            [
+              "order",
+              "?id",
+              "?customer",
+              "?status",
+              "?amount"
+            ],
+            {
+              "order": "id"
+            }
+          ]
+        ],
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"order\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\",\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    1,\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    [\n      \"quote\",\n      \"open\"\n    ],\n    30\n  ],\n  [\n    \"fact\",\n    \"order\",\n    2,\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    [\n      \"quote\",\n      \"open\"\n    ],\n    20\n  ],\n  [\n    \"fact\",\n    \"order\",\n    3,\n    [\n      \"quote\",\n      \"bo\"\n    ],\n    [\n      \"quote\",\n      \"open\"\n    ],\n    50\n  ],\n  [\n    \"fact\",\n    \"order\",\n    1,\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    [\n      \"quote\",\n      \"paid\"\n    ],\n    30\n  ],\n  [\n    \"query\",\n    [\n      \"order\",\n      \"?id\",\n      \"?customer\",\n      \"?status\",\n      \"?amount\"\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "order-desk"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "order-desk-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 3: Total what each customer owes"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A rule with `aggregate/sum` in its head adds up the amounts of each customer's open orders:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "order-desk"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A running total",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"order\",\n    [\n      \"quote\",\n      [\n        \"int\",\n        \"str\",\n        \"str\",\n        \"int\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    1,\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    [\n      \"quote\",\n      \"paid\"\n    ],\n    30\n  ],\n  [\n    \"fact\",\n    \"order\",\n    2,\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    [\n      \"quote\",\n      \"open\"\n    ],\n    20\n  ],\n  [\n    \"fact\",\n    \"order\",\n    3,\n    [\n      \"quote\",\n      \"bo\"\n    ],\n    [\n      \"quote\",\n      \"open\"\n    ],\n    50\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"openOrders\",\n        [\n          \"query\",\n          [\n            \"order\",\n            \"?id\",\n            \"?customer\",\n            [\n              \"quote\",\n              \"open\"\n            ],\n            \"?amount\"\n          ]\n        ]\n      ],\n      [\n        \"sumOpen\",\n        [\n          \"fold\",\n          [\n            \"fn\",\n            [\n              \"acc\",\n              \"r\"\n            ],\n            [\n              \"+\",\n              \"acc\",\n              [\n                \"get\",\n                \"r\",\n                [\n                  \"quote\",\n                  \"?amount\"\n                ]\n              ]\n            ]\n          ],\n          0,\n          \"openOrders\"\n        ]\n      ]\n    ],\n    {\n      \"openOrders\": \"openOrders\",\n      \"totalOpen\": \"sumOpen\"\n    }\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "order-desk"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "order-desk-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Change order 3 to `\"paid\"`, and Bo drops out of the answer."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 4: Refuse to ship without an address"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "An order must not ship to a customer without an address. Store addresses, and add an invariant: a question that must never have an answer. Then try to ship Bo's order:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "order-desk"
+    ],
+    8,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "An invariant",
+        "expect": "error",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"order\",\n    [\n      \"quote\",\n      [\n        \"int\",\n        \"str\",\n        [\n          \"enum\",\n          \"open\",\n          \"paid\"\n        ],\n        [\n          \"range\",\n          1,\n          10000\n        ]\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    1,\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    [\n      \"quote\",\n      \"open\"\n    ],\n    -5\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "order-desk"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "order-desk-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "The desk refuses: the change would ship order 3 to a customer with no address. Nothing changed, so order 3 is still open."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 5: Make both changes at once"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Bo sends an address. A single `fact` form can add the address and ship the order together. The invariant is checked once the whole form is done, so this succeeds:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "order-desk"
+    ],
+    10,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "One change, two facts",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"order\",\n    [\n      \"quote\",\n      [\n        \"int\",\n        \"str\",\n        \"str\",\n        \"int\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"shipped\",\n    [\n      \"quote\",\n      [\n        \"int\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    1,\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    [\n      \"quote\",\n      \"open\"\n    ],\n    30\n  ],\n  [\n    \"retract\",\n    \"order\",\n    1,\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    [\n      \"quote\",\n      \"open\"\n    ],\n    30\n  ],\n  [\n    \"fact\",\n    \"order\",\n    1,\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    [\n      \"quote\",\n      \"paid\"\n    ],\n    30\n  ],\n  [\n    \"fact\",\n    \"shipped\",\n    1\n  ],\n  {\n    \"orders\": [\n      \"query\",\n      [\n        \"order\",\n        \"?id\",\n        \"?c\",\n        \"?status\",\n        \"?amount\"\n      ]\n    ],\n    \"shipped\": [\n      \"query\",\n      [\n        \"shipped\",\n        \"?id\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "order-desk"
+    ],
+    11,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "order-desk-section-11",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 6: Save the desk"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`[\"snapshot\"]` writes the whole database as a Lion program: its relations, facts, and invariant. Running that program rebuilds the desk exactly."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "order-desk"
+    ],
+    12,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A snapshot",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"order\",\n    [\n      \"quote\",\n      [\n        \"int\",\n        \"str\",\n        \"str\",\n        \"int\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    1,\n    [\n      \"quote\",\n      \"ana\"\n    ],\n    [\n      \"quote\",\n      \"paid\"\n    ],\n    30\n  ],\n  [\n    \"fact\",\n    \"order\",\n    2,\n    [\n      \"quote\",\n      \"bo\"\n    ],\n    [\n      \"quote\",\n      \"open\"\n    ],\n    50\n  ],\n  [\n    \"store/commit\",\n    [\n      \"store/rev\"\n    ],\n    {\n      \"orders\": [\n        \"query\",\n        [\n          \"order\",\n          \"?id\",\n          \"?c\",\n          \"?s\",\n          \"?a\"\n        ]\n      ]\n    }\n  ],\n  {\n    \"rev\": [\n      \"store/rev\"\n    ],\n    \"saved\": [\n      \"store/get\",\n      [\n        \"quote\",\n        \"orders\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "order-desk"
+    ],
+    13,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "order-desk-section-13",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {
+              "text": [
+                "On your own machine, the `lion` command does this for you. Save the program from Step 5 as `desk.json` and run it with a database file; later programs then run against the saved desk, and the invariant still guards it:"
+              ]
+            }
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "order-desk"
+    ],
+    14,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "bun add --dev @lionlang/cli\nbun run lion desk.json --database store.json",
+        "lang": "shell"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "order-desk"
+    ],
+    15,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "order-desk-section-15",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "What we built"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "We kept one row per order with a key, changed statuses by adding facts, totaled what customers owe, refused an inconsistent change with an invariant, made two changes together, and saved the desk as a Lion program.",
+                  "To use these features in your own project, see [Enforce rules on your data](#enforce-rules) and [Save and load a logic database](#save-and-load). To understand why a change is all or nothing, read [One set of rules for every feature](#consistent-semantics)."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
     ]
   ]
 ]

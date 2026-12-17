@@ -1,22 +1,15 @@
 /** Atomic task transitions, versioned event evidence and replay against the pinned blueprint. */
 import { isDeepStrictEqual } from "node:util";
-import {
-  evalLion,
-  type LogicDatabase,
-  query,
-  verifyProof,
-} from "@lionlang/core";
+import { buildTraceProof, verifyTraceProof } from "./lion-journal.ts";
 import {
   createProofEnvelope,
+  type FactoryDatabase,
   type ProofEnvelope,
+  queryDb,
+  quoteFactExpr,
   type SigningKeyPair,
-} from "@lionlang/core/logic";
-import { Effect } from "effect";
-import {
-  type FactoryStagePolicy,
-  quoteFactTuple,
-  validatePolicies,
-} from "./ofs-loader.ts";
+} from "./lion-runtime.ts";
+import { type FactoryStagePolicy, validatePolicies } from "./ofs-loader.ts";
 import { digest, requireCondition } from "./plan-world.ts";
 import {
   canDispatchStage,
@@ -317,8 +310,8 @@ const project = (
 };
 
 export const transitionFacts = (...args: Parameters<typeof project>) => [
-  "fact",
-  ...project(...args).facts.map(quoteFactTuple),
+  "begin",
+  ...project(...args).facts.map(quoteFactExpr),
 ];
 
 export const policyTuple = (p: FactoryStagePolicy) => [
@@ -330,7 +323,7 @@ export const policyTuple = (p: FactoryStagePolicy) => [
   p.routes.success,
 ];
 
-const projection = (database: LogicDatabase) => {
+const projection = (database: FactoryDatabase) => {
   const tuples = new Map<string, Map<string, unknown[]>>();
   const add = ([name, ...values]: unknown[]) => {
     requireCondition(typeof name === "string", "Expected relation name");
@@ -352,10 +345,12 @@ const projection = (database: LogicDatabase) => {
       "act_failed",
     ]) {
       const rows = tuples.get(name);
-      const persisted = database.facts.get(name);
+      const persisted = database.getBaseTuples(name);
       requireCondition(
-        (rows?.size ?? 0) === (persisted?.size ?? 0) &&
-          [...(rows?.values() ?? [])].every((tuple) => persisted?.has(tuple)),
+        (rows?.size ?? 0) === persisted.length &&
+          [...(rows?.values() ?? [])].every((tuple) =>
+            database.hasBaseTuple(name, tuple)
+          ),
         `Inconsistent ${name} projection`
       );
     }
@@ -363,8 +358,8 @@ const projection = (database: LogicDatabase) => {
   return { add, check };
 };
 
-export const loadHistory = async (database: LogicDatabase) => {
-  const rows = (await query(database, [
+export const loadHistory = (database: FactoryDatabase) => {
+  const rows = queryDb(database, [
     "trace_step",
     "?seq",
     "?key",
@@ -377,7 +372,7 @@ export const loadHistory = async (database: LogicDatabase) => {
     "?gateRequired",
     "?gateApproved",
     "?reviewPassed",
-  ])) as readonly (State &
+  ]) as unknown as readonly (State &
     Omit<FactoryTraceEntry, "state"> & { key: string })[];
   const trace: FactoryTraceEntry[] = [];
   const tasks = new Map<string, FactoryTraceEntry>();
@@ -390,21 +385,21 @@ export const loadHistory = async (database: LogicDatabase) => {
     keys.set(key, seq);
     trace.push(entry);
   }
-  return { trace, tasks, keys };
+  return Promise.resolve({ trace, tasks, keys });
 };
 
 export const machineRevision = (machine: Machine) =>
   digest(["factory:2", machine.maxRetries, machine.policies]);
 
-export const loadMachine = async (database: LogicDatabase) => {
+export const loadMachine = (database: FactoryDatabase) => {
   if (!database.relations.has("trace_policy")) {
-    return;
+    return Promise.resolve(undefined);
   }
-  const rows = (await query(database, [
+  const rows = queryDb(database, [
     "trace_policy",
     "?revision",
     "?machine",
-  ])) as readonly { readonly revision: string; readonly machine: string }[];
+  ]) as readonly { readonly revision: string; readonly machine: string }[];
   const [row] = rows;
   requireCondition(row && rows.length === 1, "Missing pinned Factory policy");
   const machine = JSON.parse(row.machine) as Machine;
@@ -415,13 +410,13 @@ export const loadMachine = async (database: LogicDatabase) => {
       isDeepStrictEqual(validatePolicies(machine.policies), machine.policies),
     "Invalid Factory policy"
   );
-  return machine;
+  return Promise.resolve(machine);
 };
 
 // Replay inputs independently of trace_step. Freeze each allowed edge in the Lion
 // certificate including its sequence, task, policy revision and exact source state.
 const replay = async (
-  database: LogicDatabase,
+  database: FactoryDatabase,
   machine: Machine,
   trace: readonly FactoryTraceEntry[]
 ) => {
@@ -430,11 +425,11 @@ const replay = async (
     isDeepStrictEqual(trace, actual),
     "Trace differs from journal"
   );
-  const events = (await query(database, [
+  const events = queryDb(database, [
     "trace_event",
     "?seq",
     "?event",
-  ])) as readonly { readonly seq: number; readonly event: string }[];
+  ]) as readonly { readonly seq: number; readonly event: string }[];
   requireCondition(
     events.length === trace.length,
     "Missing transition evidence"
@@ -472,24 +467,6 @@ const replay = async (
     return { seq, taskId, state, revision, event, key };
   });
   expectedFacts.check();
-  const edges = new Map<string, unknown[]>();
-  for (let i = 1; i < expected.length; i += 1) {
-    const label = trace[i]?.action;
-    requireCondition(label, "Missing action");
-    const alternatives = edges.get(label) ?? [];
-    alternatives.push([
-      "and",
-      ["value/equals?", "s", ["quote", expected[i - 1]]],
-      ["value/equals?", "s2", ["quote", expected[i]]],
-    ]);
-    edges.set(label, alternatives);
-  }
-  const actions = Object.fromEntries(
-    [...edges].map(([name, choices]) => [
-      name,
-      ["lambda", ["s", "s2"], ["or", ...choices]],
-    ])
-  );
   const concrete = trace.map(({ action, ...entry }, i) => ({
     ...(i === 0 ? {} : { action }),
     state: {
@@ -499,23 +476,14 @@ const replay = async (
       key: expected[i]?.key,
     },
   }));
-  const program = [
-    "proof/prove",
-    {
-      actions,
-      mode: "trace",
-      stuttering: false,
-      trace: ["quote", concrete],
-      init: ["lambda", ["s"], ["value/equals?", "s", ["quote", expected[0]]]],
-      invariant: [
-        "lambda",
-        ["s"],
-        ["value/equals?", ["object/get", "s", "revision"], ["quote", revision]],
-      ],
-    },
-  ];
+  const matchedActions = trace.slice(1).map((e) => e.action);
+  const proof = buildTraceProof({
+    concrete,
+    matchedActions,
+    revision,
+  });
   return {
-    program,
+    proof,
     completed: [...states.values()].every((s) => s.status === "completed"),
   };
 };
@@ -532,7 +500,7 @@ export const rejectedTrace = () => ({
 });
 
 export const verifyFactoryRunTrace = async (params: {
-  readonly database: LogicDatabase;
+  readonly database: FactoryDatabase;
   readonly keyPair?: SigningKeyPair;
   readonly maxRetriesBound: number;
   readonly policyRevision?: string;
@@ -562,21 +530,20 @@ export const verifyFactoryRunTrace = async (params: {
   } catch {
     return rejected;
   }
-  const res = (await evalLion(checked.program)) as TraceConformanceReport;
   const labels = traceEntries.slice(1).map((e) => e.action);
   if (
     database.revision !== start ||
-    res.proved !== true ||
-    res.steps !== labels.length ||
-    !isDeepStrictEqual(labels, res.matchedActions) ||
-    !verifyProof(res.proof)
+    checked.proof === null ||
+    checked.proof.steps !== labels.length ||
+    !isDeepStrictEqual(labels, checked.proof.matchedActions) ||
+    !verifyTraceProof(checked.proof)
   ) {
     return rejected;
   }
   const report = {
     kernelValid: true,
     proved: true,
-    proof: res.proof,
+    proof: checked.proof,
     matchedActions: labels,
     steps: labels.length,
     completed: checked.completed,
@@ -584,16 +551,14 @@ export const verifyFactoryRunTrace = async (params: {
   if (!keyPair) {
     return { report };
   }
-  const envelope = await Effect.runPromise(
-    createProofEnvelope({
-      database,
-      issuer: "@lionlang/factory",
-      keyPair,
-      meta: { claim: "factory/trace-conformance/v2", verified: true },
-      proof: res.proof,
-      query: ["proof/trace", "factory-runtime"],
-      result: report,
-    })
-  );
+  const envelope = await createProofEnvelope({
+    database: database.engine,
+    issuer: "@lionlang/factory",
+    keyPair,
+    meta: { claim: "factory/trace-conformance/v2", verified: true },
+    proof: checked.proof,
+    query: ["proof/trace", "factory-runtime"],
+    result: report,
+  });
   return database.revision === start ? { report, envelope } : rejected;
 };

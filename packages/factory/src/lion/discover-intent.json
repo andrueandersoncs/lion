@@ -1,43 +1,126 @@
-["lambda",["input","requirements","solve"],
- ["begin",
-  ["define","observations",["object/get","input",["quote","observe"]]],
-  ["define","indices",["array/range",0,["array/length","observations"]]],
-  ["define","literal",["lambda",["atom","holds"],
-   ["cond",["holds","atom"],["else",["array/make",["quote","not"],"atom"]]]]],
-  ["define","constrain",["lambda",["p","conditions"],
-   ["cond",[["=",["array/length","conditions"],0],"p"],
-    ["else",["object/set","p",["quote","goal"],["array/concat",["array/make",["quote","and"],["object/get","p",["quote","goal"]]],"conditions"]]]]]],
-  ["define","problem",["constrain","input",["array/map","requirements",["lambda",["r"],
-   ["literal",["object/get","r",["quote","atom"]],["object/get","r",["quote","holds"]]]]]]],
-  ["define","outcomes",["lambda",["q"],["begin",
-   ["define","w",["object/get","q",["quote","witness"]]],
-   ["define","steps",["object/get","w",["quote","steps"]]],
-   ["define","n",["array/length","steps"]],
-   ["cond",[["=","n",0],["object/get","w",["quote","initial"]]],
-    ["else",["object/get",["array/at","steps",["number/subtract","n",1]],"observed"]]]]]],
-  ["define","first",["solve","problem"]],
-  ["define","a",["object/get","first",["quote","proposal"]]],
-  ["define","status",["object/get","a",["quote","status"]]],
-  ["cond",
-   [["not",["=","status",["quote","optimal"]]],{"status":"status","first":"first"}],
-   ["else",["begin",
-    ["define","before",["outcomes","a"]],
-    ["define","flips",["array/map","indices",["lambda",["i"],
-     ["literal",["array/at","observations","i"],["not",["array/at","before","i"]]]]]],
-    ["define","different",["array/concat",["array/make",["quote","or"]],"flips"]],
-    ["define","alternative",["solve",["constrain","problem",["array/make","different"]]]],
-    ["define","b",["object/get","alternative",["quote","proposal"]]],
-    ["define","pair",{"first":"first","alternative":"alternative"}],
-    ["define","result",["object/get","b",["quote","status"]]],
-    ["cond",
-     [["=", "result",["quote","incomplete"]],["object/set","pair",["quote","status"],["quote","incomplete"]]],
-     [["or",["=","result",["quote","impossible"]],["number/greaterThan",["object/get","b",["quote","cost"]],["object/get","a",["quote","cost"]]]],["object/set","pair",["quote","status"],["quote","settled"]]],
-     ["else",["begin",
-      ["define","after",["outcomes","b"]],
-      ["define","index",["array/find","indices",["lambda",["i"],["not",["=",["array/at","before","i"],["array/at","after","i"]]]]]],
-      ["object/merge","pair",{"status":["quote","question"],"question":{"atom":["array/at","observations","index"],"first":["array/at","before","index"],"alternative":["array/at","after","index"]}}]
-     ]]
+[
+  "fn",
+  ["input", "requirements", "solve"],
+  [
+    "let",
+    [
+      ["observations", ["get", "input", ["quote", "observe"]]],
+      ["indices", ["arr/range", 0, ["len", "observations"]]],
+      ["literal", ["fn", ["atom", "holds"], ["if", "holds", "atom", ["list", ["quote", "not"], "atom"]]]],
+      [
+        "constrain",
+        [
+          "fn",
+          ["p", "conditions"],
+          [
+            "if",
+            ["=", ["len", "conditions"], 0],
+            "p",
+            ["set", "p", ["quote", "goal"], ["concat", ["list", ["quote", "and"], ["get", "p", ["quote", "goal"]]], "conditions"]]
+          ]
+        ]
+      ],
+      [
+        "problem",
+        [
+          "constrain",
+          "input",
+          [
+            "map",
+            ["fn", ["r"], ["literal", ["get", "r", ["quote", "atom"]], ["get", "r", ["quote", "holds"]]]],
+            "requirements"
+          ]
+        ]
+      ],
+      [
+        "outcomes",
+        [
+          "fn",
+          ["q"],
+          [
+            "let",
+            [
+              ["w", ["get", "q", ["quote", "witness"]]],
+              ["steps", ["get", "w", ["quote", "steps"]]],
+              ["n", ["len", "steps"]]
+            ],
+            ["if", ["=", "n", 0], ["get", "w", ["quote", "initial"]], ["get", ["arr/at", "steps", ["-", "n", 1]], ["quote", "observed"]]]
+          ]
+        ]
+      ],
+      ["first", ["solve", "problem"]],
+      ["a", ["get", "first", ["quote", "proposal"]]],
+      ["status", ["get", "a", ["quote", "status"]]]
+    ],
+    [
+      "if",
+      ["not", ["=", "status", ["quote", "optimal"]]],
+      { "status": "status", "first": "first" },
+      [
+        "let",
+        [
+          ["before", ["outcomes", "a"]],
+          [
+            "flips",
+            [
+              "map",
+              ["fn", ["i"], ["literal", ["arr/at", "observations", "i"], ["not", ["arr/at", "before", "i"]]]],
+              "indices"
+            ]
+          ],
+          ["different", ["concat", ["list", ["quote", "or"]], "flips"]],
+          ["alternative", ["solve", ["constrain", "problem", ["list", "different"]]]],
+          ["b", ["get", "alternative", ["quote", "proposal"]]],
+          ["pair", { "first": "first", "alternative": "alternative" }],
+          ["result", ["get", "b", ["quote", "status"]]]
+        ],
+        [
+          "if",
+          ["=", "result", ["quote", "incomplete"]],
+          ["set", "pair", ["quote", "status"], ["quote", "incomplete"]],
+          [
+            "if",
+            ["if", ["=", "result", ["quote", "impossible"]], true, [">", ["get", "b", ["quote", "cost"]], ["get", "a", ["quote", "cost"]]]],
+            ["set", "pair", ["quote", "status"], ["quote", "settled"]],
+            [
+              "let",
+              [
+                ["after", ["outcomes", "b"]],
+                [
+                  "index",
+                  [
+                    "fold",
+                    [
+                      "fn",
+                      ["found", "i"],
+                      [
+                        "if",
+                        ["not", ["=", "found", null]],
+                        "found",
+                        ["if", ["not", ["=", ["arr/at", "before", "i"], ["arr/at", "after", "i"]]], "i", null]
+                      ]
+                    ],
+                    null,
+                    "indices"
+                  ]
+                ]
+              ],
+              [
+                "merge",
+                "pair",
+                {
+                  "status": ["quote", "question"],
+                  "question": {
+                    "atom": ["arr/at", "observations", "index"],
+                    "first": ["arr/at", "before", "index"],
+                    "alternative": ["arr/at", "after", "index"]
+                  }
+                }
+              ]
+            ]
+          ]
+        ]
+      ]
     ]
-   ]]
   ]
- ]]
+]

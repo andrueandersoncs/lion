@@ -6,20 +6,20 @@ it.effect.prop(
   "isolates exports and applies a rolling disagreement window across restore",
   { window: Schema.Int.check(Schema.isBetween({ minimum: 4, maximum: 20 })) },
   ({ window }) =>
-    Effect.gen(function* () {
+    Effect.promise(async () => {
       const options = {
         teacher: () => "ok",
         demotionWindow: window,
         maxAuditDisagreements: 2,
       };
       const proxy = createUnderstudyProxy(options);
-      for (let i = 0; i < 250 && proxy.getStatus().mode === "shadow"; i++) {
-        yield* proxy.decide("same");
+      for (let i = 0; i < 250 && proxy.getStatus().mode === "shadow"; i += 1) {
+        await proxy.decide("same");
       }
       expect(proxy.getStatus().mode).toBe("graduated");
-      const saved = proxy.exportSnapshot(),
-        original = JSON.stringify(saved);
-      for (let i = 0; i < window * 3; i++) {
+      const saved = proxy.exportSnapshot();
+      const original = JSON.stringify(saved);
+      for (let i = 0; i < window * 3; i += 1) {
         const miss = i % window === window - 1;
         expect(
           proxy.driftAudit(
@@ -38,5 +38,5 @@ it.effect.prop(
       fresh.loadSnapshot(saved);
       expect(fresh.exportSnapshot()).toEqual(saved);
     }),
-  { arbitrary: { runs: 4 } }
+  { arbitrary: { runs: 6 } }
 );

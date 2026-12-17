@@ -1,5 +1,6 @@
 /**
- * Local filesystem ObjectStore with same-directory staging and verified byte-range clamping.
+ * Local filesystem `ObjectStore` with same-directory atomic staging,
+ * `link(2)` conditional create (`putIfAbsent`), and verified byte-range reads.
  */
 
 import { randomUUID } from "node:crypto";
@@ -15,17 +16,20 @@ import {
   unlink,
 } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { ConflictError, type LogicError } from "@lionlang/core/errors";
-import { type ObjectStore, sliceByteRange } from "@lionlang/core/logic";
-import { Effect } from "effect";
 import {
-  errorCode,
+  ConflictError,
   normalizeObjectKey,
-  toLogicError,
-} from "./storage-helpers.ts";
-import { clampByteRangeEnd, clampByteRangeStart } from "./storage-kernel.ts";
+  type ObjectStat,
+  type ObjectStore,
+  type ObjectStoreOpOptions,
+  type ObjectStorePutResult,
+  resolveByteRange,
+  StoreError,
+  toStoreError,
+} from "./object-store.ts";
+import { errorCode } from "./storage-helpers.ts";
 
-/** Publish a complete inode via link (conditional create) or rename (replacement). */
+/** Publish a complete inode via `link` (conditional create) or `rename` (replacement). */
 export class FsObjectStore implements ObjectStore {
   readonly rootDir: string;
 
@@ -37,108 +41,98 @@ export class FsObjectStore implements ObjectStore {
     const normalized = normalizeObjectKey(key);
     const full = resolve(this.rootDir, normalized);
     if (full !== this.rootDir && !full.startsWith(`${this.rootDir}${sep}`)) {
-      throw new Error(`Object key "${key}" escapes root directory.`);
+      throw new StoreError(
+        `Object key "${key}" escapes root directory.`,
+        "INVALID_KEY"
+      );
     }
     return full;
   }
 
-  get(path: string): Effect.Effect<Uint8Array | undefined, LogicError> {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`FsObjectStore.get("${path}")`, error),
-      try: async () => {
-        try {
-          const buf = await readFile(this.resolvePath(path));
-          return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
-        } catch (error) {
-          if (errorCode(error) === "ENOENT") {
-            return undefined;
-          }
-          throw error;
-        }
-      },
-    });
+  async get(
+    path: string,
+    opts?: ObjectStoreOpOptions
+  ): Promise<Uint8Array | undefined> {
+    try {
+      opts?.signal?.throwIfAborted();
+      const buf = await readFile(
+        this.resolvePath(path),
+        opts?.signal === undefined ? undefined : { signal: opts.signal }
+      );
+      return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+    } catch (error) {
+      if (errorCode(error) === "ENOENT") {
+        return undefined;
+      }
+      throw toStoreError(`FsObjectStore.get("${path}")`, error);
+    }
   }
 
-  getRange(
+  async getRange(
     path: string,
     start: number,
-    end?: number
-  ): Effect.Effect<Uint8Array | undefined, LogicError> {
-    return Effect.gen({ self: this }, function* () {
-      yield* sliceByteRange(new Uint8Array(0), start, end);
-      return yield* Effect.tryPromise({
-        catch: (error: unknown) =>
-          toLogicError(`FsObjectStore.getRange("${path}")`, error),
-        try: async () => {
-          let fh = undefined as Awaited<ReturnType<typeof open>> | undefined;
-          try {
-            fh = await open(this.resolvePath(path), "r");
-          } catch (error) {
-            if (errorCode(error) === "ENOENT") {
-              return undefined;
-            }
-            throw error;
-          }
-          try {
-            const info = await fh.stat();
-            const size = info.size;
-            const lo =
-              start < 0 && Math.trunc(start) === 0
-                ? size
-                : clampByteRangeStart(
-                    size,
-                    start < 0 ? Math.trunc(start) : Math.floor(start)
-                  );
-            const hi = clampByteRangeEnd(
-              size,
-              lo,
-              end !== undefined,
-              end === undefined ? size : Math.floor(end)
-            );
-            if (hi <= lo) {
-              return new Uint8Array(0);
-            }
-            const buf = Buffer.alloc(hi - lo);
-            const readRes = await fh.read(buf, 0, hi - lo, lo);
-            return new Uint8Array(
-              buf.buffer,
-              buf.byteOffset,
-              readRes.bytesRead
-            );
-          } finally {
-            await fh.close();
-          }
-        },
-      });
-    });
+    end?: number,
+    opts?: ObjectStoreOpOptions
+  ): Promise<Uint8Array | undefined> {
+    try {
+      opts?.signal?.throwIfAborted();
+      resolveByteRange(0, start, end);
+      let fh: Awaited<ReturnType<typeof open>>;
+      try {
+        fh = await open(this.resolvePath(path), "r");
+      } catch (error) {
+        if (errorCode(error) === "ENOENT") {
+          return undefined;
+        }
+        throw error;
+      }
+      try {
+        const info = await fh.stat();
+        const { lo, hi } = resolveByteRange(info.size, start, end);
+        if (hi <= lo) {
+          return new Uint8Array(0);
+        }
+        const buf = Buffer.alloc(hi - lo);
+        const readRes = await fh.read(buf, 0, hi - lo, lo);
+        return new Uint8Array(buf.buffer, buf.byteOffset, readRes.bytesRead);
+      } finally {
+        await fh.close();
+      }
+    } catch (error) {
+      throw toStoreError(`FsObjectStore.getRange("${path}")`, error);
+    }
   }
 
   private async publish(
     path: string,
     data: Uint8Array,
     exclusive: boolean,
-    signal: AbortSignal
-  ): Promise<void> {
+    signal?: AbortSignal
+  ): Promise<ObjectStorePutResult> {
     const target = this.resolvePath(path);
     const parent = dirname(target);
     await mkdir(parent, { recursive: true });
+    signal?.throwIfAborted();
     const tmp = join(parent, `.${randomUUID()}.tmp`);
     const file = await open(tmp, "wx");
     let moved = false;
     try {
       try {
-        await file.writeFile(data, { signal });
+        await file.writeFile(
+          data,
+          signal === undefined ? undefined : { signal }
+        );
       } finally {
         await file.close();
       }
-      signal.throwIfAborted();
+      signal?.throwIfAborted();
       if (exclusive) {
         await link(tmp, target);
       } else {
         await rename(tmp, target);
         moved = true;
       }
+      return { size: data.byteLength };
     } finally {
       if (!moved) {
         await unlink(tmp);
@@ -146,88 +140,81 @@ export class FsObjectStore implements ObjectStore {
     }
   }
 
-  put(path: string, data: Uint8Array): Effect.Effect<void, LogicError> {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`FsObjectStore.put("${path}")`, error),
-      try: (signal) => this.publish(path, data, false, signal),
-    });
-  }
-
-  putIfNotExists(
+  async put(
     path: string,
-    data: Uint8Array
-  ): Effect.Effect<void, ConflictError | LogicError> {
-    return Effect.tryPromise({
-      catch: (error: unknown) => {
-        if (errorCode(error) === "EEXIST") {
-          return new ConflictError({
-            actual: 1,
-            expected: 0,
-            message: `Object "${path}" already exists (CAS failed).`,
-          });
-        }
-        return toLogicError(`FsObjectStore.putIfNotExists("${path}")`, error);
-      },
-      try: (signal) => this.publish(path, data, true, signal),
-    });
+    data: Uint8Array,
+    opts?: ObjectStoreOpOptions
+  ): Promise<ObjectStorePutResult> {
+    try {
+      return await this.publish(path, data, false, opts?.signal);
+    } catch (error) {
+      throw toStoreError(`FsObjectStore.put("${path}")`, error);
+    }
   }
 
-  list(prefix: string): Effect.Effect<readonly string[], LogicError> {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`FsObjectStore.list("${prefix}")`, error),
-      try: async () => {
-        const normalized = normalizeObjectKey(prefix);
-        const lastSlash = normalized.lastIndexOf("/");
-        const startSubdir =
-          lastSlash >= 0 ? normalized.slice(0, lastSlash) : "";
-        const startDir =
-          startSubdir === "" ? this.rootDir : this.resolvePath(startSubdir);
-        const results = [] as string[];
-        await walkFiles(startDir, this.rootDir, results);
-        return results.filter((key) => key.startsWith(normalized)).sort();
-      },
-    });
+  async putIfAbsent(
+    path: string,
+    data: Uint8Array,
+    opts?: ObjectStoreOpOptions
+  ): Promise<ObjectStorePutResult> {
+    try {
+      return await this.publish(path, data, true, opts?.signal);
+    } catch (error) {
+      if (errorCode(error) === "EEXIST") {
+        throw new ConflictError(
+          `Object "${path}" already exists (CAS failed).`,
+          { actual: 1, expected: 0 }
+        );
+      }
+      throw toStoreError(`FsObjectStore.putIfAbsent("${path}")`, error);
+    }
   }
 
-  delete(path: string): Effect.Effect<void, LogicError> {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`FsObjectStore.delete("${path}")`, error),
-      try: async () => {
-        try {
-          await unlink(this.resolvePath(path));
-        } catch (error) {
-          if (errorCode(error) !== "ENOENT") {
-            throw error;
-          }
-        }
-      },
-    });
+  async list(
+    prefix: string,
+    opts?: ObjectStoreOpOptions
+  ): Promise<readonly string[]> {
+    try {
+      opts?.signal?.throwIfAborted();
+      const normalized = normalizeObjectKey(prefix);
+      const lastSlash = normalized.lastIndexOf("/");
+      const startSubdir = lastSlash >= 0 ? normalized.slice(0, lastSlash) : "";
+      const startDir =
+        startSubdir === "" ? this.rootDir : this.resolvePath(startSubdir);
+      const results: string[] = [];
+      await walkFiles(startDir, this.rootDir, results);
+      return results.filter((key) => key.startsWith(normalized)).sort();
+    } catch (error) {
+      throw toStoreError(`FsObjectStore.list("${prefix}")`, error);
+    }
   }
 
-  stat(
-    path: string
-  ): Effect.Effect<
-    { readonly modifiedAtMs: number; readonly size: number } | undefined,
-    LogicError
-  > {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`FsObjectStore.stat("${path}")`, error),
-      try: async () => {
-        try {
-          const info = await stat(this.resolvePath(path));
-          return { modifiedAtMs: info.mtimeMs, size: info.size };
-        } catch (error) {
-          if (errorCode(error) === "ENOENT") {
-            return undefined;
-          }
-          throw error;
-        }
-      },
-    });
+  async delete(path: string, opts?: ObjectStoreOpOptions): Promise<void> {
+    try {
+      opts?.signal?.throwIfAborted();
+      await unlink(this.resolvePath(path));
+    } catch (error) {
+      if (errorCode(error) === "ENOENT") {
+        return;
+      }
+      throw toStoreError(`FsObjectStore.delete("${path}")`, error);
+    }
+  }
+
+  async stat(
+    path: string,
+    opts?: ObjectStoreOpOptions
+  ): Promise<ObjectStat | undefined> {
+    try {
+      opts?.signal?.throwIfAborted();
+      const info = await stat(this.resolvePath(path));
+      return { modifiedAtMs: info.mtimeMs, size: info.size };
+    } catch (error) {
+      if (errorCode(error) === "ENOENT") {
+        return undefined;
+      }
+      throw toStoreError(`FsObjectStore.stat("${path}")`, error);
+    }
   }
 }
 
@@ -236,7 +223,7 @@ const walkFiles = async (
   root: string,
   out: string[]
 ): Promise<void> => {
-  let entries = [] as readonly Dirent[];
+  let entries: readonly Dirent[] = [];
   try {
     entries = await readdir(dir, { withFileTypes: true });
   } catch (error) {

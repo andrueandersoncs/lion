@@ -9,7 +9,19 @@ import {
   isPackageDistContentFresh,
   stampPackageDistHash,
 } from "./dist-hash.ts";
-import { isDistPackageStale } from "./tooling-spine-kernel.ts";
+
+/** Returns true iff a compiled package needs rebuilding: missing dist or entry is always stale, contentFreshCode 1 (fresh) overrides mtime, contentFreshCode -1 (stale) overrides mtime, and 0 falls back to srcMtimeMs > distMtimeMs. */
+export const isDistPackageStale = (
+  hasDist: boolean,
+  hasMissingEntry: boolean,
+  contentFreshCode: number,
+  srcMtimeMs: number,
+  distMtimeMs: number
+): boolean =>
+  !hasDist ||
+  hasMissingEntry ||
+  (contentFreshCode !== 1 &&
+    (contentFreshCode === -1 || srcMtimeMs > distMtimeMs));
 
 export interface DistExportingPackage {
   readonly dir: string;

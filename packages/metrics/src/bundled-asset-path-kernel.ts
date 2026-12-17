@@ -1,10 +1,6 @@
-// Generated from specs/metrics/bundled-asset-path-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified decision kernel identifying relative new URL(..., import.meta.url) asset paths that break when tsdown bundles src/ into dist/ unless explicitly copied or pointing to ../dist/.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] relative sibling assets without tsdown copy are rejected while ../dist/, copied targets, and absolute URLs are accepted (proved: true, proof/valid?: true)
- * - [prove] unlisted relative sibling URLs are never marked safe across common asset files (proved: true, proof/valid?: true)
+ * Decision kernel identifying relative new URL(..., import.meta.url) asset paths
+ * that break when tsdown bundles src/ into dist/ unless explicitly copied or pointing to ../dist/.
  */
 
 /** Returns true iff a URL string passed to new URL(spec, import.meta.url) is a relative path starting with ./ or ../. */

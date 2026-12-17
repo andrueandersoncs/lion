@@ -2,2935 +2,899 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "verify-protocols",
-      "how-to",
-      18,
-      "Verify protocols with symbolic invariants, BMC, liveness, rewriting, and SAT",
+      "quote",
+      "verify-protocols"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    18,
+    [
+      "quote",
+      "Verify protocols with symbolic invariants, BMC, liveness, rewriting, and SAT"
+    ],
+    [
+      "quote",
       "Prove unbounded protocol invariants and catch state-machine bugs with proof/prove, prove progress under fairness with proof/liveness, verify refinement and WAL traces with proof/prove, and verify certificates independently with proof/valid?."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "verify-protocols",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "verify-protocols-section-1",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Lion's verification library combines TLA+-style temporal checking, TLAPS-style inductive invariants, Apalache-style bounded model checking, directed term rewriting, and 1-UIP CDCL SAT solving — all zero-I/O and backed by certificates that [`proof/valid?`](#module-proof) checks independently without trusting the prover."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "inline": true,
-                  "text": "Prove an unbounded conservation invariant (`proof/prove`)"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "To prove that an `LsmSpine` memtable and SSTable always conserve total Z-set weight across arbitrary inserts, retractions, and flushes, state `init`, `invariant`, `next`, and `property` over unbounded integers and verify the resulting certificate with `proof/valid?`:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
+      "quote",
+      "verify-protocols"
+    ],
+    1,
     [
-      "doc_block",
-      "verify-protocols",
-      2,
-      "example",
-      [
-        "quote",
-        {
-          "name": "LsmSpine Z-set weight conservation",
-          "program": [
-            "begin",
-            [
-              "define",
-              "res",
-              [
-                "proof/prove",
-                {
-                  "vars": {
-                    "mem": "value/integer?",
-                    "sst": "value/integer?",
-                    "total": "value/integer?"
-                  },
-                  "init": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s",
-                          "mem"
-                        ],
-                        0
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s",
-                          "sst"
-                        ],
-                        0
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s",
-                          "total"
-                        ],
-                        0
-                      ]
-                    ]
-                  ],
-                  "invariant": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "=",
-                      [
-                        "number/add",
-                        [
-                          "object/get",
-                          "s",
-                          "mem"
-                        ],
-                        [
-                          "object/get",
-                          "s",
-                          "sst"
-                        ]
-                      ],
-                      [
-                        "object/get",
-                        "s",
-                        "total"
-                      ]
-                    ]
-                  ],
-                  "next": [
-                    "lambda",
-                    [
-                      "s",
-                      "s2"
-                    ],
-                    [
-                      "or",
-                      [
-                        "and",
-                        [
-                          "=",
-                          [
-                            "object/get",
-                            "s2",
-                            "mem"
-                          ],
-                          [
-                            "number/add",
-                            [
-                              "object/get",
-                              "s",
-                              "mem"
-                            ],
-                            1
-                          ]
-                        ],
-                        [
-                          "=",
-                          [
-                            "object/get",
-                            "s2",
-                            "sst"
-                          ],
-                          [
-                            "object/get",
-                            "s",
-                            "sst"
-                          ]
-                        ],
-                        [
-                          "=",
-                          [
-                            "object/get",
-                            "s2",
-                            "total"
-                          ],
-                          [
-                            "number/add",
-                            [
-                              "object/get",
-                              "s",
-                              "total"
-                            ],
-                            1
-                          ]
-                        ]
-                      ],
-                      [
-                        "and",
-                        [
-                          "=",
-                          [
-                            "object/get",
-                            "s2",
-                            "mem"
-                          ],
-                          0
-                        ],
-                        [
-                          "=",
-                          [
-                            "object/get",
-                            "s2",
-                            "sst"
-                          ],
-                          [
-                            "number/add",
-                            [
-                              "object/get",
-                              "s",
-                              "sst"
-                            ],
-                            [
-                              "object/get",
-                              "s",
-                              "mem"
-                            ]
-                          ]
-                        ],
-                        [
-                          "=",
-                          [
-                            "object/get",
-                            "s2",
-                            "total"
-                          ],
-                          [
-                            "object/get",
-                            "s",
-                            "total"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  "property": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "=",
-                      [
-                        "number/add",
-                        [
-                          "object/get",
-                          "s",
-                          "mem"
-                        ],
-                        [
-                          "object/get",
-                          "s",
-                          "sst"
-                        ]
-                      ],
-                      [
-                        "object/get",
-                        "s",
-                        "total"
-                      ]
-                    ]
-                  ]
-                }
-              ]
-            ],
-            {
-              "proved": [
-                "object/get",
-                "res",
-                "proved"
-              ],
-              "valid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "res",
-                  "proof"
-                ]
-              ]
-            }
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "verify-protocols-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\"begin\",\n  [\"define\", \"res\",\n    [\"proof/prove\", {\n      \"vars\": {\"mem\": \"value/integer?\", \"sst\": \"value/integer?\", \"total\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"],\n        [\"and\", [\"=\", [\"object/get\", \"s\", \"mem\"], 0], [\"=\", [\"object/get\", \"s\", \"sst\"], 0], [\"=\", [\"object/get\", \"s\", \"total\"], 0]]],\n      \"invariant\": [\"lambda\", [\"s\"],\n        [\"=\", [\"number/add\", [\"object/get\", \"s\", \"mem\"], [\"object/get\", \"s\", \"sst\"]], [\"object/get\", \"s\", \"total\"]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"or\",\n          [\"and\",\n            [\"=\", [\"object/get\", \"s2\", \"mem\"], [\"number/add\", [\"object/get\", \"s\", \"mem\"], 1]],\n            [\"=\", [\"object/get\", \"s2\", \"sst\"], [\"object/get\", \"s\", \"sst\"]],\n            [\"=\", [\"object/get\", \"s2\", \"total\"], [\"number/add\", [\"object/get\", \"s\", \"total\"], 1]]],\n          [\"and\",\n            [\"=\", [\"object/get\", \"s2\", \"mem\"], 0],\n            [\"=\", [\"object/get\", \"s2\", \"sst\"], [\"number/add\", [\"object/get\", \"s\", \"sst\"], [\"object/get\", \"s\", \"mem\"]]],\n            [\"=\", [\"object/get\", \"s2\", \"total\"], [\"object/get\", \"s\", \"total\"]]]]],\n      \"property\": [\"lambda\", [\"s\"],\n        [\"=\", [\"number/add\", [\"object/get\", \"s\", \"mem\"], [\"object/get\", \"s\", \"sst\"]], [\"object/get\", \"s\", \"total\"]]]\n    }]],\n  {\"proved\": [\"object/get\", \"res\", \"proved\"], \"valid\": [\"proof/valid?\", [\"object/get\", \"res\", \"proof\"]]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "verify-protocols-section-3",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "inline": true,
-                  "text": "Catch a protocol bug with bounded model checking (`proof/prove`)"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "When a transition breaks a safety property — here, a lost OCC update where `committed` advances without bumping `rev` — `proof/prove` (with `depth`) returns the minimal symbolic counterexample trace and depth:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "Lion's verification library combines TLA+-style temporal checking, TLAPS-style inductive invariants, Apalache-style bounded model checking, directed term rewriting, and 1-UIP CDCL SAT solving — all zero-I/O and backed by certificates that [`proof/valid?`](#module-proof) checks independently without trusting the prover."
+                ]
+              }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      4,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Detecting a stale OCC write with proof/prove BMC",
-          "program": [
-            "begin",
-            [
-              "define",
-              "res",
-              [
-                "proof/prove",
-                {
-                  "depth": 3,
-                  "vars": {
-                    "rev": "value/integer?",
-                    "committed": "value/integer?"
-                  },
-                  "init": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s",
-                          "rev"
-                        ],
-                        0
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s",
-                          "committed"
-                        ],
-                        0
-                      ]
-                    ]
-                  ],
-                  "next": [
-                    "lambda",
-                    [
-                      "s",
-                      "s2"
-                    ],
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s2",
-                          "rev"
-                        ],
-                        [
-                          "object/get",
-                          "s",
-                          "rev"
-                        ]
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s2",
-                          "committed"
-                        ],
-                        [
-                          "number/add",
-                          [
-                            "object/get",
-                            "s",
-                            "committed"
-                          ],
-                          1
-                        ]
-                      ]
-                    ]
-                  ],
-                  "property": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "=",
-                      [
-                        "object/get",
-                        "s",
-                        "committed"
-                      ],
-                      [
-                        "object/get",
-                        "s",
-                        "rev"
-                      ]
-                    ]
-                  ]
-                }
-              ]
-            ],
-            {
-              "proved": [
-                "object/get",
-                "res",
-                "proved"
-              ],
-              "depth": [
-                "object/get",
-                "res",
-                "depth"
-              ],
-              "trace": [
-                "object/get",
-                "res",
-                "trace"
-              ]
-            }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"res\",\n    [\"proof/prove\", {\n      \"depth\": 3,\n      \"vars\": {\"rev\": \"value/integer?\", \"committed\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"rev\"], 0], [\"=\", [\"object/get\", \"s\", \"committed\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"and\",\n          [\"=\", [\"object/get\", \"s2\", \"rev\"], [\"object/get\", \"s\", \"rev\"]],\n          [\"=\", [\"object/get\", \"s2\", \"committed\"], [\"number/add\", [\"object/get\", \"s\", \"committed\"], 1]]]],\n      \"property\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"committed\"], [\"object/get\", \"s\", \"rev\"]]]\n    }]],\n  {\"proved\": [\"object/get\", \"res\", \"proved\"], \"depth\": [\"object/get\", \"res\", \"depth\"], \"trace\": [\"object/get\", \"res\", \"trace\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "verify-protocols-section-5",
-          "program": [
-            "ui/prose",
+          [
+            "ui/heading",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "inline": true,
-                  "text": "Prove progress under fairness (`proof/liveness`) and log refinement (`proof/prove`)"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Weak fairness (`wf`) rules out infinite stuttering so a follower reaches a quorum of votes, and `proof/prove` checks that buffered local appends followed by quorum acknowledgements refine an abstract single-log commit counter:"
-                  ]
-                }
-              ]
+              {
+                "level": 2,
+                "inline": true,
+                "text": "Prove an unbounded conservation invariant (`proof/prove`)"
+              }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      6,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Quorum election liveness and buffered log refinement",
-          "program": [
-            "begin",
-            [
-              "define",
-              "elect",
-              [
-                "lambda",
-                [
-                  "v",
-                  "act"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "=",
-                      "act",
-                      "heartbeat"
-                    ],
-                    "v"
-                  ],
-                  [
-                    [
-                      "number/lessThan",
-                      "v",
-                      2
-                    ],
-                    [
-                      "number/add",
-                      "v",
-                      1
-                    ]
-                  ],
-                  [
-                    "else",
-                    null
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "live",
-              [
-                "proof/liveness",
-                {
-                  "actions": [
-                    "array/make",
-                    "heartbeat",
-                    "grant_vote"
-                  ],
-                  "init": [
-                    "array/make",
-                    0
-                  ],
-                  "p": 0,
-                  "q": 2,
-                  "step": "elect",
-                  "wf": [
-                    "array/make",
-                    "grant_vote"
-                  ]
-                }
-              ]
-            ],
-            [
-              "define",
-              "wal",
-              [
-                "lambda",
-                [
-                  "s",
-                  "act"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "boolean/and",
-                      [
-                        "=",
-                        "act",
-                        "buffer"
-                      ],
-                      [
-                        "number/lessThan",
-                        [
-                          "object/get",
-                          "s",
-                          "pending"
-                        ],
-                        1
-                      ]
-                    ],
-                    {
-                      "committed": [
-                        "object/get",
-                        "s",
-                        "committed"
-                      ],
-                      "pending": [
-                        "number/add",
-                        [
-                          "object/get",
-                          "s",
-                          "pending"
-                        ],
-                        1
-                      ]
-                    }
-                  ],
-                  [
-                    [
-                      "boolean/and",
-                      [
-                        "=",
-                        "act",
-                        "commit"
-                      ],
-                      [
-                        "boolean/and",
-                        [
-                          "number/greaterThan",
-                          [
-                            "object/get",
-                            "s",
-                            "pending"
-                          ],
-                          0
-                        ],
-                        [
-                          "number/lessThan",
-                          [
-                            "object/get",
-                            "s",
-                            "committed"
-                          ],
-                          2
-                        ]
-                      ]
-                    ],
-                    {
-                      "committed": [
-                        "number/add",
-                        [
-                          "object/get",
-                          "s",
-                          "committed"
-                        ],
-                        1
-                      ],
-                      "pending": [
-                        "number/subtract",
-                        [
-                          "object/get",
-                          "s",
-                          "pending"
-                        ],
-                        1
-                      ]
-                    }
-                  ],
-                  [
-                    "else",
-                    null
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "ref_cert",
-              [
-                "proof/prove",
-                {
-                  "abstract": {
-                    "init": [
-                      "array/make",
-                      0
-                    ],
-                    "step": [
-                      "lambda",
-                      [
-                        "a1",
-                        "a2"
-                      ],
-                      [
-                        "=",
-                        "a2",
-                        [
-                          "number/add",
-                          "a1",
-                          1
-                        ]
-                      ]
-                    ]
-                  },
-                  "concrete": {
-                    "actions": [
-                      "array/make",
-                      "buffer",
-                      "commit"
-                    ],
-                    "init": [
-                      "array/make",
-                      {
-                        "committed": 0,
-                        "pending": 0
-                      }
-                    ],
-                    "step": "wal"
-                  },
-                  "map": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "object/get",
-                      "s",
-                      "committed"
-                    ]
-                  ]
-                }
-              ]
-            ],
-            {
-              "live": [
-                "object/get",
-                "live",
-                "holds"
-              ],
-              "liveValid": [
-                "proof/valid?",
-                "live"
-              ],
-              "refines": [
-                "object/get",
-                "ref_cert",
-                "refines"
-              ],
-              "refinesValid": [
-                "proof/valid?",
-                "ref_cert"
-              ]
-            }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"elect\", [\"lambda\", [\"v\", \"act\"],\n    [\"cond\",\n      [[\"=\", \"act\", \"heartbeat\"], \"v\"],\n      [[\"number/lessThan\", \"v\", 2], [\"number/add\", \"v\", 1]],\n      [\"else\", null]]]],\n  [\"define\", \"live\",\n    [\"proof/liveness\", {\n      \"actions\": [\"array/make\", \"heartbeat\", \"grant_vote\"],\n      \"init\": [\"array/make\", 0],\n      \"p\": 0,\n      \"q\": 2,\n      \"step\": \"elect\",\n      \"wf\": [\"array/make\", \"grant_vote\"]\n    }]],\n  [\"define\", \"wal\", [\"lambda\", [\"s\", \"act\"],\n    [\"cond\",\n      [[\"boolean/and\", [\"=\", \"act\", \"buffer\"], [\"number/lessThan\", [\"object/get\", \"s\", \"pending\"], 1]],\n        {\"committed\": [\"object/get\", \"s\", \"committed\"], \"pending\": [\"number/add\", [\"object/get\", \"s\", \"pending\"], 1]}],\n      [[\"boolean/and\", [\"=\", \"act\", \"commit\"], [\"boolean/and\", [\"number/greaterThan\", [\"object/get\", \"s\", \"pending\"], 0], [\"number/lessThan\", [\"object/get\", \"s\", \"committed\"], 2]]],\n        {\"committed\": [\"number/add\", [\"object/get\", \"s\", \"committed\"], 1], \"pending\": [\"number/subtract\", [\"object/get\", \"s\", \"pending\"], 1]}],\n      [\"else\", null]]]],\n  [\"define\", \"ref_cert\",\n    [\"proof/prove\", {\n      \"abstract\": {\"init\": [\"array/make\", 0], \"step\": [\"lambda\", [\"a1\", \"a2\"], [\"=\", \"a2\", [\"number/add\", \"a1\", 1]]]},\n      \"concrete\": {\"actions\": [\"array/make\", \"buffer\", \"commit\"], \"init\": [\"array/make\", {\"committed\": 0, \"pending\": 0}], \"step\": \"wal\"},\n      \"map\": [\"lambda\", [\"s\"], [\"object/get\", \"s\", \"committed\"]]\n    }]],\n  {\"live\": [\"object/get\", \"live\", \"holds\"], \"liveValid\": [\"proof/valid?\", \"live\"], \"refines\": [\"object/get\", \"ref_cert\", \"refines\"], \"refinesValid\": [\"proof/valid?\", \"ref_cert\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "verify-protocols-section-7",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "inline": true,
-                  "text": "Verify conservation laws and quorum exclusion (`proof/prove`)"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`proof/prove` verifies integer conservation identities and dispatches `{clauses: ...}` to CDCL SAT to prove that two candidates cannot both obtain a 2-of-3 quorum when every node casts at most one vote, producing a kernel-verified RUP UNSAT proof:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "To prove that an `LsmSpine` memtable and SSTable always conserve total Z-set weight across arbitrary inserts, retractions, and flushes, state `init`, `invariant`, `next`, and `property` over unbounded integers and verify the resulting certificate with `proof/valid?`:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "verify-protocols",
-      8,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Conservation identity and 3-node quorum RUP proof",
-          "program": [
-            "begin",
-            [
-              "define",
-              "cons",
-              [
-                "proof/prove",
-                [
-                  "not",
-                  [
-                    "exists",
-                    [
-                      [
-                        "?x",
-                        "value/integer?"
-                      ],
-                      [
-                        "?y",
-                        "value/integer?"
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "number/add",
-                          "?x",
-                          [
-                            "number/subtract",
-                            "?y",
-                            "?y"
-                          ]
-                        ],
-                        "?x"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "quorum",
-              [
-                "proof/prove",
-                [
-                  "quote",
-                  [
-                    "and",
-                    [
-                      "not",
-                      [
-                        "and",
-                        "a1",
-                        "b1"
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "and",
-                        "a2",
-                        "b2"
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "and",
-                        "a3",
-                        "b3"
-                      ]
-                    ],
-                    [
-                      "or",
-                      [
-                        "and",
-                        "a1",
-                        "a2"
-                      ],
-                      [
-                        "and",
-                        "a1",
-                        "a3"
-                      ],
-                      [
-                        "and",
-                        "a2",
-                        "a3"
-                      ]
-                    ],
-                    [
-                      "or",
-                      [
-                        "and",
-                        "b1",
-                        "b2"
-                      ],
-                      [
-                        "and",
-                        "b1",
-                        "b3"
-                      ],
-                      [
-                        "and",
-                        "b2",
-                        "b3"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            {
-              "consProved": [
-                "object/get",
-                "cons",
-                "proved"
-              ],
-              "consValid": [
-                "proof/valid?",
-                "cons"
-              ],
-              "quorumSat": [
-                "object/get",
-                "quorum",
-                "satisfiable"
-              ],
-              "quorumValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "quorum",
-                  "proof"
-                ]
-              ]
-            }
+      "quote",
+      "verify-protocols"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "LsmSpine Z-set weight conservation",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"p\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"lia\"\n          ],\n          \"sys\": [\n            \"quote\",\n            [\n              {\n                \"coeffs\": [\n                  1,\n                  1\n                ],\n                \"rhs\": 10\n              },\n              {\n                \"coeffs\": [\n                  -1,\n                  -1\n                ],\n                \"rhs\": -11\n              }\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"p\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"verified\": [\n      \"verify\",\n      [\n        \"get\",\n        \"p\",\n        [\n          \"quote\",\n          \"certId\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "verify-protocols-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\"begin\",\n  [\"define\", \"cons\",\n    [\"proof/prove\", [\"not\", [\"exists\", [[\"?x\", \"value/integer?\"], [\"?y\", \"value/integer?\"]],\n      [\"not\", [\"=\", [\"number/add\", \"?x\", [\"number/subtract\", \"?y\", \"?y\"]], \"?x\"]]]]]],\n  [\"define\", \"quorum\",\n    [\"proof/prove\", [\"quote\",\n      [\"and\",\n        [\"not\", [\"and\", \"a1\", \"b1\"]],\n        [\"not\", [\"and\", \"a2\", \"b2\"]],\n        [\"not\", [\"and\", \"a3\", \"b3\"]],\n        [\"or\", [\"and\", \"a1\", \"a2\"], [\"and\", \"a1\", \"a3\"], [\"and\", \"a2\", \"a3\"]],\n        [\"or\", [\"and\", \"b1\", \"b2\"], [\"and\", \"b1\", \"b3\"], [\"and\", \"b2\", \"b3\"]]]]]],\n  {\"consProved\": [\"object/get\", \"cons\", \"proved\"], \"consValid\": [\"proof/valid?\", \"cons\"], \"quorumSat\": [\"object/get\", \"quorum\", \"satisfiable\"], \"quorumValid\": [\"proof/valid?\", [\"object/get\", \"quorum\", \"proof\"]]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      9,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "verify-protocols-section-9",
-          "program": [
-            "ui/prose",
+          [
+            "ui/heading",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "inline": true,
-                  "text": "Combine SAT, arithmetic, polynomials, and EUF with DPLL(T) (`proof/prove`)"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`proof/prove` runs a lazy DPLL(T) loop over CDCL SAT, exact linear integer/rational arithmetic, polynomial sum-of-squares, and EUF congruence closure with Nelson-Oppen equality sharing — returning a `dpll-t` certificate independently checked by `proof/valid?`:"
-                  ]
-                }
-              ]
+              {
+                "level": 2,
+                "inline": true,
+                "text": "Catch a protocol bug with bounded model checking (`proof/prove`)"
+              }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      10,
-      "example",
-      [
-        "quote",
-        {
-          "name": "DPLL(T) Nelson-Oppen LIA+EUF and sum-of-squares proof",
-          "program": [
-            "begin",
-            [
-              "define",
-              "nelson_oppen",
-              [
-                "proof/prove",
-                [
-                  "quote",
-                  [
-                    "and",
-                    [
-                      "<=",
-                      "x",
-                      "y"
-                    ],
-                    [
-                      "<=",
-                      "y",
-                      "x"
-                    ],
-                    [
-                      "!=",
-                      [
-                        "f",
-                        "x"
-                      ],
-                      [
-                        "f",
-                        "y"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "sos",
-              [
-                "proof/prove",
-                [
-                  "quote",
-                  [
-                    "<",
-                    [
-                      "+",
-                      [
-                        "*",
-                        "a",
-                        "a"
-                      ],
-                      [
-                        "*",
-                        "b",
-                        "b"
-                      ],
-                      1
-                    ],
-                    0
-                  ]
-                ]
-              ]
-            ],
-            {
-              "noSat": [
-                "object/get",
-                "nelson_oppen",
-                "satisfiable"
-              ],
-              "noValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "nelson_oppen",
-                  "proof"
-                ]
-              ],
-              "sosSat": [
-                "object/get",
-                "sos",
-                "satisfiable"
-              ],
-              "sosValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "sos",
-                  "proof"
-                ]
-              ]
-            }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"nelson_oppen\",\n    [\"proof/prove\", [\"quote\",\n      [\"and\",\n        [\"<=\", \"x\", \"y\"],\n        [\"<=\", \"y\", \"x\"],\n        [\"!=\", [\"f\", \"x\"], [\"f\", \"y\"]]]]]],\n  [\"define\", \"sos\",\n    [\"proof/prove\", [\"quote\",\n      [\"<\", [\"+\", [\"*\", \"a\", \"a\"], [\"*\", \"b\", \"b\"], 1], 0]]]],\n  {\"noSat\": [\"object/get\", \"nelson_oppen\", \"satisfiable\"],\n   \"noValid\": [\"proof/valid?\", [\"object/get\", \"nelson_oppen\", \"proof\"]],\n   \"sosSat\": [\"object/get\", \"sos\", \"satisfiable\"],\n   \"sosValid\": [\"proof/valid?\", [\"object/get\", \"sos\", \"proof\"]]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      11,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "verify-protocols-section-11",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "inline": true,
-                  "text": "Verify arrays, records, and automated `k`-induction"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`proof/prove` also decides McCarthy's Theory of Arrays (`select`/`store`) and record updates (`object/get`/`object/set`) with kernel-checked `array-axiom` certificates and bidirectional Nelson-Oppen equality sharing, while invariant specs accept `{\"k\": n}` for automated `k`-induction on pipelines that are not 1-inductive:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "When a transition breaks a safety property — here, a lost OCC update where `committed` advances without bumping `rev` — `proof/prove` (with `depth`) returns the minimal symbolic counterexample trace and depth:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "verify-protocols",
-      12,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Theory of Arrays (QF_AUFLIA) and k-induction (k=2)",
-          "program": [
-            "begin",
-            [
-              "define",
-              "arr",
-              [
-                "proof/prove",
-                [
-                  "quote",
-                  [
-                    "and",
-                    [
-                      "=",
-                      "b",
-                      [
-                        "store",
-                        "a",
-                        "i",
-                        10
-                      ]
-                    ],
-                    [
-                      "<=",
-                      "i",
-                      "j"
-                    ],
-                    [
-                      "<=",
-                      "j",
-                      "i"
-                    ],
-                    [
-                      "<",
-                      [
-                        "select",
-                        "b",
-                        "j"
-                      ],
-                      10
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "pipe",
-              [
-                "proof/prove",
-                {
-                  "vars": {
-                    "a": "value/integer?",
-                    "b": "value/integer?"
-                  },
-                  "init": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s",
-                          "a"
-                        ],
-                        0
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s",
-                          "b"
-                        ],
-                        0
-                      ]
-                    ]
-                  ],
-                  "next": [
-                    "lambda",
-                    [
-                      "s",
-                      "s2"
-                    ],
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s2",
-                          "a"
-                        ],
-                        1
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s2",
-                          "b"
-                        ],
-                        [
-                          "object/get",
-                          "s",
-                          "a"
-                        ]
-                      ]
-                    ]
-                  ],
-                  "invariant": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "number/greaterThanOrEqualTo",
-                      [
-                        "object/get",
-                        "s",
-                        "b"
-                      ],
-                      0
-                    ]
-                  ],
-                  "k": 3
-                }
-              ]
-            ],
-            {
-              "arrValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "arr",
-                  "proof"
-                ]
-              ],
-              "pipeK": [
-                "object/get",
-                "pipe",
-                "k"
-              ],
-              "pipeValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "pipe",
-                  "proof"
-                ]
-              ]
-            }
+      "quote",
+      "verify-protocols"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Detecting a stale OCC write with proof/prove BMC",
+        "source": "[\n  \"begin\",\n  [\n    \"store/commit\",\n    [\n      \"store/rev\"\n    ],\n    {\n      \"balance\": 100\n    }\n  ],\n  {\n    \"staleWrite\": [\n      \"store/commit\",\n      0,\n      {\n        \"balance\": 999\n      }\n    ],\n    \"freshWrite\": [\n      \"store/commit\",\n      [\n        \"store/rev\"\n      ],\n      {\n        \"balance\": 150\n      }\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "verify-protocols-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\"begin\",\n  [\"define\", \"arr\",\n    [\"proof/prove\", [\"quote\",\n      [\"and\",\n        [\"=\", \"b\", [\"store\", \"a\", \"i\", 10]],\n        [\"<=\", \"i\", \"j\"],\n        [\"<=\", \"j\", \"i\"],\n        [\"<\", [\"select\", \"b\", \"j\"], 10]]]]],\n  [\"define\", \"pipe\",\n    [\"proof/prove\", {\n      \"vars\": {\"a\": \"value/integer?\", \"b\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"a\"], 0], [\"=\", [\"object/get\", \"s\", \"b\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"], [\"and\", [\"=\", [\"object/get\", \"s2\", \"a\"], 1], [\"=\", [\"object/get\", \"s2\", \"b\"], [\"object/get\", \"s\", \"a\"]]]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"b\"], 0]],\n      \"k\": 3\n    }]],\n  {\"arrValid\": [\"proof/valid?\", [\"object/get\", \"arr\", \"proof\"]],\n   \"pipeK\": [\"object/get\", \"pipe\", \"k\"],\n   \"pipeValid\": [\"proof/valid?\", [\"object/get\", \"pipe\", \"proof\"]]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      13,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "verify-protocols-section-13",
-          "program": [
-            "ui/prose",
+          [
+            "ui/heading",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "inline": true,
-                  "text": "Quantified axioms (`forall` E-matching) and automatic invariant strengthening"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`proof/prove` supports universally quantified axioms via trigger-guided E-matching with kernel-checked `forall-inst` certificates, and invariant specs accept `{\"strengthen\": true}` to synthesize missing auxiliary linear lemmas from counterexamples to induction (PDR-lite) — emitting standard kernel-verified `inductive-invariant` proofs:"
-                  ]
-                }
-              ]
+              {
+                "level": 2,
+                "inline": true,
+                "text": "Prove progress under fairness (`proof/liveness`) and log refinement (`proof/prove`)"
+              }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      14,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Quantified forall E-matching and PDR-lite invariant strengthening",
-          "program": [
-            "begin",
-            [
-              "define",
-              "q",
-              [
-                "proof/prove",
-                [
-                  "quote",
-                  [
-                    "and",
-                    [
-                      "forall",
-                      [
-                        "x"
-                      ],
-                      [
-                        "=",
-                        [
-                          "inv",
-                          [
-                            "inv",
-                            "x"
-                          ]
-                        ],
-                        "x"
-                      ]
-                    ],
-                    [
-                      "=",
-                      [
-                        "inv",
-                        "a"
-                      ],
-                      "b"
-                    ],
-                    [
-                      "!=",
-                      [
-                        "inv",
-                        "b"
-                      ],
-                      "a"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "pdr",
-              [
-                "proof/prove",
-                {
-                  "vars": {
-                    "x": "value/integer?",
-                    "y": "value/integer?"
-                  },
-                  "init": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s",
-                          "x"
-                        ],
-                        0
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s",
-                          "y"
-                        ],
-                        0
-                      ]
-                    ]
-                  ],
-                  "next": [
-                    "lambda",
-                    [
-                      "s",
-                      "s2"
-                    ],
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s2",
-                          "x"
-                        ],
-                        [
-                          "number/add",
-                          [
-                            "object/get",
-                            "s",
-                            "x"
-                          ],
-                          1
-                        ]
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s2",
-                          "y"
-                        ],
-                        [
-                          "number/add",
-                          [
-                            "object/get",
-                            "s",
-                            "y"
-                          ],
-                          [
-                            "object/get",
-                            "s",
-                            "x"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  "invariant": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "number/greaterThanOrEqualTo",
-                      [
-                        "object/get",
-                        "s",
-                        "y"
-                      ],
-                      0
-                    ]
-                  ],
-                  "strengthen": true
-                }
-              ]
-            ],
-            {
-              "forallSat": [
-                "object/get",
-                "q",
-                "satisfiable"
-              ],
-              "forallValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "q",
-                  "proof"
-                ]
-              ],
-              "pdrProved": [
-                "object/get",
-                "pdr",
-                "proved"
-              ],
-              "pdrLemmas": [
-                "object/get",
-                "pdr",
-                "strengthened"
-              ],
-              "pdrValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "pdr",
-                  "proof"
-                ]
-              ]
-            }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"q\",\n    [\"proof/prove\", [\"quote\",\n      [\"and\",\n        [\"forall\", [\"x\"], [\"=\", [\"inv\", [\"inv\", \"x\"]], \"x\"]],\n        [\"=\", [\"inv\", \"a\"], \"b\"],\n        [\"!=\", [\"inv\", \"b\"], \"a\"]]]]],\n  [\"define\", \"pdr\",\n    [\"proof/prove\", {\n      \"vars\": {\"x\": \"value/integer?\", \"y\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"x\"], 0], [\"=\", [\"object/get\", \"s\", \"y\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"and\",\n          [\"=\", [\"object/get\", \"s2\", \"x\"], [\"number/add\", [\"object/get\", \"s\", \"x\"], 1]],\n          [\"=\", [\"object/get\", \"s2\", \"y\"], [\"number/add\", [\"object/get\", \"s\", \"y\"], [\"object/get\", \"s\", \"x\"]]]]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"y\"], 0]],\n      \"strengthen\": true\n    }]],\n  {\"forallSat\": [\"object/get\", \"q\", \"satisfiable\"],\n   \"forallValid\": [\"proof/valid?\", [\"object/get\", \"q\", \"proof\"]],\n   \"pdrProved\": [\"object/get\", \"pdr\", \"proved\"],\n   \"pdrLemmas\": [\"object/get\", \"pdr\", \"strengthened\"],\n   \"pdrValid\": [\"proof/valid?\", [\"object/get\", \"pdr\", \"proof\"]]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      15,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "verify-protocols-section-15",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "inline": true,
-                  "text": "Duality-certified linear & mixed-integer optimization (`proof/optimize`)"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`[\"proof/optimize\", \"min\" | \"max\", objective, goal]` computes the exact global optimum and achieving witness over continuous or integer constraints, paired with a Farkas / Chvátal-Gomory / Omega split duality proof bound to `optimal` so `proof/valid?` rejects any tampered value:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "Weak fairness (`wf`) rules out infinite stuttering so a follower reaches a quorum of votes, and `proof/prove` checks that buffered local appends followed by quorum acknowledgements refine an abstract single-log commit counter:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "verify-protocols",
-      16,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Kernel-verified mixed-integer optimization with proof/optimize",
-          "program": [
-            "begin",
-            [
-              "define",
-              "fleet",
-              [
-                "proof/optimize",
-                "min",
-                [
-                  "number/add",
-                  [
-                    "number/multiply",
-                    420,
-                    "?s"
-                  ],
-                  [
-                    "number/multiply",
-                    980,
-                    "?m"
-                  ]
-                ],
-                [
-                  "and",
-                  [
-                    "schema/fits?",
-                    "?s",
-                    "value/integer?"
-                  ],
-                  [
-                    "schema/fits?",
-                    "?m",
-                    "value/integer?"
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    "?s",
-                    0
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    "?m",
-                    0
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    [
-                      "number/add",
-                      "?s",
-                      "?m"
-                    ],
-                    3
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    [
-                      "number/add",
-                      [
-                        "number/multiply",
-                        120,
-                        "?s"
-                      ],
-                      [
-                        "number/multiply",
-                        320,
-                        "?m"
-                      ]
-                    ],
-                    700
-                  ]
-                ]
-              ]
-            ],
-            {
-              "optimalCost": [
-                "object/get",
-                "fleet",
-                "optimal"
-              ],
-              "witness": [
-                "object/get",
-                "fleet",
-                "witness"
-              ],
-              "kernelValid": [
-                "proof/valid?",
-                "fleet"
-              ],
-              "atLeast2240": [
-                "proof/valid?",
-                "fleet",
-                {
-                  "atLeast": 2240
-                }
-              ]
-            }
+      "quote",
+      "verify-protocols"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Quorum election liveness and buffered log refinement",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"live\",\n      [\n        \"check-system\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"liveness\"\n          ],\n          \"sys\": [\n            \"quote\",\n            {\n              \"states\": [\n                \"follower\",\n                \"candidate\",\n                \"leader\"\n              ],\n              \"init\": [\n                \"follower\"\n              ],\n              \"step\": {\n                \"follower\": [\n                  \"candidate\"\n                ],\n                \"candidate\": [\n                  \"leader\"\n                ],\n                \"leader\": [\n                  \"leader\"\n                ]\n              }\n            }\n          ],\n          \"goal\": [\n            \"quote\",\n            [\n              \"leader\"\n            ]\n          ],\n          \"fairness\": [\n            \"quote\",\n            [\n              {\n                \"name\": \"elect\",\n                \"kind\": \"WF\",\n                \"act\": {\n                  \"follower\": [\n                    \"candidate\"\n                  ],\n                  \"candidate\": [\n                    \"leader\"\n                  ]\n                }\n              }\n            ]\n          ]\n        }\n      ]\n    ],\n    [\n      \"ref\",\n      [\n        \"check-system\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"refinement\"\n          ],\n          \"conc\": [\n            \"quote\",\n            {\n              \"states\": [\n                \"b0\",\n                \"b1\",\n                \"c1\"\n              ],\n              \"init\": [\n                \"b0\"\n              ],\n              \"step\": {\n                \"b0\": [\n                  \"b1\"\n                ],\n                \"b1\": [\n                  \"c1\"\n                ],\n                \"c1\": [\n                  \"c1\"\n                ]\n              }\n            }\n          ],\n          \"abs\": [\n            \"quote\",\n            {\n              \"states\": [\n                \"s0\",\n                \"s1\"\n              ],\n              \"init\": [\n                \"s0\"\n              ],\n              \"step\": {\n                \"s0\": [\n                  \"s1\"\n                ],\n                \"s1\": [\n                  \"s1\"\n                ]\n              }\n            }\n          ],\n          \"map\": [\n            \"quote\",\n            {\n              \"b0\": \"s0\",\n              \"b1\": \"s0\",\n              \"c1\": \"s1\"\n            }\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"liveness\": [\n      \"get\",\n      \"live\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"refinement\": [\n      \"get\",\n      \"ref\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "verify-protocols-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\"begin\",\n  [\"define\", \"fleet\",\n    [\"proof/optimize\", \"min\",\n      [\"number/add\", [\"number/multiply\", 420, \"?s\"], [\"number/multiply\", 980, \"?m\"]],\n      [\"and\",\n        [\"schema/fits?\", \"?s\", \"value/integer?\"],\n        [\"schema/fits?\", \"?m\", \"value/integer?\"],\n        [\"number/greaterThanOrEqualTo\", \"?s\", 0],\n        [\"number/greaterThanOrEqualTo\", \"?m\", 0],\n        [\"number/greaterThanOrEqualTo\", [\"number/add\", \"?s\", \"?m\"], 3],\n        [\"number/greaterThanOrEqualTo\",\n          [\"number/add\", [\"number/multiply\", 120, \"?s\"], [\"number/multiply\", 320, \"?m\"]],\n          700]]]],\n  {\"optimalCost\": [\"object/get\", \"fleet\", \"optimal\"],\n   \"witness\": [\"object/get\", \"fleet\", \"witness\"],\n   \"kernelValid\": [\"proof/valid?\", \"fleet\"],\n   \"atLeast2240\": [\"proof/valid?\", \"fleet\", {\"atLeast\": 2240}]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      17,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "verify-protocols-section-17",
-          "program": [
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "inline": true,
+                "text": "Verify conservation laws and quorum exclusion (`proof/prove`)"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "inline": true,
-                  "text": "SMT bit-vectors & ADTs, general LTL, and WAL trace validation (`proof/prove`)"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`proof/prove` extends DPLL(T) to fixed-width bit-vectors, algebraic datatypes, array extensionality, and E-graph-modulo `forall` E-matching; `proof/liveness` checks general LTL formulas (`<>[]`, `[]<>`, `U`) and unbounded `variant` ranking functions; and `proof/prove` trace specs (`log`) validate live concrete or WAL state logs against abstract specs:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "`proof/prove` verifies integer conservation identities and dispatches `{clauses: ...}` to CDCL SAT to prove that two candidates cannot both obtain a 2-of-3 quorum when every node casts at most one vote, producing a kernel-verified RUP UNSAT proof:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "verify-protocols",
-      18,
-      "example",
-      [
-        "quote",
-        {
-          "name": "SMT bit-vectors/ADTs, LTL stabilization, and trace validation",
-          "program": [
-            "begin",
+      "quote",
+      "verify-protocols"
+    ],
+    8,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Conservation identity and 3-node quorum RUP proof",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"quorum\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"sat\"\n          ],\n          \"cnf\": [\n            \"quote\",\n            [\n              [\n                1,\n                2\n              ],\n              [\n                -1,\n                2\n              ],\n              [\n                1,\n                -2\n              ],\n              [\n                -1,\n                -2\n              ]\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"quorum\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"verified\": [\n      \"verify\",\n      [\n        \"get\",\n        \"quorum\",\n        [\n          \"quote\",\n          \"certId\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "verify-protocols-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
             [
-              "define",
-              "thm",
-              [
-                "proof/prove",
-                [
-                  "quote",
-                  [
-                    "and",
-                    [
-                      ">=",
-                      "x",
-                      0
-                    ],
-                    [
-                      "not",
-                      [
-                        "<",
-                        "x",
-                        [
-                          "+",
-                          [
-                            "+",
-                            "x",
-                            2
-                          ],
-                          1
-                        ]
-                      ]
-                    ]
-                  ]
+              "quote",
+              {
+                "level": 2,
+                "inline": true,
+                "text": "Combine SAT, arithmetic, polynomials, and EUF with DPLL(T) (`proof/prove`)"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`proof/prove` runs a lazy DPLL(T) loop over CDCL SAT, exact linear integer/rational arithmetic, polynomial sum-of-squares, and EUF congruence closure with Nelson-Oppen equality sharing — returning a `dpll-t` certificate independently checked by `proof/valid?`:"
                 ]
-              ]
-            ],
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    10,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "DPLL(T) Nelson-Oppen LIA+EUF and sum-of-squares proof",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"sos\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"sos\"\n          ],\n          \"poly\": [\n            \"quote\",\n            {\n              \"\": 1,\n              \"x:2\": 1,\n              \"y:2\": 1\n            }\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"sos\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"verified\": [\n      \"verify\",\n      [\n        \"get\",\n        \"sos\",\n        [\n          \"quote\",\n          \"certId\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    11,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "verify-protocols-section-11",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
             [
-              "define",
-              "bv",
+              "quote",
+              {
+                "level": 2,
+                "inline": true,
+                "text": "Verify arrays, records, and automated `k`-induction"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`proof/prove` also decides McCarthy's Theory of Arrays (`select`/`store`) and record updates (`object/get`/`object/set`) with kernel-checked `array-axiom` certificates and bidirectional Nelson-Oppen equality sharing, while invariant specs accept `{\"k\": n}` for automated `k`-induction on pipelines that are not 1-inductive:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    12,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Theory of Arrays (QF_AUFLIA) and k-induction (k=2)",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"p\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"lra\"\n          ],\n          \"sys\": [\n            \"quote\",\n            [\n              {\n                \"coeffs\": [\n                  1\n                ],\n                \"rhs\": 0\n              },\n              {\n                \"coeffs\": [\n                  -1\n                ],\n                \"rhs\": -1\n              }\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"p\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"verified\": [\n      \"verify\",\n      [\n        \"get\",\n        \"p\",\n        [\n          \"quote\",\n          \"certId\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    13,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "verify-protocols-section-13",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "inline": true,
+                "text": "Quantified axioms (`forall` E-matching) and automatic invariant strengthening"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`proof/prove` supports universally quantified axioms via trigger-guided E-matching with kernel-checked `forall-inst` certificates, and invariant specs accept `{\"strengthen\": true}` to synthesize missing auxiliary linear lemmas from counterexamples to induction (PDR-lite) — emitting standard kernel-verified `inductive-invariant` proofs:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    14,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Quantified forall E-matching and PDR-lite invariant strengthening",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"safe\",\n      [\n        \"check-system\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"safety\"\n          ],\n          \"sys\": [\n            \"quote\",\n            {\n              \"states\": [\n                \"s0\",\n                \"s1\",\n                \"s2\"\n              ],\n              \"init\": [\n                \"s0\"\n              ],\n              \"step\": {\n                \"s0\": [\n                  \"s1\"\n                ],\n                \"s1\": [\n                  \"s2\"\n                ],\n                \"s2\": [\n                  \"s2\"\n                ]\n              }\n            }\n          ],\n          \"prop\": [\n            \"quote\",\n            [\n              \"s0\",\n              \"s1\",\n              \"s2\"\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"safe\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"verified\": [\n      \"verify\",\n      [\n        \"get\",\n        \"safe\",\n        [\n          \"quote\",\n          \"certId\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    15,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "verify-protocols-section-15",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "inline": true,
+                "text": "Duality-certified linear & mixed-integer optimization (`proof/optimize`)"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`[\"proof/optimize\", \"min\" | \"max\", objective, goal]` computes the exact global optimum and achieving witness over continuous or integer constraints, paired with a Farkas / Chvátal-Gomory / Omega split duality proof bound to `optimal` so `proof/valid?` rejects any tampered value:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    16,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Kernel-verified mixed-integer optimization with proof/optimize",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"opt\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"lia\"\n          ],\n          \"sys\": [\n            \"quote\",\n            [\n              {\n                \"coeffs\": [\n                  -4,\n                  -8\n                ],\n                \"rhs\": -16\n              },\n              {\n                \"coeffs\": [\n                  1,\n                  0\n                ],\n                \"rhs\": 1\n              },\n              {\n                \"coeffs\": [\n                  0,\n                  1\n                ],\n                \"rhs\": 1\n              }\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"opt\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"verified\": [\n      \"verify\",\n      [\n        \"get\",\n        \"opt\",\n        [\n          \"quote\",\n          \"certId\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    17,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "verify-protocols-section-17",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "inline": true,
+                "text": "SMT bit-vectors & ADTs, general LTL, and WAL trace validation (`proof/prove`)"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`proof/prove` extends DPLL(T) to fixed-width bit-vectors, algebraic datatypes, array extensionality, and E-graph-modulo `forall` E-matching; `proof/liveness` checks general LTL formulas (`<>[]`, `[]<>`, `U`) and unbounded `variant` ranking functions; and `proof/prove` trace specs (`log`) validate live concrete or WAL state logs against abstract specs:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    18,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "SMT bit-vectors/ADTs, LTL stabilization, and trace validation",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"sat\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"sat\"\n          ],\n          \"cnf\": [\n            \"quote\",\n            [\n              [\n                1\n              ],\n              [\n                -1,\n                2\n              ],\n              [\n                -2\n              ]\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"sat\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"verified\": [\n      \"verify\",\n      [\n        \"get\",\n        \"sat\",\n        [\n          \"quote\",\n          \"certId\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    19,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "verify-protocols-section-19",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Unbounded symbolic refinement and ranking-function liveness"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Pass `concrete.vars` to a `proof/prove` refinement spec to verify stuttering refinement over infinite state spaces via SMT rather than finite-state exploration, and pass `variant` (plus `deadlockFree`) to `proof/liveness` to prove unbounded termination:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    20,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Symbolic unbounded refinement and ranking variant liveness",
+        "source": "[\n  \"check-system\",\n  {\n    \"kind\": [\n      \"quote\",\n      \"refinement\"\n    ],\n    \"conc\": [\n      \"quote\",\n      {\n        \"states\": [\n          \"idle\",\n          \"prep\",\n          \"commit\"\n        ],\n        \"init\": [\n          \"idle\"\n        ],\n        \"step\": {\n          \"idle\": [\n            \"prep\"\n          ],\n          \"prep\": [\n            \"commit\"\n          ],\n          \"commit\": [\n            \"commit\"\n          ]\n        }\n      }\n    ],\n    \"abs\": [\n      \"quote\",\n      {\n        \"states\": [\n          \"open\",\n          \"done\"\n        ],\n        \"init\": [\n          \"open\"\n        ],\n        \"step\": {\n          \"open\": [\n            \"done\"\n          ],\n          \"done\": [\n            \"done\"\n          ]\n        }\n      }\n    ],\n    \"map\": [\n      \"quote\",\n      {\n        \"idle\": \"open\",\n        \"prep\": \"open\",\n        \"commit\": \"done\"\n      }\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    21,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "verify-protocols-section-21",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Named actions, action properties, and conditional rewriting"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`proof/prove` invariant specs accept named `actions`, named `invariant` conjuncts, and TLA+-style `actionProperty` constraints, while SMT formulas handle McCarthy array extensionality and E-graph-modulo `forall` E-matching:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    22,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Named actions and SMT array extensionality",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"sym\",\n      [\n        \"check-system\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"symmetry\"\n          ],\n          \"sys\": [\n            \"quote\",\n            {\n              \"states\": [\n                \"n1_ok\",\n                \"n2_ok\"\n              ],\n              \"init\": [\n                \"n1_ok\",\n                \"n2_ok\"\n              ],\n              \"step\": {\n                \"n1_ok\": [\n                  \"n2_ok\"\n                ],\n                \"n2_ok\": [\n                  \"n1_ok\"\n                ]\n              }\n            }\n          ],\n          \"canon\": [\n            \"quote\",\n            {\n              \"n1_ok\": \"ok\",\n              \"n2_ok\": \"ok\"\n            }\n          ],\n          \"mode\": [\n            \"quote\",\n            \"safety\"\n          ],\n          \"prop\": [\n            \"quote\",\n            [\n              \"n1_ok\",\n              \"n2_ok\"\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"sym\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"quotientSize\": [\n      \"get\",\n      \"sym\",\n      [\n        \"quote\",\n        \"quotientSize\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    23,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "verify-protocols-section-23",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "inline": true,
+                "text": "Live rendered proof certificates (`@lionlang/ui`)"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Because Lion documentation itself is a Lion program, pages can run solvers at build time and render interactive-grade `ui/proof` cards directly into the document:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-protocols"
+    ],
+    24,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "Live Wave 2 proof certificates",
+        "program": [
+          "let",
+          [
+            [
+              "lra",
               [
-                "proof/prove",
+                "prove",
                 {
-                  "vars": {
-                    "x": "bv8"
-                  },
-                  "formula": [
+                  "kind": [
                     "quote",
-                    [
-                      "not",
-                      [
-                        "bv/eq",
-                        [
-                          "bv/xor",
-                          [
-                            "bv/xor",
-                            "x",
-                            [
-                              "bv/const",
-                              42,
-                              8
-                            ]
-                          ],
-                          [
-                            "bv/const",
-                            42,
-                            8
-                          ]
-                        ],
-                        "x"
-                      ]
-                    ]
-                  ]
-                }
-              ]
-            ],
-            [
-              "define",
-              "adt",
-              [
-                "proof/prove",
-                [
-                  "quote",
-                  [
-                    "=",
-                    [
-                      "nil"
-                    ],
-                    [
-                      "cons",
-                      1,
-                      "xs"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "ltl",
-              [
-                "proof/liveness",
-                {
-                  "actions": [
-                    "array/make",
-                    "dec",
-                    "stutter"
+                    "lra"
                   ],
-                  "init": [
-                    "array/make",
-                    2
-                  ],
-                  "step": [
-                    "lambda",
-                    [
-                      "s",
-                      "act"
-                    ],
-                    [
-                      "cond",
-                      [
-                        [
-                          "=",
-                          "act",
-                          "stutter"
-                        ],
-                        "s"
-                      ],
-                      [
-                        [
-                          "number/greaterThan",
-                          "s",
-                          0
-                        ],
-                        [
-                          "number/subtract",
-                          "s",
-                          1
-                        ]
-                      ],
-                      [
-                        "else",
-                        0
-                      ]
-                    ]
-                  ],
-                  "wf": [
-                    "array/make",
-                    "dec"
-                  ],
-                  "formula": [
-                    "quote",
-                    [
-                      "eventually",
-                      [
-                        "always",
-                        0
-                      ]
-                    ]
-                  ]
-                }
-              ]
-            ],
-            [
-              "define",
-              "tr",
-              [
-                "proof/prove",
-                {
-                  "init": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "=",
-                      [
-                        "object/get",
-                        "s",
-                        "epoch"
-                      ],
-                      0
-                    ]
-                  ],
-                  "actions": {
-                    "advance": [
-                      "lambda",
-                      [
-                        "s1",
-                        "s2"
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s2",
-                          "epoch"
-                        ],
-                        [
-                          "number/add",
-                          [
-                            "object/get",
-                            "s1",
-                            "epoch"
-                          ],
-                          1
-                        ]
-                      ]
-                    ]
-                  },
-                  "actionProperty": [
-                    "lambda",
-                    [
-                      "s1",
-                      "s2"
-                    ],
-                    [
-                      "number/greaterThanOrEqualTo",
-                      [
-                        "object/get",
-                        "s2",
-                        "epoch"
-                      ],
-                      [
-                        "object/get",
-                        "s1",
-                        "epoch"
-                      ]
-                    ]
-                  ],
-                  "trace": [
+                  "sys": [
                     "quote",
                     [
                       {
-                        "epoch": 0
+                        "coeffs": [
+                          1
+                        ],
+                        "rhs": 0
                       },
                       {
-                        "epoch": 1
-                      },
-                      {
-                        "epoch": 1
-                      },
-                      {
-                        "epoch": 2
+                        "coeffs": [
+                          -1
+                        ],
+                        "rhs": -1
                       }
                     ]
                   ]
                 }
               ]
             ],
-            {
-              "thmUnsat": [
-                "boolean/not",
-                [
-                  "object/get",
-                  "thm",
-                  "satisfiable"
-                ]
-              ],
-              "thmValid": [
-                "proof/valid?",
-                "thm"
-              ],
-              "bvValid": [
-                "proof/valid?",
-                "bv"
-              ],
-              "adtValid": [
-                "proof/valid?",
-                "adt"
-              ],
-              "ltlHolds": [
-                "object/get",
-                "ltl",
-                "holds"
-              ],
-              "ltlValid": [
-                "proof/valid?",
-                "ltl"
-              ],
-              "traceActions": [
-                "object/get",
-                "tr",
-                "matchedActions"
-              ],
-              "traceValid": [
-                "proof/valid?",
-                "tr"
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"thm\", [\"proof/prove\", [\"quote\", [\"and\", [\">=\", \"x\", 0], [\"not\", [\"<\", \"x\", [\"+\", [\"+\", \"x\", 2], 1]]]]]]],\n  [\"define\", \"bv\",\n    [\"proof/prove\", {\n      \"vars\": {\"x\": \"bv8\"},\n      \"formula\": [\"quote\", [\"not\", [\"bv/eq\", [\"bv/xor\", [\"bv/xor\", \"x\", [\"bv/const\", 42, 8]], [\"bv/const\", 42, 8]], \"x\"]]]\n    }]],\n  [\"define\", \"adt\",\n    [\"proof/prove\", [\"quote\", [\"=\", [\"nil\"], [\"cons\", 1, \"xs\"]]]]],\n  [\"define\", \"ltl\",\n    [\"proof/liveness\", {\n      \"actions\": [\"array/make\", \"dec\", \"stutter\"],\n      \"init\": [\"array/make\", 2],\n      \"step\": [\"lambda\", [\"s\", \"act\"],\n        [\"cond\",\n          [[\"=\", \"act\", \"stutter\"], \"s\"],\n          [[\"number/greaterThan\", \"s\", 0], [\"number/subtract\", \"s\", 1]],\n          [\"else\", 0]]],\n      \"wf\": [\"array/make\", \"dec\"],\n      \"formula\": [\"quote\", [\"eventually\", [\"always\", 0]]]\n    }]],\n  [\"define\", \"tr\",\n    [\"proof/prove\", {\n      \"init\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"epoch\"], 0]],\n      \"actions\": {\n        \"advance\": [\"lambda\", [\"s1\", \"s2\"], [\"=\", [\"object/get\", \"s2\", \"epoch\"], [\"number/add\", [\"object/get\", \"s1\", \"epoch\"], 1]]]\n      },\n      \"actionProperty\": [\"lambda\", [\"s1\", \"s2\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s2\", \"epoch\"], [\"object/get\", \"s1\", \"epoch\"]]],\n      \"trace\": [\"quote\", [{\"epoch\": 0}, {\"epoch\": 1}, {\"epoch\": 1}, {\"epoch\": 2}]]\n    }]],\n  {\"thmUnsat\": [\"boolean/not\", [\"object/get\", \"thm\", \"satisfiable\"]],\n   \"thmValid\": [\"proof/valid?\", \"thm\"],\n   \"bvValid\": [\"proof/valid?\", \"bv\"],\n   \"adtValid\": [\"proof/valid?\", \"adt\"],\n   \"ltlHolds\": [\"object/get\", \"ltl\", \"holds\"],\n   \"ltlValid\": [\"proof/valid?\", \"ltl\"],\n   \"traceActions\": [\"object/get\", \"tr\", \"matchedActions\"],\n   \"traceValid\": [\"proof/valid?\", \"tr\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      19,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "verify-protocols-section-19",
-          "program": [
-            "ui/prose",
             [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
+              "sat",
               [
-                "quote",
+                "prove",
                 {
-                  "level": 2,
-                  "text": "Unbounded symbolic refinement and ranking-function liveness"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Pass `concrete.vars` to a `proof/prove` refinement spec to verify stuttering refinement over infinite state spaces via SMT rather than finite-state exploration, and pass `variant` (plus `deadlockFree`) to `proof/liveness` to prove unbounded termination:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      20,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Symbolic unbounded refinement and ranking variant liveness",
-          "program": [
-            "begin",
-            [
-              "define",
-              "symRef",
-              [
-                "proof/prove",
-                {
-                  "concrete": {
-                    "vars": {
-                      "c": "value/integer?",
-                      "buf": "value/integer?"
-                    },
-                    "init": [
-                      "lambda",
-                      [
-                        "s"
-                      ],
-                      [
-                        "and",
-                        [
-                          "=",
-                          [
-                            "object/get",
-                            "s",
-                            "c"
-                          ],
-                          0
-                        ],
-                        [
-                          "=",
-                          [
-                            "object/get",
-                            "s",
-                            "buf"
-                          ],
-                          0
-                        ]
-                      ]
-                    ],
-                    "invariant": [
-                      "lambda",
-                      [
-                        "s"
-                      ],
-                      [
-                        "and",
-                        [
-                          "number/greaterThanOrEqualTo",
-                          [
-                            "object/get",
-                            "s",
-                            "c"
-                          ],
-                          0
-                        ],
-                        [
-                          "number/greaterThanOrEqualTo",
-                          [
-                            "object/get",
-                            "s",
-                            "buf"
-                          ],
-                          0
-                        ]
-                      ]
-                    ],
-                    "next": [
-                      "lambda",
-                      [
-                        "s",
-                        "s2"
-                      ],
-                      [
-                        "or",
-                        [
-                          "and",
-                          [
-                            "=",
-                            [
-                              "object/get",
-                              "s2",
-                              "c"
-                            ],
-                            [
-                              "object/get",
-                              "s",
-                              "c"
-                            ]
-                          ],
-                          [
-                            "=",
-                            [
-                              "object/get",
-                              "s2",
-                              "buf"
-                            ],
-                            [
-                              "number/add",
-                              [
-                                "object/get",
-                                "s",
-                                "buf"
-                              ],
-                              1
-                            ]
-                          ]
-                        ],
-                        [
-                          "and",
-                          [
-                            "number/greaterThan",
-                            [
-                              "object/get",
-                              "s",
-                              "buf"
-                            ],
-                            0
-                          ],
-                          [
-                            "=",
-                            [
-                              "object/get",
-                              "s2",
-                              "c"
-                            ],
-                            [
-                              "number/add",
-                              [
-                                "object/get",
-                                "s",
-                                "c"
-                              ],
-                              1
-                            ]
-                          ],
-                          [
-                            "=",
-                            [
-                              "object/get",
-                              "s2",
-                              "buf"
-                            ],
-                            [
-                              "number/subtract",
-                              [
-                                "object/get",
-                                "s",
-                                "buf"
-                              ],
-                              1
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  },
-                  "abstract": {
-                    "init": [
-                      "lambda",
-                      [
-                        "a"
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "a",
-                          "c"
-                        ],
-                        0
-                      ]
-                    ],
-                    "next": [
-                      "lambda",
-                      [
-                        "a",
-                        "a2"
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "a2",
-                          "c"
-                        ],
-                        [
-                          "number/add",
-                          [
-                            "object/get",
-                            "a",
-                            "c"
-                          ],
-                          1
-                        ]
-                      ]
-                    ]
-                  },
-                  "map": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    {
-                      "c": [
-                        "object/get",
-                        "s",
-                        "c"
-                      ]
-                    }
-                  ]
-                }
-              ]
-            ],
-            [
-              "define",
-              "symLive",
-              [
-                "proof/liveness",
-                {
-                  "vars": {
-                    "n": "value/integer?"
-                  },
-                  "init": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "number/greaterThanOrEqualTo",
-                      [
-                        "object/get",
-                        "s",
-                        "n"
-                      ],
-                      0
-                    ]
+                  "kind": [
+                    "quote",
+                    "sat"
                   ],
-                  "invariant": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "number/greaterThanOrEqualTo",
-                      [
-                        "object/get",
-                        "s",
-                        "n"
-                      ],
-                      0
-                    ]
-                  ],
-                  "next": [
-                    "lambda",
-                    [
-                      "s",
-                      "s2"
-                    ],
-                    [
-                      "and",
-                      [
-                        "number/greaterThan",
-                        [
-                          "object/get",
-                          "s",
-                          "n"
-                        ],
-                        0
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s2",
-                          "n"
-                        ],
-                        [
-                          "number/subtract",
-                          [
-                            "object/get",
-                            "s",
-                            "n"
-                          ],
-                          1
-                        ]
-                      ]
-                    ]
-                  ],
-                  "q": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "=",
-                      [
-                        "object/get",
-                        "s",
-                        "n"
-                      ],
-                      0
-                    ]
-                  ],
-                  "variant": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "object/get",
-                      "s",
-                      "n"
-                    ]
-                  ],
-                  "deadlockFree": true
-                }
-              ]
-            ],
-            {
-              "refines": [
-                "object/get",
-                "symRef",
-                "refines"
-              ],
-              "refinesValid": [
-                "proof/valid?",
-                "symRef"
-              ],
-              "liveHolds": [
-                "object/get",
-                "symLive",
-                "holds"
-              ],
-              "liveValid": [
-                "proof/valid?",
-                "symLive"
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"symRef\",\n    [\"proof/prove\", {\n      \"concrete\": {\n        \"vars\": {\"c\": \"value/integer?\", \"buf\": \"value/integer?\"},\n        \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"c\"], 0], [\"=\", [\"object/get\", \"s\", \"buf\"], 0]]],\n        \"invariant\": [\"lambda\", [\"s\"], [\"and\", [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"c\"], 0], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"buf\"], 0]]],\n        \"next\": [\"lambda\", [\"s\", \"s2\"],\n          [\"or\",\n            [\"and\", [\"=\", [\"object/get\", \"s2\", \"c\"], [\"object/get\", \"s\", \"c\"]], [\"=\", [\"object/get\", \"s2\", \"buf\"], [\"number/add\", [\"object/get\", \"s\", \"buf\"], 1]]],\n            [\"and\", [\"number/greaterThan\", [\"object/get\", \"s\", \"buf\"], 0], [\"=\", [\"object/get\", \"s2\", \"c\"], [\"number/add\", [\"object/get\", \"s\", \"c\"], 1]], [\"=\", [\"object/get\", \"s2\", \"buf\"], [\"number/subtract\", [\"object/get\", \"s\", \"buf\"], 1]]]]]\n      },\n      \"abstract\": {\n        \"init\": [\"lambda\", [\"a\"], [\"=\", [\"object/get\", \"a\", \"c\"], 0]],\n        \"next\": [\"lambda\", [\"a\", \"a2\"], [\"=\", [\"object/get\", \"a2\", \"c\"], [\"number/add\", [\"object/get\", \"a\", \"c\"], 1]]]\n      },\n      \"map\": [\"lambda\", [\"s\"], {\"c\": [\"object/get\", \"s\", \"c\"]}]\n    }]],\n  [\"define\", \"symLive\",\n    [\"proof/liveness\", {\n      \"vars\": {\"n\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"n\"], 0]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"n\"], 0]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"], [\"and\", [\"number/greaterThan\", [\"object/get\", \"s\", \"n\"], 0], [\"=\", [\"object/get\", \"s2\", \"n\"], [\"number/subtract\", [\"object/get\", \"s\", \"n\"], 1]]]],\n      \"q\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"n\"], 0]],\n      \"variant\": [\"lambda\", [\"s\"], [\"object/get\", \"s\", \"n\"]],\n      \"deadlockFree\": true\n    }]],\n  {\"refines\": [\"object/get\", \"symRef\", \"refines\"],\n   \"refinesValid\": [\"proof/valid?\", \"symRef\"],\n   \"liveHolds\": [\"object/get\", \"symLive\", \"holds\"],\n   \"liveValid\": [\"proof/valid?\", \"symLive\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      21,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "verify-protocols-section-21",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Named actions, action properties, and conditional rewriting"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`proof/prove` invariant specs accept named `actions`, named `invariant` conjuncts, and TLA+-style `actionProperty` constraints, while SMT formulas handle McCarthy array extensionality and E-graph-modulo `forall` E-matching:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      22,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Named actions and SMT array extensionality",
-          "program": [
-            "begin",
-            [
-              "define",
-              "inv",
-              [
-                "proof/prove",
-                {
-                  "vars": {
-                    "epoch": "value/integer?"
-                  },
-                  "init": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "=",
-                      [
-                        "object/get",
-                        "s",
-                        "epoch"
-                      ],
-                      0
-                    ]
-                  ],
-                  "invariant": {
-                    "nonNegative": [
-                      "lambda",
-                      [
-                        "s"
-                      ],
-                      [
-                        "number/greaterThanOrEqualTo",
-                        [
-                          "object/get",
-                          "s",
-                          "epoch"
-                        ],
-                        0
-                      ]
-                    ]
-                  },
-                  "actions": {
-                    "bump": [
-                      "lambda",
-                      [
-                        "s",
-                        "s2"
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s2",
-                          "epoch"
-                        ],
-                        [
-                          "number/add",
-                          [
-                            "object/get",
-                            "s",
-                            "epoch"
-                          ],
-                          1
-                        ]
-                      ]
-                    ]
-                  },
-                  "actionProperty": [
-                    "lambda",
-                    [
-                      "s",
-                      "s2"
-                    ],
-                    [
-                      "number/greaterThanOrEqualTo",
-                      [
-                        "object/get",
-                        "s2",
-                        "epoch"
-                      ],
-                      [
-                        "object/get",
-                        "s",
-                        "epoch"
-                      ]
-                    ]
-                  ]
-                }
-              ]
-            ],
-            [
-              "define",
-              "ext",
-              [
-                "proof/prove",
-                [
-                  "quote",
-                  [
-                    "and",
-                    [
-                      "!=",
-                      "a",
-                      "b"
-                    ],
-                    [
-                      "=",
-                      [
-                        "select",
-                        "a",
-                        0
-                      ],
-                      7
-                    ],
-                    [
-                      "forall",
-                      [
-                        "i"
-                      ],
-                      [
-                        "=",
-                        [
-                          "select",
-                          "a",
-                          "i"
-                        ],
-                        [
-                          "select",
-                          "b",
-                          "i"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "ematch",
-              [
-                "proof/prove",
-                [
-                  "quote",
-                  [
-                    "and",
-                    [
-                      "=",
-                      "a",
-                      "b"
-                    ],
-                    [
-                      "=",
-                      [
-                        "f",
-                        "a"
-                      ],
-                      "c"
-                    ],
-                    [
-                      "forall",
-                      [
-                        "x"
-                      ],
-                      [
-                        "=",
-                        [
-                          "g",
-                          [
-                            "f",
-                            "x"
-                          ]
-                        ],
-                        "x"
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "g",
-                          "c"
-                        ],
-                        "b"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            {
-              "invProved": [
-                "object/get",
-                "inv",
-                "proved"
-              ],
-              "invValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "inv",
-                  "proof"
-                ]
-              ],
-              "extUnsat": [
-                "boolean/not",
-                [
-                  "object/get",
-                  "ext",
-                  "satisfiable"
-                ]
-              ],
-              "extValid": [
-                "proof/valid?",
-                "ext"
-              ],
-              "ematchUnsat": [
-                "boolean/not",
-                [
-                  "object/get",
-                  "ematch",
-                  "satisfiable"
-                ]
-              ],
-              "ematchValid": [
-                "proof/valid?",
-                "ematch"
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"inv\",\n    [\"proof/prove\", {\n      \"vars\": {\"epoch\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"epoch\"], 0]],\n      \"invariant\": {\"nonNegative\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"epoch\"], 0]]},\n      \"actions\": {\"bump\": [\"lambda\", [\"s\", \"s2\"], [\"=\", [\"object/get\", \"s2\", \"epoch\"], [\"number/add\", [\"object/get\", \"s\", \"epoch\"], 1]]]},\n      \"actionProperty\": [\"lambda\", [\"s\", \"s2\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s2\", \"epoch\"], [\"object/get\", \"s\", \"epoch\"]]]\n    }]],\n  [\"define\", \"ext\",\n    [\"proof/prove\",\n      [\"quote\", [\"and\", [\"!=\", \"a\", \"b\"], [\"=\", [\"select\", \"a\", 0], 7], [\"forall\", [\"i\"], [\"=\", [\"select\", \"a\", \"i\"], [\"select\", \"b\", \"i\"]]]]]]],\n  [\"define\", \"ematch\",\n    [\"proof/prove\",\n      [\"quote\", [\"and\", [\"=\", \"a\", \"b\"], [\"=\", [\"f\", \"a\"], \"c\"], [\"forall\", [\"x\"], [\"=\", [\"g\", [\"f\", \"x\"]], \"x\"]], [\"not\", [\"=\", [\"g\", \"c\"], \"b\"]]]]]],\n  {\"invProved\": [\"object/get\", \"inv\", \"proved\"],\n   \"invValid\": [\"proof/valid?\", [\"object/get\", \"inv\", \"proof\"]],\n   \"extUnsat\": [\"boolean/not\", [\"object/get\", \"ext\", \"satisfiable\"]],\n   \"extValid\": [\"proof/valid?\", \"ext\"],\n   \"ematchUnsat\": [\"boolean/not\", [\"object/get\", \"ematch\", \"satisfiable\"]],\n   \"ematchValid\": [\"proof/valid?\", \"ematch\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      23,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "verify-protocols-section-23",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "inline": true,
-                  "text": "Live rendered proof certificates (`@lionlang/ui`)"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Because Lion documentation itself is a Lion program, pages can run solvers at build time and render interactive-grade `ui/proof` cards directly into the document:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-protocols",
-      24,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "Live Wave 2 proof certificates",
-          "program": [
-            "begin",
-            [
-              "define",
-              "chain",
-              [
-                "proof/prove",
-                [
-                  "quote",
-                  [
-                    "and",
-                    [
-                      ">=",
-                      "x",
-                      0
-                    ],
-                    [
-                      "not",
-                      [
-                        "<",
-                        "x",
-                        [
-                          "+",
-                          [
-                            "+",
-                            "x",
-                            2
-                          ],
-                          1
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "bv",
-              [
-                "proof/prove",
-                {
-                  "vars": {
-                    "x": "bv8"
-                  },
-                  "formula": [
+                  "cnf": [
                     "quote",
                     [
-                      "not",
                       [
-                        "bv/eq",
-                        [
-                          "bv/xor",
-                          [
-                            "bv/xor",
-                            "x",
-                            [
-                              "bv/const",
-                              42,
-                              8
-                            ]
-                          ],
-                          [
-                            "bv/const",
-                            42,
-                            8
-                          ]
-                        ],
-                        "x"
+                        1
+                      ],
+                      [
+                        -1,
+                        2
+                      ],
+                      [
+                        -2
                       ]
                     ]
                   ]
@@ -2938,43 +902,102 @@
               ]
             ],
             [
-              "ui/grid",
+              "lraOk",
+              [
+                "get",
+                [
+                  "verify",
+                  [
+                    "get",
+                    "lra",
+                    [
+                      "quote",
+                      "certId"
+                    ]
+                  ]
+                ],
+                [
+                  "quote",
+                  "ok"
+                ]
+              ]
+            ],
+            [
+              "satOk",
+              [
+                "get",
+                [
+                  "verify",
+                  [
+                    "get",
+                    "sat",
+                    [
+                      "quote",
+                      "certId"
+                    ]
+                  ]
+                ],
+                [
+                  "quote",
+                  "ok"
+                ]
+              ]
+            ]
+          ],
+          [
+            "ui/grid",
+            [
+              "quote",
               {
                 "columns": 2,
                 "gap": "md"
-              },
+              }
+            ],
+            [
+              "ui/card",
               [
-                "ui/card",
+                "quote",
                 {
-                  "title": "proof/prove — Linear Arithmetic",
-                  "subtitle": "Verified by proof/valid?"
-                },
-                [
-                  "ui/proof",
-                  {
-                    "title": "x < (x + 2) + 1"
-                  },
-                  "chain"
-                ]
+                  "title": "prove — Exact-Q Linear Arithmetic",
+                  "subtitle": "Verified by De Bruijn verify kernel"
+                }
               ],
               [
-                "ui/card",
+                "ui/proof",
                 {
-                  "title": "proof/prove — 8-bit Bit-Vector XOR",
-                  "subtitle": "Verified via bit-blasted RUP/LRAT"
+                  "title": [
+                    "quote",
+                    "x <= 0 and x >= 1 is UNSAT"
+                  ],
+                  "valid": "lraOk"
                 },
-                [
-                  "ui/proof",
-                  {
-                    "title": "(x ^ 42) ^ 42 = x (bv8)"
-                  },
-                  "bv"
-                ]
+                "lra"
+              ]
+            ],
+            [
+              "ui/card",
+              [
+                "quote",
+                {
+                  "title": "prove — CDCL SAT with RUP",
+                  "subtitle": "Verified by De Bruijn verify kernel"
+                }
+              ],
+              [
+                "ui/proof",
+                {
+                  "title": [
+                    "quote",
+                    "(p) & (~p | q) & (~q) is UNSAT"
+                  ],
+                  "valid": "satOk"
+                },
+                "sat"
               ]
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ]
 ]

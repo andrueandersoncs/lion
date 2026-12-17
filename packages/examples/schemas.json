@@ -1,127 +1,160 @@
 [
-  "begin",
-
+  "let",
   [
-    "schema",
-    "Line",
-    {
-      "sku": "value/string?",
-      "qty": [
-        "schema/allOf",
-        "value/integer?",
-        ["lambda", ["n"], ["number/greaterThan", "n", 0]]
-      ]
-    }
-  ],
-  [
-    "schema",
-    "Order",
-    {
-      "id": "value/integer?",
-      "status": ["schema/anyOf", "open", "shipped"],
-      "lines": ["schema/arrayOf", "Line"],
-      "note": ["schema/optional", "value/string?"]
-    }
-  ],
-  [
-    "schema",
-    "Shelved",
-    { "id": "value/integer?", "status": ["schema/anyOf", "open", "shipped"] }
-  ],
-
-  ["relation", "inbox", ["doc"]],
-  ["relation", "order", ["id", "status"], { "key": "id", "schema": "Shelved" }],
-  ["relation", "rejected", ["id", "where"]],
-  ["relation", "line", ["order", "sku", "qty"]],
-  ["relation", "units", ["sku", "total"]],
-
-  [
-    "fact",
     [
-      "inbox",
+      "LineSchema",
       [
         "quote",
+        [
+          "obj",
+          {
+            "sku": "str",
+            "qty": ["and", "int", ["range", 1, 10000]]
+          }
+        ]
+      ]
+    ],
+    [
+      "StatusSchema",
+      ["quote", ["enum", "open", "shipped"]]
+    ],
+    [
+      "OrderSchema",
+      [
+        "list",
+        ["quote", "obj"],
         {
-          "id": 1,
-          "status": "open",
-          "note": "gift",
-          "lines": [{ "sku": "tea", "qty": 2 }, { "sku": "cup", "qty": 1 }]
+          "id": ["quote", "int"],
+          "status": "StatusSchema",
+          "lines": ["list", ["quote", "arr"], "LineSchema"],
+          "note": ["quote", ["opt", "str"]]
         }
       ]
     ],
-    ["inbox", ["quote", { "id": 2, "status": "opne", "lines": [] }]],
     [
-      "inbox",
+      "StrictOrderSchema",
       [
-        "quote",
-        { "id": 3, "status": "shipped", "lines": [{ "sku": "tea", "qty": 5 }] }
-      ]
-    ],
-    [
-      "inbox",
-      [
-        "quote",
+        "list",
+        ["quote", "obj"],
         {
-          "id": 4,
-          "status": "open",
-          "lines": [{ "sku": "tea", "qty": 0 }],
-          "rush": true
+          "id": ["quote", "int"],
+          "status": ["quote", ["lit", "open"]],
+          "lines": ["list", ["quote", "arr"], "LineSchema"],
+          "note": ["quote", "str"]
         }
       ]
-    ]
-  ],
-
-  [
-    "rule",
-    ["order", "?id", "?status"],
+    ],
     [
-      "inbox",
+      "docs",
       [
-        "schema/allOf",
-        "Order",
-        ["schema/open", { "id": "?id", "status": "?status" }]
+        "quote",
+        [
+          {
+            "id": 1,
+            "status": "open",
+            "note": "gift",
+            "lines": [
+              { "sku": "tea", "qty": 2 },
+              { "sku": "cup", "qty": 1 }
+            ]
+          },
+          { "id": 2, "status": "opne", "lines": [] },
+          {
+            "id": 3,
+            "status": "shipped",
+            "lines": [{ "sku": "tea", "qty": 5 }]
+          },
+          {
+            "id": 4,
+            "status": "open",
+            "lines": [{ "sku": "tea", "qty": 0 }],
+            "rush": true
+          }
+        ]
+      ]
+    ],
+    [
+      "validOrders",
+      ["filter", ["fn", ["d"], ["fits?", "d", "OrderSchema"]], "docs"]
+    ],
+    [
+      "rejectedOrders",
+      [
+        "map",
+        ["fn", ["d"], ["get", "d", ["quote", "id"]]],
+        [
+          "filter",
+          ["fn", ["d"], ["not", ["fits?", "d", "OrderSchema"]]],
+          "docs"
+        ]
+      ]
+    ],
+    [
+      "teaUnits",
+      [
+        "fold",
+        [
+          "fn",
+          ["acc", "order"],
+          [
+            "fold",
+            [
+              "fn",
+              ["sub", "line"],
+              [
+                "if",
+                ["=", ["get", "line", ["quote", "sku"]], ["quote", "tea"]],
+                ["+", "sub", ["get", "line", ["quote", "qty"]]],
+                "sub"
+              ]
+            ],
+            "acc",
+            ["get", "order", ["quote", "lines"]]
+          ]
+        ],
+        0,
+        "validOrders"
       ]
     ]
   ],
-
   [
-    "rule",
-    ["rejected", "?id", ["object/get", "?problem", "path", null]],
-    ["inbox", "?doc"],
-    ["schema/fits?", "?doc", ["schema/open", { "id": "?id" }]],
-    ["in", "?problem", ["schema/problems", "?doc", "Order"]]
-  ],
-
-  [
-    "rule",
-    ["line", "?order", "?sku", "?qty"],
+    "begin",
+    ["rel", "order", ["quote", ["int", "str"]]],
+    ["rel", "shipped_order", ["quote", ["int"]]],
     [
-      "inbox",
+      "map",
       [
-        "schema/allOf",
-        "Order",
-        ["schema/open", { "id": "?order", "lines": "?lines" }]
-      ]
+        "fn",
+        ["o"],
+        [
+          "fact",
+          "order",
+          ["get", "o", ["quote", "id"]],
+          ["get", "o", ["quote", "status"]]
+        ]
+      ],
+      "validOrders"
     ],
-    ["in", { "sku": "?sku", "qty": "?qty" }, "?lines"]
-  ],
-
-  [
-    "rule",
-    ["units", "?sku", ["aggregate/sum", "?qty"]],
-    ["line", "?order", "?sku", "?qty"]
-  ],
-
-  {
-    "orders": ["query", ["order", "?id", "?status"], { "order": "id" }],
-    "rejected": ["query", ["rejected", "?id", "?where"], { "order": "id" }],
-    "units": ["query", ["units", "?sku", "?total"], { "order": "sku" }],
-    "shipped": ["find", "?id", ["order", "?id", "shipped"]],
-    "rush": [
-      "find",
-      "?id",
-      ["inbox", ["schema/open", { "id": "?id", "rush": true }]]
+    [
+      "rule",
+      "r-shipped",
+      ["shipped_order", "?id"],
+      ["order", "?id", ["quote", "shipped"]]
     ],
-    "why order 1": ["why", ["order", 1, "open"]]
-  }
+    {
+      "validOrderIds": [
+        "map",
+        ["fn", ["o"], ["get", "o", ["quote", "id"]]],
+        "validOrders"
+      ],
+      "rejectedOrderIds": "rejectedOrders",
+      "orders": ["query", ["order", "?id", "?status"]],
+      "shipped": ["query", ["shipped_order", "?id"]],
+      "teaUnits": "teaUnits",
+      "strictIsSubschema": ["subschema?", "StrictOrderSchema", "OrderSchema"],
+      "openNotSuperOfOrder": ["subschema?", "OrderSchema", "StrictOrderSchema"],
+      "whyOrder1": ["why", ["order", 1, ["quote", "open"]]],
+      "whyShipped3": ["why", ["shipped_order", 3]]
+    }
+  ]
 ]

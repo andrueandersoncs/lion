@@ -1,8 +1,9 @@
-["begin",
- ["relation","result",["id","passed"]],
- ["relation","choose",["id"]],
- ["relation","matches",["id"]],
- ["relation","violates",["id"]],
- ["rule",["matches",1],["choose","?i"],["result","?i",true]],
- ["rule",["violates",1],["choose","?i"],["result","?i",false]]
+[
+  "begin",
+  ["rel", "result", ["quote", ["any", "any"]]],
+  ["rel", "choose", ["quote", ["any"]]],
+  ["rel", "matches", ["quote", ["any"]]],
+  ["rel", "violates", ["quote", ["any"]]],
+  ["rule", "r_matches", ["matches", 1], ["choose", "?i"], ["result", "?i", true]],
+  ["rule", "r_violates", ["violates", 1], ["choose", "?i"], ["result", "?i", false]]
 ]

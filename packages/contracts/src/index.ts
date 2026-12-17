@@ -1,17 +1,8 @@
 /**
- * Public entry point for `@lionlang/contracts`: AsyncAPI, OpenAPI, Avro, and JSON Schema
- * contract ingestion, directional semantic compatibility checking, and Datalog blast-radius diffs.
+ * Public entry point for `@lionlang/contracts`: AsyncAPI 3.0, OpenAPI 3.1,
+ * Avro 1.12, and JSON Schema contract ingestion, directional semantic
+ * compatibility checking, and Datalog blast-radius diffs.
  */
-
-import {
-  type ArchCatalogSnapshot,
-  type ArchitectureDiffBlastRadiusReport,
-  checkDirectionalSchemaCompat,
-  computeArchitectureDiffBlastRadius,
-  renderArchitectureDiffMarkdown,
-  type SchemaCompatCheckResult,
-} from "./arch-diff.ts";
-import type { SchemaCompatStrategy } from "./arch-diff-kernel.ts";
 
 export {
   type ArchCatalogMessage,
@@ -35,18 +26,12 @@ export {
 } from "./arch-diff-kernel.ts";
 export {
   type ContractEdgeRecord,
-  type ContractIngestFinding,
   type ContractIngestReport,
   type ContractMessageRecord,
   type ContractServiceRecord,
-  collectContractFindings,
-  convertAvroToLionSchema,
-  convertJsonSchemaToLionSchema,
   ingestContractSpecDocument,
   ingestContractSpecFile,
   ingestContractSpecText,
-  parseContractSourceText,
-  resolveLocalRefsWithinRoot,
 } from "./contract-ingest.ts";
 export {
   type ContractEdgePresence,
@@ -65,24 +50,13 @@ export {
   type DiffContractsOptions,
   diffContracts,
 } from "./contracts-diff.ts";
-
-/** Checks directional schema compatibility using `@lionlang/core` semantic subtyping. */
-export const checkContractSchemaCompat = (
-  oldSchema: unknown,
-  newSchema: unknown,
-  strategy: SchemaCompatStrategy | string = "BACKWARD"
-): SchemaCompatCheckResult =>
-  checkDirectionalSchemaCompat(oldSchema, newSchema, strategy);
-
-/** Computes a blast-radius report across two contract catalog snapshots. */
-export const diffArchitectureCatalogs = (
-  baseline: ArchCatalogSnapshot,
-  proposed: ArchCatalogSnapshot,
-  strategy: SchemaCompatStrategy | string = "BACKWARD"
-): ArchitectureDiffBlastRadiusReport =>
-  computeArchitectureDiffBlastRadius(baseline, proposed, strategy);
-
-/** Renders a PR Markdown blast-radius report from a contract diff report. */
-export const renderArchitectureBlastRadiusMarkdown = (
-  report: ArchitectureDiffBlastRadiusReport
-): string => renderArchitectureDiffMarkdown(report);
+export {
+  type ContractIngestFinding,
+  collectContractFindings,
+  resolveLocalRefsWithinRoot,
+} from "./ref-resolver.ts";
+export {
+  convertAvroToLionSchema,
+  convertJsonSchemaToLionSchema,
+} from "./schema-convert.ts";
+export { parseContractSourceText } from "./yaml-parser.ts";

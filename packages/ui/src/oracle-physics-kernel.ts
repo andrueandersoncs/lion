@@ -1,4 +1,3 @@
-// Generated from specs/ui/oracle-physics-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Verified 2D browser-physics geometry predicates (axis-aligned overlap, viewport overflow, container overflow, touch-target violation) for @lionlang/ui/oracle.
  *

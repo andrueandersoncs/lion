@@ -1,22 +1,8 @@
-import {
-  type ChoiceCriteria,
-  choice,
-  type EntryType,
-  noul,
-  type Questions,
-  type RequestOptions,
-  type ScoreCriteria,
-  type SystemOneRequest,
-  score,
-  TypeSafeClient,
-  type TypeSafeClientConfig,
-} from "@typesafe-ai/sdk";
-import { Effect } from "effect";
-import {
-  isKnownTypesafeMember,
-  isNetworkTypesafeMember,
-  qualifyTypesafeBinding,
-} from "./binding-kernel.ts";
+/**
+ * `@lionlang/typesafe-ai` — TypeSafe AI / Jev SDK bindings, Understudy
+ * shadow-distillation proxy, and 5-in-1 `@lionlang/core` algebraic-effect bridge.
+ */
+
 import {
   createShadowSystemOneProxy,
   exportGraduatedLionRules,
@@ -29,30 +15,55 @@ import {
 export {
   isKnownTypesafeMember,
   isNetworkTypesafeMember,
+  qualifyTypesafeBinding,
 } from "./binding-kernel.ts";
-export type {
-  ExactRuleEntry,
-  ShadowDecisionResult,
-  ShadowProxyMode,
-  ShadowProxyStatus,
-  ShadowRouteKind,
-  ShadowSnapshot,
-  ShadowStudentPrediction,
-  ShadowSystemOneOptions,
-  ShadowSystemOneProxy,
+export {
+  type AsyncEffectHandler,
+  type AsyncEffectStep,
+  jsonToVal,
+  makeTypeSafeKernelBindings,
+  makeTypeSafeKernelHandler,
+  type RunWithTypeSafeEffectsOptions,
+  runWithTypeSafeEffects,
+  type TypeSafeEffectSource,
+  type TypeSafeKernelHandler,
+  type TypeSafeKernelHandlerOptions,
+  valToJson,
+} from "./kernel.ts";
+export {
+  classifyTypesafeMember,
+  makeTypeSafeBindings,
+  makeTypeSafeModule,
+  type TypeSafeBindings,
+  type TypeSafeModule,
+} from "./module.ts";
+export {
+  canonicalShadowKey,
+  createShadowSystemOneProxy,
+  DEFAULT_AUDIT_RATE,
+  DEFAULT_DEMOTION_WINDOW,
+  DEFAULT_MAX_DISAGREEMENTS,
+  DEFAULT_MIN_CONFIDENCE,
+  DEFAULT_MIN_SAMPLES,
+  DEFAULT_WILSON_FLOOR,
+  type ExactRuleEntry,
+  exportGraduatedLionRules,
+  loadGraduatedRules,
+  predictStudent,
+  type ShadowDecisionResult,
+  type ShadowProxyMode,
+  type ShadowProxyStatus,
+  type ShadowRouteKind,
+  type ShadowSnapshot,
+  type ShadowStudentPrediction,
+  type ShadowSystemOneOptions,
+  type ShadowSystemOneProxy,
+  wilsonLowerBound,
 } from "./shadow-proxy.ts";
 
 export const exportShadowLionRules = exportGraduatedLionRules;
 
 export const predictShadowStudent = predictStudent;
-
-const attempt = <A>(evaluate: () => A): Effect.Effect<A, unknown> =>
-  Effect.try({ catch: (cause) => cause, try: evaluate });
-
-const attemptPromise = <A>(
-  evaluate: () => PromiseLike<A>
-): Effect.Effect<A, unknown> =>
-  Effect.tryPromise({ catch: (cause) => cause, try: evaluate });
 
 export const createUnderstudyProxy = (
   options: ShadowSystemOneOptions
@@ -60,55 +71,3 @@ export const createUnderstudyProxy = (
 
 export const wilson = (successes: number, total: number, z = 1.96): number =>
   wilsonLowerBound(successes, total, z);
-
-export const makeTypeSafeModule = (config: TypeSafeClientConfig = {}) => {
-  const client = new TypeSafeClient(config);
-  return {
-    abstain: predictStudent,
-    choice: <T extends ChoiceCriteria>(instructions: EntryType, criteria: T) =>
-      attempt(() => choice(instructions, criteria)),
-    driftAudit: (proxy: ShadowSystemOneProxy, input: string, label: string) =>
-      proxy.driftAudit(input, label),
-    graduate: (proxy: ShadowSystemOneProxy) => proxy.graduate(),
-    models: (options?: RequestOptions) =>
-      attemptPromise(() => client.models.list(options)),
-    noul: (instructions?: EntryType, criteria?: Parameters<typeof noul>[1]) =>
-      attempt(() => noul(instructions, criteria)),
-    score: <T extends ScoreCriteria>(instructions: EntryType, criteria: T) =>
-      attempt(() => score(instructions, criteria)),
-    snapshotFallback: (proxy: ShadowSystemOneProxy, input: string) =>
-      proxy.snapshotFallback(input),
-    symbol: Symbol("typesafe"),
-    "system-one": <Q extends Questions>(
-      request: SystemOneRequest<Q>,
-      options?: RequestOptions
-    ) => attemptPromise(() => client.systemOne(request, options)),
-    wilson: wilsonLowerBound,
-  } as const;
-};
-
-export const makeTypeSafeBindings = (
-  config: TypeSafeClientConfig = {},
-  namespace = "typesafe"
-): Record<string, unknown> => {
-  const module = makeTypeSafeModule(config);
-  return Object.fromEntries(
-    Object.entries(module).map((__p0) => {
-      const name = __p0[0];
-      const value = __p0[1];
-      return [qualifyTypesafeBinding(namespace, name), value];
-    })
-  );
-};
-
-export const classifyTypesafeMember = (
-  member: string
-): "network" | "pure" | "unknown" => {
-  if (isNetworkTypesafeMember(member)) {
-    return "network";
-  }
-  if (isKnownTypesafeMember(member)) {
-    return "pure";
-  }
-  return "unknown";
-};

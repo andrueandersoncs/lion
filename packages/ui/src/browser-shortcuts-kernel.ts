@@ -1,4 +1,3 @@
-// Generated from specs/ui/browser-shortcuts-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Verified keyboard shortcut modifier matching and editable-target input-guard kernel for @lionlang/ui.
  *

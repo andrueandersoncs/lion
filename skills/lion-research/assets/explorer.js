@@ -2140,14 +2140,23 @@ const shaped = (block, value, query) => {
 };
 
 /**
- * What a plan binds before any of its expressions run: the wording helpers
- * this page carries, then the plan's own definitions.
+ * What a plan binds before any of its expressions run: canonical 5-in-1 `let`
+ * bindings for the wording helpers this page carries, then the plan's own definitions.
  */
-const DEFINITIONS = Object.entries({
-  ...(isRecord(data.words) ? data.words : {}),
-  ...(isRecord(plan.define) ? plan.define : {}),
-}).map(([name, value]) => ["define", name, value]);
-const within = (expression) => ["begin", ...DEFINITIONS, expression];
+const wordBindings =
+  Array.isArray(data.words) &&
+  data.words[0] === "let" &&
+  Array.isArray(data.words[1])
+    ? data.words[1]
+    : isRecord(data.words)
+      ? Object.entries(data.words)
+      : [];
+const DEFINITIONS = [
+  ...wordBindings,
+  ...(isRecord(plan.define) ? Object.entries(plan.define) : []),
+];
+const within = (expression) =>
+  DEFINITIONS.length > 0 ? ["let", DEFINITIONS, expression] : expression;
 
 /**
  * Text of the page. A string in the plan is the text itself. Anything else

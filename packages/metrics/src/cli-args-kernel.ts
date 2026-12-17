@@ -1,11 +1,6 @@
-// Generated from specs/metrics/cli-args-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified decision kernel classifying CLI tokens (--, --opt=value, --opt, --flag, positional) and checking flag membership.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] classifyLongOptionToken distinguishes --, positionals, --opt=value, --opt, and boolean flags (proved: true, proof/valid?: true)
- * - [prove] extractOptionName and extractInlineOptionValue split on first '=' while preserving embedded '=' characters (proved: true, proof/valid?: true)
- * - [prove] isKnownFlagName accepts listed flags and rejects unknown flags (proved: true, proof/valid?: true)
+ * Decision kernel classifying CLI tokens (--, --opt=value, --opt, --flag, positional)
+ * and checking flag membership.
  */
 
 /** Classifies a single CLI token against known value-taking option names: '--' is terminator, non-'--' is positional, '--opt=val' for known opt is option-inline, '--opt' for known opt is option-next, and any other '--...' token is flag. */

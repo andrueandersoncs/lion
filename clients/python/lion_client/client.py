@@ -26,11 +26,11 @@ class LionConflictError(LionClientError):
 
 
 class LionPermissionError(LionClientError):
-    """HTTP 403 database permission violation."""
+    """HTTP 403 database capability/permission violation."""
 
 
 class LionLimitError(LionClientError):
-    """HTTP 429 execution limit exceeded."""
+    """HTTP 429 fuel budget or rate limit exceeded."""
 
 
 class LionClient:
@@ -54,7 +54,11 @@ class LionClient:
         return headers
 
     def _request(self, method: str, path: str, payload: Any | None = None) -> Any:
-        data = None if payload is None else json.dumps(encode_wire(payload)).encode("utf-8")
+        data = (
+            None
+            if payload is None
+            else json.dumps(encode_wire(payload)).encode("utf-8")
+        )
         req = urllib.request.Request(
             f"{self.base_url}{path}",
             data=data,
@@ -89,13 +93,24 @@ class LionClient:
         qs = f"?branch={urllib.parse.quote(branch)}" if branch else ""
         return self._request("GET", f"/v1/inspect{qs}")
 
-    def check(self, program: Any, *, apply_fixes: bool = False) -> dict[str, Any]:
-        return self._request("POST", "/v1/check", {"program": program, "applyFixes": apply_fixes})
-
-    def eval(self, program: Any, *, branch: str | None = None) -> dict[str, Any]:
+    def check(self, program: Any, *, branch: str | None = None) -> dict[str, Any]:
         body: dict[str, Any] = {"program": program}
         if branch is not None:
             body["branch"] = branch
+        return self._request("POST", "/v1/check", body)
+
+    def eval(
+        self,
+        program: Any,
+        *,
+        branch: str | None = None,
+        incomplete: bool = False,
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {"program": program}
+        if branch is not None:
+            body["branch"] = branch
+        if incomplete:
+            body["incomplete"] = True
         return self._request("POST", "/v1/eval", body)
 
     def commit(
@@ -104,6 +119,7 @@ class LionClient:
         *,
         branch: str | None = None,
         expected_revision: int | None = None,
+        idempotency_key: str | None = None,
         meta: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         body: dict[str, Any] = {"program": program}
@@ -111,6 +127,8 @@ class LionClient:
             body["branch"] = branch
         if expected_revision is not None:
             body["expectedRevision"] = expected_revision
+        if idempotency_key is not None:
+            body["idempotencyKey"] = idempotency_key
         if meta is not None:
             body["meta"] = meta
         return self._request("POST", "/v1/commit", body)
@@ -121,14 +139,20 @@ class LionClient:
             body["name"] = name
         return self._request("POST", "/v1/branches", body)
 
-    def merge(self, name: str, *, require_base_revision: bool = True) -> dict[str, Any]:
-        return self._request(
-            "POST",
-            "/v1/branches",
-            {"action": "merge", "name": name, "requireBaseRevision": require_base_revision},
-        )
+    def merge(
+        self,
+        name: str,
+        *,
+        conflict_strategy: str | None = None,
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {"action": "merge", "name": name}
+        if conflict_strategy is not None:
+            body["conflictStrategy"] = conflict_strategy
+        return self._request("POST", "/v1/branches", body)
 
-    def watch(self, query: Any, *, branch: str | None = None) -> Iterator[dict[str, Any]]:
+    def watch(
+        self, query: Any, *, branch: str | None = None
+    ) -> Iterator[dict[str, Any]]:
         """Streams `initial` and `delta` events from `/v1/watch` over SSE."""
         body: dict[str, Any] = {"query": query}
         if branch is not None:

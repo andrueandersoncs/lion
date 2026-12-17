@@ -1,6 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation";
-import { stdlib } from "@lionlang/core/modules";
+import {
+  createKernel,
+  isDataVal,
+  type JsonExpr,
+  valToJson,
+} from "@lionlang/core";
 import { suggestHoleFillCandidates } from "@lionlang/ui/hole-inspect";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
@@ -42,6 +46,14 @@ const intBetween = (minimum: number, maximum: number) =>
 
 const pick = <A>(items: readonly A[]): Arbitrary.Arbitrary<A> =>
   Arbitrary.map(intBetween(0, items.length - 1), (index) => items[index] as A);
+
+const evalCore = (expr: JsonExpr): unknown => {
+  const outcome = createKernel().eval(expr);
+  if (outcome.tag !== "ok" || !isDataVal(outcome.value)) {
+    throw new Error(`Core eval failed: ${JSON.stringify(outcome)}`);
+  }
+  return valToJson(outcome.value);
+};
 
 const expectedTypeArb = pick<HoleExpectedType>([
   "number",
@@ -159,8 +171,8 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
 
       const tone = classifyHoleTone(kind);
       expect(["ok", "warn", "error", "accent", "muted"]).toContain(tone);
-      expect(inferExpectedTypeForOperator("number/add")).toBe("number");
-      expect(inferExpectedTypeForOperator("string/concat")).toBe("string");
+      expect(inferExpectedTypeForOperator("+")).toBe("number");
+      expect(inferExpectedTypeForOperator("str/join")).toBe("string");
       expect(inferExpectedTypeForOperator("and")).toBe("boolean");
     }
   );
@@ -173,17 +185,17 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
       c: intBetween(1, 50),
     },
     ({ a, b, c }) =>
-      Effect.gen(function* () {
-        const program = [
-          "begin",
-          ["define", "sum", ["number/add", a, b]],
-          ["define", "scaled", ["number/multiply", "sum", c]],
+      Effect.promise(async () => {
+        const program: JsonExpr = [
+          "let",
+          [
+            ["sum", ["+", a, b]],
+            ["scaled", ["*", "sum", c]],
+          ],
           { scaled: "scaled", sum: "sum" },
         ];
-        const exact = yield* run(program, stdlib);
-        const report = yield* Effect.promise(() =>
-          evaluateWithTypedHolePreview(program, stdlib)
-        );
+        const exact = evalCore(program);
+        const report = await evaluateWithTypedHolePreview(program);
         expect(report.holes).toEqual([]);
         expect(report.completionPct).toBe(100);
         expect(report.truncated).toBe(false);
@@ -195,21 +207,22 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
   it.effect.prop(
     "incomplete programs with explicit holes, propagated dependents, and runtime errors evaluate sibling bindings live",
     {
-      expectedType: expectedTypeArb,
       maxMembranes: intBetween(1, 8),
       x: intBetween(1, 500),
       y: intBetween(1, 500),
     },
-    ({ expectedType, maxMembranes, x, y }) =>
-      Effect.gen(function* () {
-        const program = [
-          "begin",
-          ["define", "x", x],
-          ["define", "y", y],
-          ["define", "good_sum", ["number/add", "x", "y"]],
-          ["define", "missing", ["func/hole", "missing", expectedType]],
-          ["define", "dep", ["number/add", "good_sum", "missing"]],
-          ["define", "bad_div", ["number/divide", "x", 0]],
+    ({ maxMembranes, x, y }) =>
+      Effect.promise(async () => {
+        const program: JsonExpr = [
+          "let",
+          [
+            ["x", x],
+            ["y", y],
+            ["good_sum", ["+", "x", "y"]],
+            ["missing", ["hole", "missing"]],
+            ["dep", ["+", "good_sum", "missing"]],
+            ["bad_div", ["/", "x", 0]],
+          ],
           {
             bad_div: "bad_div",
             dep: "dep",
@@ -218,8 +231,11 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
           },
         ];
         const originalSnapshot = JSON.stringify(program);
-        const report = yield* Effect.promise(() =>
-          evaluateWithTypedHolePreview(program, stdlib, {}, maxMembranes)
+        const report = await evaluateWithTypedHolePreview(
+          program,
+          undefined,
+          {},
+          maxMembranes
         );
 
         // Canonical AST is never mutated
@@ -249,7 +265,7 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
             expect(filledSource).not.toBeNull();
             if (filledSource) {
               const afterLower = lowerAstWithTypedHoles(
-                JSON.parse(filledSource)
+                JSON.parse(filledSource) as JsonExpr
               );
               expect(
                 afterLower.holes.filter((h) => h.kind === "empty").length
@@ -267,19 +283,17 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
       preset: pick(TYPED_HOLE_DEMO_PRESETS),
     },
     ({ preset }) =>
-      Effect.gen(function* () {
+      Effect.promise(async () => {
         const proj = analyzeSource(preset.source, 1);
         const invalidPointers = Object.fromEntries(
           proj.nodes
-            .filter((n) => n.kind === "invalid-call")
-            .map((n) => [n.pointer, n.diagnostic ?? "Invalid call"])
+            .filter((n) => !n.quoted && n.diagnostic !== undefined)
+            .map((n) => [n.pointer, n.diagnostic ?? "Invalid expression"])
         );
-        const report = yield* Effect.promise(() =>
-          evaluateWithTypedHolePreview(
-            JSON.parse(preset.source),
-            stdlib,
-            invalidPointers
-          )
+        const report = await evaluateWithTypedHolePreview(
+          JSON.parse(preset.source) as JsonExpr,
+          undefined,
+          invalidPointers
         );
         expect(report.holes.length).toBeGreaterThan(0);
         expect(report.completeCount).toBeGreaterThan(0);
@@ -308,8 +322,8 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
             );
             expect(filled.ok).toBe(true);
             if (filled.ok) {
-              const afterFill = yield* Effect.promise(() =>
-                evaluateWithTypedHolePreview(JSON.parse(filled.source), stdlib)
+              const afterFill = await evaluateWithTypedHolePreview(
+                JSON.parse(filled.source) as JsonExpr
               );
               expect(afterFill.holes).toEqual([]);
               expect(afterFill.completionPct).toBe(100);
@@ -325,7 +339,7 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
         const standaloneTree = buildTypedHolePreviewUi(report, {
           [report.holes[0]?.pointer ?? ""]: "42",
         });
-        const standaloneCheck = yield* verifyUiTree(standaloneTree, {
+        const standaloneCheck = await verifyUiTree(standaloneTree, {
           viewId: `typed-hole-standalone-${preset.id}`,
         });
         expect(standaloneCheck.violations).toEqual([]);
@@ -337,7 +351,7 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
           undefined,
           { [report.holes[0]?.pointer ?? ""]: "42" }
         );
-        const evalCheck = yield* verifyUiTree(evalTree, {
+        const evalCheck = await verifyUiTree(evalTree, {
           viewId: `typed-hole-eval-body-${preset.id}`,
         });
         expect(evalCheck.violations).toEqual([]);
@@ -348,9 +362,8 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
         if (firstEmpty) {
           const cands = suggestHoleFillCandidates(firstEmpty);
           expect(cands.length).toBeGreaterThanOrEqual(1);
-          const boolCands = suggestHoleFillCandidates({
-            ...firstEmpty,
-            expectedType: "boolean",
+          const boolCands = suggestHoleFillCandidates(firstEmpty, {
+            tag: "bool",
           });
           expect(boolCands.map((c) => c.source)).toContain("false");
           expect(boolCands.map((c) => c.source)).toContain("true");
@@ -373,7 +386,7 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
               holes: [{ ...firstEmpty, pointer: "/999/999" }],
             }).filledCount
           ).toBe(0);
-          // Missing object-key pointers must be rejected BEFORE patching (never silently inserted!)
+          // Missing object-key pointers must be rejected BEFORE patching
           expect(applyCustomHoleFill('{"a": 1}', "/nonexistent", "42").ok).toBe(
             false
           );
@@ -386,16 +399,16 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
           // Exact >15-digit integer and high-precision decimal fills must NOT be falsely rejected by IEEE-754 rounding
           expect(
             applyCustomHoleFill(
-              '["number/divide", 1, ["number/subtract", 9007199254740992, 9007199254740992]]',
+              '["/", 1, ["-", 9007199254740992, 9007199254740992]]',
               "",
-              '["number/divide", 1, ["number/subtract", 9007199254740993, 9007199254740992]]'
+              '["/", 1, ["-", 9007199254740993, 9007199254740992]]'
             ).ok
           ).toBe(true);
           expect(
             applyCustomHoleFill(
-              '["number/divide", 1, ["number/subtract", 1.0, 1]]',
+              '["/", 1, ["-", 1.0, 1]]',
               "",
-              '["number/divide", 1, ["number/subtract", 1.00000000000000001, 1]]'
+              '["/", 1, ["-", 1.00000000000000001, 1]]'
             ).ok
           ).toBe(true);
           const badRoot = applyCustomHoleFill("{bad", "", "1");
@@ -477,12 +490,10 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
           expect(controller.holePreview).toBe(true);
           const brokenDoc = JSON.stringify([
             "begin",
-            ["define", "ok_val", ["number/add", a, b]],
-            ["define"],
-            "ok_val",
+            ["let"],
+            ["let", [["ok_val", ["+", a, b]]], "ok_val"],
           ]);
           controller.replaceSource(brokenDoc);
-          // Wait reactively via controller.subscribe until analysis aligns with snapshot revision
           await new Promise<void>((resolvePromise) => {
             if (
               controller.projection.revision === controller.snapshot.revision
@@ -524,101 +535,61 @@ describe("typed-hole-live-incomplete-eval (@lionlang/repl)", () => {
   );
 
   it.effect.prop(
-    "live REPL typed-hole membrane traces conform to opt-in safety spec under proof/trace and proof/valid?",
+    "live REPL typed-hole membrane transitions satisfy opt-in safety spec under check-system and verify",
     { a: intBetween(1, 50), b: intBetween(1, 50) },
     ({ a, b }) =>
-      Effect.gen(function* () {
-        const incompleteProg = [
-          "begin",
-          ["define", "x", a],
-          ["number/add", "x", ["func/hole", "rhs", "number"]],
+      Effect.promise(async () => {
+        const incompleteProg: JsonExpr = [
+          "let",
+          [["x", a]],
+          ["+", "x", ["hole", "rhs"]],
         ];
-        const completeProg = [
-          "begin",
-          ["define", "x", a],
-          ["number/add", "x", b],
-        ];
+        const completeProg: JsonExpr = ["let", [["x", a]], ["+", "x", b]];
         const rStrictOff = shouldAllowPreviewRun("invalid-lion", false);
-        const rPreview = yield* Effect.promise(() =>
-          evaluateWithTypedHolePreview(incompleteProg, stdlib)
-        );
-        const rComplete = yield* Effect.promise(() =>
-          evaluateWithTypedHolePreview(completeProg, stdlib)
-        );
+        const rPreview = await evaluateWithTypedHolePreview(incompleteProg);
+        const rComplete = await evaluateWithTypedHolePreview(completeProg);
 
-        const trace = [
-          { holes: 0, leakedToStrict: rStrictOff ? 1 : 0, optIn: 0 },
-          {
-            holes: rPreview.holes.length,
-            leakedToStrict: 0,
-            optIn: 1,
-          },
-          {
-            holes: rComplete.holes.length,
-            leakedToStrict: 0,
-            optIn: 1,
-          },
-        ];
+        expect(rStrictOff).toBe(false);
+        expect(rPreview.holes.length).toBe(1);
         expect(rComplete.partialResult).toBe(a + b);
+        expect(rComplete.holes.length).toBe(0);
 
-        const res = (yield* run(
+        const s0 = `strict:holes=0:leaked=${rStrictOff ? 1 : 0}`;
+        const s1 = `optin:holes=${rPreview.holes.length}:leaked=0`;
+        const s2 = `optin:holes=${rComplete.holes.length}:leaked=0`;
+        const checked = evalCore([
+          "let",
           [
-            "begin",
             [
-              "define",
-              "tr",
+              "res",
               [
-                "proof/prove",
+                "check-system",
                 {
-                  init: [
-                    "lambda",
-                    ["s"],
-                    [
-                      "and",
-                      ["=", ["object/get", "s", "optIn"], 0],
-                      ["=", ["object/get", "s", "holes"], 0],
-                      ["=", ["object/get", "s", "leakedToStrict"], 0],
-                    ],
+                  kind: ["quote", "safety"],
+                  prop: ["quote", [s0, s1, s2]],
+                  sys: [
+                    "quote",
+                    {
+                      init: [s0],
+                      states: [s0, s1, s2],
+                      step: {
+                        [s0]: [s1],
+                        [s1]: [s2],
+                        [s2]: [s2],
+                      },
+                    },
                   ],
-                  invariant: [
-                    "lambda",
-                    ["s"],
-                    [
-                      "and",
-                      ["=", ["object/get", "s", "leakedToStrict"], 0],
-                      [
-                        "or",
-                        ["=", ["object/get", "s", "optIn"], 1],
-                        ["=", ["object/get", "s", "holes"], 0],
-                      ],
-                    ],
-                  ],
-                  next: [
-                    "lambda",
-                    ["s", "s2"],
-                    [
-                      "and",
-                      [
-                        "number/greaterThanOrEqualTo",
-                        ["object/get", "s2", "optIn"],
-                        ["object/get", "s", "optIn"],
-                      ],
-                      ["=", ["object/get", "s2", "leakedToStrict"], 0],
-                    ],
-                  ],
-                  trace: ["quote", trace],
                 },
               ],
             ],
-            {
-              proved: ["object/get", "tr", "proved"],
-              steps: ["object/get", "tr", "steps"],
-              valid: ["proof/valid?", "tr"],
-            },
+            ["ver", ["verify", ["get", "res", ["quote", "certId"]]]],
           ],
-          stdlib
-        )) as { proved: boolean; steps: number; valid: boolean };
-        expect(res).toEqual({ proved: true, steps: 2, valid: true });
+          {
+            status: ["get", "res", ["quote", "status"]],
+            valid: ["get", "ver", ["quote", "ok"]],
+          },
+        ]) as { status: string; valid: boolean };
+        expect(checked).toEqual({ status: "safe", valid: true });
       }),
     { arbitrary: { runs: 10 } }
   );

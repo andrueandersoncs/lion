@@ -315,7 +315,7 @@ describe("@lionlang/ui native <dialog> and Popover API primitives", () => {
     }
   );
 
-  it.effect.prop(
+  it.prop(
     "popover, menu, tooltip, palette, and toast emit valid HTML/ARIA, sync native popover API, and escape XSS",
     {
       kind: element([
@@ -328,60 +328,59 @@ describe("@lionlang/ui native <dialog> and Popover API primitives", () => {
       open: element([true, false]),
       query: element(["", "eval", "proof"]),
     },
-    ({ kind, open, query }) =>
-      Effect.gen(function* () {
-        const node: UiNode = {
-          $ui: kind,
-          children: ["Safe content"],
-          props: {
-            closeAction: "dismiss",
-            content: "Helpful hint",
-            id: `p-${kind}`,
-            items: [
-              {
-                group: "Run",
-                id: "eval",
-                label: "Evaluate Program",
-                shortcut: "⌘⏎",
-              },
-              {
-                group: "Logic",
-                id: "proof",
-                label: "Inspect Proof",
-                shortcut: "⌘P",
-              },
-            ],
-            label: "Actions",
-            onDismiss: "dismiss",
-            onQuery: "set-query",
-            onSelect: "run-cmd",
-            open,
-            query,
-            title: "Overlay Title",
-            tone: "ok",
-          },
-        };
-        const vnode = lowerUiToVNode(node);
-        const report = yield* verifyDomVNode(vnode, `view-${kind}`);
-        expect(report.passed).toBe(true);
+    ({ kind, open, query }) => {
+      const node: UiNode = {
+        $ui: kind,
+        children: ["Safe content"],
+        props: {
+          closeAction: "dismiss",
+          content: "Helpful hint",
+          id: `p-${kind}`,
+          items: [
+            {
+              group: "Run",
+              id: "eval",
+              label: "Evaluate Program",
+              shortcut: "⌘⏎",
+            },
+            {
+              group: "Logic",
+              id: "proof",
+              label: "Inspect Proof",
+              shortcut: "⌘P",
+            },
+          ],
+          label: "Actions",
+          onDismiss: "dismiss",
+          onQuery: "set-query",
+          onSelect: "run-cmd",
+          open,
+          query,
+          title: "Overlay Title",
+          tone: "ok",
+        },
+      };
+      const vnode = lowerUiToVNode(node);
+      const report = verifyDomVNode(vnode, `view-${kind}`);
+      expect(report.passed).toBe(true);
 
-        const html = vnodeToHtml(vnode);
-        if (kind === "palette") {
-          expect(html).toContain("<dialog");
-          expect(html).toContain('role="listbox"');
-          if (query === "eval") {
-            expect(html).toContain("Evaluate Program");
-            expect(html).not.toContain("Inspect Proof");
-          }
-        } else {
-          expect(html).toContain('popover="');
+      const html = vnodeToHtml(vnode);
+      if (kind === "palette") {
+        expect(html).toContain("<dialog");
+        expect(html).toContain('role="listbox"');
+        if (query === "eval") {
+          expect(html).toContain("Evaluate Program");
+          expect(html).not.toContain("Inspect Proof");
         }
+      } else {
+        expect(html).toContain('popover="');
+      }
 
-        const { container } = makeSimEnv();
-        patchDom(container as unknown as HTMLElement, vnode);
-        const root = container.firstElementChild;
-        expect(root).not.toBeNull();
-      }),
+      const { container } = makeSimEnv();
+      patchDom(container as unknown as HTMLElement, vnode);
+      const root = container.firstElementChild;
+      expect(root).not.toBeNull();
+    },
     { arbitrary: { runs: 40 } }
   );
 });

@@ -1,59 +1,71 @@
-import { run } from "@lionlang/core/evaluation";
-import { stdlib } from "@lionlang/core/modules";
-import { Effect } from "effect";
+import {
+  createKernel,
+  isDataVal,
+  type JsonExpr,
+  valToJson,
+} from "@lionlang/core";
 import { describe, expect, it } from "vitest";
 import { extractProofInspection, PROOF_DEMO_PRESETS } from "../proof-inspector";
 
+const evalPreset = (source: string) => {
+  const kernel = createKernel();
+  const outcome = kernel.eval(JSON.parse(source) as JsonExpr);
+  if (outcome.tag !== "ok" || !isDataVal(outcome.value)) {
+    throw new Error(`Preset failed: ${JSON.stringify(outcome)}`);
+  }
+  return { kernel, value: valToJson(outcome.value) };
+};
+
 describe("proof-inspector", () => {
-  it("extracts and independently kernel-verifies all built-in proof demo presets", async () => {
+  it("extracts and independently De Bruijn kernel-verifies all built-in 5-in-1 proof demo presets", () => {
     const byId = new Map(PROOF_DEMO_PRESETS.map((p) => [p.id, p]));
 
-    const smtOut = await Effect.runPromise(
-      run(JSON.parse(byId.get("dpllt-arrays")?.source ?? "null"), stdlib)
-    );
-    const smtInsp = extractProofInspection(smtOut);
-    expect(smtInsp).not.toBeNull();
-    expect(smtInsp?.verdict).toBe("unsat");
-    expect(smtInsp?.kind).toBe("dpll-t");
-    expect(smtInsp?.kernelValid).toBe(true);
-    expect((smtInsp?.lemmas.length ?? 0) > 0).toBe(true);
-    expect(smtInsp?.lemmas.every((l) => l.valid)).toBe(true);
+    const sat = evalPreset(byId.get("sat-cdcl-rup")?.source ?? "null");
+    const satInsp = extractProofInspection(sat.value, sat.kernel.state);
+    expect(satInsp).not.toBeNull();
+    expect(satInsp?.verdict).toBe("unsat");
+    expect(satInsp?.kind).toBe("rup");
+    expect(satInsp?.kernelValid).toBe(true);
+    expect((satInsp?.rupClauses ?? 0) >= 4).toBe(true);
+    expect((satInsp?.rupSteps ?? 0) >= 1).toBe(true);
 
-    const kindOut = await Effect.runPromise(
-      run(
-        JSON.parse(byId.get("k-induction-pipeline")?.source ?? "null"),
-        stdlib
-      )
-    );
-    const kindInsp = extractProofInspection(kindOut);
-    expect(kindInsp?.verdict).toBe("proved");
-    expect(kindInsp?.kind).toBe("k-induction");
-    expect(kindInsp?.k).toBe(2);
-    expect(kindInsp?.kernelValid).toBe(true);
-    expect(kindInsp?.substeps.length).toBe(3);
-    expect(kindInsp?.substeps.every((s) => s.valid)).toBe(true);
+    const lia = evalPreset(byId.get("lia-farkas-split")?.source ?? "null");
+    const liaInsp = extractProofInspection(lia.value, lia.kernel.state);
+    expect(liaInsp).not.toBeNull();
+    expect(liaInsp?.verdict).toBe("unsat");
+    expect(liaInsp?.kind).toBe("lia");
+    expect(liaInsp?.kernelValid).toBe(true);
+    expect((liaInsp?.substeps.length ?? 0) >= 3).toBe(true);
+    expect(liaInsp?.substeps.every((s) => s.valid)).toBe(true);
 
-    const bmcOut = await Effect.runPromise(
-      run(JSON.parse(byId.get("bmc-counterexample")?.source ?? "null"), stdlib)
+    const safety = evalPreset(
+      byId.get("safety-counterexample")?.source ?? "null"
     );
-    const bmcInsp = extractProofInspection(bmcOut);
-    expect(bmcInsp?.verdict).toBe("counterexample");
-    expect(bmcInsp?.depth).toBe(2);
-    expect(bmcInsp?.trace.length).toBe(3);
+    const safetyInsp = extractProofInspection(
+      safety.value,
+      safety.kernel.state
+    );
+    expect(safetyInsp).not.toBeNull();
+    expect(safetyInsp?.verdict).toBe("counterexample");
+    expect(safetyInsp?.depth).toBe(4);
+    expect(safetyInsp?.trace.length).toBe(4);
+
+    const wfs = evalPreset(byId.get("wfs-datalog-cert")?.source ?? "null");
+    const wfsInsp = extractProofInspection(wfs.value, wfs.kernel.state);
+    expect(wfsInsp).not.toBeNull();
+    expect(wfsInsp?.verdict).toBe("proved");
+    expect(wfsInsp?.kind).toBe("wfs");
+    expect(wfsInsp?.kernelValid).toBe(true);
   });
 
-  it("ignores non-proof plain values and flags tampered certificates as invalid", () => {
+  it("ignores non-proof plain values and flags tampered certificates as invalid via verifyProof", () => {
     expect(extractProofInspection(42)).toBeNull();
     expect(extractProofInspection({ hello: "world" })).toBeNull();
     const tampered = extractProofInspection({
-      proof: {
-        kind: "dpll-t",
-        lemmas: [],
-        rup: { clauses: [[1]], kind: "rup", proof: [[1]] },
-      },
-      proved: true,
-      satisfiable: false,
+      cert: { steps: [], tag: "rup" },
+      claim: { cnf: [[{ pos: true, v: 1 }]], tag: "rupUnsat" },
     });
+    expect(tampered).not.toBeNull();
     expect(tampered?.kernelValid).toBe(false);
   });
 });

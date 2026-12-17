@@ -1,22 +1,20 @@
 /**
- * CLI entrypoint for evaluating Lion declarative repository policy invariants.
+ * CLI entrypoint for evaluating Lion declarative repository policy invariants
+ * on the unified 5-in-1 `@lionlang/core` kernel.
  */
 
 import { spawnSync } from "node:child_process";
-import { dirname, join, resolve } from "node:path";
-import { Effect } from "effect";
+import { dirname, resolve } from "node:path";
 import { cleanGitEnv } from "./src/git-env.ts";
-import { load } from "./src/lion.ts";
 import {
   collectRepoFacts,
-  createPolicyProofEnvelope,
   diffRepoPolicy,
   evaluateRepoPolicy,
   formatPolicyHint,
   loadPolicyProgram,
 } from "./src/policy.ts";
 import { assertKnownFlags, readArguments } from "./src/report.ts";
-import { CORE, REPOSITORY } from "./src/sources.ts";
+import { REPOSITORY } from "./src/sources.ts";
 
 /** Resolves the primary checkout (parent of the shared git common dir) for --new-only comparison. */
 const resolvePrimaryCheckoutRoot = (repoRoot: string): string | undefined => {
@@ -29,10 +27,7 @@ const resolvePrimaryCheckoutRoot = (repoRoot: string): string | undefined => {
     return undefined;
   }
   const commonDir = String(res.stdout ?? "").trim();
-  if (commonDir.length === 0) {
-    return undefined;
-  }
-  return resolve(dirname(commonDir));
+  return commonDir.length === 0 ? undefined : resolve(dirname(commonDir));
 };
 
 const resolveChangedFiles = (repoRoot: string): readonly string[] => {
@@ -58,15 +53,9 @@ const resolveChangedFiles = (repoRoot: string): readonly string[] => {
   return [...files].sort();
 };
 
-const main = Effect.gen(function* () {
-  const args = readArguments(process.argv.slice(2), ["attest", "files"]);
-  assertKnownFlags("policy", args, [
-    "attest",
-    "changed",
-    "files",
-    "json",
-    "new-only",
-  ]);
+const main = (): void => {
+  const args = readArguments(process.argv.slice(2), ["files"]);
+  assertKnownFlags("policy", args, ["changed", "files", "json", "new-only"]);
   const showJson = args.flag("json");
   const filesOpt = args.option("files");
   const fileFilters =
@@ -78,10 +67,9 @@ const main = Effect.gen(function* () {
           .split(",")
           .map((s) => s.trim())
           .filter((s) => s.length > 0);
-  const lion = yield* load(join(REPOSITORY, CORE));
   const policyProgram = loadPolicyProgram(REPOSITORY);
-  const facts = collectRepoFacts(REPOSITORY, lion);
-  const rawReport = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+  const facts = collectRepoFacts(REPOSITORY);
+  const rawReport = evaluateRepoPolicy(policyProgram, facts);
   const filteredViolations =
     fileFilters === undefined
       ? rawReport.violations
@@ -102,8 +90,8 @@ const main = Effect.gen(function* () {
   if (args.flag("new-only")) {
     const baseRoot = resolvePrimaryCheckoutRoot(REPOSITORY);
     if (baseRoot !== undefined && baseRoot !== resolve(REPOSITORY)) {
-      const baseFacts = collectRepoFacts(baseRoot, lion);
-      const diff = yield* diffRepoPolicy(lion, policyProgram, baseFacts, facts);
+      const baseFacts = collectRepoFacts(baseRoot);
+      const diff = diffRepoPolicy(policyProgram, baseFacts, facts);
       const tolerated =
         diff.current.violations.length - diff.newViolations.length;
       if (diff.newViolations.length === 0) {
@@ -138,7 +126,7 @@ const main = Effect.gen(function* () {
     );
     for (const v of report.violations) {
       console.error(
-        `  [${v.kind}] ${v.subject} — ${v.detail} (proof/valid?: ${v.proofValid})`
+        `  [${v.kind}] ${v.subject} — ${v.detail} (wfs-cert: ${v.proofValid})`
       );
       const hint = formatPolicyHint(v);
       if (hint !== undefined) {
@@ -146,18 +134,9 @@ const main = Effect.gen(function* () {
       }
     }
   }
-  const attestDir = args.option("attest");
-  if (attestDir !== undefined) {
-    const att = yield* createPolicyProofEnvelope(report, {
-      writeDir: attestDir,
-    });
-    if (!(att.bundle.ok && att.written?.ok)) {
-      process.exitCode = 1;
-    }
-  }
   if (!report.ok) {
     process.exitCode = 1;
   }
-});
+};
 
-Effect.runPromise(main);
+main();

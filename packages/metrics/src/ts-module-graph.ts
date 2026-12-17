@@ -1,42 +1,85 @@
 /**
- * Canonical TypeScript module-graph utilities for @lionlang/metrics: relative TS/TSX import resolution, local import closure traversal, star re-export collection, and alpha-normalized AST function-clone collection.
+ * Canonical TypeScript module-graph utilities for @lionlang/metrics:
+ * non-test workspace file enumeration, relative TS/TSX import resolution,
+ * runtime import edge extraction, and local import closure traversal.
  */
 
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import {
-  forEachChild,
-  isArrowFunction,
   isExportDeclaration,
-  isFunctionDeclaration,
-  isFunctionExpression,
-  isIdentifier,
   isImportDeclaration,
+  isNamedExports,
+  isNamedImports,
   isStringLiteral,
-  isVariableDeclaration,
-  type Node,
   type SourceFile,
 } from "typescript";
-import {
-  countTsNodes,
-  normalizeTsNode,
-  sha16,
-} from "./quality-analysis-helpers.ts";
 import { getDefaultRepoScanContext } from "./repo-scan-context.ts";
 
-export interface TsFunctionCloneItem {
-  readonly location: string;
-  readonly name: string;
-  readonly nodes: number;
-}
-
 const PACKAGE_PREFIX_RE = /^packages\/[^/]+\//;
-
 const JS_EXT_RE = /\.(?:[cm]?js)$/;
+const SKIP_DIRS = new Set([
+  ".cache",
+  ".git",
+  ".nitro",
+  ".output",
+  ".tanstack",
+  ".turbo",
+  ".vinxi",
+  ".wrangler",
+  "coverage",
+  "dist",
+  "dist-ssr",
+  "node_modules",
+]);
 
 const scopePrefixFor = (entryRel: string): string => {
   const m = PACKAGE_PREFIX_RE.exec(entryRel);
   return m === null ? "" : m[0];
+};
+
+const isTestRelPath = (relPath: string): boolean =>
+  relPath.includes("/tests/") ||
+  relPath.endsWith(".test.ts") ||
+  relPath.endsWith(".test.tsx");
+
+const walkPackageDir = (repoRoot: string, relDir: string, out: string[]) => {
+  const absDir = join(repoRoot, relDir);
+  if (!existsSync(absDir)) {
+    return;
+  }
+  for (const entry of readdirSync(absDir, { withFileTypes: true })) {
+    if (SKIP_DIRS.has(entry.name)) {
+      continue;
+    }
+    const childRel = `${relDir}/${entry.name}`;
+    if (entry.isDirectory()) {
+      walkPackageDir(repoRoot, childRel, out);
+    } else if (
+      entry.isFile() &&
+      (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) &&
+      !entry.name.endsWith(".d.ts") &&
+      !isTestRelPath(childRel)
+    ) {
+      out.push(childRel);
+    }
+  }
+};
+
+/** Returns sorted non-test `.ts`/`.tsx` source paths across all workspace packages. */
+export const listNonTestPackageTs = (repoRoot: string): string[] => {
+  const pkgsDir = join(repoRoot, "packages");
+  const out: string[] = [];
+  if (!existsSync(pkgsDir)) {
+    return out;
+  }
+  for (const entry of readdirSync(pkgsDir, { withFileTypes: true })) {
+    if (entry.isDirectory() && !SKIP_DIRS.has(entry.name)) {
+      walkPackageDir(repoRoot, `packages/${entry.name}`, out);
+    }
+  }
+  out.sort();
+  return out;
 };
 
 /** Resolves a relative TS/TSX import or re-export specifier within the repository and package scope boundary. */
@@ -78,13 +121,51 @@ export const resolveRelativeTsFile = (
   return undefined;
 };
 
+const isTypeOnlyStmt = (stmt: SourceFile["statements"][number]): boolean => {
+  if (isImportDeclaration(stmt)) {
+    const clause = stmt.importClause;
+    if (clause === undefined) {
+      return false;
+    }
+    if (clause.isTypeOnly) {
+      return true;
+    }
+    if (
+      clause.name === undefined &&
+      clause.namedBindings !== undefined &&
+      isNamedImports(clause.namedBindings) &&
+      clause.namedBindings.elements.length > 0
+    ) {
+      return clause.namedBindings.elements.every((el) => el.isTypeOnly);
+    }
+    return false;
+  }
+  if (isExportDeclaration(stmt)) {
+    if (stmt.isTypeOnly) {
+      return true;
+    }
+    if (
+      stmt.exportClause !== undefined &&
+      isNamedExports(stmt.exportClause) &&
+      stmt.exportClause.elements.length > 0
+    ) {
+      return stmt.exportClause.elements.every((el) => el.isTypeOnly);
+    }
+  }
+  return false;
+};
+
 /** Extracts static module specifiers from top-level import and export declarations of a parsed SourceFile. */
 export const collectLocalSpecifiersFromSourceFile = (
   sf: SourceFile,
-  starExportsOnly = false
+  starExportsOnly = false,
+  runtimeOnly = false
 ): readonly string[] => {
-  const out = [] as string[];
+  const out: string[] = [];
   for (const stmt of sf.statements) {
+    if (runtimeOnly && isTypeOnlyStmt(stmt)) {
+      continue;
+    }
     if (
       !starExportsOnly &&
       isImportDeclaration(stmt) &&
@@ -103,17 +184,36 @@ export const collectLocalSpecifiersFromSourceFile = (
   return out;
 };
 
-/** Extracts static module specifiers from top-level TypeScript import and export declarations using the shared RepoScanContext parser. */
-export const collectLocalSpecifiers = (
-  source: string,
-  starExportsOnly = false
-): readonly string[] => {
-  const ctx = getDefaultRepoScanContext(".");
-  const sf = ctx.parseSourceText("module.ts", source);
-  return collectLocalSpecifiersFromSourceFile(sf, starExportsOnly);
+/** Extracts sorted relative runtime import edges `[fromRel, toRel]` across a list of workspace TS files. */
+export const collectRuntimeImportEdges = (
+  repoRoot: string,
+  files: readonly string[]
+): readonly (readonly [string, string])[] => {
+  const ctx = getDefaultRepoScanContext(repoRoot);
+  const fileSet = new Set(files);
+  const seen = new Set<string>();
+  const edges: [string, string][] = [];
+  for (const file of files) {
+    const sf = ctx.parseSourceFile(file);
+    const scope = scopePrefixFor(file);
+    for (const spec of collectLocalSpecifiersFromSourceFile(sf, false, true)) {
+      const target = resolveRelativeTsFile(repoRoot, file, spec, scope);
+      if (target !== undefined && target !== file && fileSet.has(target)) {
+        const key = `${file}\u0000${target}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          edges.push([file, target]);
+        }
+      }
+    }
+  }
+  edges.sort((a, b) =>
+    a[0] === b[0] ? a[1].localeCompare(b[1]) : a[0].localeCompare(b[0])
+  );
+  return edges;
 };
 
-/** Resolves the deterministic, cycle-safe local relative TypeScript import and re-export closure starting at entryPath, bounded to the entry file's workspace package directory. */
+/** Resolves the deterministic, cycle-safe local relative TypeScript import and re-export closure starting at entryPath. */
 export const resolveLocalTsClosure = (
   repository: string,
   entryPath: string
@@ -130,8 +230,8 @@ export const resolveLocalTsClosure = (
   }
   const ctx = getDefaultRepoScanContext(repository);
   const scopePrefix = scopePrefixFor(entryRel);
-  const visited = new Set([entryRel]) as Set<string>;
-  const queue = [entryRel] as string[];
+  const visited = new Set([entryRel]);
+  const queue = [entryRel];
   while (queue.length > 0) {
     const cur = queue.shift() as string;
     const sf = ctx.parseSourceFile(cur);
@@ -145,85 +245,4 @@ export const resolveLocalTsClosure = (
   }
   const rest = [...visited].filter((p) => p !== entryRel).sort();
   return [entryRel, ...rest];
-};
-
-/** Collects sorted public TypeScript exports from entryPath, following local relative export * from re-exports transitively via RepoScanContext. */
-export const collectExportsWithStarReExports = (
-  repository: string,
-  entryPath: string,
-  initialSource: string,
-  extractExports: (source: string) => readonly string[]
-): readonly string[] => {
-  const full = resolve(repository, entryPath);
-  const entryRel = relative(repository, full).replaceAll("\\", "/");
-  const ctx = getDefaultRepoScanContext(repository);
-  const scopePrefix = scopePrefixFor(entryRel);
-  const names = new Set(extractExports(initialSource)) as Set<string>;
-  const visited = new Set([entryRel]) as Set<string>;
-  const queue = [[entryRel, initialSource]] as (readonly [string, string])[];
-  while (queue.length > 0) {
-    const pair = queue.shift() as readonly [string, string];
-    const cur = pair[0];
-    const src = pair[1];
-    for (const spec of collectLocalSpecifiers(src, true)) {
-      const target = resolveRelativeTsFile(repository, cur, spec, scopePrefix);
-      if (target !== undefined && !visited.has(target)) {
-        visited.add(target);
-        const targetSource = ctx.readText(target);
-        for (const name of extractExports(targetSource)) {
-          names.add(name);
-        }
-        queue.push([target, targetSource]);
-      }
-    }
-  }
-  return [...names].sort();
-};
-
-/** Walks a parsed TypeScript/JavaScript SourceFile and records alpha-normalized function body hashes for clone detection, returning the count of non-trivial functions seen. */
-export const collectFunctionClonesFromSourceFile = (
-  sf: SourceFile,
-  location: string,
-  cloneMap: Map<string, TsFunctionCloneItem[]>,
-  minNodes = 18
-): number => {
-  let nonTrivial = 0;
-  const visit = (node: Node): void => {
-    if (
-      (isFunctionDeclaration(node) ||
-        isArrowFunction(node) ||
-        isFunctionExpression(node)) &&
-      node.body !== undefined
-    ) {
-      const body = node.body as Node;
-      const nodes = countTsNodes(body);
-      if (nodes >= minNodes) {
-        nonTrivial += 1;
-        let name = "(anonymous)";
-        if (isFunctionDeclaration(node) && node.name !== undefined) {
-          name = node.name.text;
-        } else if (
-          isVariableDeclaration(node.parent) &&
-          isIdentifier(node.parent.name)
-        ) {
-          name = node.parent.name.text;
-        }
-        const lmap = new Map<string, string>();
-        let pidx = 0;
-        for (const param of node.parameters) {
-          if (isIdentifier(param.name)) {
-            lmap.set(param.name.text, `$p${pidx}`);
-          }
-          pidx += 1;
-        }
-        const h = sha16(JSON.stringify(normalizeTsNode(body, lmap)));
-        const bucket = cloneMap.get(h) ?? ([] as TsFunctionCloneItem[]);
-        bucket.push({ location, name, nodes });
-        cloneMap.set(h, bucket);
-      }
-    }
-    forEachChild(node, visit);
-  };
-  visit(sf);
-  return nonTrivial;
 };

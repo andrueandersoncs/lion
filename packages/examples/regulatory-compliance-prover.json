@@ -1,617 +1,312 @@
 [
   "begin",
+  ["rel", "pipeline", ["quote", ["str", "str", "str", "str", "bool", "bool", "bool"]]],
+  ["rel", "violation", ["quote", ["str", "str", "int", "str"]]],
+
+  ["fact", "pipeline", ["quote", "eu_crm"], ["quote", "EU Customer Sync"], ["quote", "eu_pii"], ["quote", "us-east"], true, true, true],
+  ["fact", "pipeline", ["quote", "med_triage"], ["quote", "Clinical Triage LLM"], ["quote", "phi_health"], ["quote", "us-east"], true, false, false],
+  ["fact", "pipeline", ["quote", "credit_ai"], ["quote", "Auto Credit Scorer"], ["quote", "high_risk_ai"], ["quote", "eu-central"], true, true, false],
+  ["fact", "pipeline", ["quote", "ledger_eu"], ["quote", "EU Billing Vault"], ["quote", "eu_pii"], ["quote", "eu-central"], true, true, true],
+
   [
-    "relation",
-    "pipeline",
+    "rule",
+    "r-gdpr-44",
     [
-      "id",
-      "name",
-      "data_class",
-      "region",
-      "encrypted",
-      "has_baa",
-      "human_review"
+      "violation",
+      "?id",
+      ["quote", "GDPR Art. 44"],
+      2,
+      ["quote", "EU PII stored outside eu-central without residency routing"]
     ],
+    ["pipeline", "?id", "?_", ["quote", "eu_pii"], "?reg", "?_", "?_", "?_"],
+    ["when", ["not", ["=", "?reg", ["quote", "eu-central"]]]]
+  ],
+  [
+    "rule",
+    "r-hipaa-baa",
+    [
+      "violation",
+      "?id",
+      ["quote", "HIPAA 164.502"],
+      1,
+      ["quote", "PHI processed without signed Business Associate Agreement"]
+    ],
+    ["pipeline", "?id", "?_", ["quote", "phi_health"], "?_", "?_", false, "?_"]
+  ],
+  [
+    "rule",
+    "r-ai-act-hitl",
+    [
+      "violation",
+      "?id",
+      ["quote", "EU AI Act Art. 14"],
+      1,
+      ["quote", "High-risk AI / clinical pipeline lacks mandatory human oversight"]
+    ],
+    ["pipeline", "?id", "?_", "?dc", "?_", "?_", "?_", false],
+    ["when", ["or", ["=", "?dc", ["quote", "high_risk_ai"]], ["=", "?dc", ["quote", "phi_health"]]]]
+  ],
+  [
+    "store/commit",
+    ["store/rev"],
     {
-      "certified": true,
-      "description": "Enterprise data & AI pipelines subject to GDPR, HIPAA, and EU AI Act",
-      "key": ["id"]
+      "fix_eu_region": false,
+      "sign_baa": false,
+      "add_hitl": false,
+      "inject_deadlock": false
     }
   ],
-  ["relation", "ctrl", ["k", "v"], { "key": ["k"] }],
   [
-    "fact",
+    "fn",
+    [],
     [
-      "pipeline",
-      "eu_crm",
-      "EU Customer Sync",
-      "eu_pii",
-      "us-east",
-      true,
-      true,
-      true
-    ],
-    [
-      "pipeline",
-      "med_triage",
-      "Clinical Triage LLM",
-      "phi_health",
-      "us-east",
-      true,
-      false,
-      false
-    ],
-    [
-      "pipeline",
-      "credit_ai",
-      "Auto Credit Scorer",
-      "high_risk_ai",
-      "eu-central",
-      true,
-      true,
-      false
-    ],
-    [
-      "pipeline",
-      "ledger_eu",
-      "EU Billing Vault",
-      "eu_pii",
-      "eu-central",
-      true,
-      true,
-      true
-    ],
-    ["ctrl", "fix_eu_region", false],
-    ["ctrl", "sign_baa", false],
-    ["ctrl", "add_hitl", false],
-    ["ctrl", "inject_deadlock", false],
-    ["ctrl", "selected", "med_triage"]
-  ],
-  ["relation", "violation", ["pipe_id", "law", "fine_m", "reason"]],
-  [
-    "rule",
-    [
-      "violation",
-      "?id",
-      "GDPR Art. 44",
-      2,
-      "EU PII stored outside eu-central without residency routing"
-    ],
-    ["pipeline", "?id", "?_n", "eu_pii", "?reg", "?_e", "?_b", "?_h"],
-    ["not", ["=", "?reg", "eu-central"]]
-  ],
-  [
-    "rule",
-    [
-      "violation",
-      "?id",
-      "HIPAA 164.502",
-      1,
-      "PHI processed by vendor pipeline without signed Business Associate Agreement"
-    ],
-    ["pipeline", "?id", "?_n", "phi_health", "?_r", "?_e", false, "?_h"]
-  ],
-  [
-    "rule",
-    [
-      "violation",
-      "?id",
-      "EU AI Act Art. 14",
-      1,
-      "High-risk AI / clinical decision pipeline lacks mandatory human oversight"
-    ],
-    ["pipeline", "?id", "?_n", "?dc", "?_r", "?_e", "?_b", false],
-    ["or", ["=", "?dc", "high_risk_ai"], ["=", "?dc", "phi_health"]]
-  ],
-  [
-    "define",
-    "view",
-    [
-      "lambda",
-      [],
+      "let",
       [
-        "begin",
+        ["fixEu", ["store/get", ["quote", "fix_eu_region"]]],
+        ["signBaa", ["store/get", ["quote", "sign_baa"]]],
+        ["addHitl", ["store/get", ["quote", "add_hitl"]]],
+        ["deadlock", ["store/get", ["quote", "inject_deadlock"]]],
         [
-          "define",
-          "fix_eu",
-          ["array/head", ["find", "?v", ["ctrl", "fix_eu_region", "?v"]]]
-        ],
-        [
-          "define",
-          "sign_baa",
-          ["array/head", ["find", "?v", ["ctrl", ["quote", "sign_baa"], "?v"]]]
-        ],
-        [
-          "define",
-          "add_hitl",
-          ["array/head", ["find", "?v", ["ctrl", ["quote", "add_hitl"], "?v"]]]
-        ],
-        [
-          "define",
-          "deadlock",
-          ["array/head", ["find", "?v", ["ctrl", "inject_deadlock", "?v"]]]
-        ],
-        [
-          "define",
-          "sel",
-          ["array/head", ["find", "?v", ["ctrl", "selected", "?v"]]]
-        ],
-        [
-          "define",
-          "eu_reg",
-          ["cond", ["fix_eu", "eu-central"], ["else", "us-east"]]
-        ],
-        [
-          "define",
-          "viol_rows",
+          "violRows",
           [
-            "assuming",
+            "query",
+            ["violation", "?id", "?law", "?f", "?rsn"],
+            ["pipeline", "?id", "?name", "?_", "?_", "?_", "?_", "?_"]
+          ]
+        ],
+        [
+          "totalFineM",
+          ["fold", ["fn", ["acc", "r"], ["+", "acc", ["get", "r", ["quote", "?f"]]]], 0, "violRows"]
+        ],
+        [
+          "tableRows",
+          [
+            "map",
             [
-              "fact",
+              "fn",
+              ["r"],
               [
-                "pipeline",
-                "eu_crm",
-                "EU Customer Sync",
-                "eu_pii",
-                "eu_reg",
-                true,
-                true,
-                true
-              ],
-              [
-                "pipeline",
-                "med_triage",
-                "Clinical Triage LLM",
-                "phi_health",
-                "us-east",
-                true,
-                "sign_baa",
-                "add_hitl"
-              ],
-              [
-                "pipeline",
-                "credit_ai",
-                "Auto Credit Scorer",
-                "high_risk_ai",
-                "eu-central",
-                true,
-                true,
-                "add_hitl"
+                "list",
+                ["get", "r", ["quote", "?name"]],
+                ["get", "r", ["quote", "?law"]],
+                ["concat", ["quote", "$"], ["json/encode", ["get", "r", ["quote", "?f"]]], ["quote", "M"]],
+                ["get", "r", ["quote", "?rsn"]]
               ]
             ],
-            [
-              "find",
-              {
-                "fine": [
-                  "string/join",
-                  ["array/make", "$", ["number/toString", "?f"], "M"],
-                  ""
-                ],
-                "fine_num": "?f",
-                "id": "?id",
-                "law": "?law",
-                "pipeline": "?name",
-                "reason": "?rsn"
-              },
-              [
-                "and",
-                ["violation", "?id", "?law", "?f", "?rsn"],
-                ["pipeline", "?id", "?name", "?_dc", "?_r", "?_e", "?_b", "?_h"]
-              ]
-            ]
+            "violRows"
           ]
         ],
         [
-          "define",
-          "total_fine_m",
+          "policySat",
           [
-            "array/reduce",
-            "viol_rows",
-            0,
-            [
-              "lambda",
-              ["acc", "r"],
-              ["number/add", "acc", ["object/get", "r", "fine_num"]]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "policy_sat",
-          [
-            "proof/prove",
-            [
-              "cond",
-              [
+            "prove",
+            {
+              "kind": ["quote", "sat"],
+              "cnf": [
+                "if",
                 "deadlock",
-                [
-                  "quote",
-                  [
-                    "and",
-                    "eu_pii",
-                    ["implies", "eu_pii", "store_in_eu"],
-                    ["implies", "eu_pii", "us_only_vendor"],
-                    ["implies", "us_only_vendor", ["not", "store_in_eu"]]
-                  ]
-                ]
-              ],
-              [
-                "else",
-                [
-                  "quote",
-                  [
-                    "and",
-                    "eu_pii",
-                    ["implies", "eu_pii", "store_in_eu"],
-                    ["implies", "store_in_eu", "kms_encrypted"],
-                    "human_override"
-                  ]
-                ]
+                ["quote", [[1], [-1, 2], [-1, 3], [-3, -2]]],
+                ["quote", [[1], [-1, 2], [-2, 3], [4]]]
               ]
-            ]
-          ]
-        ],
-        ["define", "policy_ok", ["object/get", "policy_sat", "satisfiable"]],
-        ["define", "zero_viols", ["=", ["array/length", "viol_rows"], 0]],
-        [
-          "define",
-          "nodes",
-          [
-            "array/make",
-            {
-              "group": "pipeline",
-              "id": "eu_crm",
-              "label": "EU Customer Sync",
-              "subtitle": "eu_reg",
-              "tone": ["cond", ["fix_eu", "ok"], ["else", "error"]]
-            },
-            {
-              "group": "pipeline",
-              "id": "med_triage",
-              "label": "Clinical Triage LLM",
-              "subtitle": "HIPAA + AI Act",
-              "tone": [
-                "cond",
-                [["boolean/and", "sign_baa", "add_hitl"], "ok"],
-                ["else", "error"]
-              ]
-            },
-            {
-              "group": "pipeline",
-              "id": "credit_ai",
-              "label": "Auto Credit Scorer",
-              "subtitle": "EU AI Act",
-              "tone": ["cond", ["add_hitl", "ok"], ["else", "warn"]]
-            },
-            {
-              "group": "gate",
-              "id": "gdpr_gate",
-              "label": "GDPR + HIPAA + AI Act",
-              "subtitle": "executable legal rules",
-              "tone": ["cond", ["zero_viols", "ok"], ["else", "accent"]]
             }
           ]
         ],
         [
-          "define",
-          "edges",
+          "isDeadlocked",
+          ["=", ["get", "policySat", ["quote", "status"]], ["quote", "unsat"]]
+        ],
+        [
+          "deadlockVerified",
           [
-            "array/make",
+            "if",
+            "isDeadlocked",
+            ["get", ["verify", ["get", "policySat", ["quote", "certId"]]], ["quote", "ok"]],
+            true
+          ]
+        ]
+      ],
+      [
+        "ui/stack",
+        { "gap": ["quote", "lg"] },
+        [
+          "ui/hero",
+          {
+            "eyebrow": ["quote", "Flagship Proof App · Stratified Datalog + CDCL SAT"],
+            "title": ["quote", "Multi-Jurisdiction Compliance & Policy Deadlock Prover"],
+            "subtitle": [
+              "quote",
+              "Evaluates GDPR, HIPAA, and EU AI Act obligations live in Datalog, explains every violation via why, and detects Catch-22 regulatory conflicts via SAT."
+            ]
+          }
+        ],
+        [
+          "ui/row",
+          { "gap": ["quote", "md"] },
+          [
+            "ui/metric",
             {
-              "from": "eu_crm",
-              "label": [
-                "cond",
-                ["fix_eu", "compliant"],
-                ["else", "GDPR Art. 44"]
-              ],
-              "to": "gdpr_gate",
-              "tone": ["cond", ["fix_eu", "ok"], ["else", "error"]]
-            },
+              "label": ["quote", "Active violations"],
+              "value": ["len", "violRows"],
+              "tone": ["if", [">", ["len", "violRows"], 0], ["quote", "error"], ["quote", "ok"]]
+            }
+          ],
+          [
+            "ui/metric",
             {
-              "from": "med_triage",
-              "label": [
-                "cond",
-                [["boolean/and", "sign_baa", "add_hitl"], "compliant"],
-                ["else", "HIPAA / AI Act"]
-              ],
-              "to": "gdpr_gate",
-              "tone": [
-                "cond",
-                [["boolean/and", "sign_baa", "add_hitl"], "ok"],
-                ["else", "error"]
-              ]
-            },
+              "label": ["quote", "Fine exposure"],
+              "value": ["concat", ["quote", "$"], ["json/encode", "totalFineM"], ["quote", "M"]],
+              "tone": ["if", [">", "totalFineM", 0], ["quote", "error"], ["quote", "ok"]]
+            }
+          ],
+          [
+            "ui/metric",
             {
-              "from": "credit_ai",
-              "label": [
-                "cond",
-                ["add_hitl", "compliant"],
-                ["else", "AI Act Art. 14"]
-              ],
-              "to": "gdpr_gate",
-              "tone": ["cond", ["add_hitl", "ok"], ["else", "warn"]]
+              "label": ["quote", "Policy SAT consistency"],
+              "value": ["if", "isDeadlocked", ["quote", "CATCH-22 UNSAT"], ["quote", "SATISFIABLE"]],
+              "tone": ["if", "isDeadlocked", ["quote", "error"], ["quote", "ok"]]
             }
           ]
         ],
         [
-          "define",
-          "why_gdpr",
+          "ui/grid",
+          { "columns": 2, "gap": ["quote", "lg"] },
           [
-            "why",
-            [
-              "violation",
-              "eu_crm",
-              "GDPR Art. 44",
-              2,
-              "EU PII stored outside eu-central without residency routing"
-            ]
-          ]
-        ],
-        [
-          "ui/stack",
-          { "gap": "lg" },
-          [
-            "ui/hero",
+            "ui/card",
             {
-              "badges": [
-                "quote",
-                [
-                  { "label": "Executable Compliance", "tone": "accent" },
-                  { "label": "SAT Deadlock Detector", "tone": "ok" },
-                  { "label": "Auditor why() Proof", "tone": "ok" }
-                ]
-              ],
-              "eyebrow": "Lion-Only Proof 04 · Regulatory & Legal Tech",
-              "subtitle": "Turn static GDPR, HIPAA, and EU AI Act PDFs into executable Datalog rules with real-time fine exposure, auditor-ready why() traces, and a CDCL SAT checker that catches Catch-22 policy deadlocks.",
-              "title": "Multi-Jurisdiction Compliance & Policy Deadlock Prover"
-            }
-          ],
-          [
-            "ui/grid",
-            { "cols": 4, "gap": "md" },
-            [
-              "ui/metric",
-              {
-                "caption": "Active statutory violations derived live",
-                "label": "Open Violations",
-                "tone": ["cond", ["zero_viols", "ok"], ["else", "error"]],
-                "value": ["array/length", "viol_rows"]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "caption": "Estimated statutory penalty exposure",
-                "label": "Fine Exposure",
-                "tone": ["cond", ["zero_viols", "ok"], ["else", "error"]],
-                "value": [
-                  "string/join",
-                  ["array/make", "$", ["number/toString", "total_fine_m"], "M"],
-                  ""
-                ]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "caption": [
-                  "cond",
-                  ["policy_ok", "All statutes jointly satisfiable"],
-                  ["else", "Catch-22 contradiction proven UNSAT!"]
-                ],
-                "label": "SAT Policy Consistency",
-                "tone": ["cond", ["policy_ok", "ok"], ["else", "error"]],
-                "value": [
-                  "cond",
-                  ["policy_ok", "CONSISTENT"],
-                  ["else", "DEADLOCK (UNSAT)"]
-                ]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "caption": "Ready for automated SOC2 / GDPR sign-off",
-                "label": "Launch Readiness",
-                "tone": [
-                  "cond",
-                  [["boolean/and", "zero_viols", "policy_ok"], "ok"],
-                  ["else", "warn"]
-                ],
-                "value": [
-                  "cond",
-                  [["boolean/and", "zero_viols", "policy_ok"], "APPROVED"],
-                  ["else", "BLOCKED"]
-                ]
-              }
-            ]
-          ],
-          [
-            "ui/section",
-            {
-              "badge": [
-                "cond",
-                [["boolean/and", "zero_viols", "policy_ok"], "Audit Ready"],
-                ["else", "Remediation Needed"]
-              ],
-              "step": "01",
-              "subtitle": "Toggle real technical & legal controls to watch violations and statutory fine exposure drop to $0 — or inject a Catch-22 vendor conflict to see CDCL SAT prove an impossible policy deadlock.",
-              "title": "Interactive Compliance Controls & Catch-22 Test",
-              "tone": [
-                "cond",
-                [["boolean/and", "zero_viols", "policy_ok"], "ok"],
-                ["else", "error"]
-              ]
+              "title": ["quote", "Compliance remediation toggles"],
+              "subtitle": ["quote", "Update pipeline facts & test Catch-22 mandates live"]
             },
             [
-              "ui/card",
+              "ui/stack",
+              { "gap": ["quote", "md"] },
               [
-                "ui/grid",
-                { "cols": 2, "gap": "md" },
-                [
-                  "ui/toggle",
-                  {
-                    "checked": "fix_eu",
-                    "label": "Route EU Customer Sync to eu-central (satisfies GDPR Art. 44)",
-                    "onChange": [
-                      "quote",
-                      ["fact", ["ctrl", "fix_eu_region", "value"]]
-                    ]
-                  }
-                ],
-                [
-                  "ui/toggle",
-                  {
-                    "checked": "sign_baa",
-                    "label": "Execute Vendor BAA on Clinical Triage LLM (satisfies HIPAA 164.502)",
-                    "onChange": [
-                      "quote",
-                      ["fact", ["ctrl", "sign_baa", "value"]]
-                    ]
-                  }
-                ],
-                [
-                  "ui/toggle",
-                  {
-                    "checked": "add_hitl",
-                    "label": "Enable Human-in-the-Loop Override (satisfies EU AI Act Art. 14)",
-                    "onChange": [
-                      "quote",
-                      ["fact", ["ctrl", "add_hitl", "value"]]
-                    ]
-                  }
-                ],
-                [
-                  "ui/toggle",
-                  {
-                    "checked": "deadlock",
-                    "label": "Simulate Catch-22: Mandate US-only LLM vendor for EU PII (proves SAT Deadlock)",
-                    "onChange": [
-                      "quote",
-                      ["fact", ["ctrl", "inject_deadlock", "value"]]
-                    ]
-                  }
-                ]
-              ]
-            ],
-            [
-              "cond",
-              [
-                ["boolean/not", "policy_ok"],
-                [
-                  "ui/alert",
-                  {
-                    "title": "Catch-22 Policy Deadlock Proven UNSAT by CDCL SAT",
-                    "tone": "error"
-                  },
-                  "No architecture can simultaneously satisfy EU residency (store_in_eu) and a US-only vendor mandate (not store_in_eu). Lion emitted a kernel-verified RUP refutation below."
-                ]
-              ]
-            ],
-            [
-              "ui/graph",
-              {
-                "edges": "edges",
-                "height": 230,
-                "layout": "layered",
-                "nodes": "nodes",
-                "onSelect": ["quote", ["fact", ["ctrl", "selected", "value"]]],
-                "selected": "sel",
-                "title": "Data Pipeline -> Regulatory Compliance Gate"
-              }
-            ]
-          ],
-          [
-            "ui/section",
-            {
-              "step": "02",
-              "subtitle": "Audit every active violation with statutory citation and fine exposure alongside the CDCL SAT policy consistency certificate.",
-              "title": "Active Violations & SAT Policy Certificate"
-            },
-            [
-              "ui/split",
-              { "gap": "md", "ratio": "3:2" },
-              [
-                "cond",
-                [
-                  "zero_viols",
-                  [
-                    "ui/alert",
-                    {
-                      "title": "Zero Active Regulatory Violations",
-                      "tone": "ok"
-                    },
-                    "All 4 enterprise data & AI pipelines satisfy GDPR Art. 44, HIPAA 164.502, and EU AI Act Art. 14."
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "ui/table",
-                    {
-                      "columns": [
-                        "quote",
-                        [
-                          { "key": "pipeline", "label": "Pipeline" },
-                          { "key": "law", "label": "Statute" },
-                          { "key": "fine", "label": "Exposure" },
-                          { "key": "reason", "label": "Finding" }
-                        ]
-                      ],
-                      "onSelect": [
-                        "quote",
-                        ["fact", ["ctrl", "selected", "value"]]
-                      ],
-                      "rowKey": "id",
-                      "rows": "viol_rows",
-                      "selected": "sel",
-                      "title": "Derived Regulatory Violations (click row to focus pipeline)"
-                    }
-                  ]
-                ]
-              ],
-              [
-                "ui/proof",
+                "ui/toggle",
                 {
-                  "summary": [
-                    "cond",
+                  "id": ["quote", "fix-eu"],
+                  "label": ["quote", "Pin EU Customer Sync to eu-central (GDPR Art. 44)"],
+                  "checked": "fixEu",
+                  "onChange": [
+                    "quote",
                     [
-                      "policy_ok",
-                      "SAT proved a valid compliant deployment exists satisfying all active jurisdiction statutes simultaneously."
-                    ],
-                    [
-                      "else",
-                      "Kernel-verified RUP UNSAT proof certifying a Catch-22 contradiction between EU residency and US-only vendor mandate."
-                    ]
-                  ],
-                  "title": "Policy Satisfiability Check (proof/sat)",
-                  "valid": [
-                    "cond",
-                    ["policy_ok", true],
-                    [
-                      "else",
-                      ["proof/valid?", ["object/get", "policy_sat", "proof"]]
+                      "begin",
+                      ["store/commit", ["store/rev"], { "fix_eu_region": "value" }],
+                      [
+                        "if",
+                        "value",
+                        [
+                          "begin",
+                          ["retract", "pipeline", ["quote", "eu_crm"], ["quote", "EU Customer Sync"], ["quote", "eu_pii"], ["quote", "us-east"], true, true, true],
+                          ["fact", "pipeline", ["quote", "eu_crm"], ["quote", "EU Customer Sync"], ["quote", "eu_pii"], ["quote", "eu-central"], true, true, true]
+                        ],
+                        [
+                          "begin",
+                          ["retract", "pipeline", ["quote", "eu_crm"], ["quote", "EU Customer Sync"], ["quote", "eu_pii"], ["quote", "eu-central"], true, true, true],
+                          ["fact", "pipeline", ["quote", "eu_crm"], ["quote", "EU Customer Sync"], ["quote", "eu_pii"], ["quote", "us-east"], true, true, true]
+                        ]
+                      ]
                     ]
                   ]
-                },
-                "policy_sat"
+                }
+              ],
+              [
+                "ui/toggle",
+                {
+                  "id": ["quote", "sign-baa"],
+                  "label": ["quote", "Sign HIPAA BAA for Clinical Triage LLM"],
+                  "checked": "signBaa",
+                  "onChange": [
+                    "quote",
+                    [
+                      "begin",
+                      ["store/commit", ["store/rev"], { "sign_baa": "value" }],
+                      ["retract", "pipeline", ["quote", "med_triage"], ["quote", "Clinical Triage LLM"], ["quote", "phi_health"], ["quote", "us-east"], true, false, false],
+                      ["retract", "pipeline", ["quote", "med_triage"], ["quote", "Clinical Triage LLM"], ["quote", "phi_health"], ["quote", "us-east"], true, true, false],
+                      ["retract", "pipeline", ["quote", "med_triage"], ["quote", "Clinical Triage LLM"], ["quote", "phi_health"], ["quote", "us-east"], true, false, true],
+                      ["retract", "pipeline", ["quote", "med_triage"], ["quote", "Clinical Triage LLM"], ["quote", "phi_health"], ["quote", "us-east"], true, true, true],
+                      ["fact", "pipeline", ["quote", "med_triage"], ["quote", "Clinical Triage LLM"], ["quote", "phi_health"], ["quote", "us-east"], true, "value", ["store/get", ["quote", "add_hitl"]]]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "ui/toggle",
+                {
+                  "id": ["quote", "add-hitl"],
+                  "label": ["quote", "Enable human-in-the-loop oversight (EU AI Act Art. 14)"],
+                  "checked": "addHitl",
+                  "onChange": [
+                    "quote",
+                    [
+                      "begin",
+                      ["store/commit", ["store/rev"], { "add_hitl": "value" }],
+                      ["retract", "pipeline", ["quote", "credit_ai"], ["quote", "Auto Credit Scorer"], ["quote", "high_risk_ai"], ["quote", "eu-central"], true, true, false],
+                      ["retract", "pipeline", ["quote", "credit_ai"], ["quote", "Auto Credit Scorer"], ["quote", "high_risk_ai"], ["quote", "eu-central"], true, true, true],
+                      ["fact", "pipeline", ["quote", "credit_ai"], ["quote", "Auto Credit Scorer"], ["quote", "high_risk_ai"], ["quote", "eu-central"], true, true, "value"],
+                      ["retract", "pipeline", ["quote", "med_triage"], ["quote", "Clinical Triage LLM"], ["quote", "phi_health"], ["quote", "us-east"], true, false, false],
+                      ["retract", "pipeline", ["quote", "med_triage"], ["quote", "Clinical Triage LLM"], ["quote", "phi_health"], ["quote", "us-east"], true, true, false],
+                      ["retract", "pipeline", ["quote", "med_triage"], ["quote", "Clinical Triage LLM"], ["quote", "phi_health"], ["quote", "us-east"], true, false, true],
+                      ["retract", "pipeline", ["quote", "med_triage"], ["quote", "Clinical Triage LLM"], ["quote", "phi_health"], ["quote", "us-east"], true, true, true],
+                      ["fact", "pipeline", ["quote", "med_triage"], ["quote", "Clinical Triage LLM"], ["quote", "phi_health"], ["quote", "us-east"], true, ["store/get", ["quote", "sign_baa"]], "value"]
+                    ]
+                  ]
+                }
+              ],
+              [
+                "ui/toggle",
+                {
+                  "id": ["quote", "deadlock"],
+                  "label": ["quote", "Inject conflicting US-only vendor mandate (SAT Catch-22)"],
+                  "checked": "deadlock",
+                  "onChange": [
+                    "quote",
+                    ["store/commit", ["store/rev"], { "inject_deadlock": "value" }]
+                  ]
+                }
+              ]
+            ]
+          ],
+          [
+            "ui/stack",
+            { "gap": ["quote", "md"] },
+            [
+              "ui/why",
+              { "title": ["quote", "Audit provenance: GDPR Art. 44 on eu_crm"] },
+              [
+                "why",
+                [
+                  "violation",
+                  ["quote", "eu_crm"],
+                  ["quote", "GDPR Art. 44"],
+                  2,
+                  ["quote", "EU PII stored outside eu-central without residency routing"]
+                ]
               ]
             ],
             [
-              "ui/accordion",
+              "ui/proof",
               {
-                "badge": "why(GDPR)",
-                "open": false,
-                "subtitle": "Exact Datalog proof explaining why EU Customer Sync triggered GDPR Art. 44",
-                "title": "Inspect Auditor-Ready Provenance Trace"
+                "title": ["quote", "CDCL SAT Mandate Consistency Check"],
+                "valid": "deadlockVerified"
               },
-              ["ui/why", { "title": "GDPR Art. 44 Derivation" }, "why_gdpr"]
+              "policySat"
             ]
+          ]
+        ],
+        [
+          "ui/card",
+          {
+            "title": ["quote", "Active regulatory violations"],
+            "subtitle": ["quote", "Derived live by stratified Datalog rules"]
+          },
+          [
+            "ui/table",
+            {
+              "columns": ["quote", ["Pipeline", "Statute", "Fine", "Reason"]],
+              "rows": "tableRows"
+            }
           ]
         ]
       ]
-    ],
-    { "persist": true }
-  ],
-  ["view"]
+    ]
+  ]
 ]

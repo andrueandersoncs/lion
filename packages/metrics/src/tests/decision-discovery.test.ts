@@ -1,6 +1,32 @@
 import { expect, it } from "@effect/vitest";
-import { evalLionSync } from "@lionlang/core";
+import {
+  createKernel,
+  encodeWire,
+  type JsonExpr,
+  type Val,
+} from "@lionlang/core";
 import { Schema } from "effect";
+
+const evalQuery = (program: readonly unknown[]): Record<string, unknown>[] => {
+  const kernel = createKernel();
+  const outcome = kernel.eval(program as JsonExpr);
+  if (outcome.tag !== "ok") {
+    throw new Error(outcome.tag === "err" ? outcome.error : outcome.tag);
+  }
+  const rows = encodeWire(outcome.value as Val) as readonly Record<
+    string,
+    unknown
+  >[];
+  return rows.map((row) =>
+    Object.fromEntries(
+      Object.entries(row).map(([k, v]) => [
+        k.startsWith("?") ? k.slice(1) : k,
+        v,
+      ])
+    )
+  );
+};
+
 import suite from "../../suites/decision-audit.json";
 import { validateCalibration } from "../audit-calibration.ts";
 import { type BenchCase, comparisonCases } from "../decision-calibration.ts";
@@ -30,7 +56,7 @@ it.prop(
       records: Parameters<typeof decisionProgram>[1],
       text = source.text
     ) =>
-      evalLionSync([
+      evalQuery([
         ...decisionProgram([{ path, text }], records),
         [
           "query",
@@ -296,9 +322,9 @@ it.prop(
     ];
     const reviews = reviewAnchors(sources, all);
     expect(
-      evalLionSync([
+      evalQuery([
         ...decisionProgram(sources, all),
-        ["fact", ...reviewFacts(all, reviews)],
+        ...reviewFacts(all, reviews),
         ["query", ["decision_gap", "?id"]],
       ])
     ).toEqual([{ id: "decision-1" }]);

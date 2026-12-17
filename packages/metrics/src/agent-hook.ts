@@ -1,18 +1,16 @@
 /**
  * Deterministic pre-edit and post-edit guards for AI coding agents working in Lion:
- * - Pre-edit (`checkGeneratedFileEdit`): blocks direct edits to spec-extracted TS files and
- *   `docs-model/`-generated Markdown/HTML files, pointing directly to the canonical source.
+ * - Pre-edit (`checkGeneratedFileEdit`): blocks direct edits to `docs-model/`-generated
+ *   Markdown/HTML files, pointing directly to the canonical `docs-model/` source.
  * - Post-edit (`checkPostEditFeedback`): emits instant single-file cyclomatic complexity (> 14),
- *   shrink-only file-size budget, and spec syntactic-tautology feedback without a full repo scan.
+ *   shrink-only file-size budget (<= 600 LOC), and decision-anchor feedback without a full repo scan.
  */
 
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { findComplexFunctions } from "./code.ts";
 import { loadDecisionLedger, PROJECT_DATABASE } from "./decision-schema.ts";
-import { hasSyntacticReflexiveTautology } from "./extract-grounding.ts";
 
-const GENERATED_SPEC_RE = /^\/\/ Generated from (specs\/[^\s]+\.lion\.json)/;
 const GENERATED_DOCS_RE = /^<!-- Generated from Lion docs-model\//;
 
 const GENERATED_DOC_EXACT = new Set([
@@ -31,12 +29,7 @@ export interface PreEditDecision {
 }
 
 export interface PostEditNotice {
-  readonly kind:
-    | "complexity"
-    | "decision-reminder"
-    | "file-size"
-    | "spec-tautology"
-    | "spec-reminder";
+  readonly kind: "complexity" | "decision-reminder" | "file-size";
   readonly message: string;
 }
 
@@ -47,7 +40,7 @@ const toRepoRel = (repoRoot: string, filePath: string): string => {
   return relative(resolve(repoRoot), abs).replaceAll("\\", "/");
 };
 
-/** Blocks direct edits to generated spec targets and docs-model outputs, returning the canonical source hint. */
+/** Blocks direct edits to `docs-model/`-generated outputs, returning the canonical source hint. */
 export const checkGeneratedFileEdit = (
   repoRoot: string,
   filePath: string
@@ -71,15 +64,6 @@ export const checkGeneratedFileEdit = (
     return { allowed: true };
   }
   const head = readFileSync(abs, "utf8").slice(0, 256);
-  const specMatch = GENERATED_SPEC_RE.exec(head);
-  if (specMatch !== null) {
-    const specPath = specMatch[1] as string;
-    return {
-      allowed: false,
-      reason: `Blocked edit to spec-generated file "${rel}". Edit "${specPath}" and run \`bun run extract --changed\`.`,
-      sourceHint: specPath,
-    };
-  }
   if (GENERATED_DOCS_RE.test(head)) {
     return {
       allowed: false,
@@ -106,7 +90,7 @@ const readSizeLimitForFile = (repoRoot: string, rel: string): number => {
   }
 };
 
-/** Computes immediate single-file post-edit notices (complexity > 14, file size > budget, spec reflexive tautologies). */
+/** Computes immediate single-file post-edit notices (complexity > 14, file size > budget, missing decision anchor). */
 export const checkPostEditFeedback = (
   repoRoot: string,
   filePath: string
@@ -122,39 +106,11 @@ export const checkPostEditFeedback = (
   const notices: PostEditNotice[] = [];
   const text = readFileSync(abs, "utf8");
 
-  if (rel.startsWith("specs/") && rel.endsWith(".lion.json")) {
-    try {
-      const parsed = JSON.parse(text) as {
-        readonly theorems?: readonly {
-          readonly goal?: unknown;
-          readonly name?: string;
-          readonly spec?: unknown;
-        }[];
-      };
-      for (const thm of parsed.theorems ?? []) {
-        if (hasSyntacticReflexiveTautology(thm.goal ?? thm.spec)) {
-          notices.push({
-            kind: "spec-tautology",
-            message: `${rel}: theorem "${thm.name ?? "unnamed"}" contains a syntactic reflexive tautology (X = X)`,
-          });
-        }
-      }
-    } catch {
-      // JSON parse issues will be caught by extract --lint / --spec.
-    }
-    notices.push({
-      kind: "spec-reminder",
-      message: `Spec edited: run \`bun run extract --spec ${rel}\` to verify theorems and regenerate target TS.`,
-    });
-    return notices;
-  }
-
   if (
     rel.startsWith("packages/") &&
     rel.endsWith(".ts") &&
     !rel.includes("/tests/") &&
-    !rel.endsWith(".test.ts") &&
-    !text.startsWith("// Generated from specs/")
+    !rel.endsWith(".test.ts")
   ) {
     if (rel.startsWith("packages/core/src/")) {
       const complex = findComplexFunctions(rel, text, 14);

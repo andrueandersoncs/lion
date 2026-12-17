@@ -2,6 +2,8 @@
  * Synthetic performance program fixtures for @lionlang/repl.
  */
 
+import { deepFixtureLayers, deepFixtureLeafCount } from "./fixtures-kernel";
+
 export type FixtureShape = "deep" | "wide";
 
 const assertSize = (totalNodes: number) => {
@@ -21,7 +23,7 @@ export const createSyntheticProgram = (
     }
     return Object.fromEntries(
       Array.from({ length: totalNodes - 1 }, (_, index) => [
-        `node-${(String(index)).padStart(5, "0")}`,
+        `node-${String(index).padStart(5, "0")}`,
         index,
       ])
     );
@@ -29,13 +31,10 @@ export const createSyntheticProgram = (
   if (totalNodes === 1) {
     return null;
   }
-  const layers = Math.min(100, totalNodes - 1);
-  const extras = totalNodes - 1 - layers;
-  const extrasPerLayer = Math.floor(extras / layers);
-  const remainder = extras % layers;
+  const layers = deepFixtureLayers(totalNodes);
   let value: unknown = null;
   for (let layer = 0; layer < layers; layer += 1) {
-    const leafCount = extrasPerLayer + (layer < remainder ? 1 : 0);
+    const leafCount = deepFixtureLeafCount(totalNodes, layer);
     value = Object.fromEntries([
       ["next", value],
       ...Array.from({ length: leafCount }, (_, index) => [

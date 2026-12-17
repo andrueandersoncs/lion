@@ -1,37 +1,37 @@
 [
   "begin",
-  ["relation", "holds", ["owner", "position"]],
-  ["relation", "allocates", ["vault", "market"]],
-  ["relation", "collateral", ["market", "token"]],
-  ["relation", "priced_by", ["token", "oracle"]],
-  ["relation", "changed", ["node"]],
-  ["relation", "dep", ["from", "to"]],
-  ["relation", "needs_review", ["owner", "position", "dependency"]],
-  ["relation", "untouched", ["owner", "position"]],
+  ["rel", "holds", ["quote", ["str", "str"]]],
+  ["rel", "allocates", ["quote", ["str", "str"]]],
+  ["rel", "collateral", ["quote", ["str", "str"]]],
+  ["rel", "priced_by", ["quote", ["str", "str"]]],
+  ["rel", "changed", ["quote", ["str"]]],
+  ["rel", "dep", ["quote", ["str", "str"]]],
+  ["rel", "needs_review", ["quote", ["str", "str", "str"]]],
+  ["rel", "position_flagged", ["quote", ["str", "str"]]],
+  ["rel", "untouched", ["quote", ["str", "str"]]],
 
-  ["fact", ["holds", "alice", "vault_a"], ["holds", "alice", "vault_b"]],
-  [
-    "fact",
-    ["allocates", "vault_a", "market_1"],
-    ["allocates", "vault_b", "market_2"]
-  ],
-  [
-    "fact",
-    ["collateral", "market_1", "token_x"],
-    ["collateral", "market_2", "token_y"]
-  ],
-  [
-    "fact",
-    ["priced_by", "token_x", "oracle_7"],
-    ["priced_by", "token_y", "oracle_9"]
-  ],
+  ["fact", "holds", ["quote", "alice"], ["quote", "vault_a"]],
+  ["fact", "holds", ["quote", "alice"], ["quote", "vault_b"]],
+  ["fact", "allocates", ["quote", "vault_a"], ["quote", "market_1"]],
+  ["fact", "allocates", ["quote", "vault_b"], ["quote", "market_2"]],
+  ["fact", "collateral", ["quote", "market_1"], ["quote", "token_x"]],
+  ["fact", "collateral", ["quote", "market_2"], ["quote", "token_y"]],
+  ["fact", "priced_by", ["quote", "token_x"], ["quote", "oracle_7"]],
+  ["fact", "priced_by", ["quote", "token_y"], ["quote", "oracle_9"]],
 
-  ["rule", ["dep", "?x", "?y"], ["allocates", "?x", "?y"]],
-  ["rule", ["dep", "?x", "?y"], ["collateral", "?x", "?y"]],
-  ["rule", ["dep", "?x", "?y"], ["priced_by", "?x", "?y"]],
-  ["rule", ["dep", "?x", "?z"], ["dep", "?x", "?y"], ["dep", "?y", "?z"]],
+  ["rule", "r-dep-alloc", ["dep", "?x", "?y"], ["allocates", "?x", "?y"]],
+  ["rule", "r-dep-collat", ["dep", "?x", "?y"], ["collateral", "?x", "?y"]],
+  ["rule", "r-dep-price", ["dep", "?x", "?y"], ["priced_by", "?x", "?y"]],
   [
     "rule",
+    "r-dep-trans",
+    ["dep", "?x", "?z"],
+    ["dep", "?x", "?y"],
+    ["dep", "?y", "?z"]
+  ],
+  [
+    "rule",
+    "r-needs-review",
     ["needs_review", "?who", "?p", "?d"],
     ["holds", "?who", "?p"],
     ["dep", "?p", "?d"],
@@ -39,19 +39,34 @@
   ],
   [
     "rule",
+    "r-pos-flagged",
+    ["position_flagged", "?who", "?p"],
+    ["needs_review", "?who", "?p", "?_"]
+  ],
+  [
+    "rule",
+    "r-untouched",
     ["untouched", "?who", "?p"],
     ["holds", "?who", "?p"],
-    ["not", ["needs_review", "?who", "?p", "?_"]]
+    ["not", ["position_flagged", "?who", "?p"]]
   ],
 
-  ["fact", ["changed", "oracle_7"]],
+  ["fact", "changed", ["quote", "oracle_7"]],
 
   {
     "needsReview": [
       "query",
-      ["needs_review", "alice", "?position", "?because"]
+      ["needs_review", ["quote", "alice"], "?position", "?because"]
     ],
-    "untouched": ["query", ["untouched", "alice", "?position"]],
-    "explanation": ["why", ["needs_review", "alice", "vault_a", "oracle_7"]]
+    "untouched": ["query", ["untouched", ["quote", "alice"], "?position"]],
+    "explanation": [
+      "why",
+      [
+        "needs_review",
+        ["quote", "alice"],
+        ["quote", "vault_a"],
+        ["quote", "oracle_7"]
+      ]
+    ]
   }
 ]

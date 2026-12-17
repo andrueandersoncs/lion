@@ -1,4 +1,3 @@
-// Generated from specs/site-runtime/example-speed-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Verified pure example speed budget and staggered retry timing kernel for @lionlang/site-runtime.
  *

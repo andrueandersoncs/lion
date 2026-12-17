@@ -115,7 +115,7 @@ class ErrorBoundary extends Component {
 
 ## `@lionlang/ui` Integration
 
-Interactive web surfaces (including `@lionlang/repl`) are built from declarative `@lionlang/ui` JSON views extracted from `specs/repl/*.lion.json`, verified with `verifyUiTree` and `verifyUiStylesheet`, and mounted through `renderUi` / `createBrowserHostBridge` on plain Vite.
+Interactive web surfaces (including `@lionlang/repl`) are built from declarative `@lionlang/ui` JSON views verified with `verifyUiTree` and `verifyUiStylesheet`, and mounted through `renderUi` / `createBrowserHostBridge` on plain Vite.
 
 ## Performance Considerations
 

@@ -8,12 +8,14 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { evalLionSync, readJson, verifyProof } from "@lionlang/core";
-import { Effect, Option, Schema } from "effect";
 import { applicationFacts } from "./application.ts";
+import {
+  lastObservation,
+  type Observation,
+  parseEvidenceLine,
+} from "./engineering-parse.ts";
 import type { LiveFactoryTask, LiveStageRun } from "./factory-types.ts";
 import { openIntentDatabase } from "./intent-db.ts";
-import { isSecretBearingText } from "./intent-kernel.ts";
 import {
   allocate,
   hash,
@@ -23,69 +25,13 @@ import {
   policyDigest,
   predictionChecks,
 } from "./judgment.ts";
+import { verifyTraceProof } from "./lion-journal.ts";
+import { loadFactoryDb, queryDb, quoteFactExpr } from "./lion-runtime.ts";
 import { isRecord } from "./ofs-emit.ts";
-import { DEFAULT_FACTORY_LIMITS, quoteFactTuple } from "./ofs-loader.ts";
+import { DEFAULT_FACTORY_LIMITS } from "./ofs-loader.ts";
 import { promptProjection } from "./project.ts";
 
-const text = Schema.Trimmed.check(Schema.isMinLength(1));
-const decode = Schema.decodeUnknownOption(
-  Schema.Struct({
-    id: text,
-    state: Schema.Literals(["reported", "open", "inferred", "contradicted"]),
-    source: text,
-    claim: text,
-    metric: Schema.optional(text),
-    value: Schema.optional(Schema.Int),
-    baseline: Schema.optional(Schema.Int),
-  }),
-  { onExcessProperty: "error" }
-);
-
-// The schema is flat. Count object members before JSON decoding can discard duplicate keys.
-const stringToken = /"(?:[^"\\]|\\.)*"(\s*:)?/g;
-const parseLine = (line: string) => {
-  if (isSecretBearingText(line)) {
-    return;
-  }
-  try {
-    const parsed = Option.getOrUndefined(
-      decode(Effect.runSync(readJson(line)))
-    );
-    if (!parsed || isSecretBearingText(JSON.stringify(parsed))) {
-      return;
-    }
-    const fields = [...line.matchAll(stringToken)].filter(
-      (m) => m[1] !== undefined
-    );
-    if (fields.length !== Object.keys(parsed).length) {
-      return;
-    }
-    const numeric =
-      parsed.state === "reported" &&
-      (parsed.id === "forecast" || parsed.id === "outcome");
-    if (
-      (parsed.metric !== undefined) !== numeric ||
-      (parsed.value !== undefined) !== numeric ||
-      (parsed.baseline !== undefined) !== (numeric && parsed.id === "forecast")
-    ) {
-      return;
-    }
-    return parsed;
-  } catch {
-    return;
-  }
-};
-
-/** Preserve all attributed lines, including conflicts before the display tail. Keep an empty marker for rejected rows. */
-export const collectEvidence = (messages: string) =>
-  messages
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line.startsWith("EVIDENCE "))
-    .map((line) =>
-      parseLine(line.slice("EVIDENCE ".length)) ? line : "EVIDENCE {}"
-    )
-    .join("\n");
+export { collectEvidence, trialAnswers } from "./engineering-parse.ts";
 
 const runFacts = (t: string, n: number, r: LiveStageRun) => {
   const ok =
@@ -116,7 +62,7 @@ const runFacts = (t: string, n: number, r: LiveStageRun) => {
     if (!line.startsWith("EVIDENCE ")) {
       continue;
     }
-    const row = parseLine(line.slice("EVIDENCE ".length));
+    const row = parseEvidenceLine(line.slice("EVIDENCE ".length));
     if (!row) {
       facts.push(["invalid_response", t, n]);
       continue;
@@ -210,7 +156,7 @@ const traceSummary = (task: LiveFactoryTask) => {
     report.matchedActions.at(-1) === "emit_handoff" &&
     JSON.stringify(proof.matchedActions) ===
       JSON.stringify(report.matchedActions) &&
-    verifyProof(proof)
+    verifyTraceProof(proof)
   );
 };
 
@@ -248,28 +194,6 @@ const taskFacts = (task: LiveFactoryTask, digest: string) => {
   ];
 };
 
-const observationSchema = Schema.Struct({
-  sha: text,
-  outcomes: Schema.Array(
-    Schema.Struct({ task: text, landing: text, key: text, status: text })
-  ),
-});
-const lastObservation = (directory: string) => {
-  const log = join(directory, "improvement.jsonl");
-  if (!existsSync(log)) {
-    return;
-  }
-  for (const line of readFileSync(log, "utf8").split("\n").reverse()) {
-    if (!line.trim()) {
-      continue;
-    }
-    const event = JSON.parse(line);
-    if (event.status === "observed") {
-      return Schema.decodeUnknownSync(observationSchema)(event);
-    }
-  }
-};
-type Observation = typeof observationSchema.Type;
 export const engineeringProgram = (
   tasks: readonly LiveFactoryTask[],
   digest: string,
@@ -277,22 +201,19 @@ export const engineeringProgram = (
   observation?: Observation
 ) => [
   ...policy,
-  [
-    "fact",
-    ...[
-      ["audit_context", digest],
-      ...(observation?.outcomes ?? []).map((o) => [
-        "repair_observation",
-        o.task,
-        o.key,
-        o.landing,
-        observation?.sha,
-        o.status,
-      ]),
-      ...intents.map((id) => ["context_intent", digest, id]),
-      ...tasks.flatMap((t) => taskFacts(t, digest)),
-    ].map(quoteFactTuple),
-  ],
+  ...[
+    ["audit_context", digest],
+    ...(observation?.outcomes ?? []).map((o) => [
+      "repair_observation",
+      o.task,
+      o.key,
+      o.landing,
+      observation?.sha,
+      o.status,
+    ]),
+    ...intents.map((id) => ["context_intent", digest, id]),
+    ...tasks.flatMap((t) => taskFacts(t, digest)),
+  ].map(quoteFactExpr),
 ];
 
 /** Explicit practice components use the same active, non-secret intents as the gate. */
@@ -303,9 +224,17 @@ export const practiceIntents = async (path?: string) => {
   const rows = await (await openIntentDatabase(path)).queryIntents([
     "and",
     ["active_intent", "?source", "?_", "?_", "?polarity", "?_", "?_"],
-    ["or", ["=", "?polarity", "must"], ["=", "?polarity", "must_not"]],
     ["intent_applies_to", "?source", "?component"],
-    ["string/startsWith", "?component", "practice/"],
+    [
+      "when",
+      [
+        "if",
+        ["=", "?polarity", ["quote", "must"]],
+        true,
+        ["=", "?polarity", ["quote", "must_not"]],
+      ],
+    ],
+    ["when", ["str/starts-with?", "?component", ["quote", "practice/"]]],
   ]);
   return rows.map((r) => ({
     source: String(r.source),
@@ -346,40 +275,33 @@ export const engineeringPrompt = (
   const facts = task
     ? taskFacts(task, intentDigest(path))
     : [["task_snapshot", "preview", "", "", "", "high", true]];
-  const result = evalLionSync(
-    [
-      ...policy,
-      ["fact", ...facts.map(quoteFactTuple)],
-      {
-        forecast:
-          stage === "verify"
-            ? [
-                "query",
-                [
-                  "and",
-                  ["supported", "?_", "forecast", "?n"],
-                  [
-                    "measurement",
-                    "?_",
-                    "?n",
-                    "forecast",
-                    "?metric",
-                    "?target",
-                    "?baseline",
-                  ],
-                ],
-              ]
-            : ["quote", []],
-        open:
-          stage === "review"
-            ? ["quote", []]
-            : ["query", ["follow_up", "?_", "?id", "?owner", "?_", "?_"]],
-      },
-    ],
-    { limits: DEFAULT_FACTORY_LIMITS }
-  ) as {
-    forecast: unknown[];
-    open: { id: string; owner: string }[];
+  const db = loadFactoryDb([...policy, ...facts.map(quoteFactExpr)], {
+    limits: DEFAULT_FACTORY_LIMITS,
+  });
+  const result = {
+    forecast:
+      stage === "verify"
+        ? queryDb(db, [
+            "and",
+            ["supported", "?_", ["quote", "forecast"], "?n"],
+            [
+              "measurement",
+              "?_",
+              "?n",
+              ["quote", "forecast"],
+              "?metric",
+              "?target",
+              "?baseline",
+            ],
+          ])
+        : [],
+    open:
+      stage === "review"
+        ? []
+        : (queryDb(db, ["follow_up", "?_", "?id", "?owner", "?_", "?_"]) as {
+            id: string;
+            owner: string;
+          }[]),
   };
   const practices = plan.decisions.filter((d) => d.depth > 0);
   if (!practices.length) {
@@ -415,60 +337,72 @@ export interface EngineeringCount {
   id: string;
   tasks: number;
 }
-const totals = {
-  recurring: ["query", ["recurring", "?id", "?tasks"]],
-  counts: ["query", ["concern_count", "?id", "?tasks"]],
-};
 const evaluateReport = (program: unknown[]) => {
-  return evalLionSync(
-    [
-      ...program,
-      {
-        audits: [
-          "query",
-          ["practice_audit", "?task", "?attempt", "?id", "?finding"],
-        ],
-        concerns: ["query", ["concern", "?task", "?id", "?reason"]],
-        ready: ["query", ["follow_up", "?task", "?id", "?stage", "?_", "?_"]],
-        blocked: ["query", ["blocked_by", "?task", "?id", "?earlier"]],
-        ...totals,
-        comparisons: [
-          "query",
-          ["comparison", "?task", "?metric", "?baseline", "?target", "?actual"],
-        ],
-        reminders: ["query", ["reminder", "?key", "?id", "?action"]],
-        matchedReports: ["query", ["matched_report", "?task", "?head"]],
-      },
-    ],
-    { limits: DEFAULT_FACTORY_LIMITS }
-  ) as {
-    audits: { task: string; attempt: number; id: string; finding: string }[];
-    ready: { task: string; id: string; stage: string }[];
-    blocked: { task: string; id: string; earlier: string }[];
-    recurring: EngineeringCount[];
-    counts: EngineeringCount[];
-    comparisons: {
+  const db = loadFactoryDb(program, { limits: DEFAULT_FACTORY_LIMITS });
+  return {
+    audits: queryDb(db, [
+      "practice_audit",
+      "?task",
+      "?attempt",
+      "?id",
+      "?finding",
+    ]) as { task: string; attempt: number; id: string; finding: string }[],
+    concerns: queryDb(db, ["concern", "?task", "?id", "?reason"]) as {
+      task: string;
+      id: string;
+      reason: string;
+    }[],
+    ready: queryDb(db, ["follow_up", "?task", "?id", "?stage", "?_", "?_"]) as {
+      task: string;
+      id: string;
+      stage: string;
+    }[],
+    blocked: queryDb(db, ["blocked_by", "?task", "?id", "?earlier"]) as {
+      task: string;
+      id: string;
+      earlier: string;
+    }[],
+    recurring: queryDb(db, [
+      "recurring",
+      "?id",
+      "?tasks",
+    ]) as unknown as EngineeringCount[],
+    counts: queryDb(db, [
+      "concern_count",
+      "?id",
+      "?tasks",
+    ]) as unknown as EngineeringCount[],
+    comparisons: queryDb(db, [
+      "comparison",
+      "?task",
+      "?metric",
+      "?baseline",
+      "?target",
+      "?actual",
+    ]) as {
       task: string;
       metric: string;
       baseline: number;
       target: number;
       actual: number;
-    }[];
-    matchedReports: { task: string; head: string }[];
-    concerns: { task: string; id: string; reason: string }[];
-    reminders: { key: string; id: string; action: string }[];
+    }[],
+    reminders: queryDb(db, ["reminder", "?key", "?id", "?action"]) as {
+      key: string;
+      id: string;
+      action: string;
+    }[],
+    matchedReports: queryDb(db, ["matched_report", "?task", "?head"]) as {
+      task: string;
+      head: string;
+    }[],
   };
 };
 type Report = ReturnType<typeof evaluateReport>;
 
 // All joins except recurrence are local to a task. Keep the complete history of a task together.
 // Only a slot overflow admits subdivision. A single oversized task still fails the observation.
-const slotOverflow = Schema.is(
-  Schema.Struct({
-    _tag: Schema.Literal("ResourceLimitError"),
-    limit: Schema.Literal("slots"),
-  })
-);
+const slotOverflow = (err: unknown): boolean =>
+  isRecord(err) && err._tag === "ResourceLimitError" && err.limit === "slots";
 const summarize = (
   program: unknown[],
   tasks: readonly LiveFactoryTask[],
@@ -499,11 +433,23 @@ const summarize = (
     );
   });
   const counts = halves.flatMap((r, i) =>
-    r.counts.map((c) => quoteFactTuple(["part_count", i + 1, c.id, c.tasks]))
+    r.counts.map((c) => quoteFactExpr(["part_count", i + 1, c.id, c.tasks]))
   );
-  const combined = evalLionSync([...policy, ["fact", ...counts], totals], {
+  const combinedDb = loadFactoryDb([...policy, ...counts], {
     limits: DEFAULT_FACTORY_LIMITS,
-  }) as Pick<Report, "recurring" | "counts">;
+  });
+  const combined = {
+    recurring: queryDb(combinedDb, [
+      "recurring",
+      "?id",
+      "?tasks",
+    ]) as unknown as EngineeringCount[],
+    counts: queryDb(combinedDb, [
+      "concern_count",
+      "?id",
+      "?tasks",
+    ]) as unknown as EngineeringCount[],
+  };
   const reminders = new Map(
     halves.flatMap((r) =>
       r.reminders.map((row) => [JSON.stringify(row), row] as const)
@@ -562,28 +508,4 @@ export const recordEngineering = async (
   writeFileSync(tmp, JSON.stringify(program), { mode: 0o600, flag: "wx" });
   renameSync(tmp, file);
   return { ...report, predictions };
-};
-
-/** The prompt ablation counts only complete, unambiguous batches. */
-const decodeAnswers = Schema.decodeUnknownOption(
-  Schema.Array(Schema.Literals(["met", "unknown", "reopen"]))
-);
-export const trialAnswers = (output: string, count: number) => {
-  const lines = output
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line.startsWith("ANSWERS "));
-  if (lines.length !== 1 || !lines[0]) {
-    return;
-  }
-  try {
-    const rows = Option.getOrUndefined(
-      decodeAnswers(JSON.parse(lines[0].slice(8)))
-    );
-    if (count > 0 && rows?.length === count) {
-      return rows;
-    }
-  } catch {
-    return;
-  }
 };

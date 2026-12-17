@@ -2,1064 +2,903 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "graph-questions",
-      "how-to",
-      13,
-      "Answer graph questions",
+      "quote",
+      "graph-questions"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    13,
+    [
+      "quote",
+      "Answer graph questions"
+    ],
+    [
+      "quote",
       "Find shortest routes, rank nodes, group connected nodes, detect cycles, and order dependencies with the graph module."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "graph-questions",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "graph-questions-section-1",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "This guide shows how to run classic graph algorithms over an edge relation with the `graph` module. Each algorithm is called like a relation, so its rows work in queries, rules, `not`, and aggregates."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Find shortest routes"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Give `graph/shortestPath` an edge relation and a start node, then one term each for the destination, the cost, and the path. A third edge column is the weight:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
+      "quote",
+      "graph-questions"
+    ],
+    1,
     [
-      "doc_block",
-      "graph-questions",
-      2,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Shortest path",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "road",
-              [
-                "from",
-                "to",
-                "km"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "road",
-                "a",
-                "b",
-                4
-              ],
-              [
-                "road",
-                "a",
-                "c",
-                1
-              ],
-              [
-                "road",
-                "c",
-                "b",
-                2
-              ],
-              [
-                "road",
-                "b",
-                "d",
-                5
-              ]
-            ],
-            [
-              "query",
-              [
-                "graph/shortestPath",
-                "road",
-                "a",
-                "?to",
-                "?km",
-                "?path"
-              ]
-            ]
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "graph-questions-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"road\", [\"from\", \"to\", \"km\"]],\n  [\"fact\", [\"road\", \"a\", \"b\", 4], [\"road\", \"a\", \"c\", 1], [\"road\", \"c\", \"b\", 2], [\"road\", \"b\", \"d\", 5]],\n  [\"query\", [\"graph/shortestPath\", \"road\", \"a\", \"?to\", \"?km\", \"?path\"]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "graph-questions",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "graph-questions-section-3",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "To ask about one destination, give it as a value: `[\"graph/shortestPath\", \"road\", \"a\", \"d\", \"?km\", \"?_\"]`. Without a weight column, every edge costs 1."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Start from every node a goal finds"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "The start can be a variable that another goal binds. The algorithm then runs once for each start:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "graph-questions",
-      4,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Shortest path from each depot",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "road",
-              [
-                "from",
-                "to",
-                "km"
-              ]
-            ],
-            [
-              "relation",
-              "depot",
-              [
-                "at"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "road",
-                "a",
-                "b",
-                4
-              ],
-              [
-                "road",
-                "a",
-                "c",
-                1
-              ],
-              [
-                "road",
-                "c",
-                "b",
-                2
-              ],
-              [
-                "road",
-                "b",
-                "d",
-                5
-              ]
-            ],
-            [
-              "fact",
-              [
-                "depot",
-                "a"
-              ],
-              [
-                "depot",
-                "c"
-              ]
-            ],
-            [
-              "query",
-              [
-                "and",
-                [
-                  "depot",
-                  "?from"
-                ],
-                [
-                  "graph/shortestPath",
-                  "road",
-                  "?from",
-                  "d",
-                  "?km",
-                  "?path"
-                ]
-              ],
               {
-                "order": "from"
+                "text": [
+                  "This guide shows how to run classic graph algorithms over an edge relation with the `graph` module. Each algorithm is called like a relation, so its rows work in queries, rules, `not`, and aggregates."
+                ]
               }
             ]
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"road\", [\"from\", \"to\", \"km\"]],\n  [\"relation\", \"depot\", [\"at\"]],\n  [\"fact\", [\"road\", \"a\", \"b\", 4], [\"road\", \"a\", \"c\", 1], [\"road\", \"c\", \"b\", 2], [\"road\", \"b\", \"d\", 5]],\n  [\"fact\", [\"depot\", \"a\"], [\"depot\", \"c\"]],\n  [\"query\",\n    [\"and\", [\"depot\", \"?from\"],\n      [\"graph/shortestPath\", \"road\", \"?from\", \"d\", \"?km\", \"?path\"]],\n    {\"order\": \"from\"}]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "graph-questions",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "graph-questions-section-5",
-          "program": [
+          [
             "ui/heading",
             [
               "quote",
               {
                 "level": 2,
-                "text": "Rank nodes"
+                "text": "Find shortest routes"
               }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "graph-questions",
-      6,
-      "example",
-      [
-        "quote",
-        {
-          "name": "PageRank",
-          "program": [
-            "begin",
+          ],
+          [
+            "ui/prose",
             [
-              "relation",
-              "link",
-              [
-                "from",
-                "to"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "link",
-                "a",
-                "b"
-              ],
-              [
-                "link",
-                "b",
-                "c"
-              ],
-              [
-                "link",
-                "c",
-                "a"
-              ],
-              [
-                "link",
-                "d",
-                "c"
-              ]
-            ],
-            [
-              "query",
-              [
-                "graph/pageRank",
-                "link",
-                "?page",
-                "?rank"
-              ],
+              "quote",
               {
-                "order": "-rank"
+                "text": [
+                  "Give `graph/shortestPath` an edge relation and a start node, then one term each for the destination, the cost, and the path. A third edge column is the weight:"
+                ]
               }
             ]
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"link\", [\"from\", \"to\"]],\n  [\"fact\", [\"link\", \"a\", \"b\"], [\"link\", \"b\", \"c\"], [\"link\", \"c\", \"a\"], [\"link\", \"d\", \"c\"]],\n  [\"query\", [\"graph/pageRank\", \"link\", \"?page\", \"?rank\"], {\"order\": \"-rank\"}]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "graph-questions",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "graph-questions-section-7",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Group connected nodes"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`graph/components` ignores edge direction; `graph/stronglyConnected` follows it. Groups are named after their smallest node:"
-                  ]
-                }
-              ]
-            ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "graph-questions",
-      8,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Components",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "edge",
-              [
-                "from",
-                "to"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "edge",
-                "a",
-                "b"
-              ],
-              [
-                "edge",
-                "b",
-                "a"
-              ],
-              [
-                "edge",
-                "b",
-                "c"
-              ],
-              [
-                "edge",
-                "x",
-                "y"
-              ]
-            ],
-            {
-              "connected": [
-                "query",
-                [
-                  "graph/components",
-                  "edge",
-                  "?node",
-                  "?group"
-                ],
-                {
-                  "order": "node"
-                }
-              ],
-              "strong": [
-                "query",
-                [
-                  "graph/stronglyConnected",
-                  "edge",
-                  "?node",
-                  "?group"
-                ],
-                {
-                  "order": "node"
-                }
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"], [\"edge\", \"b\", \"a\"], [\"edge\", \"b\", \"c\"], [\"edge\", \"x\", \"y\"]],\n  {\"connected\": [\"query\", [\"graph/components\", \"edge\", \"?node\", \"?group\"], {\"order\": \"node\"}],\n   \"strong\": [\"query\", [\"graph/stronglyConnected\", \"edge\", \"?node\", \"?group\"], {\"order\": \"node\"}]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
+      "quote",
+      "graph-questions"
+    ],
+    2,
     [
-      "doc_block",
-      "graph-questions",
-      9,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "graph-questions-section-9",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Order dependencies"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`graph/topologicalOrder` numbers nodes so every edge points forward, or fails with an error that names a cycle:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
+      "quote",
+      "example"
+    ],
     [
-      "doc_block",
-      "graph-questions",
-      10,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Topological order",
-          "program": [
-            "begin",
+      "quote",
+      {
+        "name": "Shortest path",
+        "program": [
+          "begin",
+          [
+            "relation",
+            "road",
             [
-              "relation",
-              "before",
-              [
-                "first",
-                "then"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "before",
-                "socks",
-                "shoes"
-              ],
-              [
-                "before",
-                "pants",
-                "shoes"
-              ],
-              [
-                "before",
-                "shirt",
-                "tie"
-              ]
-            ],
-            [
-              "query",
-              [
-                "graph/topologicalOrder",
-                "before",
-                "?step",
-                "?position"
-              ],
-              {
-                "order": "position"
-              }
+              "from",
+              "to",
+              "km"
             ]
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"before\", [\"first\", \"then\"]],\n  [\"fact\", [\"before\", \"socks\", \"shoes\"], [\"before\", \"pants\", \"shoes\"], [\"before\", \"shirt\", \"tie\"]],\n  [\"query\", [\"graph/topologicalOrder\", \"before\", \"?step\", \"?position\"], {\"order\": \"position\"}]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "graph-questions",
-      11,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "graph-questions-section-11",
-          "program": [
-            "ui/prose",
+          [
+            "fact",
             [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Use results in rules"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Algorithm rows can feed rules. Here, nodes far from the start are flagged:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "graph-questions",
-      12,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Algorithm in a rule",
-          "program": [
-            "begin",
-            [
-              "relation",
               "road",
-              [
-                "from",
-                "to",
-                "km"
-              ]
+              "a",
+              "b",
+              4
             ],
             [
-              "relation",
-              "remote",
-              [
-                "place"
-              ]
+              "road",
+              "a",
+              "c",
+              1
             ],
             [
-              "fact",
-              [
-                "road",
-                "a",
-                "b",
-                4
-              ],
-              [
-                "road",
-                "a",
-                "c",
-                1
-              ],
-              [
-                "road",
-                "c",
-                "b",
-                2
-              ],
-              [
-                "road",
-                "b",
-                "d",
-                5
-              ]
+              "road",
+              "c",
+              "b",
+              2
             ],
             [
-              "rule",
+              "road",
+              "b",
+              "d",
+              5
+            ]
+          ],
+          [
+            "query",
+            [
+              "graph/shortestPath",
+              "road",
+              "a",
+              "?to",
+              "?km",
+              "?path"
+            ]
+          ]
+        ],
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"road\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"road\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"b\"\n    ],\n    4\n  ],\n  [\n    \"fact\",\n    \"road\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"c\"\n    ],\n    1\n  ],\n  [\n    \"fact\",\n    \"road\",\n    [\n      \"quote\",\n      \"c\"\n    ],\n    [\n      \"quote\",\n      \"b\"\n    ],\n    2\n  ],\n  [\n    \"fact\",\n    \"road\",\n    [\n      \"quote\",\n      \"b\"\n    ],\n    [\n      \"quote\",\n      \"d\"\n    ],\n    5\n  ],\n  [\n    \"query\",\n    [\n      \"graph/shortestPath\",\n      [\n        \"quote\",\n        \"road\"\n      ],\n      [\n        \"quote\",\n        \"a\"\n      ],\n      \"?to\",\n      \"?km\",\n      \"?path\"\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "graph-questions"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "graph-questions-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "To ask about one destination, give it as a value: `[\"graph/shortestPath\", \"road\", \"a\", \"d\", \"?km\", \"?_\"]`. Without a weight column, every edge costs 1."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Start from every node a goal finds"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "The start can be a variable that another goal binds. The algorithm then runs once for each start:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "graph-questions"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Shortest path from each depot",
+        "program": [
+          "begin",
+          [
+            "relation",
+            "road",
+            [
+              "from",
+              "to",
+              "km"
+            ]
+          ],
+          [
+            "relation",
+            "depot",
+            [
+              "at"
+            ]
+          ],
+          [
+            "fact",
+            [
+              "road",
+              "a",
+              "b",
+              4
+            ],
+            [
+              "road",
+              "a",
+              "c",
+              1
+            ],
+            [
+              "road",
+              "c",
+              "b",
+              2
+            ],
+            [
+              "road",
+              "b",
+              "d",
+              5
+            ]
+          ],
+          [
+            "fact",
+            [
+              "depot",
+              "a"
+            ],
+            [
+              "depot",
+              "c"
+            ]
+          ],
+          [
+            "query",
+            [
+              "and",
               [
-                "remote",
-                "?p"
+                "depot",
+                "?from"
               ],
               [
                 "graph/shortestPath",
                 "road",
-                "a",
-                "?p",
+                "?from",
+                "d",
                 "?km",
-                "?_"
-              ],
-              [
-                "number/greaterThan",
-                "?km",
-                5
-              ]
-            ],
-            [
-              "query",
-              [
-                "remote",
-                "?place"
-              ]
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"road\", [\"from\", \"to\", \"km\"]],\n  [\"relation\", \"remote\", [\"place\"]],\n  [\"fact\", [\"road\", \"a\", \"b\", 4], [\"road\", \"a\", \"c\", 1], [\"road\", \"c\", \"b\", 2], [\"road\", \"b\", \"d\", 5]],\n  [\"rule\", [\"remote\", \"?p\"],\n    [\"graph/shortestPath\", \"road\", \"a\", \"?p\", \"?km\", \"?_\"],\n    [\"number/greaterThan\", \"?km\", 5]],\n  [\"query\", [\"remote\", \"?place\"]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "graph-questions",
-      13,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "graph-questions-section-13",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Enforce component boundaries and detect hidden cycles"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Zero file-level import cycles can still hide component-level cycles and reach-ins past a component's public `file_exposed` surface. Combine component projections with `graph/cycles`, `assuming`, and `aggregate/countUnique`; for brownfield migrations, pair `comp_cycle_baseline` with a dual `stale_comp_cycle_baseline` rule so broken cycles automatically force the baseline to shrink:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "graph-questions",
-      14,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Component exposes & cycles",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "file_comp",
-              [
-                "file",
-                "comp"
-              ]
-            ],
-            [
-              "relation",
-              "file_exposed",
-              [
-                "comp",
-                "file"
-              ]
-            ],
-            [
-              "relation",
-              "file_imports",
-              [
-                "src",
-                "tgt"
-              ]
-            ],
-            [
-              "relation",
-              "comp_imports",
-              [
-                "c1",
-                "c2"
-              ]
-            ],
-            [
-              "relation",
-              "surface_violation",
-              [
-                "src",
-                "tgt",
-                "comp"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "file_comp",
-                "core/index.ts",
-                "core"
-              ],
-              [
-                "file_comp",
-                "core/internal.ts",
-                "core"
-              ],
-              [
-                "file_comp",
-                "a/one.ts",
-                "a"
-              ],
-              [
-                "file_comp",
-                "a/four.ts",
-                "a"
-              ],
-              [
-                "file_comp",
-                "b/two.ts",
-                "b"
-              ],
-              [
-                "file_comp",
-                "b/three.ts",
-                "b"
-              ],
-              [
-                "file_exposed",
-                "core",
-                "core/index.ts"
-              ],
-              [
-                "file_imports",
-                "a/one.ts",
-                "b/two.ts"
-              ],
-              [
-                "file_imports",
-                "b/three.ts",
-                "a/four.ts"
-              ],
-              [
-                "file_imports",
-                "a/one.ts",
-                "core/internal.ts"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "comp_imports",
-                "?c1",
-                "?c2"
-              ],
-              [
-                "file_imports",
-                "?f1",
-                "?f2"
-              ],
-              [
-                "file_comp",
-                "?f1",
-                "?c1"
-              ],
-              [
-                "file_comp",
-                "?f2",
-                "?c2"
-              ],
-              [
-                "not",
-                [
-                  "=",
-                  "?c1",
-                  "?c2"
-                ]
-              ]
-            ],
-            [
-              "rule",
-              [
-                "surface_violation",
-                "?f1",
-                "?f2",
-                "?c2"
-              ],
-              [
-                "file_imports",
-                "?f1",
-                "?f2"
-              ],
-              [
-                "file_comp",
-                "?f1",
-                "?c1"
-              ],
-              [
-                "file_comp",
-                "?f2",
-                "?c2"
-              ],
-              [
-                "not",
-                [
-                  "=",
-                  "?c1",
-                  "?c2"
-                ]
-              ],
-              [
-                "file_exposed",
-                "?c2",
-                "?_"
-              ],
-              [
-                "not",
-                [
-                  "file_exposed",
-                  "?c2",
-                  "?f2"
-                ]
+                "?path"
               ]
             ],
             {
-              "fileCycles": [
-                "array/length",
-                [
-                  "query",
-                  [
-                    "graph/cycles",
-                    "file_imports",
-                    "?c",
-                    "?cyc"
-                  ]
-                ]
-              ],
-              "compCycles": [
-                "array/length",
-                [
-                  "query",
-                  [
-                    "graph/cycles",
-                    "comp_imports",
-                    "?c",
-                    "?cyc"
-                  ]
-                ]
-              ],
-              "surfaceViolations": [
-                "query",
-                [
-                  "surface_violation",
-                  "?src",
-                  "?tgt",
-                  "?comp"
-                ]
-              ],
-              "afterExposing": [
-                "assuming",
-                [
-                  "fact",
-                  [
-                    "file_exposed",
-                    "core",
-                    "core/internal.ts"
-                  ]
-                ],
-                [
-                  "array/length",
-                  [
-                    "query",
-                    [
-                      "surface_violation",
-                      "?s",
-                      "?t",
-                      "?c"
-                    ]
-                  ]
-                ]
-              ]
+              "order": "from"
             }
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"file_comp\", [\"file\", \"comp\"]],\n  [\"relation\", \"file_exposed\", [\"comp\", \"file\"]],\n  [\"relation\", \"file_imports\", [\"src\", \"tgt\"]],\n  [\"relation\", \"comp_imports\", [\"c1\", \"c2\"]],\n  [\"relation\", \"surface_violation\", [\"src\", \"tgt\", \"comp\"]],\n  [\"fact\",\n    [\"file_comp\", \"core/index.ts\", \"core\"],\n    [\"file_comp\", \"core/internal.ts\", \"core\"],\n    [\"file_comp\", \"a/one.ts\", \"a\"],\n    [\"file_comp\", \"a/four.ts\", \"a\"],\n    [\"file_comp\", \"b/two.ts\", \"b\"],\n    [\"file_comp\", \"b/three.ts\", \"b\"],\n    [\"file_exposed\", \"core\", \"core/index.ts\"],\n    [\"file_imports\", \"a/one.ts\", \"b/two.ts\"],\n    [\"file_imports\", \"b/three.ts\", \"a/four.ts\"],\n    [\"file_imports\", \"a/one.ts\", \"core/internal.ts\"]],\n  [\"rule\", [\"comp_imports\", \"?c1\", \"?c2\"],\n    [\"file_imports\", \"?f1\", \"?f2\"], [\"file_comp\", \"?f1\", \"?c1\"],\n    [\"file_comp\", \"?f2\", \"?c2\"], [\"not\", [\"=\", \"?c1\", \"?c2\"]]],\n  [\"rule\", [\"surface_violation\", \"?f1\", \"?f2\", \"?c2\"],\n    [\"file_imports\", \"?f1\", \"?f2\"], [\"file_comp\", \"?f1\", \"?c1\"],\n    [\"file_comp\", \"?f2\", \"?c2\"], [\"not\", [\"=\", \"?c1\", \"?c2\"]],\n    [\"file_exposed\", \"?c2\", \"?_\"], [\"not\", [\"file_exposed\", \"?c2\", \"?f2\"]]],\n  {\"fileCycles\": [\"array/length\", [\"query\", [\"graph/cycles\", \"file_imports\", \"?c\", \"?cyc\"]]],\n   \"compCycles\": [\"array/length\", [\"query\", [\"graph/cycles\", \"comp_imports\", \"?c\", \"?cyc\"]]],\n   \"surfaceViolations\": [\"query\", [\"surface_violation\", \"?src\", \"?tgt\", \"?comp\"]],\n   \"afterExposing\": [\"assuming\", [\"fact\", [\"file_exposed\", \"core\", \"core/internal.ts\"]],\n     [\"array/length\", [\"query\", [\"surface_violation\", \"?s\", \"?t\", \"?c\"]]]]}]"
-        }
-      ]
+          ]
+        ],
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"road\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"depot\",\n    [\n      \"quote\",\n      [\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"road\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"b\"\n    ],\n    4\n  ],\n  [\n    \"fact\",\n    \"road\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"c\"\n    ],\n    1\n  ],\n  [\n    \"fact\",\n    \"road\",\n    [\n      \"quote\",\n      \"c\"\n    ],\n    [\n      \"quote\",\n      \"b\"\n    ],\n    2\n  ],\n  [\n    \"fact\",\n    \"road\",\n    [\n      \"quote\",\n      \"b\"\n    ],\n    [\n      \"quote\",\n      \"d\"\n    ],\n    5\n  ],\n  [\n    \"fact\",\n    \"depot\",\n    [\n      \"quote\",\n      \"a\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"depot\",\n    [\n      \"quote\",\n      \"c\"\n    ]\n  ],\n  [\n    \"query\",\n    [\n      \"depot\",\n      \"?from\"\n    ],\n    [\n      \"graph/shortestPath\",\n      [\n        \"quote\",\n        \"road\"\n      ],\n      \"?from\",\n      [\n        \"quote\",\n        \"d\"\n      ],\n      \"?km\",\n      \"?path\"\n    ]\n  ]\n]"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "graph-questions",
-      15,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "graph-questions-section-15",
-          "program": [
+      "quote",
+      "graph-questions"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "graph-questions-section-5",
+        "program": [
+          "ui/heading",
+          [
+            "quote",
+            {
+              "level": 2,
+              "text": "Rank nodes"
+            }
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "graph-questions"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "PageRank",
+        "program": [
+          "begin",
+          [
+            "relation",
+            "link",
+            [
+              "from",
+              "to"
+            ]
+          ],
+          [
+            "fact",
+            [
+              "link",
+              "a",
+              "b"
+            ],
+            [
+              "link",
+              "b",
+              "c"
+            ],
+            [
+              "link",
+              "c",
+              "a"
+            ],
+            [
+              "link",
+              "d",
+              "c"
+            ]
+          ],
+          [
+            "query",
+            [
+              "graph/pageRank",
+              "link",
+              "?page",
+              "?rank"
+            ],
+            {
+              "order": "-rank"
+            }
+          ]
+        ],
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"link\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"link\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"b\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"link\",\n    [\n      \"quote\",\n      \"b\"\n    ],\n    [\n      \"quote\",\n      \"c\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"link\",\n    [\n      \"quote\",\n      \"c\"\n    ],\n    [\n      \"quote\",\n      \"a\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"link\",\n    [\n      \"quote\",\n      \"d\"\n    ],\n    [\n      \"quote\",\n      \"c\"\n    ]\n  ],\n  [\n    \"query\",\n    [\n      \"graph/pageRank\",\n      [\n        \"quote\",\n        \"link\"\n      ],\n      \"?page\",\n      \"?rank\"\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "graph-questions"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "graph-questions-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Group connected nodes"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "An algorithm runs once its input relation is complete, the first time a goal asks for its rows. So it cannot be part of a recursive cycle, and its relation cannot have facts or rules of its own."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Related"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "[The `graph` module](#module-graph) describes each algorithm's columns.",
-                    "[Add your own functions and algorithms](#extend-with-host-code) shows how to write one."
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "`graph/components` ignores edge direction; `graph/stronglyConnected` follows it. Groups are named after their smallest node:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "graph-questions"
+    ],
+    8,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Components",
+        "program": [
+          "begin",
+          [
+            "relation",
+            "edge",
+            [
+              "from",
+              "to"
+            ]
+          ],
+          [
+            "fact",
+            [
+              "edge",
+              "a",
+              "b"
+            ],
+            [
+              "edge",
+              "b",
+              "a"
+            ],
+            [
+              "edge",
+              "b",
+              "c"
+            ],
+            [
+              "edge",
+              "x",
+              "y"
+            ]
+          ],
+          {
+            "connected": [
+              "query",
+              [
+                "graph/components",
+                "edge",
+                "?node",
+                "?group"
+              ],
+              {
+                "order": "node"
+              }
+            ],
+            "strong": [
+              "query",
+              [
+                "graph/stronglyConnected",
+                "edge",
+                "?node",
+                "?group"
+              ],
+              {
+                "order": "node"
+              }
+            ]
+          }
+        ],
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"edge\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"b\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"b\"\n    ],\n    [\n      \"quote\",\n      \"a\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"b\"\n    ],\n    [\n      \"quote\",\n      \"c\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"x\"\n    ],\n    [\n      \"quote\",\n      \"y\"\n    ]\n  ],\n  {\n    \"connected\": [\n      \"query\",\n      [\n        \"graph/components\",\n        [\n          \"quote\",\n          \"edge\"\n        ],\n        \"?node\",\n        \"?group\"\n      ]\n    ],\n    \"strong\": [\n      \"query\",\n      [\n        \"graph/stronglyConnected\",\n        [\n          \"quote\",\n          \"edge\"\n        ],\n        \"?node\",\n        \"?group\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "graph-questions"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "graph-questions-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Order dependencies"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`graph/topologicalOrder` numbers nodes so every edge points forward, or fails with an error that names a cycle:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "graph-questions"
+    ],
+    10,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Topological order",
+        "program": [
+          "begin",
+          [
+            "relation",
+            "before",
+            [
+              "first",
+              "then"
+            ]
+          ],
+          [
+            "fact",
+            [
+              "before",
+              "socks",
+              "shoes"
+            ],
+            [
+              "before",
+              "pants",
+              "shoes"
+            ],
+            [
+              "before",
+              "shirt",
+              "tie"
+            ]
+          ],
+          [
+            "query",
+            [
+              "graph/topologicalOrder",
+              "before",
+              "?step",
+              "?position"
+            ],
+            {
+              "order": "position"
+            }
+          ]
+        ],
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"before\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"before\",\n    [\n      \"quote\",\n      \"socks\"\n    ],\n    [\n      \"quote\",\n      \"shoes\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"before\",\n    [\n      \"quote\",\n      \"pants\"\n    ],\n    [\n      \"quote\",\n      \"shoes\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"before\",\n    [\n      \"quote\",\n      \"shirt\"\n    ],\n    [\n      \"quote\",\n      \"tie\"\n    ]\n  ],\n  [\n    \"query\",\n    [\n      \"graph/topologicalOrder\",\n      [\n        \"quote\",\n        \"before\"\n      ],\n      \"?step\",\n      \"?position\"\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "graph-questions"
+    ],
+    11,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "graph-questions-section-11",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Use results in rules"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Algorithm rows can feed rules. Here, nodes far from the start are flagged:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "graph-questions"
+    ],
+    12,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Algorithm in a rule",
+        "program": [
+          "begin",
+          [
+            "relation",
+            "road",
+            [
+              "from",
+              "to",
+              "km"
+            ]
+          ],
+          [
+            "relation",
+            "remote",
+            [
+              "place"
+            ]
+          ],
+          [
+            "fact",
+            [
+              "road",
+              "a",
+              "b",
+              4
+            ],
+            [
+              "road",
+              "a",
+              "c",
+              1
+            ],
+            [
+              "road",
+              "c",
+              "b",
+              2
+            ],
+            [
+              "road",
+              "b",
+              "d",
+              5
+            ]
+          ],
+          [
+            "rule",
+            [
+              "remote",
+              "?p"
+            ],
+            [
+              "graph/shortestPath",
+              "road",
+              "a",
+              "?p",
+              "?km",
+              "?_"
+            ],
+            [
+              "number/greaterThan",
+              "?km",
+              5
+            ]
+          ],
+          [
+            "query",
+            [
+              "remote",
+              "?place"
+            ]
+          ]
+        ],
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"road\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"remote\",\n    [\n      \"quote\",\n      [\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"road\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"b\"\n    ],\n    4\n  ],\n  [\n    \"fact\",\n    \"road\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"c\"\n    ],\n    1\n  ],\n  [\n    \"fact\",\n    \"road\",\n    [\n      \"quote\",\n      \"c\"\n    ],\n    [\n      \"quote\",\n      \"b\"\n    ],\n    2\n  ],\n  [\n    \"fact\",\n    \"road\",\n    [\n      \"quote\",\n      \"b\"\n    ],\n    [\n      \"quote\",\n      \"d\"\n    ],\n    5\n  ],\n  [\n    \"rule\",\n    \"r-1\",\n    [\n      \"remote\",\n      \"?p\"\n    ],\n    [\n      \"graph/shortestPath\",\n      [\n        \"quote\",\n        \"road\"\n      ],\n      [\n        \"quote\",\n        \"a\"\n      ],\n      \"?p\",\n      \"?km\",\n      \"?_\"\n    ],\n    [\n      \"when\",\n      [\n        \">\",\n        \"?km\",\n        5\n      ]\n    ]\n  ],\n  [\n    \"query\",\n    [\n      \"remote\",\n      \"?place\"\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "graph-questions"
+    ],
+    13,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "graph-questions-section-13",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Enforce component boundaries and detect hidden cycles"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Zero file-level import cycles can still hide component-level cycles and reach-ins past a component's public `file_exposed` surface. Combine component projections with `graph/cycles`, `assuming`, and `aggregate/countUnique`; for brownfield migrations, pair `comp_cycle_baseline` with a dual `stale_comp_cycle_baseline` rule so broken cycles automatically force the baseline to shrink:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "graph-questions"
+    ],
+    14,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Component exposes & cycles",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"dep\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"reach\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"in_cycle\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"dep\",\n    [\n      \"quote\",\n      \"api\"\n    ],\n    [\n      \"quote\",\n      \"auth\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"dep\",\n    [\n      \"quote\",\n      \"auth\"\n    ],\n    [\n      \"quote\",\n      \"db\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-base\",\n    [\n      \"reach\",\n      \"?a\",\n      \"?b\"\n    ],\n    [\n      \"dep\",\n      \"?a\",\n      \"?b\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-step\",\n    [\n      \"reach\",\n      \"?a\",\n      \"?c\"\n    ],\n    [\n      \"reach\",\n      \"?a\",\n      \"?b\"\n    ],\n    [\n      \"dep\",\n      \"?b\",\n      \"?c\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-cycle\",\n    [\n      \"in_cycle\",\n      \"?a\"\n    ],\n    [\n      \"reach\",\n      \"?a\",\n      \"?a\"\n    ]\n  ],\n  {\n    \"cyclesBefore\": [\n      \"query\",\n      [\n        \"in_cycle\",\n        \"?n\"\n      ]\n    ],\n    \"cyclesIfBackEdge\": [\n      \"assuming\",\n      [\n        [\n          \"dep\",\n          [\n            \"quote\",\n            \"db\"\n          ],\n          [\n            \"quote\",\n            \"api\"\n          ]\n        ]\n      ],\n      [\n        \"query\",\n        [\n          \"in_cycle\",\n          \"?n\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "graph-questions"
+    ],
+    15,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "graph-questions-section-15",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "An algorithm runs once its input relation is complete, the first time a goal asks for its rows. So it cannot be part of a recursive cycle, and its relation cannot have facts or rules of its own."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Related"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "[The `graph` module](#module-graph) describes each algorithm's columns.",
+                  "[Add your own functions and algorithms](#extend-with-host-code) shows how to write one."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
     ]
   ]
 ]

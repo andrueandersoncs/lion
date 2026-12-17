@@ -1,23 +1,14 @@
 /**
- * Zero-dependency typed HTTP + SSE client SDK for `@lionlang/server`.
+ * Browser/Node fetch SDK for `@lionlang/server` (`./client`).
  *
- * Works in browsers, Cloudflare Workers, Bun, and Node 22+:
- * - Lossless wire encoding/decoding for exact rationals and large integers
- * - Automatic optimistic concurrency (`expectedRevision`) retry loop (verified in `client-kernel.ts`)
- * - Multi-tenant routing via `.tenant(id)` (compiled in `client-helpers.ts`)
- * - Streaming SSE `watch(query)` async iterator with `AbortSignal` support
- * - CALM analysis, Prolly Merkle sync, compaction/GC, and zero-copy cloning
+ * Zero `node:*` or `effect` dependencies:
+ * - Lossless `@lionlang/core` wire encoding/decoding (`encodeWire`, `decodeWire`)
+ * - Automatic OCC (`expectedRevision`) retry loop (`commitWithRetry`, `client-kernel.ts`)
+ * - Streaming SSE `watch(query)` async iterator with `Last-Event-ID` & `AbortSignal`
+ * - CALM analysis, Prolly Merkle roots, monotonic delta sync, and `/v1/dis/*` endpoints
  */
-import { decodeWire, stringifyWire } from "@lionlang/core/evaluation";
-import type {
-  ActPreview,
-  AnswerabilityReport,
-  CalmAnalysis,
-  JsonSchema,
-  MonotonicDelta,
-  ProllyRoot,
-} from "@lionlang/core/logic";
-import { Effect } from "effect";
+
+import { decodeWire } from "@lionlang/core";
 import {
   appendOptionalQuery,
   buildClientHeaders,
@@ -34,37 +25,72 @@ import {
   totalOccAttemptsBudget,
 } from "./client-kernel.ts";
 import type {
+  BranchRef,
+  CalmReport,
+  CommitAuditReport,
+  CommitDiff,
+  CommitRecord,
   FetchLike,
+  GcOptions,
+  GcResult,
+  GcRootPin,
   LionBranchArgs,
   LionClientOptions,
   LionCommitOptions,
   LionCommitReceipt,
   LionCommitResult,
   LionCommitRetryOptions,
-  LionDiffProllyOptions,
-  LionDiscoverFksOptions,
-  LionDiscoverFksResult,
+  LionEvalOptions,
   LionEvalResult,
+  LionEvalValResult,
   LionHealthResult,
-  LionJoinPathResult,
-  LionProllyDiffResult,
+  LionMerkleResult,
   LionSchemaOptions,
-  LionSearchOntologyOptions,
-  LionSearchOntologyResult,
   LionWatchEvent,
   LionWatchOptions,
+  MergeResult,
+  MonotonicDeltaPayload,
 } from "./client-types.ts";
+import { stringifyWirePayload } from "./wire.ts";
 
+export { decodeWire, encodeWire } from "@lionlang/core";
 export type {
+  BranchRef,
+  CalmReport,
+  CommitAuditReport,
+  CommitDiff,
+  CommitRecord,
   FetchLike,
+  GcOptions,
+  GcResult,
+  GcRootPin,
+  LionBranchArgs,
   LionClientOptions,
+  LionCommitOptions,
   LionCommitReceipt,
   LionCommitResult,
+  LionCommitRetryOptions,
+  LionEvalOptions,
   LionEvalResult,
-  LionProllyDiffItem,
-  LionProllyDiffResult,
+  LionEvalValResult,
+  LionHealthResult,
+  LionMerkleResult,
+  LionSchemaOptions,
   LionWatchEvent,
+  LionWatchOptions,
+  MergeResult,
+  MonotonicDeltaPayload,
 } from "./client-types.ts";
+export {
+  type DisSyncReport,
+  EpochSyncController,
+  OptimisticOverlay,
+  openRemoteReplica,
+  RemoteDistributedReplica,
+  type RemoteReplicaOptions,
+  type RemoteStreamOptions,
+  type RemoteTransactResult,
+} from "./remote-replica.ts";
 
 export class LionClientError extends Error {
   readonly status: number;
@@ -78,25 +104,19 @@ export class LionClientError extends Error {
   }
 }
 
-const decodeWireSync = (value: unknown): Promise<unknown> =>
-  Effect.runPromise(decodeWire(value));
-
-const parseSseBlock = async (
-  block: string
-): Promise<LionWatchEvent | undefined> => {
+const parseSseBlock = (block: string): LionWatchEvent | undefined => {
   const parsedBlock = parseRawSseBlock(block);
   if (parsedBlock === undefined) {
     return undefined;
   }
   const raw = JSON.parse(parsedBlock.dataJson) as Record<string, unknown>;
-  const decoded = (await decodeWireSync(raw)) as Record<string, unknown>;
   return {
-    ...decoded,
+    ...raw,
     event: parsedBlock.eventName as LionWatchEvent["event"],
   };
 };
 
-/** Typed client for `@lionlang/server`. */
+/** Typed HTTP + SSE + DIS client for `@lionlang/server`. */
 export class LionClient {
   readonly baseUrl: string;
   readonly authToken: string | undefined;
@@ -120,13 +140,13 @@ export class LionClient {
   }
 
   private async requestJson<T>(
-    method: "GET" | "POST",
+    method: "DELETE" | "GET" | "POST",
     path: string,
     body?: unknown
   ): Promise<T> {
     const fetchFn = this.fetchFn;
     const res = await fetchFn(this.urlFor(path), {
-      ...(body === undefined ? {} : { body: stringifyWire(body) }),
+      ...(body === undefined ? {} : { body: stringifyWirePayload(body) }),
       headers: this.headers(body !== undefined),
       method,
     });
@@ -137,32 +157,60 @@ export class LionClient {
       const err = extractClientErrorPayload(parsed, res.status, res.statusText);
       throw new LionClientError(err.message, res.status, err.tag);
     }
-    return (await decodeWireSync(parsed)) as T;
+    return parsed as T;
   }
 
   health(): Promise<LionHealthResult> {
     return this.requestJson("GET", "/health");
   }
 
-  inspect(branch?: string): Promise<Record<string, unknown>> {
+  inspect(
+    branch?: string,
+    opts?: { readonly dis?: boolean; readonly relation?: string }
+  ): Promise<Record<string, unknown>> {
     return this.requestJson(
       "GET",
-      appendOptionalQuery("/v1/inspect", [["branch", branch]])
+      appendOptionalQuery("/v1/inspect", [
+        ["branch", branch],
+        ["relation", opts?.relation],
+        ["dis", optionalBoolParam(opts?.dis)],
+      ])
     );
   }
 
-  check(
-    program: unknown,
-    applyFixes = false
-  ): Promise<Record<string, unknown>> {
-    return this.requestJson("POST", "/v1/check", { applyFixes, program });
-  }
-
-  eval(program: unknown, branch?: string): Promise<LionEvalResult> {
-    return this.requestJson("POST", "/v1/eval", {
+  check(program: unknown, branch?: string): Promise<Record<string, unknown>> {
+    return this.requestJson("POST", "/v1/check", {
       ...(branch === undefined ? {} : { branch }),
       program,
     });
+  }
+
+  eval(
+    program: unknown,
+    branchOrOptions?: string | LionEvalOptions
+  ): Promise<LionEvalResult> {
+    const opts: LionEvalOptions =
+      typeof branchOrOptions === "string"
+        ? { branch: branchOrOptions }
+        : (branchOrOptions ?? {});
+    return this.requestJson("POST", "/v1/eval", {
+      ...(opts.branch === undefined ? {} : { branch: opts.branch }),
+      ...(opts.incomplete === true ? { incomplete: true } : {}),
+      program,
+    });
+  }
+
+  /** Evaluates `program` and decodes its returned wire value into a canonical `@lionlang/core` `Val`. */
+  async evalVal(
+    program: unknown,
+    branchOrOptions?: string | LionEvalOptions
+  ): Promise<LionEvalValResult> {
+    const res = await this.eval(program, branchOrOptions);
+    return {
+      metrics: res.metrics,
+      revision: res.revision,
+      value: decodeWire(res.value),
+    };
   }
 
   commit(
@@ -184,16 +232,6 @@ export class LionClient {
     );
   }
 
-  previewActs(
-    program: unknown,
-    options: { readonly branch?: string; readonly wantRelation?: string } = {}
-  ): Promise<ActPreview & { readonly revision: number }> {
-    return this.requestJson("POST", "/v1/preview-acts", {
-      ...options,
-      program,
-    });
-  }
-
   /** Optimistic concurrency retry loop retrying on HTTP 409 / ConflictError. */
   async commitWithRetry(
     buildProgram: (revision: number) => unknown | Promise<unknown>,
@@ -211,6 +249,9 @@ export class LionClient {
         const result = await this.commit(program, {
           ...(options.branch === undefined ? {} : { branch: options.branch }),
           expectedRevision: rev,
+          ...(options.message === undefined
+            ? {}
+            : { message: options.message }),
           ...(options.meta === undefined ? {} : { meta: options.meta }),
         });
         return { ...result, attempts: attempt };
@@ -236,89 +277,34 @@ export class LionClient {
     return this.requestJson("POST", "/v1/branches", args);
   }
 
-  calm(branch?: string): Promise<CalmAnalysis & { readonly revision: number }> {
+  calm(branch?: string): Promise<CalmReport> {
     return this.requestJson(
       "GET",
       appendOptionalQuery("/v1/calm", [["branch", branch]])
     );
   }
 
-  merkle(branch?: string): Promise<ProllyRoot & { readonly revision: number }> {
+  merkle(branch?: string): Promise<LionMerkleResult> {
     return this.requestJson(
       "GET",
       appendOptionalQuery("/v1/merkle", [["branch", branch]])
     );
   }
 
-  schema(options: LionSchemaOptions = {}): Promise<JsonSchema> {
+  schema(options: LionSchemaOptions = {}): Promise<Record<string, unknown>> {
     return this.requestJson(
       "GET",
-      appendOptionalQuery("/v1/schema", [
-        ["branch", options.branch],
-        ["mode", options.mode],
-        ["strict", optionalBoolParam(options.strict)],
-      ])
-    );
-  }
-
-  diffProlly(options: LionDiffProllyOptions): Promise<LionProllyDiffResult> {
-    return this.requestJson("POST", "/v1/prolly/diff", options);
-  }
-
-  searchOntology(
-    query: string,
-    options: LionSearchOntologyOptions = {}
-  ): Promise<LionSearchOntologyResult> {
-    return this.requestJson("POST", "/v1/ontology/search", {
-      ...options,
-      query,
-    });
-  }
-
-  checkAnswerable(
-    input: string | readonly string[],
-    branch?: string
-  ): Promise<AnswerabilityReport & { readonly revision: number }> {
-    const body = Array.isArray(input)
-      ? { concepts: input }
-      : { question: input };
-    return this.requestJson("POST", "/v1/ontology/answerable", {
-      ...body,
-      ...(branch === undefined ? {} : { branch }),
-    });
-  }
-
-  discoverForeignKeys(
-    options: LionDiscoverFksOptions = {}
-  ): Promise<LionDiscoverFksResult> {
-    return this.requestJson(
-      "GET",
-      appendOptionalQuery("/v1/ontology/fks", [
-        ["branch", options.branch],
-        ["includeInferred", optionalBoolParam(options.includeInferred)],
-      ])
-    );
-  }
-
-  findJoinPath(
-    from: string,
-    to: string,
-    branch?: string
-  ): Promise<LionJoinPathResult> {
-    return this.requestJson(
-      "GET",
-      appendOptionalQuery("/v1/ontology/join-path", [
-        ["from", from],
-        ["to", to],
-        ["branch", branch],
-      ])
+      appendOptionalQuery("/v1/schema", [["mode", options.mode]])
     );
   }
 
   extractDelta(
     relations?: readonly string[],
     branch?: string
-  ): Promise<{ readonly delta: MonotonicDelta; readonly revision: number }> {
+  ): Promise<{
+    readonly delta: MonotonicDeltaPayload;
+    readonly revision: number;
+  }> {
     return this.requestJson(
       "GET",
       appendOptionalQuery("/v1/delta", [
@@ -334,7 +320,7 @@ export class LionClient {
   }
 
   mergeDelta(
-    delta: MonotonicDelta,
+    delta: MonotonicDeltaPayload,
     branch?: string
   ): Promise<Record<string, unknown>> {
     return this.requestJson("POST", "/v1/delta", {
@@ -347,22 +333,129 @@ export class LionClient {
     return this.requestJson("POST", "/v1/sync", {});
   }
 
-  syncProlly(
+  syncFromPeer(
     peerUrl: string,
     branch?: string
   ): Promise<Record<string, unknown>> {
-    return this.requestJson("POST", "/v1/sync/prolly", {
+    return this.requestJson("POST", "/v1/sync/peer", {
       ...(branch === undefined ? {} : { branch }),
       peerUrl,
     });
   }
 
-  compact(gc = false): Promise<Record<string, unknown>> {
-    return this.requestJson("POST", "/v1/compact", { gc });
+  diff(from: string, to: string): Promise<CommitDiff> {
+    return this.requestJson(
+      "GET",
+      appendOptionalQuery("/v1/diff", [
+        ["from", from],
+        ["to", to],
+      ])
+    );
   }
 
-  clone(prefix: string): Promise<Record<string, unknown>> {
-    return this.requestJson("POST", "/v1/clone", { prefix });
+  audit(ref?: string, deep = false): Promise<CommitAuditReport> {
+    return this.requestJson(
+      "GET",
+      appendOptionalQuery("/v1/audit", [
+        ["ref", ref],
+        ["deep", optionalBoolParam(deep)],
+      ])
+    );
+  }
+
+  gc(options: GcOptions = {}): Promise<GcResult> {
+    return this.requestJson("POST", "/v1/gc", options);
+  }
+
+  disBranches(): Promise<{ readonly branches: readonly BranchRef[] }> {
+    return this.requestJson("GET", "/v1/dis/branches");
+  }
+
+  disCommit(body: {
+    readonly branch?: string;
+    readonly expectedParent?: string | null;
+    readonly idempotencyKey?: string;
+    readonly message?: string;
+    readonly meta?: Readonly<Record<string, unknown>>;
+    readonly program?: unknown;
+  }): Promise<{ readonly commit: CommitRecord }> {
+    return this.requestJson("POST", "/v1/dis/commit", body);
+  }
+
+  disGetCommit(commitId: string): Promise<{ readonly commit: CommitRecord }> {
+    return this.requestJson(
+      "GET",
+      `/v1/dis/commits/${encodeURIComponent(commitId)}`
+    );
+  }
+
+  disDiff(from: string, to: string): Promise<{ readonly diff: CommitDiff }> {
+    return this.requestJson(
+      "GET",
+      appendOptionalQuery("/v1/dis/diff", [
+        ["from", from],
+        ["to", to],
+      ])
+    );
+  }
+
+  disAudit(
+    ref?: string,
+    deep = false
+  ): Promise<{ readonly report: CommitAuditReport }> {
+    return this.requestJson(
+      "GET",
+      appendOptionalQuery("/v1/dis/audit", [
+        ["ref", ref],
+        ["deep", optionalBoolParam(deep)],
+      ])
+    );
+  }
+
+  disCreateBranch(
+    branch: string,
+    from?: string
+  ): Promise<{ readonly branch: BranchRef; readonly head: string | null }> {
+    return this.requestJson("POST", "/v1/dis/branches", {
+      branch,
+      ...(from === undefined ? {} : { from }),
+    });
+  }
+
+  disDeleteBranch(branch: string): Promise<{ readonly deleted: string }> {
+    return this.requestJson(
+      "DELETE",
+      `/v1/dis/branches/${encodeURIComponent(branch)}`
+    );
+  }
+
+  disMerge(
+    target: string,
+    source: string,
+    opts?: { readonly conflictStrategy?: "fail" | "ours" | "theirs" }
+  ): Promise<{ readonly result: MergeResult }> {
+    return this.requestJson("POST", "/v1/dis/merge", {
+      ...(opts?.conflictStrategy === undefined
+        ? {}
+        : { conflictStrategy: opts.conflictStrategy }),
+      source,
+      target,
+    });
+  }
+
+  disGcRoots(
+    action: "gc" | "list" | "pin" | "unpin",
+    payload: Readonly<Record<string, unknown>> = {}
+  ): Promise<
+    | { readonly report: GcResult }
+    | { readonly root: GcRootPin }
+    | { readonly roots: readonly GcRootPin[] }
+    | { readonly unpinned: string }
+  > {
+    return this.requestJson("POST", "/v1/dis/gc-roots", {
+      ...payload,
+      action,
+    });
   }
 
   /** Streams reactive SSE `initial` and `delta` events for `query`. */
@@ -371,12 +464,16 @@ export class LionClient {
     options: LionWatchOptions = {}
   ): AsyncGenerator<LionWatchEvent> {
     const fetchFn = this.fetchFn;
+    const headers = this.headers(true);
+    if (options.lastEventId !== undefined) {
+      headers["last-event-id"] = String(options.lastEventId);
+    }
     const res = await fetchFn(this.urlFor("/v1/watch"), {
-      body: stringifyWire({
+      body: stringifyWirePayload({
         ...(options.branch === undefined ? {} : { branch: options.branch }),
         query,
       }),
-      headers: this.headers(true),
+      headers,
       method: "POST",
       ...(options.signal === undefined ? {} : { signal: options.signal }),
     });
@@ -405,7 +502,7 @@ export class LionClient {
         );
         buffer = split.rest;
         for (const block of split.blocks) {
-          const parsed = await parseSseBlock(block);
+          const parsed = parseSseBlock(block);
           if (parsed !== undefined) {
             yield parsed;
           }
@@ -416,11 +513,3 @@ export class LionClient {
     }
   }
 }
-
-export {
-  openRemoteReplica,
-  RemoteDistributedReplica,
-  type RemoteReplicaOptions,
-  type RemoteStreamOptions,
-  type RemoteTransactResult,
-} from "./remote-replica.ts";

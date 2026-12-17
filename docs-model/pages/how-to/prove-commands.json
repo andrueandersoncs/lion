@@ -2,4308 +2,1010 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "prove-commands",
-      "how-to",
-      17,
-      "Prove that every command keeps a rule",
+      "quote",
+      "prove-commands"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    17,
+    [
+      "quote",
+      "Prove that every command keeps a rule"
+    ],
+    [
+      "quote",
       "Prove for every state and every command that a step keeps a rule, see a state that breaks the proof, find the rules a proof needs, check a proof's certificate yourself, and ask whether one schema includes another."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "prove-commands",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "prove-commands-section-1",
-          "program": [
+      "quote",
+      "prove-commands"
+    ],
+    1,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-commands-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "This guide shows how to prove that a model keeps a rule: not for the runs a search tried, but for every state the rule allows and every command, which is the step of a proof by induction. A schema types the state and the command, and [the solver](#solve-for-values) works out every value they can take."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Prove that a command keeps a rule"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "An account has a balance and an overdraft limit, and a withdrawal that would go past the limit is refused. A rule is kept when no state the rule allows, and no command, leads to a state that breaks it. Ask whether such a state exists, under `not`: `[{}]` is the proof, for every account and every command, and `[]` says some state and command break the rule:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      2,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A rule every command keeps",
-          "program": [
-            "begin",
-            [
-              "schema",
-              "Account",
               {
-                "balance": "value/integer?",
-                "limit": "value/integer?"
+                "text": [
+                  "This guide shows how to prove that a model keeps a rule: not for the runs a search tried, but for every state the rule allows and every command, which is the step of a proof by induction. A schema types the state and the command, and [the solver](#solve-for-values) works out every value they can take."
+                ]
               }
-            ],
-            [
-              "schema",
-              "Amount",
-              [
-                "schema/allOf",
-                "value/integer?",
-                [
-                  "lambda",
-                  [
-                    "n"
-                  ],
-                  [
-                    "number/greaterThan",
-                    "n",
-                    0
-                  ]
-                ]
-              ]
-            ],
-            [
-              "schema",
-              "Command",
-              [
-                "schema/anyOf",
-                {
-                  "deposit": "Amount"
-                },
-                {
-                  "withdraw": "Amount"
-                }
-              ]
-            ],
-            [
-              "define",
-              "step",
-              [
-                "lambda",
-                [
-                  "a",
-                  "c"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "object/has?",
-                      "c",
-                      "deposit"
-                    ],
-                    {
-                      "balance": [
-                        "number/add",
-                        [
-                          "object/get",
-                          "a",
-                          "balance"
-                        ],
-                        [
-                          "object/get",
-                          "c",
-                          "deposit"
-                        ]
-                      ],
-                      "limit": [
-                        "object/get",
-                        "a",
-                        "limit"
-                      ]
-                    }
-                  ],
-                  [
-                    [
-                      "number/lessThan",
-                      [
-                        "number/add",
-                        [
-                          "object/get",
-                          "a",
-                          "balance"
-                        ],
-                        [
-                          "object/get",
-                          "a",
-                          "limit"
-                        ]
-                      ],
-                      [
-                        "object/get",
-                        "c",
-                        "withdraw"
-                      ]
-                    ],
-                    "a"
-                  ],
-                  [
-                    "else",
-                    {
-                      "balance": [
-                        "number/subtract",
-                        [
-                          "object/get",
-                          "a",
-                          "balance"
-                        ],
-                        [
-                          "object/get",
-                          "c",
-                          "withdraw"
-                        ]
-                      ],
-                      "limit": [
-                        "object/get",
-                        "a",
-                        "limit"
-                      ]
-                    }
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "within limit",
-              [
-                "lambda",
-                [
-                  "a"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "number/add",
-                    [
-                      "object/get",
-                      "a",
-                      "balance"
-                    ],
-                    [
-                      "object/get",
-                      "a",
-                      "limit"
-                    ]
-                  ],
-                  0
-                ]
-              ]
-            ],
-            [
-              "define",
-              "limit not negative",
-              [
-                "lambda",
-                [
-                  "a"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "object/get",
-                    "a",
-                    "limit"
-                  ],
-                  0
-                ]
-              ]
-            ],
-            [
-              "define",
-              "not overdrawn",
-              [
-                "lambda",
-                [
-                  "a"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "object/get",
-                    "a",
-                    "balance"
-                  ],
-                  0
-                ]
-              ]
-            ],
-            [
-              "define",
-              "keeps",
-              [
-                "lambda",
-                [
-                  "rule"
-                ],
-                [
-                  "query",
-                  [
-                    "not",
-                    [
-                      "exists",
-                      [
-                        "?a",
-                        "?c"
-                      ],
-                      [
-                        "and",
-                        [
-                          "schema/fits?",
-                          "?a",
-                          "Account"
-                        ],
-                        [
-                          "rule",
-                          "?a"
-                        ],
-                        [
-                          "schema/fits?",
-                          "?c",
-                          "Command"
-                        ],
-                        [
-                          "not",
-                          [
-                            "rule",
-                            [
-                              "step",
-                              "?a",
-                              "?c"
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            {
-              "within limit": [
-                "keeps",
-                "within limit"
-              ],
-              "not overdrawn": [
-                "keeps",
-                "not overdrawn"
-              ]
-            }
+            ]
           ],
-          "source": "[\"begin\",\n  [\"schema\", \"Account\", {\"balance\": \"value/integer?\", \"limit\": \"value/integer?\"}],\n  [\"schema\", \"Amount\", [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThan\", \"n\", 0]]]],\n  [\"schema\", \"Command\", [\"schema/anyOf\", {\"deposit\": \"Amount\"}, {\"withdraw\": \"Amount\"}]],\n  [\"define\", \"step\", [\"lambda\", [\"a\", \"c\"], [\"cond\", [[\"object/has?\", \"c\", \"deposit\"], {\"balance\": [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"c\", \"deposit\"]], \"limit\": [\"object/get\", \"a\", \"limit\"]}], [[\"number/lessThan\", [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"a\", \"limit\"]], [\"object/get\", \"c\", \"withdraw\"]], \"a\"], [\"else\", {\"balance\": [\"number/subtract\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"c\", \"withdraw\"]], \"limit\": [\"object/get\", \"a\", \"limit\"]}]]]],\n  [\"define\", \"within limit\", [\"lambda\", [\"a\"], [\"number/greaterThanOrEqualTo\", [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"a\", \"limit\"]], 0]]],\n  [\"define\", \"limit not negative\", [\"lambda\", [\"a\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"a\", \"limit\"], 0]]],\n  [\"define\", \"not overdrawn\", [\"lambda\", [\"a\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"a\", \"balance\"], 0]]],\n  [\"define\", \"keeps\", [\"lambda\", [\"rule\"], [\"query\", [\"not\", [\"exists\", [\"?a\", \"?c\"], [\"and\", [\"schema/fits?\", \"?a\", \"Account\"], [\"rule\", \"?a\"], [\"schema/fits?\", \"?c\", \"Command\"], [\"not\", [\"rule\", [\"step\", \"?a\", \"?c\"]]]]]]]]],\n  {\"within limit\": [\"keeps\", \"within limit\"], \"not overdrawn\": [\"keeps\", \"not overdrawn\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "prove-commands-section-3",
-          "program": [
-            "ui/prose",
+          [
+            "ui/heading",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Staying within the limit is kept; never being overdrawn is not, since an account with a limit may go below 0."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "See a state that breaks the proof"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A rule that holds when the state that breaks the proof exists, and `why`, give that state and command. The state may never be reached from where the model starts: then the rule needs another one beside it that rules the state out."
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      4,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A state that breaks the proof",
-          "program": [
-            "begin",
-            [
-              "schema",
-              "Account",
               {
-                "balance": "value/integer?",
-                "limit": "value/integer?"
+                "level": 2,
+                "text": "Prove that a command keeps a rule"
               }
-            ],
-            [
-              "schema",
-              "Amount",
-              [
-                "schema/allOf",
-                "value/integer?",
-                [
-                  "lambda",
-                  [
-                    "n"
-                  ],
-                  [
-                    "number/greaterThan",
-                    "n",
-                    0
-                  ]
-                ]
-              ]
-            ],
-            [
-              "schema",
-              "Command",
-              [
-                "schema/anyOf",
-                {
-                  "deposit": "Amount"
-                },
-                {
-                  "withdraw": "Amount"
-                }
-              ]
-            ],
-            [
-              "define",
-              "step",
-              [
-                "lambda",
-                [
-                  "a",
-                  "c"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "object/has?",
-                      "c",
-                      "deposit"
-                    ],
-                    {
-                      "balance": [
-                        "number/add",
-                        [
-                          "object/get",
-                          "a",
-                          "balance"
-                        ],
-                        [
-                          "object/get",
-                          "c",
-                          "deposit"
-                        ]
-                      ],
-                      "limit": [
-                        "object/get",
-                        "a",
-                        "limit"
-                      ]
-                    }
-                  ],
-                  [
-                    [
-                      "number/lessThan",
-                      [
-                        "number/add",
-                        [
-                          "object/get",
-                          "a",
-                          "balance"
-                        ],
-                        [
-                          "object/get",
-                          "a",
-                          "limit"
-                        ]
-                      ],
-                      [
-                        "object/get",
-                        "c",
-                        "withdraw"
-                      ]
-                    ],
-                    "a"
-                  ],
-                  [
-                    "else",
-                    {
-                      "balance": [
-                        "number/subtract",
-                        [
-                          "object/get",
-                          "a",
-                          "balance"
-                        ],
-                        [
-                          "object/get",
-                          "c",
-                          "withdraw"
-                        ]
-                      ],
-                      "limit": [
-                        "object/get",
-                        "a",
-                        "limit"
-                      ]
-                    }
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "within limit",
-              [
-                "lambda",
-                [
-                  "a"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "number/add",
-                    [
-                      "object/get",
-                      "a",
-                      "balance"
-                    ],
-                    [
-                      "object/get",
-                      "a",
-                      "limit"
-                    ]
-                  ],
-                  0
-                ]
-              ]
-            ],
-            [
-              "define",
-              "limit not negative",
-              [
-                "lambda",
-                [
-                  "a"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "object/get",
-                    "a",
-                    "limit"
-                  ],
-                  0
-                ]
-              ]
-            ],
-            [
-              "define",
-              "not overdrawn",
-              [
-                "lambda",
-                [
-                  "a"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "object/get",
-                    "a",
-                    "balance"
-                  ],
-                  0
-                ]
-              ]
-            ],
-            [
-              "define",
-              "keeps",
-              [
-                "lambda",
-                [
-                  "rule"
-                ],
-                [
-                  "query",
-                  [
-                    "not",
-                    [
-                      "exists",
-                      [
-                        "?a",
-                        "?c"
-                      ],
-                      [
-                        "and",
-                        [
-                          "schema/fits?",
-                          "?a",
-                          "Account"
-                        ],
-                        [
-                          "rule",
-                          "?a"
-                        ],
-                        [
-                          "schema/fits?",
-                          "?c",
-                          "Command"
-                        ],
-                        [
-                          "not",
-                          [
-                            "rule",
-                            [
-                              "step",
-                              "?a",
-                              "?c"
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "relation",
-              "breaks",
-              [
-                "rule"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "breaks",
-                [
-                  "quote",
-                  "not overdrawn"
-                ]
-              ],
-              [
-                "schema/fits?",
-                "?a",
-                "Account"
-              ],
-              [
-                "not overdrawn",
-                "?a"
-              ],
-              [
-                "schema/fits?",
-                "?c",
-                "Command"
-              ],
-              [
-                "not",
-                [
-                  "not overdrawn",
-                  [
-                    "step",
-                    "?a",
-                    "?c"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "object/get",
-              [
-                "array/head",
-                [
-                  "object/get",
-                  [
-                    "why",
-                    [
-                      "breaks",
-                      [
-                        "quote",
-                        "not overdrawn"
-                      ]
-                    ]
-                  ],
-                  "because"
-                ]
-              ],
-              "example"
             ]
           ],
-          "source": "[\"begin\",\n  [\"schema\", \"Account\", {\"balance\": \"value/integer?\", \"limit\": \"value/integer?\"}],\n  [\"schema\", \"Amount\", [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThan\", \"n\", 0]]]],\n  [\"schema\", \"Command\", [\"schema/anyOf\", {\"deposit\": \"Amount\"}, {\"withdraw\": \"Amount\"}]],\n  [\"define\", \"step\", [\"lambda\", [\"a\", \"c\"], [\"cond\", [[\"object/has?\", \"c\", \"deposit\"], {\"balance\": [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"c\", \"deposit\"]], \"limit\": [\"object/get\", \"a\", \"limit\"]}], [[\"number/lessThan\", [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"a\", \"limit\"]], [\"object/get\", \"c\", \"withdraw\"]], \"a\"], [\"else\", {\"balance\": [\"number/subtract\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"c\", \"withdraw\"]], \"limit\": [\"object/get\", \"a\", \"limit\"]}]]]],\n  [\"define\", \"within limit\", [\"lambda\", [\"a\"], [\"number/greaterThanOrEqualTo\", [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"a\", \"limit\"]], 0]]],\n  [\"define\", \"limit not negative\", [\"lambda\", [\"a\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"a\", \"limit\"], 0]]],\n  [\"define\", \"not overdrawn\", [\"lambda\", [\"a\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"a\", \"balance\"], 0]]],\n  [\"define\", \"keeps\", [\"lambda\", [\"rule\"], [\"query\", [\"not\", [\"exists\", [\"?a\", \"?c\"], [\"and\", [\"schema/fits?\", \"?a\", \"Account\"], [\"rule\", \"?a\"], [\"schema/fits?\", \"?c\", \"Command\"], [\"not\", [\"rule\", [\"step\", \"?a\", \"?c\"]]]]]]]]],\n  [\"relation\", \"breaks\", [\"rule\"]],\n  [\"rule\", [\"breaks\", [\"quote\", \"not overdrawn\"]], [\"schema/fits?\", \"?a\", \"Account\"], [\"not overdrawn\", \"?a\"], [\"schema/fits?\", \"?c\", \"Command\"], [\"not\", [\"not overdrawn\", [\"step\", \"?a\", \"?c\"]]]],\n  [\"object/get\", [\"array/head\", [\"object/get\", [\"why\", [\"breaks\", [\"quote\", \"not overdrawn\"]]], \"because\"]], \"example\"]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "prove-commands-section-5",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Notice a proof that holds of no state"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A proof that a rule is kept asks whether any state the rule allows, and any command, break it. When the rule allows no state at all, no state breaks it, and the proof holds of nothing. Write the proof as a rule, and `why` says which goals contradict each other, and `\"vacuous\": true` when they leave out the goal the proof denies:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      6,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A proof that holds of no state",
-          "program": [
-            "begin",
-            [
-              "schema",
-              "Account",
               {
-                "balance": "value/integer?",
-                "limit": "value/integer?"
+                "text": [
+                  "An account has a balance and an overdraft limit, and a withdrawal that would go past the limit is refused. A rule is kept when no state the rule allows, and no command, leads to a state that breaks it. Ask whether such a state exists, under `not`: `[{}]` is the proof, for every account and every command, and `[]` says some state and command break the rule:"
+                ]
               }
-            ],
-            [
-              "schema",
-              "Amount",
-              [
-                "schema/allOf",
-                "value/integer?",
-                [
-                  "lambda",
-                  [
-                    "n"
-                  ],
-                  [
-                    "number/greaterThan",
-                    "n",
-                    0
-                  ]
-                ]
-              ]
-            ],
-            [
-              "schema",
-              "Command",
-              [
-                "schema/anyOf",
-                {
-                  "deposit": "Amount"
-                },
-                {
-                  "withdraw": "Amount"
-                }
-              ]
-            ],
-            [
-              "define",
-              "step",
-              [
-                "lambda",
-                [
-                  "a",
-                  "c"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "object/has?",
-                      "c",
-                      "deposit"
-                    ],
-                    {
-                      "balance": [
-                        "number/add",
-                        [
-                          "object/get",
-                          "a",
-                          "balance"
-                        ],
-                        [
-                          "object/get",
-                          "c",
-                          "deposit"
-                        ]
-                      ],
-                      "limit": [
-                        "object/get",
-                        "a",
-                        "limit"
-                      ]
-                    }
-                  ],
-                  [
-                    "else",
-                    {
-                      "balance": [
-                        "number/subtract",
-                        [
-                          "object/get",
-                          "a",
-                          "balance"
-                        ],
-                        [
-                          "object/get",
-                          "c",
-                          "withdraw"
-                        ]
-                      ],
-                      "limit": [
-                        "object/get",
-                        "a",
-                        "limit"
-                      ]
-                    }
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "never and always overdrawn",
-              [
-                "lambda",
-                [
-                  "a"
-                ],
-                [
-                  "boolean/and",
-                  [
-                    "number/greaterThanOrEqualTo",
-                    [
-                      "object/get",
-                      "a",
-                      "balance"
-                    ],
-                    0
-                  ],
-                  [
-                    "number/lessThan",
-                    [
-                      "object/get",
-                      "a",
-                      "balance"
-                    ],
-                    0
-                  ]
-                ]
-              ]
-            ],
-            [
-              "relation",
-              "kept",
-              [
-                "rule"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "kept",
-                [
-                  "quote",
-                  "never and always overdrawn"
-                ]
-              ],
-              [
-                "not",
-                [
-                  "exists",
-                  [
-                    "?a",
-                    "?c"
-                  ],
-                  [
-                    "and",
-                    [
-                      "schema/fits?",
-                      "?a",
-                      "Account"
-                    ],
-                    [
-                      "never and always overdrawn",
-                      "?a"
-                    ],
-                    [
-                      "schema/fits?",
-                      "?c",
-                      "Command"
-                    ],
-                    [
-                      "not",
-                      [
-                        "never and always overdrawn",
-                        [
-                          "step",
-                          "?a",
-                          "?c"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "told",
-              [
-                "array/head",
-                [
-                  "object/get",
-                  [
-                    "why",
-                    [
-                      "kept",
-                      [
-                        "quote",
-                        "never and always overdrawn"
-                      ]
-                    ]
-                  ],
-                  "because"
-                ]
-              ]
-            ],
-            {
-              "vacuous": [
-                "object/get",
-                "told",
-                "vacuous"
-              ],
-              "contradicting": [
-                "object/get",
-                "told",
-                "contradicting"
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"schema\", \"Account\", {\"balance\": \"value/integer?\", \"limit\": \"value/integer?\"}],\n  [\"schema\", \"Amount\", [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThan\", \"n\", 0]]]],\n  [\"schema\", \"Command\", [\"schema/anyOf\", {\"deposit\": \"Amount\"}, {\"withdraw\": \"Amount\"}]],\n  [\"define\", \"step\", [\"lambda\", [\"a\", \"c\"], [\"cond\", [[\"object/has?\", \"c\", \"deposit\"], {\"balance\": [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"c\", \"deposit\"]], \"limit\": [\"object/get\", \"a\", \"limit\"]}], [\"else\", {\"balance\": [\"number/subtract\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"c\", \"withdraw\"]], \"limit\": [\"object/get\", \"a\", \"limit\"]}]]]],\n  [\"define\", \"never and always overdrawn\", [\"lambda\", [\"a\"], [\"boolean/and\", [\"number/greaterThanOrEqualTo\", [\"object/get\", \"a\", \"balance\"], 0], [\"number/lessThan\", [\"object/get\", \"a\", \"balance\"], 0]]]],\n  [\"relation\", \"kept\", [\"rule\"]],\n  [\"rule\", [\"kept\", [\"quote\", \"never and always overdrawn\"]],\n    [\"not\", [\"exists\", [\"?a\", \"?c\"], [\"and\", [\"schema/fits?\", \"?a\", \"Account\"], [\"never and always overdrawn\", \"?a\"], [\"schema/fits?\", \"?c\", \"Command\"], [\"not\", [\"never and always overdrawn\", [\"step\", \"?a\", \"?c\"]]]]]]],\n  [\"define\", \"told\", [\"array/head\", [\"object/get\", [\"why\", [\"kept\", [\"quote\", \"never and always overdrawn\"]]], \"because\"]]],\n  {\"vacuous\": [\"object/get\", \"told\", \"vacuous\"], \"contradicting\": [\"object/get\", \"told\", \"contradicting\"]}]"
-        }
-      ]
+            ]
+          ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "prove-commands",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "prove-commands-section-7",
-          "program": [
+      "quote",
+      "prove-commands"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A rule every command keeps",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"p\",\n      [\n        \"check-system\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"safety\"\n          ],\n          \"sys\": [\n            \"quote\",\n            {\n              \"states\": [\n                \"open\",\n                \"paid\",\n                \"shipped\"\n              ],\n              \"init\": [\n                \"open\"\n              ],\n              \"step\": {\n                \"open\": [\n                  \"paid\"\n                ],\n                \"paid\": [\n                  \"shipped\"\n                ],\n                \"shipped\": [\n                  \"shipped\"\n                ]\n              }\n            }\n          ],\n          \"prop\": [\n            \"quote\",\n            [\n              \"open\",\n              \"paid\",\n              \"shipped\"\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"p\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"verified\": [\n      \"verify\",\n      [\n        \"get\",\n        \"p\",\n        [\n          \"quote\",\n          \"certId\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-commands-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "The withdrawals have no limit here, so the proof that the account is never overdrawn and always overdrawn holds; `why` shows it holds only because no account meets the rule."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Find the rules a proof needs"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A rule may be kept only together with others. Houdini's way finds the largest set of candidate rules that keeps itself: drop each candidate that some state the others allow, and some command, break, and ask again, until none is dropped. In Lion it is a few lines over the same question:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      8,
-      "example",
-      [
-        "quote",
-        {
-          "name": "The rules a proof needs",
-          "program": [
-            "begin",
-            [
-              "schema",
-              "Account",
               {
-                "balance": "value/integer?",
-                "limit": "value/integer?"
+                "text": [
+                  "Staying within the limit is kept; never being overdrawn is not, since an account with a limit may go below 0."
+                ]
               }
-            ],
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "schema",
-              "Amount",
-              [
-                "schema/allOf",
-                "value/integer?",
-                [
-                  "lambda",
-                  [
-                    "n"
-                  ],
-                  [
-                    "number/greaterThan",
-                    "n",
-                    0
-                  ]
-                ]
-              ]
-            ],
-            [
-              "schema",
-              "Command",
-              [
-                "schema/anyOf",
-                {
-                  "deposit": "Amount"
-                },
-                {
-                  "withdraw": "Amount"
-                }
-              ]
-            ],
-            [
-              "define",
-              "step",
-              [
-                "lambda",
-                [
-                  "a",
-                  "c"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "object/has?",
-                      "c",
-                      "deposit"
-                    ],
-                    {
-                      "balance": [
-                        "number/add",
-                        [
-                          "object/get",
-                          "a",
-                          "balance"
-                        ],
-                        [
-                          "object/get",
-                          "c",
-                          "deposit"
-                        ]
-                      ],
-                      "limit": [
-                        "object/get",
-                        "a",
-                        "limit"
-                      ]
-                    }
-                  ],
-                  [
-                    [
-                      "number/lessThan",
-                      [
-                        "number/add",
-                        [
-                          "object/get",
-                          "a",
-                          "balance"
-                        ],
-                        [
-                          "object/get",
-                          "a",
-                          "limit"
-                        ]
-                      ],
-                      [
-                        "object/get",
-                        "c",
-                        "withdraw"
-                      ]
-                    ],
-                    "a"
-                  ],
-                  [
-                    "else",
-                    {
-                      "balance": [
-                        "number/subtract",
-                        [
-                          "object/get",
-                          "a",
-                          "balance"
-                        ],
-                        [
-                          "object/get",
-                          "c",
-                          "withdraw"
-                        ]
-                      ],
-                      "limit": [
-                        "object/get",
-                        "a",
-                        "limit"
-                      ]
-                    }
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "within limit",
-              [
-                "lambda",
-                [
-                  "a"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "number/add",
-                    [
-                      "object/get",
-                      "a",
-                      "balance"
-                    ],
-                    [
-                      "object/get",
-                      "a",
-                      "limit"
-                    ]
-                  ],
-                  0
-                ]
-              ]
-            ],
-            [
-              "define",
-              "limit not negative",
-              [
-                "lambda",
-                [
-                  "a"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "object/get",
-                    "a",
-                    "limit"
-                  ],
-                  0
-                ]
-              ]
-            ],
-            [
-              "define",
-              "not overdrawn",
-              [
-                "lambda",
-                [
-                  "a"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "object/get",
-                    "a",
-                    "balance"
-                  ],
-                  0
-                ]
-              ]
-            ],
-            [
-              "define",
-              "keeps",
-              [
-                "lambda",
-                [
-                  "rule"
-                ],
-                [
-                  "query",
-                  [
-                    "not",
-                    [
-                      "exists",
-                      [
-                        "?a",
-                        "?c"
-                      ],
-                      [
-                        "and",
-                        [
-                          "schema/fits?",
-                          "?a",
-                          "Account"
-                        ],
-                        [
-                          "rule",
-                          "?a"
-                        ],
-                        [
-                          "schema/fits?",
-                          "?c",
-                          "Command"
-                        ],
-                        [
-                          "not",
-                          [
-                            "rule",
-                            [
-                              "step",
-                              "?a",
-                              "?c"
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "candidates",
+              "quote",
               {
-                "within limit": "within limit",
-                "limit not negative": "limit not negative",
-                "not overdrawn": "not overdrawn"
+                "level": 2,
+                "text": "See a state that breaks the proof"
               }
-            ],
-            [
-              "define",
-              "holds all",
-              [
-                "lambda",
-                [
-                  "names",
-                  "a"
-                ],
-                [
-                  "array/every?",
-                  "names",
-                  [
-                    "lambda",
-                    [
-                      "n"
-                    ],
-                    [
-                      [
-                        "object/get",
-                        "candidates",
-                        "n"
-                      ],
-                      "a"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "kept",
-              [
-                "lambda",
-                [
-                  "names",
-                  "name"
-                ],
-                [
-                  "not",
-                  [
-                    "exists",
-                    [
-                      "?a",
-                      "?c"
-                    ],
-                    [
-                      "and",
-                      [
-                        "schema/fits?",
-                        "?a",
-                        "Account"
-                      ],
-                      [
-                        "holds all",
-                        "names",
-                        "?a"
-                      ],
-                      [
-                        "schema/fits?",
-                        "?c",
-                        "Command"
-                      ],
-                      [
-                        "not",
-                        [
-                          [
-                            "object/get",
-                            "candidates",
-                            "name"
-                          ],
-                          [
-                            "step",
-                            "?a",
-                            "?c"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "houdini",
-              [
-                "lambda",
-                [
-                  "names"
-                ],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "survivors",
-                    [
-                      "find",
-                      "?n",
-                      [
-                        "and",
-                        [
-                          "in",
-                          "?n",
-                          "names"
-                        ],
-                        [
-                          "kept",
-                          "names",
-                          "?n"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "cond",
-                    [
-                      [
-                        "number/equals?",
-                        [
-                          "array/length",
-                          "survivors"
-                        ],
-                        [
-                          "array/length",
-                          "names"
-                        ]
-                      ],
-                      "names"
-                    ],
-                    [
-                      "else",
-                      [
-                        "houdini",
-                        "survivors"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "houdini",
-              [
-                "quote",
-                [
-                  "within limit",
-                  "limit not negative",
-                  "not overdrawn"
-                ]
-              ]
             ]
           ],
-          "source": "[\"begin\",\n  [\"schema\", \"Account\", {\"balance\": \"value/integer?\", \"limit\": \"value/integer?\"}],\n  [\"schema\", \"Amount\", [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThan\", \"n\", 0]]]],\n  [\"schema\", \"Command\", [\"schema/anyOf\", {\"deposit\": \"Amount\"}, {\"withdraw\": \"Amount\"}]],\n  [\"define\", \"step\", [\"lambda\", [\"a\", \"c\"], [\"cond\", [[\"object/has?\", \"c\", \"deposit\"], {\"balance\": [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"c\", \"deposit\"]], \"limit\": [\"object/get\", \"a\", \"limit\"]}], [[\"number/lessThan\", [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"a\", \"limit\"]], [\"object/get\", \"c\", \"withdraw\"]], \"a\"], [\"else\", {\"balance\": [\"number/subtract\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"c\", \"withdraw\"]], \"limit\": [\"object/get\", \"a\", \"limit\"]}]]]],\n  [\"define\", \"within limit\", [\"lambda\", [\"a\"], [\"number/greaterThanOrEqualTo\", [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"a\", \"limit\"]], 0]]],\n  [\"define\", \"limit not negative\", [\"lambda\", [\"a\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"a\", \"limit\"], 0]]],\n  [\"define\", \"not overdrawn\", [\"lambda\", [\"a\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"a\", \"balance\"], 0]]],\n  [\"define\", \"keeps\", [\"lambda\", [\"rule\"], [\"query\", [\"not\", [\"exists\", [\"?a\", \"?c\"], [\"and\", [\"schema/fits?\", \"?a\", \"Account\"], [\"rule\", \"?a\"], [\"schema/fits?\", \"?c\", \"Command\"], [\"not\", [\"rule\", [\"step\", \"?a\", \"?c\"]]]]]]]]],\n  [\"define\", \"candidates\", {\"within limit\": \"within limit\", \"limit not negative\": \"limit not negative\", \"not overdrawn\": \"not overdrawn\"}],\n  [\"define\", \"holds all\", [\"lambda\", [\"names\", \"a\"], [\"array/every?\", \"names\", [\"lambda\", [\"n\"], [[\"object/get\", \"candidates\", \"n\"], \"a\"]]]]],\n  [\"define\", \"kept\", [\"lambda\", [\"names\", \"name\"], [\"not\", [\"exists\", [\"?a\", \"?c\"], [\"and\", [\"schema/fits?\", \"?a\", \"Account\"], [\"holds all\", \"names\", \"?a\"], [\"schema/fits?\", \"?c\", \"Command\"], [\"not\", [[\"object/get\", \"candidates\", \"name\"], [\"step\", \"?a\", \"?c\"]]]]]]]],\n  [\"define\", \"houdini\", [\"lambda\", [\"names\"], [\"begin\", [\"define\", \"survivors\", [\"find\", \"?n\", [\"and\", [\"in\", \"?n\", \"names\"], [\"kept\", \"names\", \"?n\"]]]], [\"cond\", [[\"number/equals?\", [\"array/length\", \"survivors\"], [\"array/length\", \"names\"]], \"names\"], [\"else\", [\"houdini\", \"survivors\"]]]]]],\n  [\"houdini\", [\"quote\", [\"within limit\", \"limit not negative\", \"not overdrawn\"]]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      9,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "prove-commands-section-9",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Check a proof yourself"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Where a step of the solver stopped a rule, `why` shows a `certificate` for each case the solver split the goals into: the constraints, as whole-number sums compared with 0, and steps that each add earlier lines, each multiplied by a whole number, and over whole numbers may tighten the sum, dividing it by the greatest common divisor of its coefficients and rounding its constant down. The last line has no variables and is false, so the constraints have no solution. Checking it takes only arithmetic, so a small program can, without trusting the solver. Here one in Lion checks the certificate `why` gives:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      10,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A proof checked by a small program",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "limit",
-              [
-                "n"
-              ]
-            ],
-            [
-              "relation",
-              "room",
-              [
-                "n"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "limit",
-                3
-              ]
-            ],
-            [
-              "rule",
-              [
-                "room",
-                "?n"
-              ],
-              [
-                "limit",
-                "?n"
-              ],
-              [
-                "schema/fits?",
-                "?x",
-                "value/integer?"
-              ],
-              [
-                "number/greaterThan",
-                "?x",
-                2
-              ],
-              [
-                "number/lessThan",
-                "?x",
-                "?n"
-              ]
-            ],
-            [
-              "define",
-              "gcd",
-              [
-                "lambda",
-                [
-                  "a",
-                  "b"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "number/equals?",
-                      "b",
-                      0
-                    ],
-                    [
-                      "number/absolute",
-                      "a"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "gcd",
-                      "b",
-                      [
-                        "number/remainder",
-                        "a",
-                        "b"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "add line",
-              [
-                "lambda",
-                [
-                  "total",
-                  "line",
-                  "times"
-                ],
-                {
-                  "sum": [
-                    "array/reduce",
-                    [
-                      "object/keys",
-                      [
-                        "object/get",
-                        "line",
-                        "sum"
-                      ]
-                    ],
-                    [
-                      "object/get",
-                      "total",
-                      "sum"
-                    ],
-                    [
-                      "lambda",
-                      [
-                        "acc",
-                        "name"
-                      ],
-                      [
-                        "object/set",
-                        "acc",
-                        "name",
-                        [
-                          "number/add",
-                          [
-                            "cond",
-                            [
-                              [
-                                "array/includes?",
-                                [
-                                  "object/keys",
-                                  "acc"
-                                ],
-                                "name"
-                              ],
-                              [
-                                "object/get",
-                                "acc",
-                                "name"
-                              ]
-                            ],
-                            [
-                              "else",
-                              0
-                            ]
-                          ],
-                          [
-                            "number/multiply",
-                            "times",
-                            [
-                              "object/get",
-                              [
-                                "object/get",
-                                "line",
-                                "sum"
-                              ],
-                              "name"
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  "constant": [
-                    "number/add",
-                    [
-                      "object/get",
-                      "total",
-                      "constant"
-                    ],
-                    [
-                      "number/multiply",
-                      "times",
-                      [
-                        "object/get",
-                        "line",
-                        "constant"
-                      ]
-                    ]
-                  ],
-                  "relation": [
-                    "cond",
-                    [
-                      [
-                        "string/equals?",
-                        [
-                          "object/get",
-                          "line",
-                          [
-                            "quote",
-                            "relation"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "="
-                        ]
-                      ],
-                      [
-                        "object/get",
-                        "total",
-                        [
-                          "quote",
-                          "relation"
-                        ]
-                      ]
-                    ],
-                    [
-                      [
-                        "boolean/or",
-                        [
-                          "string/equals?",
-                          [
-                            "object/get",
-                            "line",
-                            [
-                              "quote",
-                              "relation"
-                            ]
-                          ],
-                          ">"
-                        ],
-                        [
-                          "string/equals?",
-                          [
-                            "object/get",
-                            "total",
-                            [
-                              "quote",
-                              "relation"
-                            ]
-                          ],
-                          ">"
-                        ]
-                      ],
-                      ">"
-                    ],
-                    [
-                      "else",
-                      ">="
-                    ]
-                  ]
-                }
-              ]
-            ],
-            [
-              "define",
-              "tighten",
-              [
-                "lambda",
-                [
-                  "line"
-                ],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "strict?",
-                    [
-                      "string/equals?",
-                      [
-                        "object/get",
-                        "line",
-                        [
-                          "quote",
-                          "relation"
-                        ]
-                      ],
-                      ">"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "lowered",
-                    [
-                      "number/subtract",
-                      [
-                        "object/get",
-                        "line",
-                        "constant"
-                      ],
-                      [
-                        "cond",
-                        [
-                          "strict?",
-                          1
-                        ],
-                        [
-                          "else",
-                          0
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "divisor",
-                    [
-                      "array/reduce",
-                      [
-                        "object/values",
-                        [
-                          "object/get",
-                          "line",
-                          "sum"
-                        ]
-                      ],
-                      0,
-                      "gcd"
-                    ]
-                  ],
-                  [
-                    "cond",
-                    [
-                      [
-                        "number/lessThanOrEqualTo",
-                        "divisor",
-                        1
-                      ],
-                      {
-                        "sum": [
-                          "object/get",
-                          "line",
-                          "sum"
-                        ],
-                        "constant": "lowered",
-                        "relation": [
-                          "cond",
-                          [
-                            "strict?",
-                            ">="
-                          ],
-                          [
-                            "else",
-                            [
-                              "object/get",
-                              "line",
-                              [
-                                "quote",
-                                "relation"
-                              ]
-                            ]
-                          ]
-                        ]
-                      }
-                    ],
-                    [
-                      "else",
-                      {
-                        "sum": [
-                          "array/reduce",
-                          [
-                            "object/keys",
-                            [
-                              "object/get",
-                              "line",
-                              "sum"
-                            ]
-                          ],
-                          {},
-                          [
-                            "lambda",
-                            [
-                              "acc",
-                              "name"
-                            ],
-                            [
-                              "object/set",
-                              "acc",
-                              "name",
-                              [
-                                "number/divide",
-                                [
-                                  "object/get",
-                                  [
-                                    "object/get",
-                                    "line",
-                                    "sum"
-                                  ],
-                                  "name"
-                                ],
-                                "divisor"
-                              ]
-                            ]
-                          ]
-                        ],
-                        "constant": [
-                          "cond",
-                          [
-                            [
-                              "string/equals?",
-                              [
-                                "object/get",
-                                "line",
-                                [
-                                  "quote",
-                                  "relation"
-                                ]
-                              ],
-                              [
-                                "quote",
-                                "="
-                              ]
-                            ],
-                            [
-                              "number/divide",
-                              "lowered",
-                              "divisor"
-                            ]
-                          ],
-                          [
-                            "else",
-                            [
-                              "number/floor",
-                              [
-                                "number/divide",
-                                "lowered",
-                                "divisor"
-                              ]
-                            ]
-                          ]
-                        ],
-                        "relation": [
-                          "cond",
-                          [
-                            "strict?",
-                            ">="
-                          ],
-                          [
-                            "else",
-                            [
-                              "object/get",
-                              "line",
-                              [
-                                "quote",
-                                "relation"
-                              ]
-                            ]
-                          ]
-                        ]
-                      }
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "false?",
-              [
-                "lambda",
-                [
-                  "line"
-                ],
-                [
-                  "boolean/and",
-                  [
-                    "array/every?",
-                    [
-                      "object/values",
-                      [
-                        "object/get",
-                        "line",
-                        "sum"
-                      ]
-                    ],
-                    [
-                      "lambda",
-                      [
-                        "k"
-                      ],
-                      [
-                        "number/equals?",
-                        "k",
-                        0
-                      ]
-                    ]
-                  ],
-                  [
-                    "cond",
-                    [
-                      [
-                        "string/equals?",
-                        [
-                          "object/get",
-                          "line",
-                          [
-                            "quote",
-                            "relation"
-                          ]
-                        ],
-                        ">="
-                      ],
-                      [
-                        "number/lessThan",
-                        [
-                          "object/get",
-                          "line",
-                          "constant"
-                        ],
-                        0
-                      ]
-                    ],
-                    [
-                      [
-                        "string/equals?",
-                        [
-                          "object/get",
-                          "line",
-                          [
-                            "quote",
-                            "relation"
-                          ]
-                        ],
-                        ">"
-                      ],
-                      [
-                        "number/lessThanOrEqualTo",
-                        [
-                          "object/get",
-                          "line",
-                          "constant"
-                        ],
-                        0
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "boolean/not",
-                        [
-                          "number/equals?",
-                          [
-                            "object/get",
-                            "line",
-                            "constant"
-                          ],
-                          0
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "checks",
-              [
-                "lambda",
-                [
-                  "given"
-                ],
-                [
-                  "false?",
-                  [
-                    "array/head",
-                    [
-                      "array/slice",
-                      [
-                        "array/reduce",
-                        [
-                          "object/get",
-                          "given",
-                          "steps"
-                        ],
-                        [
-                          "object/get",
-                          "given",
-                          "constraints"
-                        ],
-                        [
-                          "lambda",
-                          [
-                            "lines",
-                            "step"
-                          ],
-                          [
-                            "begin",
-                            [
-                              "define",
-                              "made",
-                              [
-                                "array/reduce",
-                                [
-                                  "object/get",
-                                  "step",
-                                  "from"
-                                ],
-                                {
-                                  "sum": {},
-                                  "constant": 0,
-                                  "relation": [
-                                    "quote",
-                                    "="
-                                  ]
-                                },
-                                [
-                                  "lambda",
-                                  [
-                                    "total",
-                                    "use"
-                                  ],
-                                  [
-                                    "add line",
-                                    "total",
-                                    [
-                                      "array/head",
-                                      [
-                                        "array/slice",
-                                        "lines",
-                                        [
-                                          "array/head",
-                                          "use"
-                                        ]
-                                      ]
-                                    ],
-                                    [
-                                      "array/head",
-                                      [
-                                        "array/tail",
-                                        "use"
-                                      ]
-                                    ]
-                                  ]
-                                ]
-                              ]
-                            ],
-                            [
-                              "array/concat",
-                              "lines",
-                              [
-                                "array/make",
-                                [
-                                  "cond",
-                                  [
-                                    [
-                                      "object/get",
-                                      "step",
-                                      "tightened"
-                                    ],
-                                    [
-                                      "tighten",
-                                      "made"
-                                    ]
-                                  ],
-                                  [
-                                    "else",
-                                    "made"
-                                  ]
-                                ]
-                              ]
-                            ]
-                          ]
-                        ]
-                      ],
-                      -1
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "proof",
-              [
-                "object/get",
-                [
-                  "object/get",
-                  [
-                    "array/head",
-                    [
-                      "object/get",
-                      [
-                        "why",
-                        [
-                          "room",
-                          3
-                        ]
-                      ],
-                      "because"
-                    ]
-                  ],
-                  "but"
-                ],
-                "certificate"
-              ]
-            ],
-            {
-              "certificate": "proof",
-              "every case checks": [
-                "array/every?",
-                "proof",
-                "checks"
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"limit\", [\"n\"]],\n  [\"relation\", \"room\", [\"n\"]],\n  [\"fact\", [\"limit\", 3]],\n  [\"rule\", [\"room\", \"?n\"], [\"limit\", \"?n\"], [\"schema/fits?\", \"?x\", \"value/integer?\"], [\"number/greaterThan\", \"?x\", 2], [\"number/lessThan\", \"?x\", \"?n\"]],\n  [\"define\", \"gcd\", [\"lambda\", [\"a\", \"b\"], [\"cond\", [[\"number/equals?\", \"b\", 0], [\"number/absolute\", \"a\"]], [\"else\", [\"gcd\", \"b\", [\"number/remainder\", \"a\", \"b\"]]]]]],\n  [\"define\", \"add line\", [\"lambda\", [\"total\", \"line\", \"times\"], {\"sum\": [\"array/reduce\", [\"object/keys\", [\"object/get\", \"line\", \"sum\"]], [\"object/get\", \"total\", \"sum\"], [\"lambda\", [\"acc\", \"name\"], [\"object/set\", \"acc\", \"name\", [\"number/add\", [\"cond\", [[\"array/includes?\", [\"object/keys\", \"acc\"], \"name\"], [\"object/get\", \"acc\", \"name\"]], [\"else\", 0]], [\"number/multiply\", \"times\", [\"object/get\", [\"object/get\", \"line\", \"sum\"], \"name\"]]]]]], \"constant\": [\"number/add\", [\"object/get\", \"total\", \"constant\"], [\"number/multiply\", \"times\", [\"object/get\", \"line\", \"constant\"]]], \"relation\": [\"cond\", [[\"string/equals?\", [\"object/get\", \"line\", [\"quote\", \"relation\"]], [\"quote\", \"=\"]], [\"object/get\", \"total\", [\"quote\", \"relation\"]]], [[\"boolean/or\", [\"string/equals?\", [\"object/get\", \"line\", [\"quote\", \"relation\"]], \">\"], [\"string/equals?\", [\"object/get\", \"total\", [\"quote\", \"relation\"]], \">\"]], \">\"], [\"else\", \">=\"]]}]],\n  [\"define\", \"tighten\", [\"lambda\", [\"line\"], [\"begin\", [\"define\", \"strict?\", [\"string/equals?\", [\"object/get\", \"line\", [\"quote\", \"relation\"]], \">\"]], [\"define\", \"lowered\", [\"number/subtract\", [\"object/get\", \"line\", \"constant\"], [\"cond\", [\"strict?\", 1], [\"else\", 0]]]], [\"define\", \"divisor\", [\"array/reduce\", [\"object/values\", [\"object/get\", \"line\", \"sum\"]], 0, \"gcd\"]], [\"cond\", [[\"number/lessThanOrEqualTo\", \"divisor\", 1], {\"sum\": [\"object/get\", \"line\", \"sum\"], \"constant\": \"lowered\", \"relation\": [\"cond\", [\"strict?\", \">=\"], [\"else\", [\"object/get\", \"line\", [\"quote\", \"relation\"]]]]}], [\"else\", {\"sum\": [\"array/reduce\", [\"object/keys\", [\"object/get\", \"line\", \"sum\"]], {}, [\"lambda\", [\"acc\", \"name\"], [\"object/set\", \"acc\", \"name\", [\"number/divide\", [\"object/get\", [\"object/get\", \"line\", \"sum\"], \"name\"], \"divisor\"]]]], \"constant\": [\"cond\", [[\"string/equals?\", [\"object/get\", \"line\", [\"quote\", \"relation\"]], [\"quote\", \"=\"]], [\"number/divide\", \"lowered\", \"divisor\"]], [\"else\", [\"number/floor\", [\"number/divide\", \"lowered\", \"divisor\"]]]], \"relation\": [\"cond\", [\"strict?\", \">=\"], [\"else\", [\"object/get\", \"line\", [\"quote\", \"relation\"]]]]}]]]]],\n  [\"define\", \"false?\", [\"lambda\", [\"line\"], [\"boolean/and\", [\"array/every?\", [\"object/values\", [\"object/get\", \"line\", \"sum\"]], [\"lambda\", [\"k\"], [\"number/equals?\", \"k\", 0]]], [\"cond\", [[\"string/equals?\", [\"object/get\", \"line\", [\"quote\", \"relation\"]], \">=\"], [\"number/lessThan\", [\"object/get\", \"line\", \"constant\"], 0]], [[\"string/equals?\", [\"object/get\", \"line\", [\"quote\", \"relation\"]], \">\"], [\"number/lessThanOrEqualTo\", [\"object/get\", \"line\", \"constant\"], 0]], [\"else\", [\"boolean/not\", [\"number/equals?\", [\"object/get\", \"line\", \"constant\"], 0]]]]]]],\n  [\"define\", \"checks\", [\"lambda\", [\"given\"], [\"false?\", [\"array/head\", [\"array/slice\", [\"array/reduce\", [\"object/get\", \"given\", \"steps\"], [\"object/get\", \"given\", \"constraints\"], [\"lambda\", [\"lines\", \"step\"], [\"begin\", [\"define\", \"made\", [\"array/reduce\", [\"object/get\", \"step\", \"from\"], {\"sum\": {}, \"constant\": 0, \"relation\": [\"quote\", \"=\"]}, [\"lambda\", [\"total\", \"use\"], [\"add line\", \"total\", [\"array/head\", [\"array/slice\", \"lines\", [\"array/head\", \"use\"]]], [\"array/head\", [\"array/tail\", \"use\"]]]]]], [\"array/concat\", \"lines\", [\"array/make\", [\"cond\", [[\"object/get\", \"step\", \"tightened\"], [\"tighten\", \"made\"]], [\"else\", \"made\"]]]]]]], -1]]]]],\n  [\"define\", \"proof\", [\"object/get\", [\"object/get\", [\"array/head\", [\"object/get\", [\"why\", [\"room\", 3]], \"because\"]], \"but\"], \"certificate\"]],\n  {\"certificate\": \"proof\", \"every case checks\": [\"array/every?\", \"proof\", \"checks\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      11,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "prove-commands-section-11",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A case that needs the Omega test's dark and grey shadows over whole numbers receives a binary integer split tree (`kind: \"split\"`) whose leaves are linear certificates. Lion also provides [`proof/valid?`](#module-proof), a small trusted kernel that checks linear certificates, split trees, induction proofs, lemmas, and `why` derivations with plain arithmetic and without invoking the solver."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Prove properties by induction"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "For universal questions (`[\"not\", [\"exists\", ...]]`) over recursive named schemas, unbounded lists (`schema/arrayOf`), or lower-bounded integers, the solver proves by structural or numeric induction whenever the recursive functions involved are pure, strictly decrease on a structural sub-part or lower-bounded integer measure, and return a uniform sort (number, truth, or list). For folds written with `array/reduce` over unbounded lists, the prover applies snoc-fold induction and proves the fold-step lemma by nested two-lookahead structural induction on the accumulator. Products of unknowns are tracked as exact polynomials so matching nonlinear terms cancel in induction steps:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      12,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Structural and numeric induction",
-          "program": [
-            "begin",
-            [
-              "schema",
-              "PosInt",
-              [
-                "schema/allOf",
-                "value/integer?",
-                [
-                  "lambda",
-                  [
-                    "n"
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    "n",
-                    1
-                  ]
-                ]
-              ]
-            ],
-            [
-              "schema",
-              "Tree",
-              [
-                "schema/anyOf",
-                {
-                  "leaf": "PosInt"
-                },
-                {
-                  "node": {
-                    "left": "Tree",
-                    "right": "Tree",
-                    "val": "PosInt"
-                  }
-                }
-              ]
-            ],
-            [
-              "define",
-              "tree-sum",
-              [
-                "lambda",
-                [
-                  "t"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "object/has?",
-                      "t",
-                      "leaf"
-                    ],
-                    [
-                      "object/get",
-                      "t",
-                      "leaf"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "number/add",
-                      [
-                        "object/get",
-                        [
-                          "object/get",
-                          "t",
-                          "node"
-                        ],
-                        "val"
-                      ],
-                      [
-                        "tree-sum",
-                        [
-                          "object/get",
-                          [
-                            "object/get",
-                            "t",
-                            "node"
-                          ],
-                          "left"
-                        ]
-                      ],
-                      [
-                        "tree-sum",
-                        [
-                          "object/get",
-                          [
-                            "object/get",
-                            "t",
-                            "node"
-                          ],
-                          "right"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "sum-odd",
-              [
-                "lambda",
-                [
-                  "n"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "number/lessThanOrEqualTo",
-                      "n",
-                      0
-                    ],
-                    0
-                  ],
-                  [
-                    "else",
-                    [
-                      "number/add",
-                      [
-                        "sum-odd",
-                        [
-                          "number/subtract",
-                          "n",
-                          1
-                        ]
-                      ],
-                      [
-                        "number/subtract",
-                        [
-                          "number/multiply",
-                          2,
-                          "n"
-                        ],
-                        1
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            {
-              "every tree sum is positive": [
-                "query",
-                [
-                  "not",
-                  [
-                    "exists",
-                    [
-                      "?t"
-                    ],
-                    [
-                      "and",
-                      [
-                        "schema/fits?",
-                        "?t",
-                        "Tree"
-                      ],
-                      [
-                        "number/lessThan",
-                        [
-                          "tree-sum",
-                          "?t"
-                        ],
-                        1
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              "sum of first n odd numbers is n^2": [
-                "query",
-                [
-                  "not",
-                  [
-                    "exists",
-                    [
-                      "?n"
-                    ],
-                    [
-                      "and",
-                      [
-                        "schema/fits?",
-                        "?n",
-                        "value/integer?"
-                      ],
-                      [
-                        "number/greaterThanOrEqualTo",
-                        "?n",
-                        0
-                      ],
-                      [
-                        "not",
-                        [
-                          "number/equals?",
-                          [
-                            "sum-odd",
-                            "?n"
-                          ],
-                          [
-                            "number/multiply",
-                            "?n",
-                            "?n"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"schema\", \"PosInt\", [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThanOrEqualTo\", \"n\", 1]]]],\n  [\"schema\", \"Tree\", [\"schema/anyOf\", {\"leaf\": \"PosInt\"}, {\"node\": {\"left\": \"Tree\", \"right\": \"Tree\", \"val\": \"PosInt\"}}]],\n  [\"define\", \"tree-sum\", [\"lambda\", [\"t\"],\n    [\"cond\",\n      [[\"object/has?\", \"t\", \"leaf\"], [\"object/get\", \"t\", \"leaf\"]],\n      [\"else\", [\"number/add\",\n        [\"object/get\", [\"object/get\", \"t\", \"node\"], \"val\"],\n        [\"tree-sum\", [\"object/get\", [\"object/get\", \"t\", \"node\"], \"left\"]],\n        [\"tree-sum\", [\"object/get\", [\"object/get\", \"t\", \"node\"], \"right\"]]]]]]],\n  [\"define\", \"sum-odd\", [\"lambda\", [\"n\"],\n    [\"cond\",\n      [[\"number/lessThanOrEqualTo\", \"n\", 0], 0],\n      [\"else\", [\"number/add\", [\"sum-odd\", [\"number/subtract\", \"n\", 1]], [\"number/subtract\", [\"number/multiply\", 2, \"n\"], 1]]]]]],\n  {\"every tree sum is positive\": [\"query\", [\"not\", [\"exists\", [\"?t\"],\n     [\"and\", [\"schema/fits?\", \"?t\", \"Tree\"], [\"number/lessThan\", [\"tree-sum\", \"?t\"], 1]]]]],\n   \"sum of first n odd numbers is n^2\": [\"query\", [\"not\", [\"exists\", [\"?n\"],\n     [\"and\", [\"schema/fits?\", \"?n\", \"value/integer?\"],\n             [\"number/greaterThanOrEqualTo\", \"?n\", 0],\n             [\"not\", [\"number/equals?\", [\"sum-odd\", \"?n\"], [\"number/multiply\", \"?n\", \"?n\"]]]]]]]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      13,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Insertion sort over every list length",
-          "program": [
-            "begin",
-            [
-              "define",
-              "insert",
-              [
-                "lambda",
-                [
-                  "x",
-                  "sorted"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "=",
-                      "sorted",
-                      [
-                        "quote",
-                        []
-                      ]
-                    ],
-                    [
-                      "array/make",
-                      "x"
-                    ]
-                  ],
-                  [
-                    [
-                      "number/lessThanOrEqualTo",
-                      "x",
-                      [
-                        "array/head",
-                        "sorted"
-                      ]
-                    ],
-                    [
-                      "array/concat",
-                      [
-                        "array/make",
-                        "x"
-                      ],
-                      "sorted"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "array/concat",
-                      [
-                        "array/make",
-                        [
-                          "array/head",
-                          "sorted"
-                        ]
-                      ],
-                      [
-                        "insert",
-                        "x",
-                        [
-                          "array/tail",
-                          "sorted"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "insertion-sort",
-              [
-                "lambda",
-                [
-                  "xs"
-                ],
-                [
-                  "array/reduce",
-                  "xs",
-                  [
-                    "quote",
-                    []
-                  ],
-                  [
-                    "lambda",
-                    [
-                      "done",
-                      "x"
-                    ],
-                    [
-                      "insert",
-                      "x",
-                      "done"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "ascending?",
-              [
-                "lambda",
-                [
-                  "xs"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "number/lessThan",
-                      [
-                        "array/length",
-                        "xs"
-                      ],
-                      2
-                    ],
-                    true
-                  ],
-                  [
-                    "else",
-                    [
-                      "and",
-                      [
-                        "number/lessThanOrEqualTo",
-                        [
-                          "array/head",
-                          "xs"
-                        ],
-                        [
-                          "array/head",
-                          [
-                            "array/tail",
-                            "xs"
-                          ]
-                        ]
-                      ],
-                      [
-                        "ascending?",
-                        [
-                          "array/tail",
-                          "xs"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "value/identity",
-              [
-                "not",
-                [
-                  "exists",
-                  [
-                    "?xs"
-                  ],
-                  [
-                    "and",
-                    [
-                      "schema/fits?",
-                      "?xs",
-                      [
-                        "schema/arrayOf",
-                        "value/integer?"
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        [
-                          "lambda",
-                          [
-                            "out"
-                          ],
-                          [
-                            "and",
-                            [
-                              "=",
-                              [
-                                "array/length",
-                                "out"
-                              ],
-                              [
-                                "array/length",
-                                "?xs"
-                              ]
-                            ],
-                            [
-                              "ascending?",
-                              "out"
-                            ]
-                          ]
-                        ],
-                        [
-                          "insertion-sort",
-                          "?xs"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"insert\", [\"lambda\", [\"x\", \"sorted\"],\n    [\"cond\",\n      [[\"=\", \"sorted\", [\"quote\", []]], [\"array/make\", \"x\"]],\n      [[\"number/lessThanOrEqualTo\", \"x\", [\"array/head\", \"sorted\"]], [\"array/concat\", [\"array/make\", \"x\"], \"sorted\"]],\n      [\"else\", [\"array/concat\", [\"array/make\", [\"array/head\", \"sorted\"]], [\"insert\", \"x\", [\"array/tail\", \"sorted\"]]]]]]],\n  [\"define\", \"insertion-sort\", [\"lambda\", [\"xs\"],\n    [\"array/reduce\", \"xs\", [\"quote\", []], [\"lambda\", [\"done\", \"x\"], [\"insert\", \"x\", \"done\"]]]]],\n  [\"define\", \"ascending?\", [\"lambda\", [\"xs\"],\n    [\"cond\",\n      [[\"number/lessThan\", [\"array/length\", \"xs\"], 2], true],\n      [\"else\", [\"and\", [\"number/lessThanOrEqualTo\", [\"array/head\", \"xs\"], [\"array/head\", [\"array/tail\", \"xs\"]]], [\"ascending?\", [\"array/tail\", \"xs\"]]]]]]],\n  [\"value/identity\",\n    [\"not\", [\"exists\", [\"?xs\"],\n      [\"and\",\n        [\"schema/fits?\", \"?xs\", [\"schema/arrayOf\", \"value/integer?\"]],\n        [\"not\", [[\"lambda\", [\"out\"], [\"and\", [\"=\", [\"array/length\", \"out\"], [\"array/length\", \"?xs\"]], [\"ascending?\", \"out\"]]], [\"insertion-sort\", \"?xs\"]]]]]]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      14,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "prove-commands-section-14",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Prove properties of rules by rule induction"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`proof/rules` proves universally over all databases whose base relations fit their declared schemas that every row derived by a relation (or a record of mutually recursive relations) fits a target schema, returning a proof value checkable by `proof/valid?`:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      15,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Rule induction over a recursive relation",
-          "program": [
-            "begin",
-            [
-              "schema",
-              "PosCost",
-              [
-                "schema/allOf",
-                "value/integer?",
-                [
-                  "lambda",
-                  [
-                    "n"
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    "n",
-                    1
-                  ]
-                ]
-              ]
-            ],
-            [
-              "schema",
-              "PosEdge",
               {
-                "from": "value/string?",
-                "to": "value/string?",
-                "cost": "PosCost"
+                "text": [
+                  "A rule that holds when the state that breaks the proof exists, and `why`, give that state and command. The state may never be reached from where the model starts: then the rule needs another one beside it that rules the state out."
+                ]
               }
-            ],
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A state that breaks the proof",
+        "source": "[\n  \"check-system\",\n  {\n    \"kind\": [\n      \"quote\",\n      \"safety\"\n    ],\n    \"sys\": [\n      \"quote\",\n      {\n        \"states\": [\n          \"open\",\n          \"shipped_unpaid\"\n        ],\n        \"init\": [\n          \"open\"\n        ],\n        \"step\": {\n          \"open\": [\n            \"shipped_unpaid\"\n          ],\n          \"shipped_unpaid\": [\n            \"shipped_unpaid\"\n          ]\n        }\n      }\n    ],\n    \"prop\": [\n      \"quote\",\n      [\n        \"open\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-commands-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
             [
-              "relation",
-              "edge",
-              [
-                "from",
-                "to",
-                "cost"
-              ],
+              "quote",
               {
-                "schema": "PosEdge"
+                "level": 2,
+                "text": "Notice a proof that holds of no state"
               }
-            ],
-            [
-              "relation",
-              "path",
-              [
-                "from",
-                "to",
-                "cost"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "path",
-                "?a",
-                "?b",
-                [
-                  "aggregate/min",
-                  "?c"
-                ]
-              ],
-              [
-                "edge",
-                "?a",
-                "?b",
-                "?c"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "path",
-                "?a",
-                "?c",
-                [
-                  "aggregate/min",
-                  [
-                    "number/add",
-                    "?c1",
-                    "?c2"
-                  ]
-                ]
-              ],
-              [
-                "edge",
-                "?a",
-                "?b",
-                "?c1"
-              ],
-              [
-                "path",
-                "?b",
-                "?c",
-                "?c2"
-              ]
-            ],
-            [
-              "define",
-              "p",
-              [
-                "proof/prove",
-                "path",
-                "PosEdge"
-              ]
-            ],
-            {
-              "proved": [
-                "object/get",
-                "p",
-                "proved"
-              ],
-              "kernel valid": [
-                "proof/valid?",
-                "p"
-              ]
-            }
+            ]
           ],
-          "source": "[\"begin\",\n  [\"schema\", \"PosCost\", [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThanOrEqualTo\", \"n\", 1]]]],\n  [\"schema\", \"PosEdge\", {\"from\": \"value/string?\", \"to\": \"value/string?\", \"cost\": \"PosCost\"}],\n  [\"relation\", \"edge\", [\"from\", \"to\", \"cost\"], {\"schema\": \"PosEdge\"}],\n  [\"relation\", \"path\", [\"from\", \"to\", \"cost\"]],\n  [\"rule\", [\"path\", \"?a\", \"?b\", [\"aggregate/min\", \"?c\"]], [\"edge\", \"?a\", \"?b\", \"?c\"]],\n  [\"rule\", [\"path\", \"?a\", \"?c\", [\"aggregate/min\", [\"number/add\", \"?c1\", \"?c2\"]]], [\"edge\", \"?a\", \"?b\", \"?c1\"], [\"path\", \"?b\", \"?c\", \"?c2\"]],\n  [\"define\", \"p\", [\"proof/prove\", \"path\", \"PosEdge\"]],\n  {\"proved\": [\"object/get\", \"p\", \"proved\"], \"kernel valid\": [\"proof/valid?\", \"p\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      16,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "prove-commands-section-16",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Prove goals, synthesize counterexamples, and compute exact bounds"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`proof/prove` decides a universal or empirical goal in one call, returning a kernel-checked certificate or a concrete `counterexample` witness when a universal claim fails. `proof/bounds` computes exact tight `min` and `max` bounds across continuous linear, integer and mixed-integer linear, linear-fractional ratio (continuous Charnes-Cooper and integer Dinkelbach), bilinear/quadratic, and symbolic `time/` constraints, with endpoint witnesses and kernel-valid `minProof` / `maxProof` certificates — checkable directly and bound to a threshold claim with 2-argument `proof/valid?`:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "A proof that a rule is kept asks whether any state the rule allows, and any command, break it. When the rule allows no state at all, no state breaks it, and the proof holds of nothing. Write the proof as a rule, and `why` says which goals contradict each other, and `\"vacuous\": true` when they leave out the goal the proof denies:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "prove-commands",
-      17,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Exact ratio bounds, bilinear extrema, and claim-bound verification",
-          "program": [
-            "begin",
-            [
-              "define",
-              "rel",
-              [
-                "proof/bounds",
-                [
-                  "number/divide",
-                  "?s",
-                  [
-                    "number/add",
-                    "?s",
-                    "?f"
-                  ]
-                ],
-                [
-                  "and",
-                  [
-                    "schema/fits?",
-                    "?s",
-                    "value/integer?"
-                  ],
-                  [
-                    "schema/fits?",
-                    "?f",
-                    "value/integer?"
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    "?s",
-                    [
-                      "number/add",
-                      [
-                        "number/multiply",
-                        2,
-                        "?f"
-                      ],
-                      21
-                    ]
-                  ],
-                  [
-                    "number/lessThanOrEqualTo",
-                    [
-                      "number/add",
-                      "?s",
-                      "?f"
-                    ],
-                    43
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    "?f",
-                    6
-                  ],
-                  [
-                    "number/lessThanOrEqualTo",
-                    "?f",
-                    10
-                  ],
-                  [
-                    "number/lessThanOrEqualTo",
-                    "?s",
-                    37
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "rev",
-              [
-                "proof/bounds",
-                [
-                  "number/multiply",
-                  "?n",
-                  "?p"
-                ],
-                [
-                  "and",
-                  [
-                    "schema/fits?",
-                    "?n",
-                    "value/integer?"
-                  ],
-                  [
-                    "schema/fits?",
-                    "?p",
-                    "value/number?"
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    "?n",
-                    4
-                  ],
-                  [
-                    "number/lessThanOrEqualTo",
-                    "?n",
-                    14
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    "?p",
-                    12
-                  ],
-                  [
-                    "number/lessThanOrEqualTo",
-                    "?p",
-                    22
-                  ],
-                  [
-                    "number/lessThanOrEqualTo",
-                    [
-                      "number/add",
-                      "?p",
-                      [
-                        "number/multiply",
-                        2,
-                        "?n"
-                      ]
-                    ],
-                    36
-                  ]
-                ]
-              ]
-            ],
-            {
-              "minReliabilityPct": [
-                "number/round",
-                [
-                  "number/multiply",
-                  100,
-                  [
-                    "object/get",
-                    "rel",
-                    "min"
-                  ]
-                ],
-                2
-              ],
-              "maxReliabilityPct": [
-                "number/round",
-                [
-                  "number/multiply",
-                  100,
-                  [
-                    "object/get",
-                    "rel",
-                    "max"
-                  ]
-                ],
-                2
-              ],
-              "clears83Pct": [
-                "proof/valid?",
-                "rel",
-                {
-                  "atLeast": 0.83
-                }
-              ],
-              "minRevenue": [
-                "object/get",
-                "rev",
-                "min"
-              ],
-              "maxRevenue": [
-                "object/get",
-                "rev",
-                "max"
-              ],
-              "maxRevWitness": [
-                "object/get",
-                "rev",
-                "witnessMax"
-              ]
-            }
+      "quote",
+      "prove-commands"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A proof that holds of no state",
+        "source": "[\n  \"prove\",\n  {\n    \"kind\": [\n      \"quote\",\n      \"lia\"\n    ],\n    \"sys\": [\n      \"quote\",\n      [\n        {\n          \"coeffs\": [\n            1\n          ],\n          \"rhs\": 0\n        },\n        {\n          \"coeffs\": [\n            -1\n          ],\n          \"rhs\": -1\n        }\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-commands-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\"begin\",\n  [\"define\", \"rel\", [\"proof/bounds\",\n    [\"number/divide\", \"?s\", [\"number/add\", \"?s\", \"?f\"]],\n    [\"and\",\n      [\"schema/fits?\", \"?s\", \"value/integer?\"], [\"schema/fits?\", \"?f\", \"value/integer?\"],\n      [\"number/greaterThanOrEqualTo\", \"?s\", [\"number/add\", [\"number/multiply\", 2, \"?f\"], 21]],\n      [\"number/lessThanOrEqualTo\", [\"number/add\", \"?s\", \"?f\"], 43],\n      [\"number/greaterThanOrEqualTo\", \"?f\", 6], [\"number/lessThanOrEqualTo\", \"?f\", 10],\n      [\"number/lessThanOrEqualTo\", \"?s\", 37]]]],\n  [\"define\", \"rev\", [\"proof/bounds\",\n    [\"number/multiply\", \"?n\", \"?p\"],\n    [\"and\",\n      [\"schema/fits?\", \"?n\", \"value/integer?\"], [\"schema/fits?\", \"?p\", \"value/number?\"],\n      [\"number/greaterThanOrEqualTo\", \"?n\", 4], [\"number/lessThanOrEqualTo\", \"?n\", 14],\n      [\"number/greaterThanOrEqualTo\", \"?p\", 12], [\"number/lessThanOrEqualTo\", \"?p\", 22],\n      [\"number/lessThanOrEqualTo\", [\"number/add\", \"?p\", [\"number/multiply\", 2, \"?n\"]], 36]]]],\n  {\"minReliabilityPct\": [\"number/round\", [\"number/multiply\", 100, [\"object/get\", \"rel\", \"min\"]], 2],\n   \"maxReliabilityPct\": [\"number/round\", [\"number/multiply\", 100, [\"object/get\", \"rel\", \"max\"]], 2],\n   \"clears83Pct\": [\"proof/valid?\", \"rel\", {\"atLeast\": 0.83}],\n   \"minRevenue\": [\"object/get\", \"rev\", \"min\"],\n   \"maxRevenue\": [\"object/get\", \"rev\", \"max\"],\n   \"maxRevWitness\": [\"object/get\", \"rev\", \"witnessMax\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      18,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "prove-commands-section-18",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "inline": true,
-                  "text": "Check TLA+ temporal liveness and refinement with `proof/liveness` and `proof/prove`"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`proof/liveness` verifies TLA+-style leads-to properties (`p ~> q`) over finite state-transition systems under Weak Fairness (`wf`) and Strong Fairness (`sf`), excluding stuttering cycles and returning a kernel-verifiable `liveness` certificate or a lasso counterexample. `proof/prove` checks stuttering-invariant refinement (`concrete => abstract`) under a refinement mapping `map`:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "The withdrawals have no limit here, so the proof that the account is never overdrawn and always overdrawn holds; `why` shows it holds only because no account meets the rule."
+                ]
+              }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      19,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Fair temporal liveness (WF) and stuttering-invariant refinement",
-          "program": [
-            "begin",
-            [
-              "define",
-              "worker_step",
-              [
-                "lambda",
-                [
-                  "state",
-                  "act"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "=",
-                      "act",
-                      "stutter"
-                    ],
-                    "state"
-                  ],
-                  [
-                    [
-                      "=",
-                      "state",
-                      "idle"
-                    ],
-                    "done"
-                  ],
-                  [
-                    "else",
-                    "done"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "live",
-              [
-                "proof/liveness",
-                {
-                  "init": [
-                    "array/make",
-                    "idle"
-                  ],
-                  "actions": [
-                    "array/make",
-                    "stutter",
-                    "work"
-                  ],
-                  "step": "worker_step",
-                  "p": "idle",
-                  "q": "done",
-                  "wf": [
-                    "array/make",
-                    "work"
-                  ]
-                }
-              ]
-            ],
-            [
-              "define",
-              "buf_step",
-              [
-                "lambda",
-                [
-                  "s",
-                  "act"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "and",
-                      [
-                        "=",
-                        "act",
-                        "enqueue"
-                      ],
-                      [
-                        "number/lessThan",
-                        [
-                          "number/add",
-                          [
-                            "object/get",
-                            "s",
-                            "c"
-                          ],
-                          [
-                            "object/get",
-                            "s",
-                            "pending"
-                          ]
-                        ],
-                        2
-                      ]
-                    ],
-                    {
-                      "c": [
-                        "object/get",
-                        "s",
-                        "c"
-                      ],
-                      "pending": [
-                        "number/add",
-                        [
-                          "object/get",
-                          "s",
-                          "pending"
-                        ],
-                        1
-                      ]
-                    }
-                  ],
-                  [
-                    [
-                      "and",
-                      [
-                        "=",
-                        "act",
-                        "flush"
-                      ],
-                      [
-                        "number/greaterThan",
-                        [
-                          "object/get",
-                          "s",
-                          "pending"
-                        ],
-                        0
-                      ]
-                    ],
-                    {
-                      "c": [
-                        "number/add",
-                        [
-                          "object/get",
-                          "s",
-                          "c"
-                        ],
-                        1
-                      ],
-                      "pending": [
-                        "number/subtract",
-                        [
-                          "object/get",
-                          "s",
-                          "pending"
-                        ],
-                        1
-                      ]
-                    }
-                  ],
-                  [
-                    "else",
-                    null
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "ref",
-              [
-                "proof/prove",
-                {
-                  "concrete": {
-                    "init": [
-                      "array/make",
-                      {
-                        "c": 0,
-                        "pending": 0
-                      }
-                    ],
-                    "actions": [
-                      "array/make",
-                      "enqueue",
-                      "flush"
-                    ],
-                    "step": "buf_step"
-                  },
-                  "abstract": {
-                    "init": [
-                      "array/make",
-                      0
-                    ],
-                    "step": [
-                      "lambda",
-                      [
-                        "a1",
-                        "a2"
-                      ],
-                      [
-                        "=",
-                        "a2",
-                        [
-                          "number/add",
-                          "a1",
-                          1
-                        ]
-                      ]
-                    ]
-                  },
-                  "map": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "object/get",
-                      "s",
-                      "c"
-                    ]
-                  ]
-                }
-              ]
-            ],
-            {
-              "livenessHolds": [
-                "object/get",
-                "live",
-                "holds"
-              ],
-              "livenessValid": [
-                "proof/valid?",
-                "live"
-              ],
-              "refines": [
-                "object/get",
-                "ref",
-                "refines"
-              ],
-              "refinesValid": [
-                "proof/valid?",
-                "ref"
-              ],
-              "stutteringSteps": [
-                "object/get",
-                "ref",
-                "stutteringSteps"
-              ],
-              "abstractSteps": [
-                "object/get",
-                "ref",
-                "abstractSteps"
-              ]
-            }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"worker_step\",\n    [\"lambda\", [\"state\", \"act\"],\n      [\"cond\",\n        [[\"=\", \"act\", \"stutter\"], \"state\"],\n        [[\"=\", \"state\", \"idle\"], \"done\"],\n        [\"else\", \"done\"]]]],\n  [\"define\", \"live\",\n    [\"proof/liveness\", {\n      \"init\": [\"array/make\", \"idle\"],\n      \"actions\": [\"array/make\", \"stutter\", \"work\"],\n      \"step\": \"worker_step\",\n      \"p\": \"idle\",\n      \"q\": \"done\",\n      \"wf\": [\"array/make\", \"work\"]}]],\n  [\"define\", \"buf_step\",\n    [\"lambda\", [\"s\", \"act\"],\n      [\"cond\",\n        [[\"and\", [\"=\", \"act\", \"enqueue\"],\n          [\"number/lessThan\", [\"number/add\", [\"object/get\", \"s\", \"c\"], [\"object/get\", \"s\", \"pending\"]], 2]],\n         {\"c\": [\"object/get\", \"s\", \"c\"], \"pending\": [\"number/add\", [\"object/get\", \"s\", \"pending\"], 1]}],\n        [[\"and\", [\"=\", \"act\", \"flush\"], [\"number/greaterThan\", [\"object/get\", \"s\", \"pending\"], 0]],\n         {\"c\": [\"number/add\", [\"object/get\", \"s\", \"c\"], 1], \"pending\": [\"number/subtract\", [\"object/get\", \"s\", \"pending\"], 1]}],\n        [\"else\", null]]]],\n  [\"define\", \"ref\",\n    [\"proof/prove\", {\n      \"concrete\": {\"init\": [\"array/make\", {\"c\": 0, \"pending\": 0}], \"actions\": [\"array/make\", \"enqueue\", \"flush\"], \"step\": \"buf_step\"},\n      \"abstract\": {\"init\": [\"array/make\", 0], \"step\": [\"lambda\", [\"a1\", \"a2\"], [\"=\", \"a2\", [\"number/add\", \"a1\", 1]]]},\n      \"map\": [\"lambda\", [\"s\"], [\"object/get\", \"s\", \"c\"]]}]],\n  {\"livenessHolds\": [\"object/get\", \"live\", \"holds\"],\n   \"livenessValid\": [\"proof/valid?\", \"live\"],\n   \"refines\": [\"object/get\", \"ref\", \"refines\"],\n   \"refinesValid\": [\"proof/valid?\", \"ref\"],\n   \"stutteringSteps\": [\"object/get\", \"ref\", \"stutteringSteps\"],\n   \"abstractSteps\": [\"object/get\", \"ref\", \"abstractSteps\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      20,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "prove-commands-section-20",
-          "program": [
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Find the rules a proof needs"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "inline": true,
-                  "text": "Prove unbounded inductive invariants and bounded safety with `proof/prove`"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`proof/prove` discharges TLAPS-style inductive invariants (`init => inv`, `inv && next => inv'`, and optional `inv => property`) symbolically via Lion's SMT solver over unbounded integers (or over finite Datalog relations), and also performs Apalache-style bounded model checking up to `depth`, returning either a concrete counterexample trace or a kernel-verifiable `bmc` certificate:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "A rule may be kept only together with others. Houdini's way finds the largest set of candidate rules that keeps itself: drop each candidate that some state the others allow, and some command, break, and ask again, until none is dropped. In Lion it is a few lines over the same question:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "prove-commands",
-      21,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Symbolic inductive invariant and bounded model checking",
-          "program": [
-            "begin",
-            [
-              "define",
-              "inv",
-              [
-                "proof/prove",
-                {
-                  "vars": {
-                    "a": "value/integer?",
-                    "b": "value/integer?"
-                  },
-                  "init": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s",
-                          "a"
-                        ],
-                        10
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s",
-                          "b"
-                        ],
-                        0
-                      ]
-                    ]
-                  ],
-                  "next": [
-                    "lambda",
-                    [
-                      "s",
-                      "s2"
-                    ],
-                    [
-                      "and",
-                      [
-                        "number/greaterThanOrEqualTo",
-                        [
-                          "object/get",
-                          "s",
-                          "a"
-                        ],
-                        1
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s2",
-                          "a"
-                        ],
-                        [
-                          "number/subtract",
-                          [
-                            "object/get",
-                            "s",
-                            "a"
-                          ],
-                          1
-                        ]
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s2",
-                          "b"
-                        ],
-                        [
-                          "number/add",
-                          [
-                            "object/get",
-                            "s",
-                            "b"
-                          ],
-                          1
-                        ]
-                      ]
-                    ]
-                  ],
-                  "invariant": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "and",
-                      [
-                        "number/greaterThanOrEqualTo",
-                        [
-                          "object/get",
-                          "s",
-                          "a"
-                        ],
-                        0
-                      ],
-                      [
-                        "number/greaterThanOrEqualTo",
-                        [
-                          "object/get",
-                          "s",
-                          "b"
-                        ],
-                        0
-                      ],
-                      [
-                        "=",
-                        [
-                          "number/add",
-                          [
-                            "object/get",
-                            "s",
-                            "a"
-                          ],
-                          [
-                            "object/get",
-                            "s",
-                            "b"
-                          ]
-                        ],
-                        10
-                      ]
-                    ]
-                  ],
-                  "property": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "number/lessThanOrEqualTo",
-                      [
-                        "object/get",
-                        "s",
-                        "b"
-                      ],
-                      10
-                    ]
-                  ]
-                }
-              ]
-            ],
-            [
-              "define",
-              "bmc",
-              [
-                "proof/prove",
-                {
-                  "vars": "value/integer?",
-                  "depth": 3,
-                  "init": [
-                    "lambda",
-                    [
-                      "x"
-                    ],
-                    [
-                      "=",
-                      "x",
-                      0
-                    ]
-                  ],
-                  "next": [
-                    "lambda",
-                    [
-                      "x",
-                      "x2"
-                    ],
-                    [
-                      "=",
-                      "x2",
-                      [
-                        "number/add",
-                        "x",
-                        1
-                      ]
-                    ]
-                  ],
-                  "property": [
-                    "lambda",
-                    [
-                      "x"
-                    ],
-                    [
-                      "number/lessThanOrEqualTo",
-                      "x",
-                      3
-                    ]
-                  ]
-                }
-              ]
-            ],
-            {
-              "invariantProved": [
-                "object/get",
-                "inv",
-                "proved"
-              ],
-              "invariantValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "inv",
-                  "proof"
-                ]
-              ],
-              "bmcProved": [
-                "object/get",
-                "bmc",
-                "proved"
-              ],
-              "bmcValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "bmc",
-                  "proof"
-                ]
-              ]
-            }
+      "quote",
+      "prove-commands"
+    ],
+    8,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "The rules a proof needs",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"edge\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"reach\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"b\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"b\"\n    ],\n    [\n      \"quote\",\n      \"c\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-base\",\n    [\n      \"reach\",\n      \"?x\",\n      \"?y\"\n    ],\n    [\n      \"edge\",\n      \"?x\",\n      \"?y\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-step\",\n    [\n      \"reach\",\n      \"?x\",\n      \"?z\"\n    ],\n    [\n      \"reach\",\n      \"?x\",\n      \"?y\"\n    ],\n    [\n      \"edge\",\n      \"?y\",\n      \"?z\"\n    ]\n  ],\n  [\n    \"prove\",\n    {\n      \"kind\": [\n        \"quote\",\n        \"wfs\"\n      ],\n      \"rel\": [\n        \"quote\",\n        \"reach\"\n      ],\n      \"args\": [\n        \"quote\",\n        [\n          \"a\",\n          \"c\"\n        ]\n      ]\n    }\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-commands-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\"begin\",\n  [\"define\", \"inv\",\n    [\"proof/prove\", {\n      \"vars\": {\"a\": \"value/integer?\", \"b\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"a\"], 10], [\"=\", [\"object/get\", \"s\", \"b\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"and\",\n          [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"a\"], 1],\n          [\"=\", [\"object/get\", \"s2\", \"a\"], [\"number/subtract\", [\"object/get\", \"s\", \"a\"], 1]],\n          [\"=\", [\"object/get\", \"s2\", \"b\"], [\"number/add\", [\"object/get\", \"s\", \"b\"], 1]]]],\n      \"invariant\": [\"lambda\", [\"s\"],\n        [\"and\",\n          [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"a\"], 0],\n          [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"b\"], 0],\n          [\"=\", [\"number/add\", [\"object/get\", \"s\", \"a\"], [\"object/get\", \"s\", \"b\"]], 10]]],\n      \"property\": [\"lambda\", [\"s\"], [\"number/lessThanOrEqualTo\", [\"object/get\", \"s\", \"b\"], 10]]}]],\n  [\"define\", \"bmc\",\n    [\"proof/prove\", {\n      \"vars\": \"value/integer?\",\n      \"depth\": 3,\n      \"init\": [\"lambda\", [\"x\"], [\"=\", \"x\", 0]],\n      \"next\": [\"lambda\", [\"x\", \"x2\"], [\"=\", \"x2\", [\"number/add\", \"x\", 1]]],\n      \"property\": [\"lambda\", [\"x\"], [\"number/lessThanOrEqualTo\", \"x\", 3]]}]],\n  {\"invariantProved\": [\"object/get\", \"inv\", \"proved\"],\n   \"invariantValid\": [\"proof/valid?\", [\"object/get\", \"inv\", \"proof\"]],\n   \"bmcProved\": [\"object/get\", \"bmc\", \"proved\"],\n   \"bmcValid\": [\"proof/valid?\", [\"object/get\", \"bmc\", \"proof\"]]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      22,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "prove-commands-section-22",
-          "program": [
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Check a proof yourself"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "inline": true,
-                  "text": "Prove integer invariants and decide SAT with kernel certificates using `proof/prove`"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`proof/prove` discharges quantified integer theorems directly and also dispatches `{clauses: ...}` to 1-UIP CDCL SAT, emitting a satisfying model or an independently checkable RUP UNSAT certificate:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "Where a step of the solver stopped a rule, `why` shows a `certificate` for each case the solver split the goals into: the constraints, as whole-number sums compared with 0, and steps that each add earlier lines, each multiplied by a whole number, and over whole numbers may tighten the sum, dividing it by the greatest common divisor of its coefficients and rounding its constant down. The last line has no variables and is false, so the constraints have no solution. Checking it takes only arithmetic, so a small program can, without trusting the solver. Here one in Lion checks the certificate `why` gives:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "prove-commands",
-      23,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Quantified arithmetic theorem and CDCL SAT with RUP certificate (proof/prove)",
-          "program": [
-            "begin",
-            [
-              "define",
-              "thm",
-              [
-                "proof/prove",
-                [
-                  "not",
-                  [
-                    "exists",
-                    [
-                      [
-                        "?n",
-                        "value/integer?"
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          "number/add",
-                          [
-                            "number/multiply",
-                            "?n",
-                            1
-                          ],
-                          [
-                            "number/multiply",
-                            7,
-                            0
-                          ]
-                        ],
-                        "?n"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "unsat",
-              [
-                "proof/prove",
-                [
-                  "quote",
-                  [
-                    "and",
-                    [
-                      "implies",
-                      "a",
-                      "b"
-                    ],
-                    [
-                      "implies",
-                      "b",
-                      "c"
-                    ],
-                    "a",
-                    [
-                      "not",
-                      "c"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            {
-              "thmProved": [
-                "object/get",
-                "thm",
-                "proved"
-              ],
-              "thmValid": [
-                "proof/valid?",
-                "thm"
-              ],
-              "satSatisfiable": [
-                "object/get",
-                "unsat",
-                "satisfiable"
-              ],
-              "rupValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "unsat",
-                  "proof"
-                ]
-              ]
-            }
+      "quote",
+      "prove-commands"
+    ],
+    10,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A proof checked by a small program",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"p\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"sat\"\n          ],\n          \"cnf\": [\n            \"quote\",\n            [\n              [\n                1\n              ],\n              [\n                -1,\n                2\n              ],\n              [\n                -2\n              ]\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"certId\": [\n      \"get\",\n      \"p\",\n      [\n        \"quote\",\n        \"certId\"\n      ]\n    ],\n    \"checked\": [\n      \"verify\",\n      [\n        \"get\",\n        \"p\",\n        [\n          \"quote\",\n          \"certId\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    11,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-commands-section-11",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\"begin\",\n  [\"define\", \"thm\",\n    [\"proof/prove\", [\"not\", [\"exists\", [[\"?n\", \"value/integer?\"]],\n      [\"not\", [\"=\", [\"number/add\", [\"number/multiply\", \"?n\", 1], [\"number/multiply\", 7, 0]], \"?n\"]]]]]],\n  [\"define\", \"unsat\",\n    [\"proof/prove\", [\"quote\", [\"and\", [\"implies\", \"a\", \"b\"], [\"implies\", \"b\", \"c\"], \"a\", [\"not\", \"c\"]]]]],\n  {\"thmProved\": [\"object/get\", \"thm\", \"proved\"],\n   \"thmValid\": [\"proof/valid?\", \"thm\"],\n   \"satSatisfiable\": [\"object/get\", \"unsat\", \"satisfiable\"],\n   \"rupValid\": [\"proof/valid?\", [\"object/get\", \"unsat\", \"proof\"]]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      24,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "prove-commands-section-24",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "inline": true,
-                  "text": "Measure epistemic fragility with `proof/sensitivity`"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`proof/sensitivity` checks every derivation of a ground conclusion in the database and reports whether it is `resilient` to any single-fact retraction, which base facts are `critical` (single points of failure), and the smallest joint retractions (`minimalCuts`) that break it:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      25,
-      "example",
-      [
-        "quote",
-        {
-          "name": "All-derivations fragility and minimal cut sets",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "edge",
-              [
-                "from",
-                "to"
-              ]
-            ],
-            [
-              "relation",
-              "reach",
-              [
-                "from",
-                "to"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "edge",
-                "a",
-                "b"
-              ],
-              [
-                "edge",
-                "b",
-                "d"
-              ],
-              [
-                "edge",
-                "a",
-                "c"
-              ],
-              [
-                "edge",
-                "c",
-                "d"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "reach",
-                "?x",
-                "?y"
-              ],
-              [
-                "edge",
-                "?x",
-                "?y"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "reach",
-                "?x",
-                "?z"
-              ],
-              [
-                "reach",
-                "?x",
-                "?y"
-              ],
-              [
-                "edge",
-                "?y",
-                "?z"
-              ]
-            ],
-            [
-              "proof/sensitivity",
-              [
-                "reach",
-                "a",
-                "d"
-              ]
+              {
+                "text": [
+                  "A case that needs the Omega test's dark and grey shadows over whole numbers receives a binary integer split tree (`kind: \"split\"`) whose leaves are linear certificates. Lion also provides [`proof/valid?`](#module-proof), a small trusted kernel that checks linear certificates, split trees, induction proofs, lemmas, and `why` derivations with plain arithmetic and without invoking the solver."
+                ]
+              }
             ]
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"relation\", \"reach\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"], [\"edge\", \"b\", \"d\"], [\"edge\", \"a\", \"c\"], [\"edge\", \"c\", \"d\"]],\n  [\"rule\", [\"reach\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\"rule\", [\"reach\", \"?x\", \"?z\"], [\"reach\", \"?x\", \"?y\"], [\"edge\", \"?y\", \"?z\"]],\n  [\"proof/sensitivity\", [\"reach\", \"a\", \"d\"]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      26,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "prove-commands-section-26",
-          "program": [
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Prove properties by induction"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Ask whether one schema includes another"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`schema/includes?` says whether every value one schema allows fits another, exactly: by listing the first schema's values when it can list them, and by the solver otherwise — across value kinds, open records and lists, unbounded collections, and recursive or mutually recursive named schemas (including uninhabited recursive schemas). It refuses, and says why, only when neither can decide an arbitrary predicate:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "For universal questions (`[\"not\", [\"exists\", ...]]`) over recursive named schemas, unbounded lists (`schema/arrayOf`), or lower-bounded integers, the solver proves by structural or numeric induction whenever the recursive functions involved are pure, strictly decrease on a structural sub-part or lower-bounded integer measure, and return a uniform sort (number, truth, or list). For folds written with `array/reduce` over unbounded lists, the prover applies snoc-fold induction and proves the fold-step lemma by nested two-lookahead structural induction on the accumulator. Products of unknowns are tracked as exact polynomials so matching nonlinear terms cancel in induction steps:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "prove-commands",
-      27,
-      "example",
-      [
-        "quote",
-        {
-          "name": "One schema in another",
-          "program": [
-            "begin",
-            [
-              "schema",
-              "PosInt",
-              [
-                "schema/allOf",
-                "value/integer?",
-                [
-                  "lambda",
-                  [
-                    "n"
-                  ],
-                  [
-                    "number/greaterThan",
-                    "n",
-                    0
-                  ]
-                ]
-              ],
-              "NonNeg",
-              [
-                "schema/allOf",
-                "value/integer?",
-                [
-                  "lambda",
-                  [
-                    "n"
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    "n",
-                    0
-                  ]
-                ]
-              ],
-              "PosTree",
-              [
-                "schema/anyOf",
-                {
-                  "leaf": "PosInt"
-                },
-                {
-                  "node": {
-                    "left": "PosTree",
-                    "right": "PosTree"
-                  }
-                }
-              ],
-              "NonNegTree",
-              [
-                "schema/anyOf",
-                {
-                  "leaf": "NonNeg"
-                },
-                {
-                  "node": {
-                    "left": "NonNegTree",
-                    "right": "NonNegTree"
-                  }
-                }
-              ]
-            ],
-            {
-              "whole numbers are numbers": [
-                "schema/includes?",
-                "value/integer?",
-                "value/number?"
-              ],
-              "not every number is whole": [
-                "schema/includes?",
-                "value/number?",
-                "value/integer?"
-              ],
-              "strings are not numbers": [
-                "schema/includes?",
-                "value/string?",
-                "value/number?"
-              ],
-              "open record in exact record": [
-                "schema/includes?",
-                [
-                  "schema/open",
-                  {
-                    "x": "value/integer?"
-                  }
-                ],
-                {
-                  "x": "value/integer?"
-                }
-              ],
-              "positive amounts are not negative": [
-                "schema/includes?",
-                "PosInt",
-                "NonNeg"
-              ],
-              "and not the other way": [
-                "schema/includes?",
-                "NonNeg",
-                "PosInt"
-              ],
-              "positive trees are non-negative trees": [
-                "schema/includes?",
-                "PosTree",
-                "NonNegTree"
-              ],
-              "lists are empty or non-empty": [
-                "schema/includes?",
-                [
-                  "schema/arrayOf",
-                  "value/integer?"
-                ],
-                [
-                  "schema/anyOf",
-                  [
-                    "quote",
-                    []
-                  ],
-                  [
-                    "schema/open",
-                    [
-                      "array/make",
-                      "value/integer?"
-                    ],
-                    [
-                      "schema/arrayOf",
-                      "value/integer?"
-                    ]
-                  ]
-                ]
-              ],
-              "a listed schema": [
-                "schema/includes?",
-                [
-                  "schema/anyOf",
-                  1,
-                  2
-                ],
-                [
-                  "schema/anyOf",
-                  1,
-                  2,
-                  3
-                ]
-              ]
-            }
+      "quote",
+      "prove-commands"
+    ],
+    12,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Structural and numeric induction",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"p\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"lia\"\n          ],\n          \"sys\": [\n            \"quote\",\n            [\n              {\n                \"coeffs\": [\n                  1\n                ],\n                \"rhs\": -1\n              },\n              {\n                \"coeffs\": [\n                  -1\n                ],\n                \"rhs\": 0\n              }\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"p\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"valid\": [\n      \"get\",\n      [\n        \"verify\",\n        [\n          \"get\",\n          \"p\",\n          [\n            \"quote\",\n            \"certId\"\n          ]\n        ]\n      ],\n      [\n        \"quote\",\n        \"ok\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    13,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Insertion sort over every list length",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"insert\",\n      [\n        \"fn\",\n        [\n          \"x\",\n          \"xs\"\n        ],\n        [\n          \"let\",\n          [\n            [\n              \"st\",\n              [\n                \"fold\",\n                [\n                  \"fn\",\n                  [\n                    \"acc\",\n                    \"el\"\n                  ],\n                  [\n                    \"if\",\n                    [\n                      \"and\",\n                      [\n                        \"not\",\n                        [\n                          \"get\",\n                          \"acc\",\n                          [\n                            \"quote\",\n                            \"done\"\n                          ]\n                        ]\n                      ],\n                      [\n                        \"<\",\n                        \"x\",\n                        \"el\"\n                      ]\n                    ],\n                    {\n                      \"done\": true,\n                      \"out\": [\n                        \"concat\",\n                        [\n                          \"get\",\n                          \"acc\",\n                          [\n                            \"quote\",\n                            \"out\"\n                          ]\n                        ],\n                        [\n                          \"list\",\n                          \"x\",\n                          \"el\"\n                        ]\n                      ]\n                    },\n                    {\n                      \"done\": [\n                        \"get\",\n                        \"acc\",\n                        [\n                          \"quote\",\n                          \"done\"\n                        ]\n                      ],\n                      \"out\": [\n                        \"concat\",\n                        [\n                          \"get\",\n                          \"acc\",\n                          [\n                            \"quote\",\n                            \"out\"\n                          ]\n                        ],\n                        [\n                          \"list\",\n                          \"el\"\n                        ]\n                      ]\n                    }\n                  ]\n                ],\n                {\n                  \"done\": false,\n                  \"out\": [\n                    \"quote\",\n                    []\n                  ]\n                },\n                \"xs\"\n              ]\n            ]\n          ],\n          [\n            \"if\",\n            [\n              \"get\",\n              \"st\",\n              [\n                \"quote\",\n                \"done\"\n              ]\n            ],\n            [\n              \"get\",\n              \"st\",\n              [\n                \"quote\",\n                \"out\"\n              ]\n            ],\n            [\n              \"concat\",\n              [\n                \"get\",\n                \"st\",\n                [\n                  \"quote\",\n                  \"out\"\n                ]\n              ],\n              [\n                \"list\",\n                \"x\"\n              ]\n            ]\n          ]\n        ]\n      ]\n    ],\n    [\n      \"sort\",\n      [\n        \"fn\",\n        [\n          \"xs\"\n        ],\n        [\n          \"fold\",\n          [\n            \"fn\",\n            [\n              \"acc\",\n              \"x\"\n            ],\n            [\n              \"insert\",\n              \"x\",\n              \"acc\"\n            ]\n          ],\n          [\n            \"quote\",\n            []\n          ],\n          \"xs\"\n        ]\n      ]\n    ]\n  ],\n  [\n    \"sort\",\n    [\n      \"list\",\n      4,\n      1,\n      3,\n      2\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    14,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-commands-section-14",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\"begin\",\n  [\"schema\", \"PosInt\", [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThan\", \"n\", 0]]],\n    \"NonNeg\", [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThanOrEqualTo\", \"n\", 0]]],\n    \"PosTree\", [\"schema/anyOf\", {\"leaf\": \"PosInt\"}, {\"node\": {\"left\": \"PosTree\", \"right\": \"PosTree\"}}],\n    \"NonNegTree\", [\"schema/anyOf\", {\"leaf\": \"NonNeg\"}, {\"node\": {\"left\": \"NonNegTree\", \"right\": \"NonNegTree\"}}]],\n  {\"whole numbers are numbers\": [\"schema/includes?\", \"value/integer?\", \"value/number?\"],\n   \"not every number is whole\": [\"schema/includes?\", \"value/number?\", \"value/integer?\"],\n   \"strings are not numbers\": [\"schema/includes?\", \"value/string?\", \"value/number?\"],\n   \"open record in exact record\": [\"schema/includes?\", [\"schema/open\", {\"x\": \"value/integer?\"}], {\"x\": \"value/integer?\"}],\n   \"positive amounts are not negative\": [\"schema/includes?\", \"PosInt\", \"NonNeg\"],\n   \"and not the other way\": [\"schema/includes?\", \"NonNeg\", \"PosInt\"],\n   \"positive trees are non-negative trees\": [\"schema/includes?\", \"PosTree\", \"NonNegTree\"],\n   \"lists are empty or non-empty\": [\"schema/includes?\", [\"schema/arrayOf\", \"value/integer?\"], [\"schema/anyOf\", [\"quote\", []], [\"schema/open\", [\"array/make\", \"value/integer?\"], [\"schema/arrayOf\", \"value/integer?\"]]]],\n   \"a listed schema\": [\"schema/includes?\", [\"schema/anyOf\", 1, 2], [\"schema/anyOf\", 1, 2, 3]]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "prove-commands",
-      28,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "prove-commands-section-28",
-          "program": [
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Prove properties of rules by rule induction"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Related"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "[Solve for values and prove rules](#solve-for-values): what the solver decides.",
-                    "[Check every run of commands](#check-every-run): rules over the states of every run up to a length."
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "`proof/rules` proves universally over all databases whose base relations fit their declared schemas that every row derived by a relation (or a record of mutually recursive relations) fits a target schema, returning a proof value checkable by `proof/valid?`:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    15,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Rule induction over a recursive relation",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"edge\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"reach\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"n1\"\n    ],\n    [\n      \"quote\",\n      \"n2\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"n2\"\n    ],\n    [\n      \"quote\",\n      \"n3\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-base\",\n    [\n      \"reach\",\n      \"?x\",\n      \"?y\"\n    ],\n    [\n      \"edge\",\n      \"?x\",\n      \"?y\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-step\",\n    [\n      \"reach\",\n      \"?x\",\n      \"?z\"\n    ],\n    [\n      \"reach\",\n      \"?x\",\n      \"?y\"\n    ],\n    [\n      \"edge\",\n      \"?y\",\n      \"?z\"\n    ]\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"cert\",\n        [\n          \"prove\",\n          {\n            \"kind\": [\n              \"quote\",\n              \"wfs\"\n            ],\n            \"rel\": [\n              \"quote\",\n              \"reach\"\n            ],\n            \"args\": [\n              \"quote\",\n              [\n                \"n1\",\n                \"n3\"\n              ]\n            ]\n          }\n        ]\n      ]\n    ],\n    [\n      \"verify\",\n      [\n        \"get\",\n        \"cert\",\n        [\n          \"quote\",\n          \"certId\"\n        ]\n      ]\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    16,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-commands-section-16",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Prove goals, synthesize counterexamples, and compute exact bounds"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`proof/prove` decides a universal or empirical goal in one call, returning a kernel-checked certificate or a concrete `counterexample` witness when a universal claim fails. `proof/bounds` computes exact tight `min` and `max` bounds across continuous linear, integer and mixed-integer linear, linear-fractional ratio (continuous Charnes-Cooper and integer Dinkelbach), bilinear/quadratic, and symbolic `time/` constraints, with endpoint witnesses and kernel-valid `minProof` / `maxProof` certificates — checkable directly and bound to a threshold claim with 2-argument `proof/valid?`:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    17,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Exact ratio bounds, bilinear extrema, and claim-bound verification",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"lra\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"lra\"\n          ],\n          \"sys\": [\n            \"quote\",\n            [\n              {\n                \"coeffs\": [\n                  1,\n                  1\n                ],\n                \"rhs\": 10\n              },\n              {\n                \"coeffs\": [\n                  -1,\n                  -1\n                ],\n                \"rhs\": -11\n              }\n            ]\n          ]\n        }\n      ]\n    ],\n    [\n      \"sos\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"sos\"\n          ],\n          \"poly\": [\n            \"quote\",\n            {\n              \"\": 1,\n              \"x:2\": 1\n            }\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"lraOk\": [\n      \"get\",\n      [\n        \"verify\",\n        [\n          \"get\",\n          \"lra\",\n          [\n            \"quote\",\n            \"certId\"\n          ]\n        ]\n      ],\n      [\n        \"quote\",\n        \"ok\"\n      ]\n    ],\n    \"sosOk\": [\n      \"get\",\n      [\n        \"verify\",\n        [\n          \"get\",\n          \"sos\",\n          [\n            \"quote\",\n            \"certId\"\n          ]\n        ]\n      ],\n      [\n        \"quote\",\n        \"ok\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    18,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-commands-section-18",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "inline": true,
+                "text": "Check TLA+ temporal liveness and refinement with `proof/liveness` and `proof/prove`"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`proof/liveness` verifies TLA+-style leads-to properties (`p ~> q`) over finite state-transition systems under Weak Fairness (`wf`) and Strong Fairness (`sf`), excluding stuttering cycles and returning a kernel-verifiable `liveness` certificate or a lasso counterexample. `proof/prove` checks stuttering-invariant refinement (`concrete => abstract`) under a refinement mapping `map`:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    19,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Fair temporal liveness (WF) and stuttering-invariant refinement",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"live\",\n      [\n        \"check-system\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"liveness\"\n          ],\n          \"sys\": [\n            \"quote\",\n            {\n              \"states\": [\n                \"wait\",\n                \"done\"\n              ],\n              \"init\": [\n                \"wait\"\n              ],\n              \"step\": {\n                \"wait\": [\n                  \"wait\",\n                  \"done\"\n                ],\n                \"done\": [\n                  \"done\"\n                ]\n              }\n            }\n          ],\n          \"goal\": [\n            \"quote\",\n            [\n              \"done\"\n            ]\n          ],\n          \"fairness\": [\n            \"quote\",\n            [\n              {\n                \"name\": \"finish\",\n                \"kind\": \"WF\",\n                \"act\": {\n                  \"wait\": [\n                    \"done\"\n                  ]\n                }\n              }\n            ]\n          ]\n        }\n      ]\n    ],\n    [\n      \"ref\",\n      [\n        \"check-system\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"refinement\"\n          ],\n          \"conc\": [\n            \"quote\",\n            {\n              \"states\": [\n                \"buf0\",\n                \"buf1\",\n                \"flushed\"\n              ],\n              \"init\": [\n                \"buf0\"\n              ],\n              \"step\": {\n                \"buf0\": [\n                  \"buf1\"\n                ],\n                \"buf1\": [\n                  \"flushed\"\n                ],\n                \"flushed\": [\n                  \"flushed\"\n                ]\n              }\n            }\n          ],\n          \"abs\": [\n            \"quote\",\n            {\n              \"states\": [\n                \"clean\",\n                \"written\"\n              ],\n              \"init\": [\n                \"clean\"\n              ],\n              \"step\": {\n                \"clean\": [\n                  \"written\"\n                ],\n                \"written\": [\n                  \"written\"\n                ]\n              }\n            }\n          ],\n          \"map\": [\n            \"quote\",\n            {\n              \"buf0\": \"clean\",\n              \"buf1\": \"clean\",\n              \"flushed\": \"written\"\n            }\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"liveness\": [\n      \"get\",\n      \"live\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"refinement\": [\n      \"get\",\n      \"ref\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    20,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-commands-section-20",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "inline": true,
+                "text": "Prove unbounded inductive invariants and bounded safety with `proof/prove`"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`proof/prove` discharges TLAPS-style inductive invariants (`init => inv`, `inv && next => inv'`, and optional `inv => property`) symbolically via Lion's SMT solver over unbounded integers (or over finite Datalog relations), and also performs Apalache-style bounded model checking up to `depth`, returning either a concrete counterexample trace or a kernel-verifiable `bmc` certificate:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    21,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Symbolic inductive invariant and bounded model checking",
+        "source": "[\n  \"check-system\",\n  {\n    \"kind\": [\n      \"quote\",\n      \"symmetry\"\n    ],\n    \"sys\": [\n      \"quote\",\n      {\n        \"states\": [\n          \"a0\",\n          \"a1\",\n          \"b0\",\n          \"b1\"\n        ],\n        \"init\": [\n          \"a0\",\n          \"b0\"\n        ],\n        \"step\": {\n          \"a0\": [\n            \"a1\"\n          ],\n          \"a1\": [\n            \"a0\"\n          ],\n          \"b0\": [\n            \"b1\"\n          ],\n          \"b1\": [\n            \"b0\"\n          ]\n        }\n      }\n    ],\n    \"canon\": [\n      \"quote\",\n      {\n        \"a0\": \"q0\",\n        \"b0\": \"q0\",\n        \"a1\": \"q1\",\n        \"b1\": \"q1\"\n      }\n    ],\n    \"mode\": [\n      \"quote\",\n      \"safety\"\n    ],\n    \"prop\": [\n      \"quote\",\n      [\n        \"a0\",\n        \"a1\",\n        \"b0\",\n        \"b1\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    22,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-commands-section-22",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "inline": true,
+                "text": "Prove integer invariants and decide SAT with kernel certificates using `proof/prove`"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`proof/prove` discharges quantified integer theorems directly and also dispatches `{clauses: ...}` to 1-UIP CDCL SAT, emitting a satisfying model or an independently checkable RUP UNSAT certificate:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    23,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Quantified arithmetic theorem and CDCL SAT with RUP certificate (proof/prove)",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"sat\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"sat\"\n          ],\n          \"cnf\": [\n            \"quote\",\n            [\n              [\n                1,\n                2\n              ],\n              [\n                -1,\n                2\n              ],\n              [\n                1,\n                -2\n              ],\n              [\n                -1,\n                -2\n              ]\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"sat\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"verified\": [\n      \"get\",\n      [\n        \"verify\",\n        [\n          \"get\",\n          \"sat\",\n          [\n            \"quote\",\n            \"certId\"\n          ]\n        ]\n      ],\n      [\n        \"quote\",\n        \"ok\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    24,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-commands-section-24",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "inline": true,
+                "text": "Measure epistemic fragility with `proof/sensitivity`"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`proof/sensitivity` checks every derivation of a ground conclusion in the database and reports whether it is `resilient` to any single-fact retraction, which base facts are `critical` (single points of failure), and the smallest joint retractions (`minimalCuts`) that break it:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    25,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "All-derivations fragility and minimal cut sets",
+        "source": "[\n  \"disambiguate\",\n  {\n    \"hypotheses\": [\n      \"quote\",\n      {\n        \"fault_db\": {\n          \"ping_db\": \"fail\",\n          \"ping_cache\": \"ok\"\n        },\n        \"fault_cache\": {\n          \"ping_db\": \"ok\",\n          \"ping_cache\": \"fail\"\n        }\n      }\n    ],\n    \"probes\": [\n      \"quote\",\n      [\n        \"ping_db\",\n        \"ping_cache\"\n      ]\n    ],\n    \"observations\": [\n      \"quote\",\n      []\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    26,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-commands-section-26",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Ask whether one schema includes another"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`schema/includes?` says whether every value one schema allows fits another, exactly: by listing the first schema's values when it can list them, and by the solver otherwise — across value kinds, open records and lists, unbounded collections, and recursive or mutually recursive named schemas (including uninhabited recursive schemas). It refuses, and says why, only when neither can decide an arbitrary predicate:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    27,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "One schema in another",
+        "source": "{\n  \"intInRat\": [\n    \"subschema?\",\n    [\n      \"quote\",\n      \"int\"\n    ],\n    [\n      \"quote\",\n      \"rat\"\n    ]\n  ],\n  \"ratInInt\": [\n    \"subschema?\",\n    [\n      \"quote\",\n      \"rat\"\n    ],\n    [\n      \"quote\",\n      \"int\"\n    ]\n  ],\n  \"rangeInInt\": [\n    \"subschema?\",\n    [\n      \"quote\",\n      [\n        \"range\",\n        1,\n        10\n      ]\n    ],\n    [\n      \"quote\",\n      \"rat\"\n    ]\n  ]\n}"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-commands"
+    ],
+    28,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-commands-section-28",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Related"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "[Solve for values and prove rules](#solve-for-values): what the solver decides.",
+                  "[Check every run of commands](#check-every-run): rules over the states of every run up to a length."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
     ]
   ]
 ]

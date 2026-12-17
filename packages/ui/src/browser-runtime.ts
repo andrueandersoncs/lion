@@ -1,4 +1,4 @@
-import { createSession } from "@lionlang/core";
+import { saveDatabase } from "@lionlang/core";
 import { bindPlanSource } from "./why-plan.ts";
 
 export {
@@ -13,7 +13,6 @@ export {
  * Browser runtime bootstrap, typed async browser host ports, and declarative
  * global keyboard shortcuts for Lion UI applications (`@lionlang/ui/browser-runtime`).
  */
-import { Effect } from "effect";
 import {
   buildPublicArtifactHtml as buildArtifactHtml,
   type PublicArtifactOptions,
@@ -380,10 +379,8 @@ export const mountLionArtifact = (
   bindPlanSource(
     container,
     () => ({
-      revision: String(session.database.revision),
-      program: createSession({
-        database: session.database,
-      }).snapshot({ preserveHistory: true }) as readonly unknown[],
+      program: saveDatabase(session.database),
+      revision: String(session.database.version),
     }),
     options.planWorker
   );
@@ -428,7 +425,8 @@ export const mountLionArtifact = (
     const next = queued;
     queued = null;
     inFlight = true;
-    Effect.runPromise(session.dispatch(next.action, next.value))
+    session
+      .dispatch(next.action, next.value)
       .then((value) => {
         paint(value);
       })
@@ -458,7 +456,8 @@ export const mountLionArtifact = (
   };
 
   const load = (nextProgram: unknown) =>
-    Effect.runPromise(session.load(nextProgram))
+    session
+      .load(nextProgram)
       .then((res) => {
         paint(res);
         options.onProgramLoaded?.(

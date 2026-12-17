@@ -1,8 +1,6 @@
 /** Worker text is data. Only the shipped Lion program builds executable rules. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { evalLionSync, type MakeTrueProblem, safeStdlib } from "@lionlang/core";
-import { Schema } from "effect";
 import {
   answerIntent,
   discoverIntent,
@@ -10,29 +8,83 @@ import {
 } from "./discover-intent.ts";
 import { type IntentDatabaseHandle, openIntentDatabase } from "./intent-db.ts";
 import { isSecretBearingText } from "./intent-kernel.ts";
-import { digest, plainCopy, requireCondition } from "./plan-world.ts";
+import type { MakeTrueProblem } from "./lion-planner.ts";
+import { evalLionSync } from "./lion-runtime.ts";
+import { digest, plainCopy, requireCondition, strict } from "./plan-world.ts";
 
 const template = JSON.parse(
   readFileSync(join(import.meta.dirname, "lion", "intent-brief.json"), "utf8")
 );
-const text = Schema.Trimmed.check(
-  Schema.isMinLength(1),
-  Schema.isPattern(/^[^\r\n]+$/)
-);
-const schema = Schema.Struct({
-  domain: text,
-  context: text,
-  current: text,
-  question: text,
-  options: Schema.Array(
-    Schema.Struct({ name: text, benefit: text, tradeoff: text })
-  ),
-  evidence: text,
-  recommendation: text,
-  rationale: text,
-  reversibility: text,
-});
-export type IntentBrief = typeof schema.Type;
+
+export interface IntentBriefOption {
+  readonly benefit: string;
+  readonly name: string;
+  readonly tradeoff: string;
+}
+
+export interface IntentBrief {
+  readonly context: string;
+  readonly current: string;
+  readonly domain: string;
+  readonly evidence: string;
+  readonly options: readonly IntentBriefOption[];
+  readonly question: string;
+  readonly rationale: string;
+  readonly recommendation: string;
+  readonly reversibility: string;
+}
+
+const BRIEF_KEYS = [
+  "domain",
+  "context",
+  "current",
+  "question",
+  "options",
+  "evidence",
+  "recommendation",
+  "rationale",
+  "reversibility",
+] as const;
+
+const OPTION_KEYS = ["name", "benefit", "tradeoff"] as const;
+
+const requireSingleLineText = (value: unknown, field: string): string => {
+  requireCondition(
+    typeof value === "string" &&
+      value.trim() === value &&
+      value.length >= 1 &&
+      /^[^\r\n]+$/.test(value),
+    `Invalid policy brief field: ${field}`
+  );
+  return value;
+};
+
+const decodeBrief = (raw: unknown): IntentBrief => {
+  strict(raw, [...BRIEF_KEYS]);
+  const rec = raw as Record<string, unknown>;
+  requireCondition(Array.isArray(rec.options), "Invalid policy brief options");
+  const options: IntentBriefOption[] = (rec.options as unknown[]).map((opt) => {
+    strict(opt, [...OPTION_KEYS]);
+    const o = opt as Record<string, unknown>;
+    return {
+      benefit: requireSingleLineText(o.benefit, "options[].benefit"),
+      name: requireSingleLineText(o.name, "options[].name"),
+      tradeoff: requireSingleLineText(o.tradeoff, "options[].tradeoff"),
+    };
+  });
+  return {
+    context: requireSingleLineText(rec.context, "context"),
+    current: requireSingleLineText(rec.current, "current"),
+    domain: requireSingleLineText(rec.domain, "domain"),
+    evidence: requireSingleLineText(rec.evidence, "evidence"),
+    options,
+    question: requireSingleLineText(rec.question, "question"),
+    rationale: requireSingleLineText(rec.rationale, "rationale"),
+    recommendation: requireSingleLineText(rec.recommendation, "recommendation"),
+    reversibility: requireSingleLineText(rec.reversibility, "reversibility"),
+  };
+};
+
 export interface PresentedBrief {
   readonly brief: IntentBrief;
   readonly id: string;
@@ -44,9 +96,8 @@ export interface PolicyAnswer {
   readonly id: string;
   readonly option: number;
 }
-const decode = Schema.decodeUnknownSync(schema, { onExcessProperty: "error" });
 export function readBrief(raw: unknown): IntentBrief {
-  const b = decode(plainCopy(raw));
+  const b = decodeBrief(plainCopy(raw));
   const names = b.options.map((o) => o.name);
   requireCondition(
     names.length >= 2 &&
@@ -95,7 +146,7 @@ async function inspect(
   const brief = readBrief(raw);
   const { paragraphs, ...problem } = evalLionSync(
     [template, ["quote", brief]],
-    { environment: safeStdlib, permissions: { readOnly: true } }
+    { permissions: { readOnly: true } }
   ) as Omit<MakeTrueProblem, "budget" | "revision"> & {
     paragraphs: readonly string[];
   };

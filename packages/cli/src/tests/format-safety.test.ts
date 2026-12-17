@@ -9,10 +9,19 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
-import { evalLionSync, readJson } from "@lionlang/core";
-import { Effect, Schema } from "effect";
+import { encodeWire, evaluate, isDataVal, type JsonExpr } from "@lionlang/core";
+import { liftWireExpr, parseExactJson } from "@lionlang/server";
+import { Schema } from "effect";
 import { runFmtCli } from "../fmt-command.ts";
 import { ingestInMemory } from "../ingest.ts";
+
+const evalToWire = (expr: JsonExpr): unknown => {
+  const out = evaluate(liftWireExpr(expr));
+  if (out.tag !== "ok" || !isDataVal(out.value)) {
+    throw new Error(`Evaluation failed: ${JSON.stringify(out)}`);
+  }
+  return encodeWire(out.value);
+};
 
 it.prop(
   "formatting preserves ordered writes, exact numbers and existing evidence",
@@ -20,35 +29,39 @@ it.prop(
   ({ n }) => {
     const dir = mkdtempSync(join(tmpdir(), "lion-fmt-"));
     try {
-      const path = join(dir, "program.json"),
-        ev = join(dir, "evidence.json");
+      const path = join(dir, "program.json");
+      const ev = join(dir, "evidence.json");
       const fmt = (separateEvidence = false) =>
         runFmtCli({ check: false, files: [path], separateEvidence });
       const big = 9007199254740993n + 2n * BigInt(Math.abs(n));
       for (const text of [
         '["begin"]',
-        '["begin","z","a"]',
-        `["number/subtract",${big},${big - 1n}]`,
+        '["begin",["quote","z"],["quote","a"]]',
+        `["-",${big},${big - 1n}]`,
         JSON.stringify([
           "begin",
-          ["relation", "r", ["id", "s"], { key: ["id"] }],
-          ["fact", ["r", n, "z"]],
-          ["fact", ["r", n, "a"]],
+          ["rel", "r", ["quote", ["int", "str"]]],
+          ["fact", "r", n, ["quote", "z"]],
+          ["fact", "r", n, ["quote", "a"]],
         ]),
       ]) {
         writeFileSync(path, text);
         fmt();
-        const read = (x: string) => Effect.runSync(readJson(x));
-        expect(read(readFileSync(path, "utf8"))).toEqual(read(text));
+        expect(parseExactJson(readFileSync(path, "utf8"))).toEqual(
+          parseExactJson(text)
+        );
         expect(fmt().ok).toBe(true);
       }
       fmt(true);
       expect(existsSync(ev)).toBe(false);
-      const source = JSON.stringify(["begin", ["fact", ["anchor", "new", n]]]);
+      const source = JSON.stringify([
+        "begin",
+        ["fact", "anchor", ["quote", "new"], n],
+      ]);
       writeFileSync(path, source);
       const original = JSON.stringify([
         "begin",
-        ["fact", ["anchor", "old", n]],
+        ["fact", "anchor", ["quote", "old"], n],
       ]);
       writeFileSync(ev, original);
       expect(() => fmt(true)).toThrow();
@@ -61,50 +74,47 @@ it.prop(
   { arbitrary: { runs: 5 } }
 );
 
-it.effect.prop(
+it.prop(
   "ingestion treats strings as data and retains every integer digit",
   { n: Schema.Int },
-  ({ n }) =>
-    Effect.gen(function* () {
-      const values = [
-        { value: { nested: ["number/add", n, 1], name: "?id" } },
-        { value: ["number/add", n, 1] },
-      ];
-      const json = JSON.stringify(values);
-      // JSON.stringify serializes negative zero as 0. Compare to the actual wire input.
-      const rows: { value: unknown }[] = JSON.parse(json);
-      const source = yield* ingestInMemory(
-        {
-          relation: "rows",
-          columns: ["value"],
-          sources: [{ path: "nested.json" }],
-        },
-        { "nested.json": json }
+  ({ n }) => {
+    const values = [
+      { value: { name: "?id", nested: ["+", n, 1] } },
+      { value: ["+", n, 1] },
+    ];
+    const json = JSON.stringify(values);
+    const rows: { value: unknown }[] = JSON.parse(json);
+    const source = ingestInMemory(
+      {
+        columns: ["value"],
+        relation: "rows",
+        sources: [{ path: "nested.json" }],
+      },
+      { "nested.json": json }
+    );
+    expect(
+      evalToWire([...source.lionProgram, ["query", ["rows", "?v"]]])
+    ).toEqual(rows.map(({ value }) => ({ "?v": value })));
+
+    const id = 9007199254740993n + 2n * BigInt(Math.abs(n));
+    for (const path of ["values.json", "values.jsonl", "values.csv"]) {
+      const text = path.endsWith(".csv")
+        ? `id,s\n${id},?person`
+        : `{"id":${id},"s":"?person"}`;
+      const { lionProgram } = ingestInMemory(
+        { columns: ["id", "s"], relation: "items", sources: [{ path }] },
+        { [path]: text }
       );
       expect(
-        evalLionSync([...source.lionProgram, ["query", ["rows", "?v"]]])
-      ).toEqual(rows.map(({ value }) => ({ v: value })));
-      const id = 9007199254740993n + 2n * BigInt(Math.abs(n));
-      for (const path of ["values.json", "values.jsonl", "values.csv"]) {
-        const text = path.endsWith(".csv")
-          ? `id,s\n${id},?person`
-          : `{"id":${id},"s":"?person"}`;
-        const { lionProgram } = yield* ingestInMemory(
-          { relation: "items", columns: ["id", "s"], sources: [{ path }] },
-          { [path]: text }
-        );
-        expect(
-          JSON.stringify(
-            evalLionSync([...lionProgram, ["query", ["items", "?id", "?s"]]])
-          )
-        ).toBe(`[{"id":${id},"s":"?person"}]`);
-      }
-    }),
+        evalToWire([...lionProgram, ["query", ["items", "?id", "?s"]]])
+      ).toEqual([{ "?id": { $rat: id.toString() }, "?s": "?person" }]);
+    }
+  },
   { arbitrary: { runs: 4 } }
 );
 
 it.prop(
-  "only a missing path at a verified Git revision is an empty base, and metadata and definitions participate in diff",
+  "only a missing path at a verified Git revision is an empty base, and schema and rule changes participate in diff",
   { n: Schema.Int },
   ({ n }) => {
     const dir = mkdtempSync(join(tmpdir(), "lion-diff-"));
@@ -114,8 +124,8 @@ it.prop(
     const binary = join(import.meta.dirname, "..", "bin.ts");
     const run = (...args: string[]) =>
       spawnSync("bun", [binary, "diff", ...args], {
-        encoding: "utf8",
         cwd: dir,
+        encoding: "utf8",
         env,
       });
     try {
@@ -134,40 +144,46 @@ it.prop(
       ]) {
         expect(spawnSync("git", args, { cwd: dir, env }).status).toBe(0);
       }
-      for (const [name, amount] of [
-        ["before", 1],
-        ["after", 2],
-      ] as const) {
-        writeFileSync(
-          join(dir, `${name}.json`),
-          JSON.stringify([
-            "begin",
-            ["define", "price", amount, { persist: true }],
-            [
-              "relation",
-              "items",
-              ["name"],
-              { description: String(n) + name, certified: name === "before" },
-            ],
-          ])
-        );
-      }
+      writeFileSync(
+        join(dir, "before.json"),
+        JSON.stringify([
+          "begin",
+          ["rel", "items", ["quote", ["str"]]],
+          ["rel", "tagged", ["quote", ["str"]]],
+          ["rule", "r_tag", ["tagged", "?x"], ["items", "?x"]],
+          ["fact", "items", ["quote", `a_${n}`]],
+        ])
+      );
+      writeFileSync(
+        join(dir, "after.json"),
+        JSON.stringify([
+          "begin",
+          ["rel", "items", ["quote", ["any"]]],
+          ["rel", "tagged", ["quote", ["str"]]],
+          ["rule", "r_tag_v2", ["tagged", "?x"], ["items", "?x"]],
+          ["fact", "items", ["quote", `a_${n}`]],
+        ])
+      );
       expect(run("--git-base", `missing-${n}`, "before.json").status).not.toBe(
         0
       );
       expect(run("--git-base", "HEAD", "before.json").status).toBe(0);
       const diff = run("before.json", "after.json");
-      expect(JSON.parse(diff.stdout).definitions).toEqual({
-        added: [["define", "price", 2, { persist: true }]],
-        removed: [["define", "price", 1, { persist: true }]],
-      });
-      expect(JSON.parse(diff.stdout).counts).toMatchObject({
-        definitionsAdded: 1,
-        definitionsRemoved: 1,
+      expect(diff.status).toBe(0);
+      const parsed = JSON.parse(diff.stdout) as {
+        readonly counts: {
+          readonly relationsChanged: number;
+          readonly rulesAdded: number;
+          readonly rulesRemoved: number;
+        };
+      };
+      expect(parsed.counts).toMatchObject({
         relationsChanged: 1,
+        rulesAdded: 1,
+        rulesRemoved: 1,
       });
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { force: true, recursive: true });
     }
   },
   { arbitrary: { runs: 2 } }

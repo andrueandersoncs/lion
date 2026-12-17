@@ -1,8 +1,7 @@
 /** The host measures monotonic time and schedules wakeups. Lion decides when to stop. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { evalLionSync } from "@lionlang/core";
-import { Schema } from "effect";
+import { evalLionSync } from "./lion-runtime.ts";
 
 const policy = JSON.parse(
   readFileSync(join(import.meta.dirname, "lion/worker-clock.json"), "utf8")
@@ -21,7 +20,8 @@ export interface WorkerTiming {
   readonly timeoutMs: number | null;
 }
 
-const positive = Schema.is(Schema.Int.check(Schema.isGreaterThan(0)));
+const isPositiveSafeInt = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 
 /** Reject invalid limits before spawning. A per-request cap cannot loosen the controller's cap. */
 export const workerLimits = (
@@ -37,7 +37,7 @@ export const workerLimits = (
       if (value === undefined) {
         continue;
       }
-      if (!(positive(value) && Number.isSafeInteger(value))) {
+      if (!isPositiveSafeInt(value)) {
         throw new Error(`Expected a positive safe integer for ${key}`);
       }
       limits[key] = Math.min(limits[key] ?? value, value);
@@ -46,11 +46,28 @@ export const workerLimits = (
   return limits;
 };
 
+const clockRequest = (
+  op: "limits" | "tick",
+  timeoutMs: number | null,
+  idleTimeoutMs: number | null,
+  extra: readonly (readonly [string, number])[] = []
+) =>
+  Object.fromEntries([
+    ["op", ["quote", op]],
+    ["deadline", timeoutMs],
+    ["inactivity", idleTimeoutMs],
+    ...extra,
+  ]);
+
 export const effectiveTiming = (source: WorkerLimits) => {
   const limits = workerLimits(source);
   return evalLionSync([
-    ...policy,
-    ["limits", limits.timeoutMs ?? null, limits.idleTimeoutMs ?? null],
+    policy,
+    clockRequest(
+      "limits",
+      limits.timeoutMs ?? null,
+      limits.idleTimeoutMs ?? null
+    ),
   ]) as Omit<WorkerTiming, "elapsedMs" | "lastActivityMs">;
 };
 
@@ -79,14 +96,11 @@ export const workerClock = (
       return true;
     }
     const next = evalLionSync([
-      ...policy,
-      [
-        "tick",
-        limits.timeoutMs,
-        limits.idleTimeoutMs,
-        now,
-        now - lastActivityMs,
-      ],
+      policy,
+      clockRequest("tick", limits.timeoutMs, limits.idleTimeoutMs, [
+        ["elapsed", now],
+        ["quiet", now - lastActivityMs],
+      ]),
     ]) as number | "timeout" | "idle_timeout";
     if (typeof next !== "number") {
       expire(next);

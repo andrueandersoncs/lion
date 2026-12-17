@@ -1,4 +1,3 @@
-// Generated from specs/ui/viewport-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Single-source formally verified pure 2D pan/zoom camera, coordinate transform, fit-to-bounds, and bounding-box geometry kernel shared by @lionlang/ui and @lionlang/repl.
  *

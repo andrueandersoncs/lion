@@ -1,12 +1,16 @@
 /**
- * Pure MCP protocol schemas, lean 5-tool definitions, and JSON-RPC types for `@lionlang/cli`.
+ * Pure MCP protocol schemas, lean 5-tool definitions, and JSON-RPC types for
+ * `@lionlang/cli`, sharing core normalization and validation with `@lionlang/server/mcp-core`.
  */
 
-import type {
-  DatabasePermissions,
-  ExecutionLimits,
-} from "@lionlang/core/evaluation";
-import type { DistributedStore, JournalStore } from "@lionlang/core/logic";
+import { validateDeclaredBooleanArgs as validateDeclaredBooleanArgsCore } from "@lionlang/server/mcp-core";
+
+export type { LionMcpOptions } from "@lionlang/server";
+export {
+  normalizeQueryForm,
+  normalizeWhyForm,
+  optionalString,
+} from "@lionlang/server/mcp-core";
 
 export interface JsonRpcRequest {
   readonly id?: number | string | null;
@@ -26,14 +30,6 @@ export interface JsonRpcResponse {
   readonly result?: unknown;
 }
 
-export interface LionMcpOptions {
-  readonly distributedStore?: DistributedStore;
-  readonly environment?: Record<string, unknown>;
-  readonly limits?: ExecutionLimits;
-  readonly permissions?: DatabasePermissions;
-  readonly store?: JournalStore;
-}
-
 export interface McpToolDefinition {
   readonly description: string;
   readonly inputSchema: Readonly<Record<string, unknown>>;
@@ -47,7 +43,7 @@ export const PROTOCOL_VERSION: string = "2024-11-05";
 export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
   {
     description:
-      "Evaluate a read-only Lion JSON expression, proof/* goal, or assuming counterfactual against the session database.",
+      "Evaluate a read-only Lion JSON S-expression, `prove`/`verify`/`check-system`/`disambiguate` goal, or `assuming` counterfactual against the session database.",
     inputSchema: {
       additionalProperties: false,
       properties: {
@@ -56,57 +52,53 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
           type: "string",
         },
         incomplete: {
-          description: "If true, evaluate partial programs with holes.",
+          description:
+            "If true, evaluate partial programs containing typed holes.",
           type: "boolean",
         },
-        program: { description: "Lion JSON expression to evaluate." },
+        program: { description: "Lion JSON S-expression to evaluate." },
       },
       required: ["program"],
       type: "object",
     },
     name: "lion_eval",
     outputSchema: {
-      type: "object",
       properties: {
-        diagnostics: { type: "array" },
+        holes: { type: "array" },
         revision: { type: "integer" },
         value: {},
       },
       required: ["revision", "value"],
+      type: "object",
     },
   },
   {
     description:
-      "Statically check and lint a Lion JSON program without running it; returns diagnostics, lints, holes, and optional RFC 6902 auto-fix patches.",
+      "Statically analyze and lint a Lion JSON S-expression without running it; returns diagnostics, bindings, effect tier, and typed holes.",
     inputSchema: {
       additionalProperties: false,
       properties: {
-        applyFixes: {
-          description: "If true, also returns the patched program.",
-          type: "boolean",
-        },
-        program: { description: "Lion JSON expression to validate." },
+        program: { description: "Lion JSON S-expression to validate." },
       },
       required: ["program"],
       type: "object",
     },
     name: "lion_check",
     outputSchema: {
-      type: "object",
       properties: {
+        bindings: { type: "array" },
         diagnostics: { type: "array" },
-        fixes: { type: "array" },
+        effectTier: { type: "string" },
         holes: { type: "array" },
-        lints: { type: "array" },
         ok: { type: "boolean" },
-        patched: {},
       },
       required: ["ok", "diagnostics"],
+      type: "object",
     },
   },
   {
     description:
-      "Execute a Lion Datalog `query` or `find` form with automatic ontology diagnostics when results are empty.",
+      'Execute a canonical Lion Datalog `query` form (`["query", goal, ...moreGoals]`) or relation goal atom against the session database, or return a static EXPLAIN plan with `explain: true`.',
     inputSchema: {
       additionalProperties: false,
       properties: {
@@ -120,7 +112,8 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
           type: "boolean",
         },
         query: {
-          description: "Lion `query`, `find`, or predicate atom form to run.",
+          description:
+            "Lion `query` form or relation goal `[rel, ...args]` to run.",
         },
       },
       required: ["query"],
@@ -128,18 +121,17 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
     },
     name: "lion_query",
     outputSchema: {
-      type: "object",
       properties: {
-        diagnostics: { type: "array" },
         revision: { type: "integer" },
         value: {},
       },
       required: ["revision", "value"],
+      type: "object",
     },
   },
   {
     description:
-      "Explain why a Lion fact or derived goal holds (or fails) via provenance derivations and rule dependencies.",
+      "Explain why a Lion fact or derived goal holds (or fails/is undecided) via Well-Founded Semantics provenance derivations.",
     inputSchema: {
       additionalProperties: false,
       properties: {
@@ -149,7 +141,7 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
         },
         fact: {
           description:
-            "Target fact atom `[rel, ...args]` or `[why, atom]` form.",
+            'Target fact atom `[rel, ...args]` or `["why", atom]` form.',
         },
       },
       required: ["fact"],
@@ -157,17 +149,17 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
     },
     name: "lion_why",
     outputSchema: {
-      type: "object",
       properties: {
         revision: { type: "integer" },
         value: {},
       },
       required: ["revision", "value"],
+      type: "object",
     },
   },
   {
     description:
-      "Inspect relations, rules, invariants, schemas, foreign keys, and CALM monotonicity across the session database.",
+      "Inspect relations, rules, fact counts, Prolly Merkle root, CALM monotonicity, and optional DIS branch metadata across the session database.",
     inputSchema: {
       additionalProperties: false,
       properties: {
@@ -189,22 +181,15 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
     },
     name: "lion_inspect",
     outputSchema: {
-      type: "object",
       properties: {
         revision: { type: "integer" },
         totalFacts: { type: "integer" },
       },
       required: ["revision"],
+      type: "object",
     },
   },
 ];
-
-import { validateDeclaredBooleanArgs as validateDeclaredBooleanArgsCore } from "@lionlang/server/mcp-core";
-
-export {
-  normalizeQueryFormWithExplain,
-  optionalString,
-} from "@lionlang/server/mcp-core";
 
 /** Validates declared boolean property types for an MCP tool call; returns an error message on type mismatch. */
 export const validateDeclaredBooleanArgs = (

@@ -71,10 +71,13 @@ describe("docs-model TypeScript AST CLI/MCP/HTTP symbol extractors", () => {
       join(REPO_ROOT, "packages/cli/src/mcp-protocol.ts"),
       "utf8"
     );
-    const cliServer = readFileSync(
+    const cliServer = `${readFileSync(
       join(REPO_ROOT, "packages/server/src/server.ts"),
       "utf8"
-    );
+    )}\n${readFileSync(
+      join(REPO_ROOT, "packages/server/src/server-routes.ts"),
+      "utf8"
+    )}`;
     const cmds = extractCliSubcommandsAst(cliIndex);
     const tools = extractMcpToolNamesAst(cliMcp, cliMcpProtocol);
     const routes = extractHttpRoutesAst(cliServer);

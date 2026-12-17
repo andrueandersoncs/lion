@@ -1,4 +1,3 @@
-// Generated from specs/ui/arch-zoom-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Formally verified pure kernel for 3-level progressive architecture detail zoom (overview < services < full) and non-overlapping domain/system/owner swimlane geometry.
  *

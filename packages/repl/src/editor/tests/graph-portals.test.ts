@@ -28,11 +28,15 @@ describe("REPL partial-hypergraph drop/grab portals and heterogeneous swimlanes"
         ({ a, b, bindingName }) =>
           Effect.sync(() => {
             const source = JSON.stringify([
-              "begin",
-              ["define", bindingName, ["number/add", a, b]],
-              ["relation", "item", ["v"]],
-              ["fact", ["item", bindingName]],
-              ["query", ["item", "?v"]],
+              "let",
+              [[bindingName, ["+", a, b]]],
+              [
+                "begin",
+                ["rel", "item", ["quote", ["int"]]],
+                ["fact", "item", bindingName],
+                ["console/log", bindingName],
+                ["query", ["item", "?v"]],
+              ],
             ]);
             const projection = analyzeSource(source, 1);
             if (projection.status !== "valid") {
@@ -92,12 +96,21 @@ describe("REPL partial-hypergraph drop/grab portals and heterogeneous swimlanes"
         (n) =>
           Effect.sync(() => {
             const source = JSON.stringify([
-              "begin",
-              ["define", "base", n],
-              ["schema", "Pos", ["schema/and", "value/integer?"]],
-              ["relation", "r", ["x"]],
-              ["fact", ["r", "base"]],
-              ["invariant", ["r", -1], { assert: "none" }],
+              "let",
+              [["base", n]],
+              [
+                "begin",
+                ["rel", "r", ["quote", ["int"]]],
+                ["fact", "r", "base"],
+                ["console/log", "base"],
+                [
+                  "prove",
+                  {
+                    cnf: ["quote", [[1], [-1]]],
+                    kind: ["quote", "sat"],
+                  },
+                ],
+              ],
             ]);
             const projection = analyzeSource(source, 1);
             const byId = new Map(
@@ -150,7 +163,9 @@ describe("REPL partial-hypergraph drop/grab portals and heterogeneous swimlanes"
                 band !== undefined
             );
             for (let i = 1; i < orderedBands.length; i += 1) {
-              if (orderedBands[i].minY <= orderedBands[i - 1].maxY) {
+              const cur = orderedBands[i];
+              const prev = orderedBands[i - 1];
+              if (cur && prev && cur.minY <= prev.maxY) {
                 return false;
               }
             }

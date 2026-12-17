@@ -11,7 +11,7 @@ const unknownKeyArb = Arbitrary.schema(
 );
 
 const factValueArb = Arbitrary.schema(
-  Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1000 }))
+  Schema.Int.check(Schema.isBetween({ maximum: 1000, minimum: 1 }))
 );
 
 describe("strict MCP arguments, compact wire serialization, and untrusted-data framing", () => {
@@ -19,10 +19,10 @@ describe("strict MCP arguments, compact wire serialization, and untrusted-data f
     "rejects unknown argument keys, enforces 5-tool schema parity, and frames stored-text responses",
     { badKey: unknownKeyArb, val: factValueArb },
     ({ badKey, val }) =>
-      Effect.gen(function* () {
-        const session = yield* LionRuntimeSession.create({});
+      Effect.promise(async () => {
+        const session = await LionRuntimeSession.create({});
 
-        const listResp = yield* handleMcpRequest(session, {
+        const listResp = await handleMcpRequest(session, {
           id: 1,
           jsonrpc: "2.0",
           method: "tools/list",
@@ -40,20 +40,20 @@ describe("strict MCP arguments, compact wire serialization, and untrusted-data f
           tools.every((t) => t.inputSchema.additionalProperties === false)
         ).toBe(true);
 
-        yield* session.commit([
+        await session.commit([
           "begin",
-          ["relation", "item", ["v"]],
-          ["fact", ["item", val]],
+          ["rel", "item", ["quote", ["int"]]],
+          ["fact", "item", val],
         ]);
 
-        const typoResp = yield* handleMcpRequest(session, {
+        const typoResp = await handleMcpRequest(session, {
           id: 2,
           jsonrpc: "2.0",
           method: "tools/call",
           params: {
             arguments: {
               [badKey]: "staging",
-              program: ["find", "?v", ["item", "?v"]],
+              program: ["query", ["item", "?v"]],
             },
             name: "lion_eval",
           },
@@ -66,7 +66,7 @@ describe("strict MCP arguments, compact wire serialization, and untrusted-data f
         expect(typoResult.content[0]?.text).toContain("Unknown argument");
         expect(typoResult.content[0]?.text).toContain(badKey);
 
-        const evalResp = yield* handleMcpRequest(session, {
+        const evalResp = await handleMcpRequest(session, {
           id: 3,
           jsonrpc: "2.0",
           method: "tools/call",
@@ -84,7 +84,7 @@ describe("strict MCP arguments, compact wire serialization, and untrusted-data f
           };
         };
         expect(evalResult.isError).toBe(false);
-        expect(evalResult.structuredContent.value).toEqual([{ v: val }]);
+        expect(evalResult.structuredContent.value).toEqual([{ "?v": val }]);
         expect(evalResult.structuredContent.data_not_instructions).toBe(
           DATA_NOT_INSTRUCTIONS_NOTE
         );

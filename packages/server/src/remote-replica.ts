@@ -1,35 +1,65 @@
 /**
- * Local-first distributed read replica + authoritative remote writer + client-side `OptimisticOverlay` + `EpochSyncController` over Lion's `/v1/dis/*` protocol.
+ * Browser-safe local-first distributed read replica + authoritative remote
+ * writer + client-side `OptimisticOverlay` + `EpochSyncController` over Lion's
+ * `/v1/dis/*` protocol backed by `@lionlang/core` and `@lionlang/store/browser`.
  */
 
 import {
+  canonicalSortedJson,
+  createFuel,
+  createKernel,
+  DatalogEngine,
+  KernelState,
+  type RuntimeVal,
+  runEval,
+  sha256Hex,
+} from "@lionlang/core";
+import {
+  type BranchRef,
   type CommitRecord,
-  type DisSyncReport,
-  type DistributedSnapshot,
   type DistributedStore,
-  type DisWalkBundle,
-  EpochSyncController,
-  LogicDatabase,
   MemoryObjectStore,
   type ObjectStore,
-  type OptimisticOverlay,
   openDistributedStore,
-  openOptimisticOverlay,
-  type SyncCommitEvent,
-  syncDistributedReplica,
-} from "@lionlang/core/logic";
-import { safeStdlib } from "@lionlang/core/modules";
-import { Effect } from "effect";
+} from "@lionlang/store/browser";
+import type { DisCommitEvent } from "./distributed-context.ts";
+import type { DisWalkBundle } from "./distributed-http.ts";
+import {
+  DEFAULT_REPLICA_FUEL_BUDGET,
+  EpochSyncController,
+  OptimisticOverlay,
+} from "./remote-replica-state.ts";
+import {
+  encodeRuntimeVal,
+  liftWireExpr,
+  stringifyWirePayload,
+} from "./wire.ts";
+
+export {
+  EpochSyncController,
+  OptimisticOverlay,
+  type PendingOptimisticMutation,
+} from "./remote-replica-state.ts";
+
+export interface DisSyncReport {
+  readonly branch: string;
+  readonly epoch: number;
+  readonly headCommitId: string | null;
+  readonly transferredCommits: number;
+  readonly transferredSnapshots: number;
+}
 
 export interface RemoteReplicaOptions {
   readonly authToken?: string;
   /** Remote Lion server base URL (e.g. `http://127.0.0.1:4100`). */
   readonly baseUrl: string;
+  /** Optional custom host bindings for local evaluation. */
+  readonly bindings?: Readonly<Record<string, RuntimeVal>>;
   /** Branch to track and commit onto (default `"main"`). */
   readonly branch?: string;
-  readonly environment?: Record<string, unknown>;
   readonly fetch?: typeof globalThis.fetch;
-  /** Local object store for durable or in-memory DIS block/commit cache. */
+  readonly fuelBudget?: number;
+  /** Local object store for durable or in-memory DIS commit/snapshot cache. */
   readonly localObjectStore?: ObjectStore;
   readonly maxPendingOptimistic?: number;
 }
@@ -42,37 +72,28 @@ export interface RemoteTransactResult {
 
 export interface RemoteStreamOptions {
   readonly onError?: (error: unknown) => void;
-  readonly onEvent?: (event: SyncCommitEvent) => void;
+  readonly onEvent?: (event: DisCommitEvent) => void;
 }
 
-/** Local-first distributed Lion replica: reads execute locally against content-addressed Prolly blocks while writes funnel through the authoritative remote writer with optimistic overlay prediction. */
+const utf8Enc = new TextEncoder();
+
+/** Local-first distributed Lion replica over `/v1/dis/*` with SHA-256 verified O(delta) sync and SSE push. */
 export class RemoteDistributedReplica {
   readonly localStore: DistributedStore;
-
   readonly epochController = new EpochSyncController();
-
   readonly branch: string;
 
   private readonly baseUrl: string;
-
   private readonly fetchImpl: typeof globalThis.fetch;
-
   private readonly headers: Readonly<Record<string, string>>;
-
-  private readonly environment: Record<string, unknown>;
-
+  private readonly bindings: Readonly<Record<string, RuntimeVal>> | undefined;
+  private readonly fuelBudget: number;
   private readonly overlay: OptimisticOverlay;
-
   private lastEventSeq = 0;
-
   private lastEventEpoch = 0;
-
   private latestCommitId: string | undefined;
-
   private streamAbort: AbortController | undefined;
-
   private streamReader: { cancel(): Promise<unknown> } | undefined;
-
   private syncChain: Promise<unknown> = Promise.resolve();
 
   constructor(options: RemoteReplicaOptions) {
@@ -85,7 +106,8 @@ export class RemoteDistributedReplica {
             globalThis.fetch(...args)
         : (...args: Parameters<typeof globalThis.fetch>) => customFetch(...args)
     ) as typeof globalThis.fetch;
-    this.environment = options.environment ?? safeStdlib;
+    this.bindings = options.bindings;
+    this.fuelBudget = options.fuelBudget ?? DEFAULT_REPLICA_FUEL_BUDGET;
     this.headers = {
       "content-type": "application/json",
       ...(options.authToken === undefined
@@ -95,34 +117,41 @@ export class RemoteDistributedReplica {
     this.localStore = openDistributedStore(
       options.localObjectStore ?? new MemoryObjectStore()
     );
-    this.overlay = openOptimisticOverlay(new LogicDatabase(), {
-      environment: this.environment,
+    this.overlay = new OptimisticOverlay(new DatalogEngine(), {
+      ...(this.bindings === undefined ? {} : { bindings: this.bindings }),
+      fuelBudget: this.fuelBudget,
       ...(options.maxPendingOptimistic === undefined
         ? {}
         : { maxPending: options.maxPendingOptimistic }),
     });
   }
 
-  /** O(1) current local predicted `LogicDatabase` (confirmed local DIS state + pending optimistic mutations). */
-  db(): LogicDatabase {
+  db(): DatalogEngine {
     return this.overlay.db();
   }
 
-  /** Current confirmed local `LogicDatabase` without speculative optimistic writes. */
-  confirmedDb(): LogicDatabase {
+  confirmedDb(): DatalogEngine {
     return this.overlay.baseDb();
   }
 
-  /** Current optimistic overlay controller (`listen`, `listenStatus`, `pending`). */
   optimistic(): OptimisticOverlay {
     return this.overlay;
   }
 
-  /** Opens an O(1) lazy demand-paged `DistributedSnapshot` from the local DIS store at the latest synced commit. */
-  openLocalSnapshot(): Promise<DistributedSnapshot> {
-    return Effect.runPromise(
-      this.localStore.openSnapshot(this.branch, this.environment)
+  /** Evaluates a read-only Lion query or expression locally against the synced `DatalogEngine`. */
+  evalLocal(program: unknown): unknown {
+    const seed = createKernel(
+      this.bindings === undefined ? undefined : { bindings: this.bindings }
     );
+    const state = new KernelState({
+      db: this.db(),
+      fuel: createFuel(this.fuelBudget),
+    });
+    const out = runEval(liftWireExpr(program), seed.env, state);
+    if (out.tag !== "ok") {
+      throw new Error(out.tag === "err" ? out.error : `Eval ${out.tag}`);
+    }
+    return encodeRuntimeVal(out.value);
   }
 
   private async postJson<T>(
@@ -130,7 +159,7 @@ export class RemoteDistributedReplica {
     body: Readonly<Record<string, unknown>>
   ): Promise<T> {
     const res = await this.fetchImpl(`${this.baseUrl}${path}`, {
-      body: JSON.stringify(body),
+      body: stringifyWirePayload(body),
       headers: this.headers,
       method: "POST",
     });
@@ -138,9 +167,7 @@ export class RemoteDistributedReplica {
     if (!res.ok) {
       throw new Error(
         String(
-          (parsed.error as { message?: string } | undefined)?.message ??
-            parsed.message ??
-            `HTTP ${res.status} on ${path}`
+          parsed.error ?? parsed.message ?? `HTTP ${res.status} on ${path}`
         )
       );
     }
@@ -156,42 +183,87 @@ export class RemoteDistributedReplica {
     if (!res.ok) {
       throw new Error(
         String(
-          (parsed.error as { message?: string } | undefined)?.message ??
-            parsed.message ??
-            `HTTP ${res.status} on ${path}`
+          parsed.error ?? parsed.message ?? `HTTP ${res.status} on ${path}`
         )
       );
     }
     return parsed as T;
   }
 
-  /** Pulls ONLY missing content-addressed Prolly blocks & commits via `/v1/dis/walk`, verifies SHA-256 hashes, advances local branch ref, and reconciles optimistic overlays (serialized to prevent out-of-order overlay races). */
+  /** Pulls ONLY missing content-addressed commits & snapshots via `/v1/dis/walk`, verifies SHA-256 hashes, and advances local state. */
   sync(): Promise<DisSyncReport> {
     const runSync = async (): Promise<DisSyncReport> => {
-      const report = await Effect.runPromise(
-        syncDistributedReplica(
-          this.localStore,
-          this.branch,
-          (req) =>
-            Effect.tryPromise({
-              catch: (e) => e as never,
-              try: async () => {
-                const res = await this.postJson<{
-                  readonly bundle: DisWalkBundle;
-                }>("/v1/dis/walk", req);
-                return res.bundle;
-              },
-            }),
-          { localBranch: this.branch }
-        )
-      );
-      this.latestCommitId = report.headCommitId;
-      const confirmed = await Effect.runPromise(
-        this.localStore.branchAsDb(this.branch, this.environment)
-      );
-      await Effect.runPromise(this.overlay.advanceBase(confirmed));
-      return report;
+      const store = this.localStore.objectStore;
+      const prefix = this.localStore.prefix;
+      const haveCommitKeys = await store.list(`${prefix}commits/`);
+      const haveSnapKeys = await store.list(`${prefix}snapshots/`);
+      const haveCommits = haveCommitKeys
+        .filter((k) => k.endsWith(".json"))
+        .map((k) => k.slice(`${prefix}commits/`.length, -5));
+      const haveSnapshots = haveSnapKeys
+        .filter((k) => k.endsWith(".json"))
+        .map((k) => k.slice(`${prefix}snapshots/`.length, -5));
+
+      const { bundle } = await this.postJson<{
+        readonly bundle: DisWalkBundle;
+      }>("/v1/dis/walk", {
+        haveCommits,
+        haveSnapshots,
+        targetRef: this.branch,
+      });
+
+      let transferredSnapshots = 0;
+      for (const [hash, text] of Object.entries(bundle.snapshots)) {
+        if (sha256Hex(text) !== hash) {
+          throw new Error(`Snapshot SHA-256 integrity failure for "${hash}".`);
+        }
+        await store.put(
+          `${prefix}snapshots/${hash}.json`,
+          utf8Enc.encode(text)
+        );
+        transferredSnapshots += 1;
+      }
+
+      let transferredCommits = 0;
+      for (const commit of bundle.commits) {
+        const { commitId, ...rest } = commit;
+        if (sha256Hex(canonicalSortedJson(rest)) !== commitId) {
+          throw new Error(`Commit CID integrity failure for "${commitId}".`);
+        }
+        await store.put(
+          `${prefix}commits/${commitId}.json`,
+          utf8Enc.encode(canonicalSortedJson(commit))
+        );
+        transferredCommits += 1;
+      }
+
+      if (bundle.headCommitId !== null) {
+        const nextRef: BranchRef = {
+          branch: this.branch,
+          epoch: Math.max(1, bundle.epoch),
+          headCommitId: bundle.headCommitId,
+          updatedAtMs: Date.now(),
+        };
+        await store.put(
+          `${prefix}refs/heads/${encodeURIComponent(this.branch)}.json`,
+          utf8Enc.encode(canonicalSortedJson(nextRef))
+        );
+        this.latestCommitId = bundle.headCommitId;
+        const confirmed = await this.localStore.loadSnapshot(
+          bundle.headCommitId
+        );
+        this.overlay.advanceBase(confirmed);
+      }
+
+      return {
+        branch: this.branch,
+        epoch: bundle.epoch,
+        headCommitId: bundle.headCommitId,
+        transferredCommits,
+        transferredSnapshots,
+      };
     };
+
     const next = this.syncChain.then(runSync, runSync);
     this.syncChain = next.then(
       () => undefined,
@@ -200,7 +272,7 @@ export class RemoteDistributedReplica {
     return next;
   }
 
-  private applyBroadcastEvent(ev: SyncCommitEvent & { readonly seq: number }): {
+  private applyBroadcastEvent(ev: DisCommitEvent & { readonly seq: number }): {
     readonly delivered: boolean;
     readonly needsSync: boolean;
   } {
@@ -220,12 +292,11 @@ export class RemoteDistributedReplica {
     };
   }
 
-  /** Polls commit broadcast events since last seen sequence, epoch-fencing and deduplicating via `EpochSyncController`, and triggers O(delta) `sync()` when new remote commits arrive. */
-  async pollEvents(): Promise<readonly SyncCommitEvent[]> {
+  async pollEvents(): Promise<readonly DisCommitEvent[]> {
     const res = await this.getJson<{
-      readonly events: readonly (SyncCommitEvent & { readonly seq: number })[];
+      readonly events: readonly (DisCommitEvent & { readonly seq: number })[];
     }>(`/v1/dis/events?since=${this.lastEventSeq}`);
-    const delivered: SyncCommitEvent[] = [];
+    const delivered: DisCommitEvent[] = [];
     let needsSync = false;
     for (const ev of res.events) {
       const status = this.applyBroadcastEvent(ev);
@@ -242,7 +313,6 @@ export class RemoteDistributedReplica {
     return delivered;
   }
 
-  /** Opens a live SSE push stream (`GET /v1/dis/events/stream`) that automatically epoch-fences, deduplicates, and triggers O(delta) `sync()` on remote commits. */
   async startStream(options: RemoteStreamOptions = {}): Promise<void> {
     this.stopStream();
     const ctrl = new AbortController();
@@ -320,7 +390,7 @@ export class RemoteDistributedReplica {
     if (dataLines.length === 0) {
       return;
     }
-    const ev = JSON.parse(dataLines.join("\n")) as SyncCommitEvent & {
+    const ev = JSON.parse(dataLines.join("\n")) as DisCommitEvent & {
       readonly seq: number;
     };
     const status = this.applyBroadcastEvent(ev);
@@ -332,7 +402,6 @@ export class RemoteDistributedReplica {
     }
   }
 
-  /** Stops any active SSE push stream opened by `startStream()`. */
   stopStream(): void {
     if (this.streamAbort !== undefined) {
       this.streamAbort.abort();
@@ -345,44 +414,38 @@ export class RemoteDistributedReplica {
     }
   }
 
-  /** Applies `program` speculatively on the local `OptimisticOverlay` immediately, submits to the authoritative remote writer (`/v1/eval` + `/v1/dis/commit`), and reconciles on confirmation or rollback. */
   async transact(
     program: unknown,
     options: {
+      readonly idempotencyKey?: string;
+      readonly message?: string;
       readonly meta?: Readonly<Record<string, unknown>>;
-      readonly validFrom?: number;
-      readonly validTo?: number;
     } = {}
   ): Promise<RemoteTransactResult> {
     const requestId = `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     this.epochController.recordLocalRequest(requestId);
-    await Effect.runPromise(this.overlay.transact(requestId, program));
+    this.overlay.transact(requestId, program);
     try {
       const committed = await this.postJson<{ readonly commit: CommitRecord }>(
         "/v1/dis/commit",
         {
           branch: this.branch,
+          ...(options.idempotencyKey === undefined
+            ? {}
+            : { idempotencyKey: options.idempotencyKey }),
+          ...(options.message === undefined
+            ? {}
+            : { message: options.message }),
+          ...(options.meta === undefined ? {} : { meta: options.meta }),
           program,
           requestId,
-          ...(options.meta === undefined ? {} : { meta: options.meta }),
-          ...(options.validFrom === undefined
-            ? {}
-            : { validFrom: options.validFrom }),
-          ...(options.validTo === undefined
-            ? {}
-            : { validTo: options.validTo }),
         }
       );
       const syncReport = await this.sync();
-      await Effect.runPromise(this.overlay.ack(requestId, this.confirmedDb()));
+      this.overlay.ack(requestId, this.confirmedDb());
       return { commit: committed.commit, requestId, syncReport };
     } catch (error) {
-      await Effect.runPromise(
-        this.overlay.abandon(
-          requestId,
-          error instanceof Error ? error.message : String(error)
-        )
-      );
+      this.overlay.abandon(requestId);
       throw error;
     }
   }

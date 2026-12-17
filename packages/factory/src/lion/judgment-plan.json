@@ -1,61 +1,876 @@
 [
   "begin",
-  ["define","cap",["array/head",["find","?b",["allowance","?b"]]]],
-  ["define","choices",["query",["and",["candidate","?id","?mandatory","?rank","?cost","?prior","?features"],["judgment","?id","?state"],["practice","?id","?_","?_","?inputs","?action","?check","?target","?trap","?mitigation","?metric"],["effort","?id","?_","?_","?compute","?attention","?opportunity"],["=","?reasons",["find","?why",["excluded","?id","?why"]]],["=","?benefit",["cond",[["=","?state","promote"],["number/add","?cost",["number/max",1,"?prior"]]],["else","?prior"]]],["=","?needs",["find","?p",["and",["prerequisite","?id","?p"],["candidate","?p",false,"?_","?_","?_","?_"]]]]],{"order":["rank","-benefit","cost","id"]}]],
-  ["define","extend",["lambda",["plan","item"],["begin",
-    ["define","picked",["object/get","plan","ids"]],
-    ["define","technique",["object/get","item","id"]],
-    ["define","spent",["number/add",["object/get","plan","cost"],["object/get","item","cost"]]],
-    ["cond",
-      [["or",["number/greaterThan","spent","cap"],["not",["=",["object/get","item","reasons"],["quote",[]]]],["not",["array/every?",["object/get","item","needs"],["lambda",["p"],["array/includes?","picked","p"]]]],["and",["or",["competes","technique","?rival"],["competes","?rival","technique"]],["in","?rival","picked"]]],["quote",[]]],
-      ["else",["array/make",{"ids":["array/concat","picked",["array/make","technique"]],"cost":"spent","net":["number/add",["object/get","plan","net"],["number/subtract",["object/get","item","benefit"],["object/get","item","cost"]],["aggregate/sum",["find","?bonus",["and",["or",["complements","technique","?ally","?bonus"],["complements","?ally","technique","?bonus"]],["in","?ally","picked"]]]]]}]]
-    ]
-  ]]],
-  ["define","feasible",["array/reduce","choices",["quote",[{"ids":[],"cost":0,"net":0}]],["lambda",["plans","item"],["array/concat","plans",["array/flat-map","plans",["lambda",["plan"],["extend","plan","item"]]]]]]],
-  ["rule",["option_set","?ids","?cost","?net"],["in",{"ids":"?ids","cost":"?cost","net":"?net"},"feasible"]],
-  ["define","portfolios",["query",["option_set","?ids","?cost","?net"],{"order":["-net","cost","ids"]}]],
-  ["define","best",["array/head","portfolios"]],
-  ["define","chosen",["object/get","best","ids"]],
-  ["fact",["selection","chosen",["object/get","best","cost"],["object/get","best","net"]]],
-  ["rule",["unsound","budget"],["selection","?_","?cost","?_"],["allowance","?max"],["number/greaterThan","?cost","?max"]],
-  ["rule",["unsound","infeasible"],["selection","?ids","?c","?n"],["not",["option_set","?ids","?c","?n"]]],
-  ["rule",["unsound","dominated"],["selection","?_","?c","?n"],["option_set","?_","?d","?m"],["or",["number/greaterThan","?m","?n"],["and",["=","?n","?m"],["number/lessThan","?d","?c"]]]],
-  ["rule",["unsound","contraindicated"],["selection","?ids","?_","?_"],["excluded","?i","?_"],["array/includes?","?ids","?i"]],
-  ["rule",["unsound","conflict"],["selection","?ids","?_","?_"],["competes","?i","?j"],["array/includes?","?ids","?i"],["array/includes?","?ids","?j"]],
-  ["rule",["unsound","prerequisite"],["selection","?ids","?_","?_"],["prerequisite","?i","?j"],["array/includes?","?ids","?i"],["candidate","?j",false,"?_","?_","?_","?_"],["not",["array/includes?","?ids","?j"]]],
-  ["rule",["unsound","missing profile"],["scope","?_","?s","?_"],["practice","?i","?s","?_","?_","?_","?_","?_","?_","?_","?_"],["not",["candidate","?i","?_","?_","?_","?_","?_"]]],
-  ["define","explain",["lambda",["item"],["begin",
-    ["define","id",["object/get","item",["quote","id"]]],
-    ["define","extra",["array/includes?","chosen","id"]],
-    ["define","required",["object/get","item","mandatory"]],
-    ["define","other",["array/find","portfolios",["lambda",["alt"],["not",["=",["array/includes?",["object/get","alt","ids"],"id"],"extra"]]],null]],
-    {"id":"id","calibration":["array/at",["query",["marginal","id","?pairs","?totalTokenDelta","?totalMsDelta","?netPasses"]],0,null],"prerequisites":["find","?dependency",["dependency","id","?dependency"]],"requiredBy":["find","?authority",["obligation","id","?authority"]],"depth":["number/add",["cond",["required",1],["else",0]],["cond",["extra",1],["else",0]]],"extra":"extra","mandatory":"required","features":["object/get","item","features"],"state":["object/get","item","state"],"prior":["object/get","item","prior"],"benefit":["object/get","item","benefit"],"cost":["object/get","item","cost"],"compute":["object/get","item","compute"],"attention":["object/get","item","attention"],"opportunity":["object/get","item","opportunity"],"counterfactual":"other","reasons":["cond",["extra",["quote",["optimal increment"]]],[["not",["=",["object/get","item","reasons"],["quote",[]]]],["object/get","item","reasons"]],[["=","other",null],["quote",["no feasible combination"]]],["else",["quote",["lower value or tie"]]]],"action":["object/get","item","action"],"check":["object/get","item","check"],"target":["object/get","item","target"],"metric":["object/get","item","metric"],"trap":["object/get","item","trap"],"inputs":["object/get","item","inputs"],"mitigation":["object/get","item","mitigation"]}
-  ]]],
-  ["define","instructions",["array/map","choices","explain"]],
-  ["relation","scheduled",["id","depth","position"]],
-  ["rule",["scheduled",["object/get","?d","id"],["object/get","?d","depth"],["array/indexOf","instructions","?d"]],["in","?d","instructions"]],
-  ["rule",["unsound","missing decision"],["candidate","?i","?_","?_","?_","?_","?_"],["not",["scheduled","?i","?_","?_"]]],
-  ["rule",["unsound","missing obligation"],["scheduled","?i",0,"?_"],["obligation","?i","?_"]],
-  ["rule",["unsound","forbidden"],["scheduled","?i","?d","?_"],["number/greaterThan","?d",0],["directive","?_","?i","must_not"]],
-  ["rule",["unsound","order"],["scheduled","?i","?d","?pos"],["number/greaterThan","?d",0],["prerequisite","?i","?p"],["scheduled","?p","?depth","?before"],["or",["=","?depth",0],["number/greaterThanOrEqualTo","?before","?pos"]]],
-  ["rule",["unsound","unknown stage"],["scope","?_","?stage","?_"],["not",["=","?stage","handoff"]],["not",["practice","?_","?stage","?_","?_","?_","?_","?_","?_","?_","?_"]]],
-  ["rule",["unsound","duplicate instruction"],["not",["=",["array/length","instructions"],["aggregate/countUnique",["find","?i",["candidate","?i","?_","?_","?cost","?prior","?features"]]]]]],
-  ["rule",["unsound","instruction differs from profile"],["in","?row","instructions"],["=","?i",["object/get","?row","id"]],["candidate","?i","?_","?_","?cost","?prior","?features"],["practice","?i","?_","?_","?inputs","?action","?check","?target","?trap","?mitigation","?metric"],["effort","?i","?_","?_","?compute","?attention","?opportunity"],["judgment","?i","?state"],["or",["not",["=",["object/get","?row","inputs"],"?inputs"]],["not",["=",["object/get","?row","action"],"?action"]],["not",["=",["object/get","?row","check"],"?check"]],["not",["=",["object/get","?row","target"],"?target"]],["not",["=",["object/get","?row","trap"],"?trap"]],["not",["=",["object/get","?row","mitigation"],"?mitigation"]],["not",["=",["object/get","?row","metric"],"?metric"]],["not",["=",["object/get","?row","cost"],"?cost"]],["not",["=",["object/get","?row","prior"],"?prior"]],["not",["=",["object/get","?row","features"],"?features"]],["not",["=",["object/get","?row","compute"],"?compute"]],["not",["=",["object/get","?row","attention"],"?attention"]],["not",["=",["object/get","?row","opportunity"],"?opportunity"]],["not",["=",["object/get","?row","state"],"?state"]],["=",["object/get","?row","reasons"],["quote",[]]]]],
-  ["rule",["unsound","incorrect counterfactual"],["in","?row","instructions"],["=","?i",["object/get","?row","id"]],["not",["=",["object/get","?row","counterfactual"],["array/find","portfolios",["lambda",["candidatePlan"],["not",["=",["array/includes?",["object/get","candidatePlan","ids"],"?i"],["object/get","?row","extra"]]]],null]]]],
-  ["rule",["unsound","unfounded explanation"],["in","?row","instructions"],["=","?i",["object/get","?row","id"]],["candidate","?i","?_","?_","?cost","?prior","?_"],["=","?excluded",["find","?why",["excluded","?i","?why"]]],
-    ["or",
-      ["not",["=",["object/get","?row","benefit"],["cond",[["judgment","?i","promote"],["number/add","?cost",["number/max",1,"?prior"]]],["else","?prior"]]]],
-      ["not",["=",["object/get","?row","prerequisites"],["find","?p",["dependency","?i","?p"]]]],
-      ["not",["=",["object/get","?row","requiredBy"],["find","?source",["obligation","?i","?source"]]]],
-      ["not",["=",["object/get","?row","calibration"],["array/at",["query",["marginal","?i","?pairs","?totalTokenDelta","?totalMsDelta","?netPasses"]],0,null]]],
-      ["not",["=",["object/get","?row","reasons"],["cond",[["object/get","?row","extra"],["quote",["optimal increment"]]],[["not",["=","?excluded",["quote",[]]]],"?excluded"],[["=",["object/get","?row","counterfactual"],null],["quote",["no feasible combination"]]],["else",["quote",["lower value or tie"]]]]]]]],
-  ["rule",["unsound","wrong instruction"],["selection","?sel","?_","?_"],["in","?row","instructions"],["=","?i",["object/get","?row","id"]],["or",["not",["=",["object/get","?row","mandatory"],["obligation","?i","?_"]]],["not",["=",["object/get","?row","extra"],["array/includes?","?sel","?i"]]],["not",["=",["object/get","?row","depth"],["number/add",["cond",[["obligation","?i","?_"],1],["else",0]],["cond",[["array/includes?","?sel","?i"],1],["else",0]]]]]]],
-  ["rule",["unsound","unknown instruction"],["scheduled","?i","?_","?index"],["not",["candidate","?i","?_","?_","?_","?_","?_"]]],
-  ["rule",["unsound","missing empty alternative"],["not",["option_set",["quote",[]],0,0]]],
-  ["relation","extension",["ids","cost","net"]],
-  ["rule",["extension",["array/concat","?ids",["array/make","?i"]],["number/add","?spent","?cost"],["number/add","?net",["number/subtract","?benefit","?cost"],"?bonus"]],["option_set","?ids","?spent","?net"],["candidate","?i","?_","?_","?cost","?prior","?_"],["scheduled","?i","?_","?index"],["allowance","?ceiling"],["number/lessThanOrEqualTo",["number/add","?spent","?cost"],"?ceiling"],["not",["excluded","?i","?_"]],["not",["and",["in","?j","?ids"],["scheduled","?j","?_","?pos"],["number/greaterThanOrEqualTo","?pos","?index"]]],["not",["and",["in","?j","?ids"],["or",["competes","?i","?j"],["competes","?j","?i"]]]],["not",["and",["prerequisite","?i","?p"],["candidate","?p",false,"?_","?_","?_","?_"],["not",["array/includes?","?ids","?p"]]]],["=","?benefit",["cond",[["judgment","?i","promote"],["number/add","?cost",["number/max",1,"?prior"]]],["else","?prior"]]],["=","?bonus",["aggregate/sum",["find","?v",["and",["in","?j","?ids"],["or",["complements","?i","?j","?v"],["complements","?j","?i","?v"]]]]]]],
-  ["rule",["unsound","missing or mispriced extension"],["extension","?ids","?c","?v"],["not",["option_set","?ids","?c","?v"]]],
-  ["rule",["unsound","unjustified alternative"],["option_set","?ids","?c","?v"],["not",["and",["=","?ids",["quote",[]]],["=","?c",0],["=","?v",0]]],["not",["extension","?ids","?c","?v"]]],
-  ["define","certificate",["proof/prove",["not",["unsound","?reason"]]]],
-  {"directives":["query",["directive","?source","?id","?polarity"]],"history":["query",["previous_escape","?task","?source"]],"evidence":["find","?digest",["and",["candidate","?i","?m","?_","?_","?_","?fs"],["trial","?digest","?_","?_","?i","?fs","?m","?_","?_"]]],"budget":"cap","best":"best","options":["array/length","portfolios"],"signals":["query",["signal","?feature","?source"],{"order":["feature","source"]}],"decisions":"instructions","valid":["and",["object/get","certificate","proved"],["not",["object/get","certificate","vacuous",false]],["proof/valid?","certificate"]],"errors":["find","?reason",["unsound","?reason"]]}
+  [
+    "let",
+    [
+      ["capRows", ["query", ["allowance", "?b"]]],
+      ["cap", ["get", ["arr/at", "capRows", 0, { "?b": 0 }], ["quote", "?b"]]],
+      ["scopeRows", ["query", ["scope", "?task", "?stage", "?pressure"]]],
+      ["stagePractices", ["query", ["scope", "?_", "?stage", "?_"], ["practice", "?id", "?stage", "?_", "?_", "?_", "?_", "?_", "?_", "?_", "?_"]]],
+      ["candRows", ["query", ["candidate", "?id", "?mandatory", "?rank", "?cost", "?prior", "?features"], ["judgment", "?id", "?state"], ["practice", "?id", "?_", "?_", "?inputs", "?action", "?check", "?target", "?trap", "?mitigation", "?metric"], ["effort", "?id", "?_", "?_", "?compute", "?attention", "?opportunity"]]],
+      ["exclRows", ["query", ["excluded", "?id", "?why"]]],
+      ["prereqRows", ["query", ["prerequisite", "?id", "?p"], ["candidate", "?p", false, "?_", "?_", "?_", "?_"]]],
+      ["allPrereqRows", ["query", ["prerequisite", "?id", "?p"]]],
+      ["depRows", ["query", ["dependency", "?id", "?p"]]],
+      ["obligRows", ["query", ["obligation", "?id", "?auth"]]],
+      ["compRows", ["query", ["competes", "?a", "?b"]]],
+      ["complRows", ["query", ["complements", "?a", "?b", "?bonus"]]],
+      ["margRows", ["query", ["marginal", "?id", "?pairs", "?totalTokenDelta", "?totalMsDelta", "?netPasses"]]],
+      ["dirRows", ["query", ["directive", "?source", "?id", "?polarity"]]],
+      ["histRows", ["query", ["previous_escape", "?task", "?source"]]],
+      ["evidRows", ["query", ["candidate", "?i", "?m", "?_", "?_", "?_", "?fs"], ["trial", "?digest", "?_", "?_", "?i", "?fs", "?m", "?_", "?_"]]],
+      ["sigRows", ["query", ["signal", "?feature", "?source"]]],
+      ["baseUnsoundRows", ["query", ["unsound", "?reason"]]],
+      [
+        "reasonsFor",
+        [
+          "fn",
+          ["id"],
+          [
+            "arr/unique",
+            [
+              "map",
+              ["fn", ["r"], ["get", "r", ["quote", "?why"]]],
+              ["filter", ["fn", ["r"], ["=", ["get", "r", ["quote", "?id"]], "id"]], "exclRows"]
+            ]
+          ]
+        ]
+      ],
+      [
+        "needsFor",
+        [
+          "fn",
+          ["id"],
+          [
+            "arr/unique",
+            [
+              "map",
+              ["fn", ["r"], ["get", "r", ["quote", "?p"]]],
+              ["filter", ["fn", ["r"], ["=", ["get", "r", ["quote", "?id"]], "id"]], "prereqRows"]
+            ]
+          ]
+        ]
+      ],
+      [
+        "depsFor",
+        [
+          "fn",
+          ["id"],
+          [
+            "arr/sort",
+            [
+              "arr/unique",
+              [
+                "map",
+                ["fn", ["r"], ["get", "r", ["quote", "?p"]]],
+                ["filter", ["fn", ["r"], ["=", ["get", "r", ["quote", "?id"]], "id"]], "depRows"]
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "authsFor",
+        [
+          "fn",
+          ["id"],
+          [
+            "arr/sort",
+            [
+              "arr/unique",
+              [
+                "map",
+                ["fn", ["r"], ["get", "r", ["quote", "?auth"]]],
+                ["filter", ["fn", ["r"], ["=", ["get", "r", ["quote", "?id"]], "id"]], "obligRows"]
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "calFor",
+        [
+          "fn",
+          ["id"],
+          [
+            "let",
+            [["m", ["arr/at", ["filter", ["fn", ["r"], ["=", ["get", "r", ["quote", "?id"]], "id"]], "margRows"], 0, null]]],
+            [
+              "if",
+              ["=", "m", null],
+              null,
+              {
+                "pairs": ["get", "m", ["quote", "?pairs"]],
+                "totalTokenDelta": ["get", "m", ["quote", "?totalTokenDelta"]],
+                "totalMsDelta": ["get", "m", ["quote", "?totalMsDelta"]],
+                "netPasses": ["get", "m", ["quote", "?netPasses"]]
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "competesWith",
+        [
+          "fn",
+          ["a", "picked"],
+          [
+            "fold",
+            [
+              "fn",
+              ["acc", "r"],
+              [
+                "if",
+                "acc",
+                true,
+                [
+                  "let",
+                  [
+                    ["x", ["get", "r", ["quote", "?a"]]],
+                    ["y", ["get", "r", ["quote", "?b"]]]
+                  ],
+                  [
+                    "if",
+                    ["if", ["=", "x", "a"], ["arr/includes?", "picked", "y"], false],
+                    true,
+                    ["if", ["=", "y", "a"], ["arr/includes?", "picked", "x"], false]
+                  ]
+                ]
+              ]
+            ],
+            false,
+            "compRows"
+          ]
+        ]
+      ],
+      [
+        "bonusFor",
+        [
+          "fn",
+          ["a", "picked"],
+          [
+            "fold",
+            [
+              "fn",
+              ["acc", "r"],
+              [
+                "let",
+                [
+                  ["x", ["get", "r", ["quote", "?a"]]],
+                  ["y", ["get", "r", ["quote", "?b"]]],
+                  ["b", ["get", "r", ["quote", "?bonus"]]]
+                ],
+                [
+                  "if",
+                  ["if", ["=", "x", "a"], ["arr/includes?", "picked", "y"], false],
+                  ["+", "acc", "b"],
+                  ["if", ["if", ["=", "y", "a"], ["arr/includes?", "picked", "x"], false], ["+", "acc", "b"], "acc"]
+                ]
+              ]
+            ],
+            0,
+            "complRows"
+          ]
+        ]
+      ],
+      [
+        "choicesRaw",
+        [
+          "map",
+          [
+            "fn",
+            ["r"],
+            [
+              "let",
+              [
+                ["id", ["get", "r", ["quote", "?id"]]],
+                ["state", ["get", "r", ["quote", "?state"]]],
+                ["cost", ["get", "r", ["quote", "?cost"]]],
+                ["prior", ["get", "r", ["quote", "?prior"]]],
+                ["benefit", ["if", ["=", "state", ["quote", "promote"]], ["+", "cost", ["max2", 1, "prior"]], "prior"]]
+              ],
+              {
+                "id": "id",
+                "mandatory": ["get", "r", ["quote", "?mandatory"]],
+                "rank": ["get", "r", ["quote", "?rank"]],
+                "cost": "cost",
+                "prior": "prior",
+                "benefit": "benefit",
+                "features": ["get", "r", ["quote", "?features"]],
+                "state": "state",
+                "inputs": ["get", "r", ["quote", "?inputs"]],
+                "action": ["get", "r", ["quote", "?action"]],
+                "check": ["get", "r", ["quote", "?check"]],
+                "target": ["get", "r", ["quote", "?target"]],
+                "trap": ["get", "r", ["quote", "?trap"]],
+                "mitigation": ["get", "r", ["quote", "?mitigation"]],
+                "metric": ["get", "r", ["quote", "?metric"]],
+                "compute": ["get", "r", ["quote", "?compute"]],
+                "attention": ["get", "r", ["quote", "?attention"]],
+                "opportunity": ["get", "r", ["quote", "?opportunity"]],
+                "reasons": ["reasonsFor", "id"],
+                "needs": ["needsFor", "id"]
+              }
+            ]
+          ],
+          "candRows"
+        ]
+      ],
+      ["choices", ["arr/sort-by", "choicesRaw", ["quote", ["rank", "-benefit", "cost", "id"]]]],
+      [
+        "extend",
+        [
+          "fn",
+          ["plan", "item"],
+          [
+            "let",
+            [
+              ["picked", ["get", "plan", ["quote", "ids"]]],
+              ["technique", ["get", "item", ["quote", "id"]]],
+              ["spent", ["+", ["get", "plan", ["quote", "cost"]], ["get", "item", ["quote", "cost"]]]],
+              ["allNeeds", ["fold", ["fn", ["ok", "p"], ["if", "ok", ["arr/includes?", "picked", "p"], false]], true, ["get", "item", ["quote", "needs"]]]]
+            ],
+            [
+              "if",
+              [
+                "if",
+                [">", "spent", "cap"],
+                true,
+                [
+                  "if",
+                  ["not", ["=", ["len", ["get", "item", ["quote", "reasons"]]], 0]],
+                  true,
+                  [
+                    "if",
+                    ["not", "allNeeds"],
+                    true,
+                    ["competesWith", "technique", "picked"]
+                  ]
+                ]
+              ],
+              ["quote", []],
+              [
+                "list",
+                {
+                  "ids": ["concat", "picked", ["list", "technique"]],
+                  "cost": "spent",
+                  "net": [
+                    "+",
+                    ["get", "plan", ["quote", "net"]],
+                    ["-", ["get", "item", ["quote", "benefit"]], ["get", "item", ["quote", "cost"]]],
+                    ["bonusFor", "technique", "picked"]
+                  ]
+                }
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "feasible",
+        [
+          "fold",
+          [
+            "fn",
+            ["plans", "item"],
+            [
+              "concat",
+              "plans",
+              ["fold", ["fn", ["acc", "plan"], ["concat", "acc", ["extend", "plan", "item"]]], ["quote", []], "plans"]
+            ]
+          ],
+          ["quote", [{ "ids": [], "cost": 0, "net": 0 }]],
+          "choices"
+        ]
+      ],
+      ["portfolios", ["arr/sort-by", "feasible", ["quote", ["-net", "cost", "ids"]]]],
+      ["best", ["arr/at", "portfolios", 0, ["quote", { "ids": [], "cost": 0, "net": 0 }]]],
+      ["chosen", ["get", "best", ["quote", "ids"]]],
+      [
+        "findCounterfactual",
+        [
+          "fn",
+          ["id", "extra"],
+          [
+            "fold",
+            [
+              "fn",
+              ["found", "alt"],
+              [
+                "if",
+                ["not", ["=", "found", null]],
+                "found",
+                ["if", ["not", ["=", ["arr/includes?", ["get", "alt", ["quote", "ids"]], "id"], "extra"]], "alt", null]
+              ]
+            ],
+            null,
+            "portfolios"
+          ]
+        ]
+      ],
+      [
+        "explain",
+        [
+          "fn",
+          ["item"],
+          [
+            "let",
+            [
+              ["id", ["get", "item", ["quote", "id"]]],
+              ["extra", ["arr/includes?", "chosen", "id"]],
+              ["required", ["get", "item", ["quote", "mandatory"]]],
+              ["other", ["findCounterfactual", "id", "extra"]],
+              ["excl", ["get", "item", ["quote", "reasons"]]]
+            ],
+            {
+              "id": "id",
+              "calibration": ["calFor", "id"],
+              "prerequisites": ["depsFor", "id"],
+              "requiredBy": ["authsFor", "id"],
+              "depth": ["+", ["if", "required", 1, 0], ["if", "extra", 1, 0]],
+              "extra": "extra",
+              "mandatory": "required",
+              "features": ["get", "item", ["quote", "features"]],
+              "state": ["get", "item", ["quote", "state"]],
+              "prior": ["get", "item", ["quote", "prior"]],
+              "benefit": ["get", "item", ["quote", "benefit"]],
+              "cost": ["get", "item", ["quote", "cost"]],
+              "compute": ["get", "item", ["quote", "compute"]],
+              "attention": ["get", "item", ["quote", "attention"]],
+              "opportunity": ["get", "item", ["quote", "opportunity"]],
+              "counterfactual": "other",
+              "reasons": [
+                "if",
+                "extra",
+                ["quote", ["optimal increment"]],
+                [
+                  "if",
+                  [">", ["len", "excl"], 0],
+                  "excl",
+                  [
+                    "if",
+                    ["=", "other", null],
+                    ["quote", ["no feasible combination"]],
+                    ["quote", ["lower value or tie"]]
+                  ]
+                ]
+              ],
+              "action": ["get", "item", ["quote", "action"]],
+              "check": ["get", "item", ["quote", "check"]],
+              "target": ["get", "item", ["quote", "target"]],
+              "metric": ["get", "item", ["quote", "metric"]],
+              "trap": ["get", "item", ["quote", "trap"]],
+              "inputs": ["get", "item", ["quote", "inputs"]],
+              "mitigation": ["get", "item", ["quote", "mitigation"]]
+            }
+          ]
+        ]
+      ],
+      ["instructions", ["map", "explain", "choices"]],
+      ["baseErrors", ["map", ["fn", ["r"], ["get", "r", ["quote", "?reason"]]], "baseUnsoundRows"]],
+      ["stageName", ["get", ["arr/at", "scopeRows", 0, ["quote", { "?stage": "" }]], ["quote", "?stage"]]],
+      [
+        "stageErr",
+        [
+          "if",
+          ["if", ["not", ["=", "stageName", ["quote", "handoff"]]], ["=", ["len", "stagePractices"], 0], false],
+          ["quote", ["unknown stage"]],
+          ["quote", []]
+        ]
+      ],
+      [
+        "budgetErr",
+        ["if", [">", ["get", "best", ["quote", "cost"]], "cap"], ["quote", ["budget"]], ["quote", []]]
+      ],
+      [
+        "dominatedErr",
+        [
+          "if",
+          [
+            "fold",
+            [
+              "fn",
+              ["bad", "p"],
+              [
+                "if",
+                "bad",
+                true,
+                [
+                  "if",
+                  [">", ["get", "p", ["quote", "net"]], ["get", "best", ["quote", "net"]]],
+                  true,
+                  [
+                    "if",
+                    ["=", ["get", "p", ["quote", "net"]], ["get", "best", ["quote", "net"]]],
+                    ["<", ["get", "p", ["quote", "cost"]], ["get", "best", ["quote", "cost"]]],
+                    false
+                  ]
+                ]
+              ]
+            ],
+            false,
+            "portfolios"
+          ],
+          ["quote", ["dominated"]],
+          ["quote", []]
+        ]
+      ],
+      [
+        "profileErr",
+        ["if", ["not", ["=", ["len", "stagePractices"], ["len", "choices"]]], ["quote", ["missing profile"]], ["quote", []]]
+      ],
+      [
+        "forbErr",
+        [
+          "if",
+          [
+            "fold",
+            [
+              "fn",
+              ["bad", "d"],
+              [
+                "if",
+                "bad",
+                true,
+                [
+                  "if",
+                  [">", ["get", "d", ["quote", "depth"]], 0],
+                  [
+                    "fold",
+                    [
+                      "fn",
+                      ["hit", "dr"],
+                      [
+                        "if",
+                        "hit",
+                        true,
+                        ["if", ["=", ["get", "dr", ["quote", "?id"]], ["get", "d", ["quote", "id"]]], ["=", ["get", "dr", ["quote", "?polarity"]], ["quote", "must_not"]], false]
+                      ]
+                    ],
+                    false,
+                    "dirRows"
+                  ],
+                  false
+                ]
+              ]
+            ],
+            false,
+            "instructions"
+          ],
+          ["quote", ["forbidden"]],
+          ["quote", []]
+        ]
+      ],
+      [
+        "orderErr",
+        [
+          "let",
+          [["ids", ["map", ["fn", ["d"], ["get", "d", ["quote", "id"]]], "instructions"]]],
+          [
+            "if",
+            [
+              "fold",
+              [
+                "fn",
+                ["bad", "d"],
+                [
+                  "if",
+                  "bad",
+                  true,
+                  [
+                    "if",
+                    [">", ["get", "d", ["quote", "depth"]], 0],
+                    [
+                      "let",
+                      [
+                        ["id", ["get", "d", ["quote", "id"]]],
+                        ["pos", ["arr/index-of", "ids", "id"]]
+                      ],
+                      [
+                        "fold",
+                        [
+                          "fn",
+                          ["pbad", "pr"],
+                          [
+                            "if",
+                            "pbad",
+                            true,
+                            [
+                              "if",
+                              ["=", ["get", "pr", ["quote", "?id"]], "id"],
+                              [
+                                "let",
+                                [
+                                  ["p", ["get", "pr", ["quote", "?p"]]],
+                                  ["ppos", ["arr/index-of", "ids", "p"]]
+                                ],
+                                [
+                                  "if",
+                                  [">=", "ppos", 0],
+                                  [
+                                    "let",
+                                    [["pitem", ["arr/at", "instructions", "ppos", null]]],
+                                    ["if", ["=", ["get", "pitem", ["quote", "depth"]], 0], true, [">=", "ppos", "pos"]]
+                                  ],
+                                  false
+                                ]
+                              ],
+                              false
+                            ]
+                          ]
+                        ],
+                        false,
+                        "allPrereqRows"
+                      ]
+                    ],
+                    false
+                  ]
+                ]
+              ],
+              false,
+              "instructions"
+            ],
+            ["quote", ["order"]],
+            ["quote", []]
+          ]
+        ]
+      ],
+      [
+        "dupErr",
+        [
+          "if",
+          [
+            "if",
+            ["not", ["=", ["len", "instructions"], ["len", "choices"]]],
+            true,
+            [
+              "not",
+              [
+                "=",
+                ["len", ["arr/unique", ["map", ["fn", ["d"], ["get", "d", ["quote", "id"]]], "instructions"]]],
+                ["len", "instructions"]
+              ]
+            ]
+          ],
+          ["quote", ["duplicate instruction"]],
+          ["quote", []]
+        ]
+      ],
+      [
+        "scoreErr",
+        [
+          "let",
+          [
+            ["choiceById", ["fn", ["id"], ["arr/at", ["filter", ["fn", ["ch"], ["=", ["get", "ch", ["quote", "id"]], "id"]], "choices"], 0, null]]],
+            [
+              "trueNet",
+              [
+                "fn",
+                ["ids"],
+                [
+                  "let",
+                  [
+                    [
+                      "base",
+                      [
+                        "fold",
+                        [
+                          "fn",
+                          ["acc", "id"],
+                          [
+                            "let",
+                            [["ch", ["choiceById", "id"]]],
+                            ["+", "acc", ["-", ["get", "ch", ["quote", "benefit"]], ["get", "ch", ["quote", "cost"]]]]
+                          ]
+                        ],
+                        0,
+                        "ids"
+                      ]
+                    ],
+                    [
+                      "syn",
+                      [
+                        "fold",
+                        [
+                          "fn",
+                          ["acc", "r"],
+                          [
+                            "if",
+                            ["if", ["arr/includes?", "ids", ["get", "r", ["quote", "?a"]]], ["arr/includes?", "ids", ["get", "r", ["quote", "?b"]]], false],
+                            ["+", "acc", ["get", "r", ["quote", "?bonus"]]],
+                            "acc"
+                          ]
+                        ],
+                        0,
+                        "complRows"
+                      ]
+                    ]
+                  ],
+                  ["+", "base", "syn"]
+                ]
+              ]
+            ],
+            ["allIdsList", ["map", ["fn", ["p"], ["get", "p", ["quote", "ids"]]], "portfolios"]],
+            [
+              "netBad",
+              [
+                "fold",
+                [
+                  "fn",
+                  ["bad", "p"],
+                  ["if", "bad", true, ["not", ["=", ["get", "p", ["quote", "net"]], ["trueNet", ["get", "p", ["quote", "ids"]]]]]]
+                ],
+                false,
+                "portfolios"
+              ]
+            ],
+            [
+              "extMissing",
+              [
+                "fold",
+                [
+                  "fn",
+                  ["miss", "p"],
+                  [
+                    "if",
+                    "miss",
+                    true,
+                    [
+                      "fold",
+                      [
+                        "fn",
+                        ["m2", "item"],
+                        [
+                          "if",
+                          "m2",
+                          true,
+                          [
+                            "let",
+                            [["tid", ["get", "item", ["quote", "id"]]], ["pids", ["get", "p", ["quote", "ids"]]]],
+                            [
+                              "if",
+                              ["arr/includes?", "pids", "tid"],
+                              false,
+                              [
+                                "let",
+                                [["exts", ["extend", "p", "item"]]],
+                                [
+                                  "if",
+                                  ["=", ["len", "exts"], 0],
+                                  false,
+                                  [
+                                    "let",
+                                    [["target", ["arr/sort", ["get", ["arr/at", "exts", 0], ["quote", "ids"]]]]],
+                                    [
+                                      "not",
+                                      [
+                                        "fold",
+                                        ["fn", ["hit", "candIds"], ["if", "hit", true, ["=", ["arr/sort", "candIds"], "target"]]],
+                                        false,
+                                        "allIdsList"
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      false,
+                      "choices"
+                    ]
+                  ]
+                ],
+                false,
+                "portfolios"
+              ]
+            ]
+          ],
+          ["if", ["if", "netBad", true, "extMissing"], ["quote", ["score or completeness"]], ["quote", []]]
+        ]
+      ],
+      [
+        "unfoundedErr",
+        [
+          "if",
+          [
+            "fold",
+            [
+              "fn",
+              ["bad", "row"],
+              [
+                "if",
+                "bad",
+                true,
+                [
+                  "let",
+                  [
+                    ["id", ["get", "row", ["quote", "id"]]],
+                    ["c", ["arr/at", ["filter", ["fn", ["ch"], ["=", ["get", "ch", ["quote", "id"]], "id"]], "choices"], 0, null]],
+                    ["excl", ["reasonsFor", "id"]],
+                    ["expExtra", ["arr/includes?", "chosen", "id"]],
+                    ["expReq", ["if", ["=", "c", null], false, ["get", "c", ["quote", "mandatory"]]]],
+                    ["expDepth", ["+", ["if", "expReq", 1, 0], ["if", "expExtra", 1, 0]]],
+                    ["expOther", ["findCounterfactual", "id", "expExtra"]],
+                    ["expReasons", ["if", "expExtra", ["quote", ["optimal increment"]], ["if", [">", ["len", "excl"], 0], "excl", ["if", ["=", "expOther", null], ["quote", ["no feasible combination"]], ["quote", ["lower value or tie"]]]]]]
+                  ],
+                  [
+                    "if",
+                    ["=", "c", null],
+                    true,
+                    [
+                      "if",
+                      ["not", ["=", ["get", "row", ["quote", "benefit"]], ["get", "c", ["quote", "benefit"]]]],
+                      true,
+                      [
+                        "if",
+                        ["not", ["=", ["get", "row", ["quote", "cost"]], ["get", "c", ["quote", "cost"]]]],
+                        true,
+                        [
+                          "if",
+                          ["not", ["=", ["get", "row", ["quote", "action"]], ["get", "c", ["quote", "action"]]]],
+                          true,
+                          [
+                            "if",
+                            ["not", ["=", ["get", "row", ["quote", "check"]], ["get", "c", ["quote", "check"]]]],
+                            true,
+                            [
+                              "if",
+                              ["not", ["=", ["get", "row", ["quote", "extra"]], "expExtra"]],
+                              true,
+                              [
+                                "if",
+                                ["not", ["=", ["get", "row", ["quote", "depth"]], "expDepth"]],
+                                true,
+                                [
+                                  "if",
+                                  ["not", ["=", ["get", "row", ["quote", "counterfactual"]], "expOther"]],
+                                  true,
+                                  [
+                                    "if",
+                                    ["not", ["=", ["get", "row", ["quote", "prerequisites"]], ["depsFor", "id"]]],
+                                    true,
+                                    [
+                                      "if",
+                                      ["not", ["=", ["get", "row", ["quote", "requiredBy"]], ["authsFor", "id"]]],
+                                      true,
+                                      [
+                                        "if",
+                                        ["not", ["=", ["get", "row", ["quote", "calibration"]], ["calFor", "id"]]],
+                                        true,
+                                        ["not", ["=", ["get", "row", ["quote", "reasons"]], "expReasons"]]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            false,
+            "instructions"
+          ],
+          ["quote", ["unfounded explanation"]],
+          ["quote", []]
+        ]
+      ],
+      ["errors", ["arr/unique", ["concat", "baseErrors", "stageErr", "budgetErr", "dominatedErr", "profileErr", "forbErr", "orderErr", "dupErr", "scoreErr", "unfoundedErr"]]],
+      [
+        "cert",
+        [
+          "prove",
+          {
+            "kind": ["quote", "lia"],
+            "sys": [
+              "list",
+              { "coeffs": ["quote", [1]], "rhs": ["len", "errors"] },
+              { "coeffs": ["quote", [-1]], "rhs": -1 }
+            ]
+          }
+        ]
+      ],
+      [
+        "certVerified",
+        [
+          "if",
+          ["=", ["get", "cert", ["quote", "status"]], ["quote", "unsat"]],
+          ["get", ["verify", ["get", "cert", ["quote", "certId"]]], ["quote", "ok"]],
+          false
+        ]
+      ],
+      [
+        "directivesOut",
+        [
+          "map",
+          [
+            "fn",
+            ["r"],
+            {
+              "source": ["get", "r", ["quote", "?source"]],
+              "id": ["get", "r", ["quote", "?id"]],
+              "polarity": ["get", "r", ["quote", "?polarity"]]
+            }
+          ],
+          "dirRows"
+        ]
+      ],
+      [
+        "historyOut",
+        [
+          "map",
+          [
+            "fn",
+            ["r"],
+            {
+              "task": ["get", "r", ["quote", "?task"]],
+              "source": ["get", "r", ["quote", "?source"]]
+            }
+          ],
+          "histRows"
+        ]
+      ],
+      [
+        "evidenceOut",
+        ["arr/sort", ["arr/unique", ["map", ["fn", ["r"], ["get", "r", ["quote", "?digest"]]], "evidRows"]]]
+      ],
+      [
+        "signalsOut",
+        [
+          "arr/sort-by",
+          [
+            "map",
+            [
+              "fn",
+              ["r"],
+              {
+                "feature": ["get", "r", ["quote", "?feature"]],
+                "source": ["get", "r", ["quote", "?source"]]
+              }
+            ],
+            "sigRows"
+          ],
+          ["quote", ["feature", "source"]]
+        ]
+      ]
+    ],
+    {
+      "directives": "directivesOut",
+      "history": "historyOut",
+      "evidence": "evidenceOut",
+      "budget": "cap",
+      "best": "best",
+      "options": ["len", "portfolios"],
+      "signals": "signalsOut",
+      "decisions": "instructions",
+      "valid": ["if", ["=", ["len", "errors"], 0], "certVerified", false],
+      "errors": "errors"
+    }
+  ]
 ]

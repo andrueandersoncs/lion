@@ -10,7 +10,6 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { evalLion, evalLionSync } from "@lionlang/core";
 import { Effect, Schema } from "effect";
 import { freezeAcceptance } from "../acceptance.ts";
 import { computeFactoryHealthMetrics } from "../factory-metrics.ts";
@@ -18,6 +17,7 @@ import type { LiveFactoryTask } from "../factory-types.ts";
 import { buildSanitizedGitEnv } from "../harness.ts";
 import { chooseFinding, followUp } from "../improvement.ts";
 import { createFactoryOrchestrator, createFactoryScheduler } from "../index.ts";
+import { evalLion, evalLionSync } from "../lion-runtime.ts";
 import { findingPriority, verifiedLanding } from "../runtime-kernel.ts";
 import { makeHermeticAcpCommand } from "./hermetic.ts";
 
@@ -40,32 +40,20 @@ describe("Factory observation and evaluation", () => {
           join(import.meta.dirname, "../lion/plan-model.json"),
           "utf8"
         )
-      );
-      const definitions = new Map<string, unknown[]>(
-        model.slice(1, -1).map((row: unknown[]) => [row[1], row[2]])
-      );
-      const obligation = (name: string) => definitions.get(name)?.[1];
-      expect(obligation("safety")).toMatchObject({
-        init: "start",
-        next: "transition",
-        invariant: "safe",
-      });
-      expect(obligation("bounded")).toMatchObject({
-        init: "start",
-        next: "transition",
-        property: "safe",
-      });
-      for (const name of ["unchecked", "unapproved"]) {
-        expect(obligation(name)).toMatchObject({
-          init: "start",
-          property: "safe",
-          next: [
-            "lambda",
-            ["s", "n"],
-            ["or", ["transition", "s", "n"], expect.any(Array)],
-          ],
-        });
-      }
+      ) as [string, [string, unknown][], unknown];
+      const bindings = new Map<string, unknown>(model[1]);
+      expect(bindings.get("safety")).toEqual([
+        "check-system",
+        { kind: ["quote", "safety"], prop: "safeProp", sys: "sys" },
+      ]);
+      expect(bindings.get("uncheckedRaw")).toEqual([
+        "check-system",
+        { kind: ["quote", "safety"], prop: "safeProp", sys: "uncheckedSys" },
+      ]);
+      expect(bindings.get("unapprovedRaw")).toEqual([
+        "check-system",
+        { kind: ["quote", "safety"], prop: "safeProp", sys: "unapprovedSys" },
+      ]);
       const result = evalLionSync(model);
       expect(result).toMatchObject({
         invariant: true,
@@ -102,33 +90,33 @@ describe("Factory observation and evaluation", () => {
         premature: null,
         stale: null,
       });
-      const from = a ? 2 : 1;
-      const transition = definitions.get("transition");
-      if (!transition) {
-        throw new Error("Missing transition");
-      }
+      const fromKey = a ? "p2_v1_a0" : "p1_v0_a0";
       // Add a replay from a state that has no approval, even when already verified.
-      const bypass = [
-        "and",
-        ["=", ["object/get", "s", "phase"], from],
-        ["=", ["object/get", "n", "phase"], 4],
-        ["=", ["object/get", "n", "approved"], 0],
-      ];
       const corrupted = [
-        "begin",
-        [
-          "define",
-          "transition",
-          ["lambda", ["s", "n"], ["or", transition[2], bypass]],
-        ],
-        ...model.slice(2, 6),
-        {
-          inductive: ["object/get", "safety", "proved"],
-          bounded: ["object/get", "bounded", "proved"],
-        },
+        model[0],
+        model[1].map(([k, v]) => {
+          if (k !== "sys") {
+            return [k, v];
+          }
+          const sysVal = (v as [string, { step: Record<string, string[]> }])[1];
+          return [
+            k,
+            [
+              "quote",
+              {
+                ...sysVal,
+                step: {
+                  ...sysVal.step,
+                  [fromKey]: [...(sysVal.step[fromKey] ?? []), "p4_v1_a0"],
+                },
+              },
+            ],
+          ];
+        }),
+        model[2],
       ];
-      expect(evalLionSync(corrupted)).toEqual({
-        inductive: false,
+      expect(evalLionSync(corrupted)).toMatchObject({
+        invariant: false,
         bounded: false,
       });
     },
@@ -155,11 +143,14 @@ describe("Factory observation and evaluation", () => {
           mkdirSync(join(repoRoot, "packages/metrics/corpus/tasks"), {
             recursive: true,
           });
-          mkdirSync(join(repoRoot, "specs"), { recursive: true });
+          mkdirSync(join(repoRoot, "packages/core/src"), { recursive: true });
           cpSync(join(import.meta.dirname, "../../../../factory"), factoryDir, {
             recursive: true,
           });
-          writeFileSync(join(repoRoot, "specs/sample.lion.json"), "[]");
+          writeFileSync(
+            join(repoRoot, "packages/core/src/sample.ts"),
+            "export const x = 1;\n"
+          );
           writeFileSync(
             join(repoRoot, "packages/metrics/corpus/tasks/demo.json"),
             "{}"

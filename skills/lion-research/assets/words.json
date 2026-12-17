@@ -1,61 +1,79 @@
-{
-  "words/text": [
-    "lambda",
-    ["value"],
+[
+  "let",
+  [
     [
-      "cond",
-      [["value/string?", "value"], "value"],
-      [["value/number?", "value"], ["number/toString", "value"]],
-      [["value/boolean?", "value"], ["cond", ["value", "yes"], ["else", "no"]]],
-      [["value/null?", "value"], "nothing"],
-      ["else", ["object/json-stringify", "value"]]
-    ]
-  ],
-  "words/first": [
-    "lambda",
-    ["items"],
-    [
-      "cond",
+      "words/text",
       [
-        ["value/array?", "items"],
+        "fn",
+        ["value"],
         [
-          "cond",
-          [["number/equals?", ["array/length", "items"], 0], null],
-          ["else", ["array/head", "items"]]
+          "if",
+          ["=", ["typeof", "value"], ["quote", "str"]],
+          "value",
+          [
+            "if",
+            ["=", ["typeof", "value"], ["quote", "bool"]],
+            ["if", "value", ["quote", "yes"], ["quote", "no"]],
+            [
+              "if",
+              ["=", ["typeof", "value"], ["quote", "null"]],
+              ["quote", "nothing"],
+              ["json/encode", "value"]
+            ]
+          ]
         ]
-      ],
-      ["else", null]
-    ]
-  ],
-  "words/listed": [
-    "lambda",
-    ["items"],
+      ]
+    ],
     [
-      "cond",
+      "words/first",
       [
-        ["value/array?", "items"],
-        ["string/join", ["array/map", "items", "words/text"], ", ", " and "]
-      ],
-      ["else", ["words/text", "items"]]
+        "fn",
+        ["items"],
+        [
+          "if",
+          [
+            "and",
+            ["=", ["typeof", "items"], ["quote", "arr"]],
+            [">", ["len", "items"], 0]
+          ],
+          ["nth", "items", 0],
+          null
+        ]
+      ]
+    ],
+    [
+      "words/listed",
+      [
+        "fn",
+        ["items"],
+        [
+          "if",
+          ["=", ["typeof", "items"], ["quote", "arr"]],
+          ["str/join", ["map", "words/text", "items"], ["quote", ", "]],
+          ["words/text", "items"]
+        ]
+      ]
+    ],
+    ["words/number", ["fn", ["n"], ["words/text", "n"]]],
+    [
+      "words/count",
+      [
+        "fn",
+        ["n", "one", "many"],
+        [
+          "str/join",
+          [
+            "list",
+            ["words/number", "n"],
+            ["if", ["=", "n", 1], "one", "many"]
+          ],
+          ["quote", " "]
+        ]
+      ]
     ]
   ],
-  "words/number": [
-    "lambda",
-    ["n"],
-    [
-      "cond",
-      [["value/number?", "n"], ["number/toString", "n", ","]],
-      ["else", ["words/text", "n"]]
-    ]
-  ],
-  "words/count": [
-    "lambda",
-    ["n", "one", "many"],
-    [
-      "string/concat",
-      ["words/number", "n"],
-      " ",
-      ["cond", [["number/equals?", "n", 1], "one"], ["else", "many"]]
-    ]
+  [
+    "quote",
+    ["words/text", "words/first", "words/listed", "words/number", "words/count"]
   ]
-}
+]

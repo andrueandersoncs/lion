@@ -3,14 +3,8 @@
  * and live Intent DB directive capture for the Factory Orchestrator.
  */
 
-import type { webcrypto } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
-import {
-  generateSigningKeyPair,
-  type SigningKeyPair,
-} from "@lionlang/core/logic";
-import { Effect } from "effect";
 import type { CandidateVerifier } from "./acceptance.ts";
 import {
   type AcpActiveSessionHandle,
@@ -44,7 +38,7 @@ import {
   classifyIntentScope,
   isSecretBearingText,
 } from "./intent-kernel.ts";
-import { bundledInput } from "./ofs-loader.ts";
+import { generateSigningKeyPair, type SigningKeyPair } from "./lion-runtime.ts";
 import {
   classifyChangeRisk as classifyPaths,
   executionModeForStage,
@@ -55,22 +49,12 @@ import {
 import { checkRemedy } from "./scout.ts";
 import { type WorkerLimits, workerLimits } from "./worker-clock.ts";
 
-const mapping = JSON.parse(
-  readFileSync(bundledInput("spec-targets.json", "policy"), "utf8")
-) as { entries: { spec: string; target: string }[] };
-const protectedSpecs = new Set(
-  mapping.entries
-    .filter(({ target }) => protectedPath(target))
-    .map(({ spec }) => spec)
-);
-
 export const isProtectedPath = (path: string) => {
   const normalized = posix.normalize(path.trim().replaceAll("\\", "/"));
   return (
     !path.trim() ||
     normalized.startsWith("/") ||
     normalized.startsWith("../") ||
-    protectedSpecs.has(normalized) ||
     protectedPath(normalized)
   );
 };
@@ -519,44 +503,31 @@ export const loadOrCreateFactorySigningKey = async (
   const keyPath = join(runtimeDir, "factory-signing-key.json");
   if (existsSync(keyPath)) {
     try {
-      const parsed = JSON.parse(readFileSync(keyPath, "utf8")) as {
-        readonly privateJwk?: webcrypto.JsonWebKey;
-        readonly publicJwk?: SigningKeyPair["publicKeyJwk"];
-      };
-      if (parsed.privateJwk !== undefined && parsed.publicJwk !== undefined) {
-        const privateKey = await crypto.subtle.importKey(
-          "jwk",
-          parsed.privateJwk,
-          { name: "Ed25519" },
-          true,
-          ["sign"]
-        );
-        const publicKey = await crypto.subtle.importKey(
-          "jwk",
-          parsed.publicJwk,
-          { name: "Ed25519" },
-          true,
-          ["verify"]
-        );
+      const parsed = JSON.parse(
+        readFileSync(keyPath, "utf8")
+      ) as Partial<SigningKeyPair>;
+      if (
+        parsed.algorithm === "Ed25519" &&
+        typeof parsed.privateKey === "string" &&
+        typeof parsed.publicKey === "string"
+      ) {
         return {
-          privateKey,
-          publicKey,
-          publicKeyJwk: parsed.publicJwk,
+          algorithm: "Ed25519",
+          privateKey: parsed.privateKey,
+          publicKey: parsed.publicKey,
         };
       }
     } catch {
       // Fall through to regenerate.
     }
   }
-  const fresh = await Effect.runPromise(generateSigningKeyPair());
+  const fresh = await generateSigningKeyPair();
   try {
-    const privateJwk = await crypto.subtle.exportKey("jwk", fresh.privateKey);
     mkdirSync(runtimeDir, { recursive: true });
-    writeFileSync(
-      keyPath,
-      JSON.stringify({ privateJwk, publicJwk: fresh.publicKeyJwk }, null, 2),
-      { encoding: "utf8", mode: 0o600 }
-    );
+    writeFileSync(keyPath, JSON.stringify(fresh, null, 2), {
+      encoding: "utf8",
+      mode: 0o600,
+    });
   } catch {
     // Best-effort key persistence.
   }

@@ -1,28 +1,177 @@
-["begin",
- ["define","initial",["lambda",["s"],["and",["=",["object/get","s","phase"],0],["=",["object/get","s","checked"],0],["=",["object/get","s","human"],0]]]],
- ["define","at",["lambda",["s","phase","checked","human"],["and",["=",["object/get","s",["quote","phase"]],"phase"],["=",["object/get","s",["quote","checked"]],"checked"],["=",["object/get","s",["quote","human"]],"human"]]]],
- ["define","safeState",["lambda",["s"],["or",["initial","s"],["at","s",1,1,0],["at","s",2,1,1],["at","s",3,1,1],["at","s",4,0,0]]]],
- ["define","advance",["lambda",["s","n"],["or",
-  ["and",["initial","s"],["at","n",1,1,0]],
-  ["and",["at","s",1,1,0],["at","n",2,1,1]],
-  ["and",["at","s",2,1,1],["=",["object/get","n","phase"],3],["=",["object/get","n","checked"],["object/get","s","checked"]],["=",["object/get","n","human"],["object/get","s","human"]]],
-  ["at","n",4,0,0]]]],
- ["define","vars",{"phase":"value/integer?","checked":"value/integer?","human":"value/integer?"}],
- ["define","claim",["proof/prove",{"init":"initial","next":"advance","vars":"vars","invariant":"safeState"}]],
- ["define","limited",["proof/prove",{"init":"initial","next":"advance","vars":"vars","property":"safeState","depth":3}]],
- ["define","bypass",["proof/prove",{"init":"initial","vars":"vars","property":"safeState","depth":3,
-  "next":["lambda",["s","n"],["or",["advance","s","n"],["and",["at","s",1,1,0],["at","n",3,1,0]]]]}]],
- ["define","step",["lambda",["s","a"],["cond",
-  [["=","a","idle"],"s"],
-  [["and",["=","a","distinguish"],["=","s",0]],1],
-  [["and",["=","a","answer"],["=","s",1]],2],
-  [["and",["=","a","record"],["=","s",2]],3],
-  [["and",["=","a","stop"],["number/lessThan","s",3]],4],
-  ["else",null]]]],
- ["define","system",{"init":["array/make",0],"step":"step","actions":["array/make","idle","distinguish","answer","record","stop"]}],
- ["define","progress",["proof/prove",["object/merge","system",{"mode":"liveness","p":["lambda",["s"],["=","s",0]],"q":["lambda",["s"],["or",["=","s",3],["=","s",4]]],"sf":["array/make","distinguish","answer","record"]}]]],
- ["define","simulation",["proof/prove",{"concrete":"system","abstract":{"init":["array/make",0],"actions":["array/make","idle","record"],"step":["lambda",["s","a"],["cond",[["=","a","idle"],"s"],[["and",["=","a","record"],["=","s",0]],1],["else",null]]]},"map":["lambda",["s"],["cond",[["=","s",3],1],["else",0]]]}]],
- ["define","certified",["lambda",["proof","key"],["and",["object/get","proof","key"],["proof/valid?","proof"],["not",["object/get","proof","vacuous",false]]]]],
- {"safe":["certified","claim","proved"],"bounded":["certified","limited","proved"],"live":["certified","progress","holds"],"refined":["certified","simulation","refines"],"bad":"bypass",
- "stale":["step",["step",2,"stop"],"record"],"unverified":["step",0,"answer"],"recorded":["step",["step",["step",0,"distinguish"],"answer"],"record"]}
+[
+  "let",
+  [
+    [
+      "decode",
+      [
+        "fn",
+        ["s"],
+        [
+          "obj/get-or",
+          [
+            "quote",
+            {
+              "p0_c0_h0": { "phase": 0, "checked": 0, "human": 0 },
+              "p1_c1_h0": { "phase": 1, "checked": 1, "human": 0 },
+              "p2_c1_h1": { "phase": 2, "checked": 1, "human": 1 },
+              "p3_c1_h1": { "phase": 3, "checked": 1, "human": 1 },
+              "p4_c0_h0": { "phase": 4, "checked": 0, "human": 0 },
+              "p3_c1_h0": { "phase": 3, "checked": 1, "human": 0 }
+            }
+          ],
+          "s",
+          null
+        ]
+      ]
+    ],
+    [
+      "sys",
+      [
+        "quote",
+        {
+          "states": ["p0_c0_h0", "p1_c1_h0", "p2_c1_h1", "p3_c1_h1", "p4_c0_h0", "p3_c1_h0"],
+          "init": ["p0_c0_h0"],
+          "step": {
+            "p0_c0_h0": ["p1_c1_h0", "p4_c0_h0"],
+            "p1_c1_h0": ["p2_c1_h1", "p4_c0_h0"],
+            "p2_c1_h1": ["p3_c1_h1", "p4_c0_h0"],
+            "p3_c1_h1": ["p3_c1_h1", "p4_c0_h0"],
+            "p4_c0_h0": ["p4_c0_h0"],
+            "p3_c1_h0": ["p3_c1_h0"]
+          }
+        }
+      ]
+    ],
+    [
+      "bypassSys",
+      [
+        "quote",
+        {
+          "states": ["p0_c0_h0", "p1_c1_h0", "p2_c1_h1", "p3_c1_h1", "p4_c0_h0", "p3_c1_h0"],
+          "init": ["p0_c0_h0"],
+          "step": {
+            "p0_c0_h0": ["p1_c1_h0", "p4_c0_h0"],
+            "p1_c1_h0": ["p2_c1_h1", "p4_c0_h0", "p3_c1_h0"],
+            "p2_c1_h1": ["p3_c1_h1", "p4_c0_h0"],
+            "p3_c1_h1": ["p3_c1_h1", "p4_c0_h0"],
+            "p4_c0_h0": ["p4_c0_h0"],
+            "p3_c1_h0": ["p3_c1_h0"]
+          }
+        }
+      ]
+    ],
+    ["safeProp", ["quote", ["p0_c0_h0", "p1_c1_h0", "p2_c1_h1", "p3_c1_h1", "p4_c0_h0"]]],
+    ["claim", ["check-system", { "kind": ["quote", "safety"], "sys": "sys", "prop": "safeProp" }]],
+    ["claimOk", ["if", ["=", ["get", "claim", ["quote", "status"]], ["quote", "safe"]], ["get", ["verify", ["get", "claim", ["quote", "certId"]]], ["quote", "ok"]], false]],
+    ["bypassRaw", ["check-system", { "kind": ["quote", "safety"], "sys": "bypassSys", "prop": "safeProp" }]],
+    ["bypassTrace", ["map", "decode", ["obj/get-or", "bypassRaw", ["quote", "trace"], ["quote", []]]]],
+    [
+      "step",
+      [
+        "fn",
+        ["s", "a"],
+        [
+          "if",
+          ["=", "a", ["quote", "idle"]],
+          "s",
+          [
+            "if",
+            ["if", ["=", "a", ["quote", "distinguish"]], ["=", "s", 0], false],
+            1,
+            [
+              "if",
+              ["if", ["=", "a", ["quote", "answer"]], ["=", "s", 1], false],
+              2,
+              [
+                "if",
+                ["if", ["=", "a", ["quote", "record"]], ["=", "s", 2], false],
+                3,
+                ["if", ["if", ["=", "a", ["quote", "stop"]], ["<", "s", 3], false], 4, null]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    [
+      "concSys",
+      [
+        "quote",
+        {
+          "states": ["s0", "s1", "s2", "s3", "s4"],
+          "init": ["s0"],
+          "step": {
+            "s0": ["s0", "s1", "s4"],
+            "s1": ["s1", "s2", "s4"],
+            "s2": ["s2", "s3", "s4"],
+            "s3": ["s3"],
+            "s4": ["s4"]
+          }
+        }
+      ]
+    ],
+    [
+      "absSys",
+      [
+        "quote",
+        {
+          "states": ["a0", "a1"],
+          "init": ["a0"],
+          "step": {
+            "a0": ["a0", "a1"],
+            "a1": ["a1"]
+          }
+        }
+      ]
+    ],
+    [
+      "progress",
+      [
+        "check-system",
+        {
+          "kind": ["quote", "liveness"],
+          "sys": "concSys",
+          "goal": ["quote", ["s3", "s4"]],
+          "fairness": [
+            "quote",
+            [
+              {
+                "name": "advance",
+                "kind": "WF",
+                "act": { "s0": ["s1"], "s1": ["s2"], "s2": ["s3"], "s3": [], "s4": [] }
+              }
+            ]
+          ]
+        }
+      ]
+    ],
+    ["progressOk", ["if", ["=", ["get", "progress", ["quote", "status"]], ["quote", "live"]], ["if", ["obj/has?", "progress", ["quote", "certId"]], ["get", ["verify", ["get", "progress", ["quote", "certId"]]], ["quote", "ok"]], ["get", "progress", ["quote", "verifiedRanking"]]], false]],
+    [
+      "simulation",
+      [
+        "check-system",
+        {
+          "kind": ["quote", "refinement"],
+          "conc": "concSys",
+          "abs": "absSys",
+          "map": ["quote", { "s0": "a0", "s1": "a0", "s2": "a0", "s3": "a1", "s4": "a0" }]
+        }
+      ]
+    ],
+    ["simOk", ["if", ["=", ["get", "simulation", ["quote", "status"]], ["quote", "refines"]], ["get", ["verify", ["get", "simulation", ["quote", "certId"]]], ["quote", "ok"]], false]]
+  ],
+  {
+    "safe": "claimOk",
+    "bounded": "claimOk",
+    "live": "progressOk",
+    "refined": "simOk",
+    "bad": {
+      "proved": ["=", ["get", "bypassRaw", ["quote", "status"]], ["quote", "safe"]],
+      "depth": ["-", ["len", "bypassTrace"], 1],
+      "trace": "bypassTrace"
+    },
+    "stale": ["step", ["step", 2, ["quote", "stop"]], ["quote", "record"]],
+    "unverified": ["step", 0, ["quote", "answer"]],
+    "recorded": ["step", ["step", ["step", 0, ["quote", "distinguish"]], ["quote", "answer"]], ["quote", "record"]]
+  }
 ]

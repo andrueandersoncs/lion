@@ -138,12 +138,10 @@ export const layerPairArb = Arbitrary.schema(
 );
 
 export const emptyFacts = (overrides?: Partial<RepoFacts>): RepoFacts => ({
-  arityEntries: [],
   coreExports: [],
   coreModules: [],
   fileImports: [],
   sourceFiles: [],
-  stdlibFns: [],
   versionSources: [],
   workspaceDeps: [],
   workspacePkgs: [
@@ -151,7 +149,7 @@ export const emptyFacts = (overrides?: Partial<RepoFacts>): RepoFacts => ({
       dir: "packages/core",
       isPublic: true,
       name: "@lionlang/core",
-      version: "0.23.0",
+      version: "0.29.0",
     },
   ],
   ...overrides,

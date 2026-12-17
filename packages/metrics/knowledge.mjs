@@ -22,7 +22,7 @@ const receipt = `${root}.lion.json`;
 const sourceText = read(project);
 const rawFacts = JSON.parse(sourceText)
   .filter((f) => f[0] === "fact")
-  .flatMap((f) => f.slice(1));
+  .flatMap((f) => (typeof f[1] === "string" ? [f.slice(1)] : f.slice(1)));
 // Decode for display while retaining the original Lion expressions for verification.
 const facts = rawFacts.map(([k, ...args]) => [
   k,
@@ -213,7 +213,11 @@ const fingerprints = () =>
     ...rows,
     ...rawFacts
       .filter((r) => r[0] === "decision" && r[3][1].status === "active")
-      .map((r) => ["decision", r[1], digest(JSON.stringify(r))]),
+      .map((r) => [
+        "decision",
+        Array.isArray(r[1]) && r[1][0] === "quote" ? r[1][1] : r[1],
+        digest(JSON.stringify(r)),
+      ]),
     ...[
       ...new Set([
         "packages/metrics/discrimination.mjs",
@@ -301,12 +305,13 @@ async function replaySources() {
       }
     }
     const facts = proposed.map(([name, ...args]) => [
+      "fact",
       name,
       ...args.map((value) => ["quote", value]),
     ]);
     writeFileSync(
       join(local(), "pending.lion.json"),
-      JSON.stringify(["fact", ...facts]),
+      JSON.stringify(["begin", ...facts]),
       { mode: 0o600 }
     );
     console.log(
@@ -391,58 +396,64 @@ async function replaySources() {
   }
 }
 async function prove() {
-  const { evalLionSync } = await import("@lionlang/core");
+  const { createKernel, encodeWire } = await import("@lionlang/core");
   const pinned = JSON.parse(
     read(`${root}/transcript.jsonl`).trim().split("\n").at(-1)
   );
   const quote = (x) => ["quote", x];
-  const pairs = (kind, rows) =>
-    rows.map(([id, hash]) => [kind, quote(id), quote(hash)]);
+  const pairFacts = (kind, rows) =>
+    rows.map(([id, hash]) => ["fact", kind, quote(id), quote(hash)]);
+  const firstPinned = pinned.inventory[0];
   const proof = [
     "begin",
-    ["relation", "receipt_source", ["revision", "transcript", "log"]],
+    ["rel", "receipt_source", ["quote", ["str", "str", "str"]]],
     [
       "fact",
-      [
-        "receipt_source",
-        quote(pinned.revision),
-        quote(`${root}/transcript.jsonl`),
-        quote(pinned.log),
-      ],
+      "receipt_source",
+      quote(pinned.revision),
+      quote(`${root}/transcript.jsonl`),
+      quote(pinned.log),
     ],
-    ["relation", "required", ["id", "digest"]],
-    ["relation", "observed", ["id", "digest"]],
-    ["relation", "gap", ["id"]],
+    ["rel", "required", ["quote", ["str", "str"]]],
+    ["rel", "observed", ["quote", ["str", "str"]]],
+    ["rel", "gap", ["quote", ["str"]]],
+    ...pairFacts("required", pinned.inventory),
+    ...pairFacts("observed", fingerprints()),
     [
-      "fact",
-      ...pairs("required", pinned.inventory),
-      ...pairs("observed", fingerprints()),
-    ],
-    ...["required", "observed"].map((rel, i) => [
       "rule",
+      "gap_missing_observed",
       ["gap", "?id"],
-      [rel, "?id", "?d"],
-      ["not", [i ? "required" : "observed", "?id", "?d"]],
-    ]),
-    ["define", "result", ["proof/prove", ["not", ["gap", "?id"]]]],
-    {
-      proved: ["object/get", "result", "proved"],
-      valid: [
-        "and",
-        ["object/get", "result", "proved"],
-        ["not", ["object/get", "result", "vacuous", false]],
-        ["proof/valid?", ["object/get", "result", "proof"]],
-      ],
-      omission: [
-        "assuming",
-        ["retract", pairs("observed", pinned.inventory)[0]],
-        ["find", "?id", ["gap", "?id"]],
-      ],
-    },
+      ["required", "?id", "?d"],
+      ["not", ["observed", "?id", "?d"]],
+    ],
+    [
+      "rule",
+      "gap_extra_observed",
+      ["gap", "?id"],
+      ["observed", "?id", "?d"],
+      ["not", ["required", "?id", "?d"]],
+    ],
+    ["query", ["gap", "?id"]],
   ];
-  const result = evalLionSync(proof);
+  const kernel = createKernel({ fuelBudget: 1_000_000 });
+  const res = kernel.eval(proof);
+  ok(res.tag === "ok", "Coverage proof evaluation failed");
+  const gaps = encodeWire(res.value);
+  const checkOmission = () => {
+    const forked = kernel.state.db.clone();
+    forked.retractFact("observed", [
+      { tag: "str", value: firstPinned[0] },
+      { tag: "str", value: firstPinned[1] },
+    ]);
+    const snap = forked.evaluateWFS();
+    return forked.query(
+      { rel: "gap", args: [{ tag: "var", name: "?id" }] },
+      snap
+    );
+  };
+  const omission = checkOmission();
   ok(
-    result.proved && result.valid && result.omission.length === 1,
+    Array.isArray(gaps) && gaps.length === 0 && omission.length === 1,
     "Coverage proof rejected"
   );
   const bytes = `${JSON.stringify(proof)}\n`;

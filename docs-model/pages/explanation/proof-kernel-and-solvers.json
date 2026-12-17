@@ -2,175 +2,205 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "proof-kernel-and-solvers",
-      "explanation",
-      6,
-      "How Lion's proof kernel and solvers fit together",
+      "quote",
+      "proof-kernel-and-solvers"
+    ],
+    [
+      "quote",
+      "explanation"
+    ],
+    6,
+    [
+      "quote",
+      "How Lion's proof kernel and solvers fit together"
+    ],
+    [
+      "quote",
       "What Lion checks when it receives a certificate, which inputs it needs and where its guarantees end."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "proof-kernel-and-solvers",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "proof-kernel-and-solvers-section-1",
-          "program": [
+      "quote",
+      "proof-kernel-and-solvers"
+    ],
+    1,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "proof-kernel-and-solvers-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "text": [
+                  "A solver can discover an answer in many ways. The checker needs enough information to reconstruct why the answer holds. A count of successful steps alone leaves the proposition unspecified.",
+                  "Lion uses different checks for different proof kinds. Arithmetic certificates use local inference checks. Rule explanations, finite domains and execution traces also rely on the Lion evaluator. An accepted derivation establishes a consequence of its recorded rules, given facts and absence assumptions. When the current database declares the relation, Lion replays the conclusion there, including when you omit the claim. Check hypothetical results within their assumptions. Portable chase evidence can include additional base rows from related predicates. Review those rows before sharing."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A solver can discover an answer in many ways. The checker needs enough information to reconstruct why the answer holds. A count of successful steps alone leaves the proposition unspecified.",
-                    "Lion uses different checks for different proof kinds. Arithmetic certificates use local inference checks. Rule explanations, finite domains and execution traces also rely on the Lion evaluator. An accepted derivation establishes a consequence of its recorded rules, given facts and absence assumptions. When the current database declares the relation, Lion replays the conclusion there, including when you omit the claim. Check hypothetical results within their assumptions. Portable chase evidence can include additional base rows from related predicates. Review those rows before sharing."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "text": "Why certificates are plain JSON"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Why certificates are plain JSON"
-                }
-              ]
-            ],
+              "quote",
+              {
+                "text": [
+                  "A portable trace includes its initial predicate, transition system, states and labels. The checker repeats the transitions and checks the step counts. Predicates requiring unavailable host bindings cannot be replayed. A finite exhaustion needs the absent proposition and a repeatable domain. Empty quantifier domains remain vacuous. Empty declared relations carry an explicit closed-world assumption. Legacy count-only records remain readable but cannot authorize a decision."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A portable trace includes its initial predicate, transition system, states and labels. The checker repeats the transitions and checks the step counts. Predicates requiring unavailable host bindings cannot be replayed. A finite exhaustion needs the absent proposition and a repeatable domain. Empty quantifier domains remain vacuous. Empty declared relations carry an explicit closed-world assumption. Legacy count-only records remain readable but cannot authorize a decision."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "items": [
+                  "**Linear & mixed-integer arithmetic** (`proof/prove`, `proof/bounds`, `proof/optimize`): Farkas linear combinations, Chvátal-Gomory integer rounding, and Omega dichotomy split trees checked with exact rational arithmetic.",
+                  "**Boolean & bit-vector SAT** (`proof/prove`): 1-UIP CDCL with two-watched-literals, VSIDS, and Luby restarts emits RUP/LRAT-hinted certificates checked by linear-time reverse unit propagation.",
+                  "**Combined theories** (`proof/prove`): Lazy DPLL(T) binds theory lemmas (LIA/LRA, polynomial sum-of-squares, minimal-core EUF congruence with uninterpreted predicates and bounded equality saturation for unit-equality axioms with axiom-bound rewrite replay, McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR, and multi-trigger E-graph-modulo `forall` E-matching) to an explicit atom table and axiom list, certifying `satisfiable: true` predicate models on function-free EPR and returning sound `unknown` whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open.",
+                  "**Temporal & state-machine proofs** (`proof/prove`, `proof/liveness`): Inductive invariants, `k`-induction, IC3/PDR-strengthened invariants, symbolic ranking variants, symbolic/finite stuttering refinement, finite-state Datalog transition checks, WAL trace checks, and Generalized Büchi LTL each emit structured certificates that bind their phases together and reject tampered claims."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "**Linear & mixed-integer arithmetic** (`proof/prove`, `proof/bounds`, `proof/optimize`): Farkas linear combinations, Chvátal-Gomory integer rounding, and Omega dichotomy split trees checked with exact rational arithmetic.",
-                    "**Boolean & bit-vector SAT** (`proof/prove`): 1-UIP CDCL with two-watched-literals, VSIDS, and Luby restarts emits RUP/LRAT-hinted certificates checked by linear-time reverse unit propagation.",
-                    "**Combined theories** (`proof/prove`): Lazy DPLL(T) binds theory lemmas (LIA/LRA, polynomial sum-of-squares, minimal-core EUF congruence with uninterpreted predicates and bounded equality saturation for unit-equality axioms with axiom-bound rewrite replay, McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR, and multi-trigger E-graph-modulo `forall` E-matching) to an explicit atom table and axiom list, certifying `satisfiable: true` predicate models on function-free EPR and returning sound `unknown` whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open.",
-                    "**Temporal & state-machine proofs** (`proof/prove`, `proof/liveness`): Inductive invariants, `k`-induction, IC3/PDR-strengthened invariants, symbolic ranking variants, symbolic/finite stuttering refinement, finite-state Datalog transition checks, WAL trace checks, and Generalized Büchi LTL each emit structured certificates that bind their phases together and reject tampered claims."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "text": "Why symmetry is restricted to safety"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Why symmetry is restricted to safety"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "TLC established a subtle soundness boundary: quotienting reachable states by a symmetry canonicalizer preserves safety invariants (every concrete bad state maps to a canonical bad state), but can collapse distinct states along an infinite cycle and hide a fair lasso counterexample. Lion enforces this rule directly: `proof/liveness` accepts `symmetry` for safety-only `invariant` checks and rejects combining `symmetry` with temporal liveness (`p`/`q` or `formula`). Both halves of this boundary — safety soundness and a minimal 3-state fair-liveness counterexample — are machine-checked in Lean 4.21.0 under `KERNEL.P2` (`.lion/proofs/kernel-v2/Refinement.lean`)."
-                  ]
-                }
-              ]
+              "quote",
+              {
+                "text": [
+                  "TLC established a subtle soundness boundary: quotienting reachable states by a symmetry canonicalizer preserves safety invariants (every concrete bad state maps to a canonical bad state), but can collapse distinct states along an infinite cycle and hide a fair lasso counterexample. Lion enforces this rule directly: `proof/liveness` accepts `symmetry` for safety-only `invariant` checks and rejects combining `symmetry` with temporal liveness (`p`/`q` or `formula`). Both halves of this boundary — safety soundness and a minimal 3-state fair-liveness counterexample — are machine-checked in Lean 4.21.0 under `KERNEL.P2` (`.lion/proofs/kernel-v2/Refinement.lean`)."
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "proof-kernel-and-solvers",
-      2,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "Proof architecture overview",
-          "program": [
-            "ui/stack",
+      "quote",
+      "proof-kernel-and-solvers"
+    ],
+    2,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "Proof architecture overview",
+        "program": [
+          "ui/stack",
+          [
+            "quote",
             {
               "gap": "md"
-            },
+            }
+          ],
+          [
+            "ui/alert",
             [
-              "ui/alert",
+              "quote",
               {
                 "title": "De Bruijn Criterion in JSON",
                 "tone": "info"
-              },
-              "Untrusted solvers search (CDCL, DPLL(T), PDR, Büchi LTL, induction); only the small proof/valid? kernel is trusted to verify certificates. All nine canonical De Bruijn checker primitives (derivation/wfs, rup, farkas/split, congruence, sos, invariant, induction/ranking, refinement, combine) are proved sound inside one Lean 4.21.0 ProofKernel in KERNEL.P3 — see Unified mathematical kernel foundation (#unified-mathematical-kernel)."
+              }
             ],
             [
-              "ui/table",
+              "quote",
+              "Untrusted solvers search (CDCL, Farkas/LIA, LDL^T SOS, Tarjan SCC liveness); only the tiny 9-primitive verify kernel is trusted to check certificates. All nine canonical De Bruijn checker primitives are proved sound inside Lean 4.21.0 in KERNEL.P3 — see Unified mathematical kernel foundation (#unified-mathematical-kernel)."
+            ]
+          ],
+          [
+            "ui/table",
+            [
+              "quote",
               {
                 "columns": [
-                  "quote",
-                  [
-                    "Layer",
-                    "Engine",
-                    "Certificate Kind",
-                    "Kernel Check"
-                  ]
+                  "Layer",
+                  "Engine",
+                  "Certificate Kind",
+                  "Kernel Check"
                 ],
                 "rows": [
-                  "quote",
                   [
-                    [
-                      "Propositional & BV",
-                      "2WL + VSIDS + Luby CDCL",
-                      "rup (LRAT hints)",
-                      "Linear-time hinted RUP replay"
-                    ],
-                    [
-                      "Combined Theories",
-                      "Lazy DPLL(T) + Nelson-Oppen",
-                      "dpll-t + atoms/axioms",
-                      "Atom-bound theory lemma + RUP verification"
-                    ],
-                    [
-                      "Unbounded Safety",
-                      "proof/prove (invariant + k-induction + IC3/PDR)",
-                      "inductive-invariant / k-induction / finite-state-check",
-                      "Claim-bound initiation, per-action consecution, safety, actionProperty"
-                    ],
-                    [
-                      "Temporal & Refinement",
-                      "Generalized Büchi LTL, ranking variant, symbolic refines",
-                      "liveness / ltl / symbolic-liveness / refinement / trace",
-                      "Fair-cycle, simulation or SMT checks, and predicate replay for traces"
-                    ]
+                    "Propositional SAT",
+                    "2WL + VSIDS CDCL",
+                    "sat (RUP hints)",
+                    "Linear-time RUP replay"
+                  ],
+                  [
+                    "Linear Arithmetic",
+                    "Exact-Q Simplex / Branch-and-Bound",
+                    "lra / lia (Farkas split)",
+                    "Exact rational Farkas contradiction check"
+                  ],
+                  [
+                    "Polynomial Positivity",
+                    "Exact-Q LDL^T Decomposition",
+                    "sos (sum of squares)",
+                    "Exact polynomial identity & positive weights"
+                  ],
+                  [
+                    "WFS Datalog+-",
+                    "Van Gelder Alternating Fixpoint",
+                    "wfs (derivation DAG)",
+                    "Grounded premise & congruence verification"
+                  ],
+                  [
+                    "Temporal & Refinement",
+                    "BFS Safety, Tarjan SCC WF/SF Liveness",
+                    "safety / liveness / refinement",
+                    "Inductive invariant, ranking & stuttering simulation check"
                   ]
                 ]
               }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ]
 ]

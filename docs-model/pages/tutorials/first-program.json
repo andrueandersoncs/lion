@@ -2,763 +2,755 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "first-program",
-      "tutorials",
-      1,
-      "Your first Lion program",
+      "quote",
+      "first-program"
+    ],
+    [
+      "quote",
+      "tutorials"
+    ],
+    1,
+    [
+      "quote",
+      "Your first Lion program"
+    ],
+    [
+      "quote",
       "Build a small checkout calculator, one working step at a time, and learn how Lion reads JSON as code along the way."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "first-program",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "first-program-section-1",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "In this tutorial we will build a checkout calculator: given a cart total, it applies a discount for large orders and reports what the customer pays. Each step adds one idea and runs right here, so you can see every result as you go. You don't need to install anything."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 1: Write a value"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Every Lion program is JSON. Start with the simplest program there is, a number. Edit it to any other number and watch the result follow."
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
+      "quote",
+      "first-program"
+    ],
+    1,
     [
-      "doc_block",
-      "first-program",
-      2,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A value",
-          "program": 42,
-          "source": "42"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
+      "quote",
+      "ui"
+    ],
     [
-      "doc_block",
-      "first-program",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "first-program-section-3",
-          "program": [
+      "quote",
+      {
+        "name": "first-program-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "A record is a program too. Lion evaluates each of its values and keeps its keys:"
+                  "In this tutorial we will build a checkout calculator: given a cart total, it applies a discount for large orders and reports what the customer pays. Each step adds one idea and runs right here, so you can see every result as you go. You don't need to install anything."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 1: Write a value"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Every Lion program is JSON. Start with the simplest program there is, a number. Edit it to any other number and watch the result follow."
                 ]
               }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "first-program",
-      4,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A record",
-          "program": {
-            "item": "lamp",
-            "price": 120,
-            "inStock": true
-          },
-          "source": "{\"item\": \"lamp\", \"price\": 120, \"inStock\": true}"
-        }
-      ]
+      "quote",
+      "first-program"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A value",
+        "program": 42,
+        "source": "42"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "first-program",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "first-program-section-5",
-          "program": [
+      "quote",
+      "first-program"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "first-program-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {
+              "text": [
+                "A record is a program too. Lion evaluates each of its values and keeps its keys:"
+              ]
+            }
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "first-program"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A record",
+        "program": {
+          "item": "lamp",
+          "price": 120,
+          "inStock": true
+        },
+        "source": "{\n  \"item\": [\n    \"quote\",\n    \"lamp\"\n  ],\n  \"price\": 120,\n  \"inStock\": true\n}"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "first-program"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "first-program-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "text": [
+                  "Numbers, booleans, `null`, and records of them come back as they are."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Numbers, booleans, `null`, and records of them come back as they are."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 2: Call a function"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 2: Call a function"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "An array is a call. Its first element names the function, and the rest are its arguments. Add two prices:"
-                  ]
-                }
-              ]
+              "quote",
+              {
+                "text": [
+                  "An array is a call. Its first element names the function, and the rest are its arguments. Add two prices:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "first-program",
-      6,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A call",
-          "program": [
+      "quote",
+      "first-program"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A call",
+        "program": [
+          "number/add",
+          120,
+          35
+        ],
+        "source": "[\n  \"+\",\n  120,\n  35\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "first-program"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "first-program-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "The name `number/add` comes from Lion's standard library, which groups functions by module: `number/`, `string/`, `array/`, and so on."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 3: Nest calls"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "An argument can be another call. Lion evaluates the inner call first and passes its result on. Here is the cart total with 10% taken off:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "first-program"
+    ],
+    8,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Nested calls",
+        "program": [
+          "number/multiply",
+          [
             "number/add",
             120,
             35
           ],
-          "source": "[\"number/add\", 120, 35]"
-        }
-      ]
+          0.9
+        ],
+        "source": "[\n  \"*\",\n  [\n    \"+\",\n    120,\n    35\n  ],\n  0.9\n]"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "first-program",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "first-program-section-7",
-          "program": [
+      "quote",
+      "first-program"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "first-program-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 4: Name a value"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "The name `number/add` comes from Lion's standard library, which groups functions by module: `number/`, `string/`, `array/`, and so on."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 3: Nest calls"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "An argument can be another call. Lion evaluates the inner call first and passes its result on. Here is the cart total with 10% taken off:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "To use the total more than once, give it a name with `define`. To run several steps in order, wrap them in `begin`, which returns the last result:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "first-program",
-      8,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Nested calls",
-          "program": [
-            "number/multiply",
+      "quote",
+      "first-program"
+    ],
+    10,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Naming a value",
+        "program": [
+          "begin",
+          [
+            "define",
+            "total",
             [
               "number/add",
               120,
               35
-            ],
+            ]
+          ],
+          [
+            "number/multiply",
+            "total",
             0.9
-          ],
-          "source": "[\"number/multiply\",\n  [\"number/add\", 120, 35],\n  0.9]"
-        }
-      ]
+          ]
+        ],
+        "source": "[\n  \"let\",\n  [\n    [\n      \"total\",\n      [\n        \"+\",\n        120,\n        35\n      ]\n    ]\n  ],\n  [\n    \"*\",\n    \"total\",\n    0.9\n  ]\n]"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "first-program",
-      9,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "first-program-section-9",
-          "program": [
+      "quote",
+      "first-program"
+    ],
+    11,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "first-program-section-11",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 4: Name a value"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "To use the total more than once, give it a name with `define`. To run several steps in order, wrap them in `begin`, which returns the last result:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "first-program",
-      10,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Naming a value",
-          "program": [
-            "begin",
-            [
-              "define",
-              "total",
-              [
-                "number/add",
-                120,
-                35
-              ]
-            ],
-            [
-              "number/multiply",
-              "total",
-              0.9
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"total\", [\"number/add\", 120, 35]],\n  [\"number/multiply\", \"total\", 0.9]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "first-program",
-      11,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "first-program-section-11",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Notice that the string `\"total\"` now stands for 155. A string that names something evaluates to what it names."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 5: Write a function"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A `lambda` is a function you write yourself: a list of parameter names and a body. Define one that applies a discount rate to any amount:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "first-program",
-      12,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A function",
-          "program": [
-            "begin",
-            [
-              "define",
-              "discounted",
-              [
-                "lambda",
-                [
-                  "amount",
-                  "rate"
-                ],
-                [
-                  "number/multiply",
-                  "amount",
-                  [
-                    "number/subtract",
-                    1,
-                    "rate"
-                  ]
+              {
+                "text": [
+                  "Notice that the string `\"total\"` now stands for 155. A string that names something evaluates to what it names."
                 ]
-              ]
-            ],
-            [
-              "discounted",
-              155,
-              0.1
+              }
             ]
           ],
-          "source": "[\"begin\",\n  [\"define\", \"discounted\",\n    [\"lambda\", [\"amount\", \"rate\"],\n      [\"number/multiply\", \"amount\", [\"number/subtract\", 1, \"rate\"]]]],\n  [\"discounted\", 155, 0.1]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "first-program",
-      13,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "first-program-section-13",
-          "program": [
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 5: Write a function"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Change `0.1` to `0.25` and the result changes with it."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 6: Make a decision"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Only large orders get the discount. `cond` checks conditions in order and returns the result next to the first one that holds:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "A `lambda` is a function you write yourself: a list of parameter names and a body. Define one that applies a discount rate to any amount:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "first-program",
-      14,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A decision",
-          "program": [
-            "begin",
+      "quote",
+      "first-program"
+    ],
+    12,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A function",
+        "program": [
+          "begin",
+          [
+            "define",
+            "discounted",
             [
-              "define",
-              "total",
-              155
-            ],
-            [
-              "cond",
+              "lambda",
               [
-                [
-                  "number/greaterThan",
-                  "total",
-                  100
-                ],
-                "discount"
+                "amount",
+                "rate"
               ],
               [
-                "else",
-                "full price"
+                "number/multiply",
+                "amount",
+                [
+                  "number/subtract",
+                  1,
+                  "rate"
+                ]
               ]
             ]
           ],
-          "source": "[\"begin\",\n  [\"define\", \"total\", 155],\n  [\"cond\",\n    [[\"number/greaterThan\", \"total\", 100], \"discount\"],\n    [\"else\", \"full price\"]]]"
-        }
-      ]
+          [
+            "discounted",
+            155,
+            0.1
+          ]
+        ],
+        "source": "[\n  \"let\",\n  [\n    [\n      \"discounted\",\n      [\n        \"fn\",\n        [\n          \"amount\",\n          \"rate\"\n        ],\n        [\n          \"*\",\n          \"amount\",\n          [\n            \"-\",\n            1,\n            \"rate\"\n          ]\n        ]\n      ]\n    ]\n  ],\n  [\n    \"discounted\",\n    155,\n    0.1\n  ]\n]"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "first-program",
-      15,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "first-program-section-15",
-          "program": [
+      "quote",
+      "first-program"
+    ],
+    13,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "first-program-section-13",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Try a total of `80`."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Step 7: Put it together"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Now combine everything into the calculator. A function that takes a list of prices adds them up, works out the discount, and returns a record, so the result shows each part of the checkout:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "first-program",
-      16,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Checkout calculator",
-          "program": [
-            "begin",
-            [
-              "define",
-              "rate",
-              [
-                "lambda",
-                [
-                  "total"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "number/greaterThan",
-                      "total",
-                      100
-                    ],
-                    0.1
-                  ],
-                  [
-                    "else",
-                    0
-                  ]
+              {
+                "text": [
+                  "Change `0.1` to `0.25` and the result changes with it."
                 ]
-              ]
-            ],
-            [
-              "define",
-              "receipt",
-              [
-                "lambda",
-                [
-                  "total"
-                ],
-                {
-                  "total": "total",
-                  "discount": [
-                    "number/multiply",
-                    "total",
-                    [
-                      "rate",
-                      "total"
-                    ]
-                  ],
-                  "pay": [
-                    "number/multiply",
-                    "total",
-                    [
-                      "number/subtract",
-                      1,
-                      [
-                        "rate",
-                        "total"
-                      ]
-                    ]
-                  ]
-                }
-              ]
-            ],
-            [
-              "define",
-              "checkout",
-              [
-                "lambda",
-                [
-                  "prices"
-                ],
-                [
-                  "receipt",
-                  [
-                    "aggregate/sum",
-                    "prices"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "checkout",
-              [
-                "array/make",
-                120,
-                35
-              ]
+              }
             ]
           ],
-          "source": "[\"begin\",\n  [\"define\", \"rate\",\n    [\"lambda\", [\"total\"],\n      [\"cond\",\n        [[\"number/greaterThan\", \"total\", 100], 0.1],\n        [\"else\", 0]]]],\n  [\"define\", \"receipt\",\n    [\"lambda\", [\"total\"],\n      {\"total\": \"total\",\n       \"discount\": [\"number/multiply\", \"total\", [\"rate\", \"total\"]],\n       \"pay\": [\"number/multiply\", \"total\", [\"number/subtract\", 1, [\"rate\", \"total\"]]]}]],\n  [\"define\", \"checkout\",\n    [\"lambda\", [\"prices\"],\n      [\"receipt\", [\"aggregate/sum\", \"prices\"]]]],\n  [\"checkout\", [\"array/make\", 120, 35]]]"
-        }
-      ]
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 6: Make a decision"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Only large orders get the discount. `cond` checks conditions in order and returns the result next to the first one that holds:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "first-program",
-      17,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "first-program-section-17",
-          "program": [
+      "quote",
+      "first-program"
+    ],
+    14,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "A decision",
+        "program": [
+          "begin",
+          [
+            "define",
+            "total",
+            155
+          ],
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "total",
+                100
+              ],
+              "discount"
+            ],
+            [
+              "else",
+              "full price"
+            ]
+          ]
+        ],
+        "source": "[\n  \"let\",\n  [\n    [\n      \"total\",\n      155\n    ]\n  ],\n  [\n    \"if\",\n    [\n      \">\",\n      \"total\",\n      100\n    ],\n    [\n      \"quote\",\n      \"discount\"\n    ],\n    [\n      \"quote\",\n      \"full price\"\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "first-program"
+    ],
+    15,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "first-program-section-15",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "text": [
+                  "Try a total of `80`."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Change the prices in `[\"array/make\", 120, 35]` to `40, 35` and the discount disappears."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 7: Put it together"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "What we built"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "We wrote a working program in plain JSON. Along the way we used values, calls, names, functions, decisions, and records, which is most of the core language. Because the program is JSON, you could store it in a database, send it over HTTP, or have another program write it.",
-                    "Next, the tutorial [Build a family tree](#family-tree) uses the same JSON to ask questions of a logic database. To look up the forms used here, see [Special forms](#special-forms); to learn how names work, read [Names, scope, and environments](#names-and-scope)."
-                  ]
-                }
-              ]
+              "quote",
+              {
+                "text": [
+                  "Now combine everything into the calculator. A function that takes a list of prices adds them up, works out the discount, and returns a record, so the result shows each part of the checkout:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "first-program"
+    ],
+    16,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Checkout calculator",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"rate\",\n      [\n        \"fn\",\n        [\n          \"total\"\n        ],\n        [\n          \"if\",\n          [\n            \">\",\n            \"total\",\n            100\n          ],\n          [\n            \"rat\",\n            1,\n            10\n          ],\n          0\n        ]\n      ]\n    ],\n    [\n      \"receipt\",\n      [\n        \"fn\",\n        [\n          \"total\"\n        ],\n        {\n          \"total\": \"total\",\n          \"discount\": [\n            \"*\",\n            \"total\",\n            [\n              \"rate\",\n              \"total\"\n            ]\n          ],\n          \"pay\": [\n            \"*\",\n            \"total\",\n            [\n              \"-\",\n              1,\n              [\n                \"rate\",\n                \"total\"\n              ]\n            ]\n          ]\n        }\n      ]\n    ],\n    [\n      \"sum\",\n      [\n        \"fn\",\n        [\n          \"xs\"\n        ],\n        [\n          \"fold\",\n          [\n            \"fn\",\n            [\n              \"a\",\n              \"x\"\n            ],\n            [\n              \"+\",\n              \"a\",\n              \"x\"\n            ]\n          ],\n          0,\n          \"xs\"\n        ]\n      ]\n    ],\n    [\n      \"checkout\",\n      [\n        \"fn\",\n        [\n          \"prices\"\n        ],\n        [\n          \"receipt\",\n          [\n            \"sum\",\n            \"prices\"\n          ]\n        ]\n      ]\n    ]\n  ],\n  [\n    \"checkout\",\n    [\n      \"list\",\n      120,\n      35\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "first-program"
+    ],
+    17,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "first-program-section-17",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Change the prices in `[\"array/make\", 120, 35]` to `40, 35` and the discount disappears."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "What we built"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "We wrote a working program in plain JSON. Along the way we used values, calls, names, functions, decisions, and records, which is most of the core language. Because the program is JSON, you could store it in a database, send it over HTTP, or have another program write it.",
+                  "Next, the tutorial [Build a family tree](#family-tree) uses the same JSON to ask questions of a logic database. To look up the forms used here, see [Special forms](#special-forms); to learn how names work, read [Names, scope, and environments](#names-and-scope)."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
     ]
   ]
 ]

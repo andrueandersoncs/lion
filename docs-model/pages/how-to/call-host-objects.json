@@ -2,460 +2,432 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "call-host-objects",
-      "how-to",
-      26,
-      "Call JavaScript objects and methods",
+      "quote",
+      "call-host-objects"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    26,
+    [
+      "quote",
+      "Call JavaScript objects and methods"
+    ],
+    [
+      "quote",
       "Read properties, call methods, construct classes, and pass Lion functions to JavaScript callbacks."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "call-host-objects",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "call-host-objects-section-1",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "This guide shows how to work with JavaScript values that your host puts in the environment, using the `object` and `func` modules."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Read values"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`object/get` reads one key; `object/get-path` follows a dot path, with numbers for list positions:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
+      "quote",
+      "call-host-objects"
+    ],
+    1,
     [
-      "doc_block",
-      "call-host-objects",
-      2,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Read values",
-          "program": [
-            "begin",
-            [
-              "define",
-              "config",
-              [
-                "quote",
-                {
-                  "users": [
-                    {
-                      "name": "ana"
-                    },
-                    {
-                      "name": "bo"
-                    }
-                  ],
-                  "port": 8080
-                }
-              ]
-            ],
-            {
-              "port": [
-                "object/get",
-                "config",
-                "port"
-              ],
-              "second": [
-                "object/get-path",
-                "config",
-                "users.1.name"
-              ],
-              "keys": [
-                "object/keys",
-                "config"
-              ]
-            }
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "call-host-objects-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\"begin\",\n  [\"define\", \"config\", [\"quote\", {\"users\": [{\"name\": \"ana\"}, {\"name\": \"bo\"}], \"port\": 8080}]],\n  {\"port\": [\"object/get\", \"config\", \"port\"],\n   \"second\": [\"object/get-path\", \"config\", \"users.1.name\"],\n   \"keys\": [\"object/keys\", \"config\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "call-host-objects",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "call-host-objects-section-3",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A record in a program evaluates its values, and a list inside it would be a call, so the data here is quoted."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Call a method"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`object/call-method` calls a method by name with `this` set to the value. Every method function works on any value except `null`, including strings and lists:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "This guide shows how to work with JavaScript values that your host puts in the environment, using the `object` and `func` modules."
+                ]
+              }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "call-host-objects",
-      4,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Call a method",
-          "program": {
-            "upper": [
-              "object/call-method",
-              "lion",
-              "toUpperCase"
-            ],
-            "padded": [
-              "object/call-method",
-              "7",
-              "padStart",
-              3,
-              "0"
-            ],
-            "joined": [
-              "object/call-method",
-              [
-                "array/make",
-                "a",
-                "b"
-              ],
-              "join",
-              "-"
-            ]
-          },
-          "source": "{\"upper\": [\"object/call-method\", \"lion\", \"toUpperCase\"],\n \"padded\": [\"object/call-method\", \"7\", \"padStart\", 3, \"0\"],\n \"joined\": [\"object/call-method\", [\"array/make\", \"a\", \"b\"], \"join\", \"-\"]}"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "call-host-objects",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "call-host-objects-section-5",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`object/call-method-path` follows a dot path through objects and calls the method at its end, such as `\"console.log\"` on a host value or `\"user.name.trim\"` on a record."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Construct an instance"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "When the host binds a class, `object/new` constructs it:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "call-host-objects",
-      6,
-      "code",
-      [
-        "quote",
-        {
-          "code": "const env = { ...stdlib, URL };\nawait Effect.runPromise(run(\n  [\"object/get\", [\"object/new\", \"URL\", \"https://lionlang.dev/docs\"], \"pathname\"], env));\n// => \"/docs\"",
-          "lang": "ts"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "call-host-objects",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "call-host-objects-section-7",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Pass a Lion function to JavaScript"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Lion functions return Effects, which JavaScript callbacks cannot use. `func/callback` wraps a Lion function so JavaScript can call it: the result comes back as a value, or as a Promise when the function's work is asynchronous. It keeps the relations and names of the program that created it."
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "call-host-objects",
-      8,
-      "code",
-      [
-        "quote",
-        {
-          "code": "[\"object/call-method\", \"button\", \"addEventListener\", \"click\",\n  [\"func/callback\", [\"lambda\", [\"event\"], [\"console/log\", \"clicked\"]]]]",
-          "lang": "json"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "call-host-objects",
-      9,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "call-host-objects-section-9",
-          "program": [
+          ],
+          [
             "ui/heading",
             [
               "quote",
               {
                 "level": 2,
-                "text": "Prepare functions in advance"
+                "text": "Read values"
               }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "call-host-objects",
-      10,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Partial application",
-          "program": [
-            "begin",
-            [
-              "define",
-              "addTax",
-              [
-                "func/partial",
-                "number/multiply",
-                1.25
-              ]
-            ],
-            [
-              "array/map",
-              [
-                "array/make",
-                10,
-                20
-              ],
-              "addTax"
-            ]
           ],
-          "source": "[\"begin\",\n  [\"define\", \"addTax\", [\"func/partial\", \"number/multiply\", 1.25]],\n  [\"array/map\", [\"array/make\", 10, 20], \"addTax\"]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "call-host-objects",
-      11,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "call-host-objects-section-11",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`func/bind` fixes `this` and leading arguments, and `func/apply` calls a function with a given `this`, the arguments given, and the items of its last argument, a list, as JavaScript's `Function.prototype.apply` does."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Related"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "[The `object` module](#module-object) and [the `func` module](#module-func) in the reference.",
-                    "[Add your own functions and algorithms](#extend-with-host-code)."
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "`object/get` reads one key; `object/get-path` follows a dot path, with numbers for list positions:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "call-host-objects"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Read values",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"config\",\n      [\n        \"quote\",\n        {\n          \"users\": [\n            {\n              \"name\": \"ana\"\n            },\n            {\n              \"name\": \"bo\"\n            }\n          ],\n          \"port\": 8080\n        }\n      ]\n    ]\n  ],\n  {\n    \"port\": [\n      \"get\",\n      \"config\",\n      [\n        \"quote\",\n        \"port\"\n      ]\n    ],\n    \"firstUser\": [\n      \"get\",\n      [\n        \"nth\",\n        [\n          \"get\",\n          \"config\",\n          [\n            \"quote\",\n            \"users\"\n          ]\n        ],\n        0\n      ],\n      [\n        \"quote\",\n        \"name\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "call-host-objects"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "call-host-objects-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A record in a program evaluates its values, and a list inside it would be a call, so the data here is quoted."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Call a method"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`object/call-method` calls a method by name with `this` set to the value. Every method function works on any value except `null`, including strings and lists:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "call-host-objects"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Call a method",
+        "source": "{\n  \"lower\": [\n    \"str/lower\",\n    [\n      \"quote\",\n      \"LION\"\n    ]\n  ],\n  \"trimmed\": [\n    \"str/trim\",\n    [\n      \"quote\",\n      \"  lion  \"\n    ]\n  ],\n  \"parts\": [\n    \"str/split\",\n    [\n      \"quote\",\n      \"a:b:c\"\n    ],\n    [\n      \"quote\",\n      \":\"\n    ]\n  ]\n}"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "call-host-objects"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "call-host-objects-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`object/call-method-path` follows a dot path through objects and calls the method at its end, such as `\"console.log\"` on a host value or `\"user.name.trim\"` on a record."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Construct an instance"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "When the host binds a class, `object/new` constructs it:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "call-host-objects"
+    ],
+    6,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "const env = { ...stdlib, URL };\nawait Effect.runPromise(run(\n  [\"object/get\", [\"object/new\", \"URL\", \"https://lionlang.dev/docs\"], \"pathname\"], env));\n// => \"/docs\"",
+        "lang": "ts"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "call-host-objects"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "call-host-objects-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Pass a Lion function to JavaScript"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Lion functions return Effects, which JavaScript callbacks cannot use. `func/callback` wraps a Lion function so JavaScript can call it: the result comes back as a value, or as a Promise when the function's work is asynchronous. It keeps the relations and names of the program that created it."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "call-host-objects"
+    ],
+    8,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "[\"object/call-method\", \"button\", \"addEventListener\", \"click\",\n  [\"func/callback\", [\"lambda\", [\"event\"], [\"console/log\", \"clicked\"]]]]",
+        "lang": "json"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "call-host-objects"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "call-host-objects-section-9",
+        "program": [
+          "ui/heading",
+          [
+            "quote",
+            {
+              "level": 2,
+              "text": "Prepare functions in advance"
+            }
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "call-host-objects"
+    ],
+    10,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Partial application",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"addTax\",\n      [\n        \"fn\",\n        [\n          \"price\"\n        ],\n        [\n          \"*\",\n          \"price\",\n          [\n            \"rat\",\n            5,\n            4\n          ]\n        ]\n      ]\n    ]\n  ],\n  [\n    \"map\",\n    \"addTax\",\n    [\n      \"list\",\n      10,\n      20,\n      40\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "call-host-objects"
+    ],
+    11,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "call-host-objects-section-11",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`func/bind` fixes `this` and leading arguments, and `func/apply` calls a function with a given `this`, the arguments given, and the items of its last argument, a list, as JavaScript's `Function.prototype.apply` does."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Related"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "[The `object` module](#module-object) and [the `func` module](#module-func) in the reference.",
+                  "[Add your own functions and algorithms](#extend-with-host-code)."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
     ]
   ]
 ]

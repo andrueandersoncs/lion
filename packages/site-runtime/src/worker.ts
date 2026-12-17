@@ -7,7 +7,6 @@ import { createUiSession, type UiSession } from "@lionlang/ui/session";
 import { isUiNode } from "@lionlang/ui/types";
 import { runPlanTask } from "@lionlang/ui/why-answers";
 import { classifyWorkerRpcKind } from "@lionlang/ui/worker-rpc";
-import { Cause, Effect, Exit, Scheduler } from "effect";
 import {
   describeError,
   type EvaluateRequest,
@@ -56,7 +55,7 @@ type UiWorkerResponse =
 
 const sessions = new Map<string, UiSession>();
 
-const getSession = (name: string) => {
+const getSession = (name: string): UiSession => {
   let session = sessions.get(name);
   if (!session) {
     session = createUiSession();
@@ -78,22 +77,16 @@ const runUiRequest = async (
         })()
       : getSession(request.session);
 
-  let effect: Effect.Effect<unknown, unknown>;
-  if (request.type === "ui:load") {
-    effect = session.load(request.source);
-  } else if (request.type === "ui:step") {
-    effect = session.step(request.source);
-  } else {
-    effect = session.dispatch(request.action, request.value);
-  }
-
-  const exit = await Effect.runPromiseExit(
-    effect.pipe(Effect.provideService(Scheduler.PreventSchedulerYield, true))
-  );
-  const ms = performance.now() - started;
-
-  if (Exit.isSuccess(exit)) {
-    const value = exit.value;
+  try {
+    let value: unknown;
+    if (request.type === "ui:load") {
+      value = await session.load(request.source);
+    } else if (request.type === "ui:step") {
+      value = await session.step(request.source);
+    } else {
+      value = await session.dispatch(request.action, request.value);
+    }
+    const ms = performance.now() - started;
     return {
       id: request.id,
       ms,
@@ -101,13 +94,15 @@ const runUiRequest = async (
       ui: isUiNode(value) ? value : undefined,
       value: formatValue(value),
     };
+  } catch (error) {
+    const ms = performance.now() - started;
+    return {
+      error: describeError(error),
+      id: request.id,
+      ms,
+      ok: false,
+    };
   }
-  return {
-    error: describeError(Cause.squash(exit.cause)),
-    id: request.id,
-    ms,
-    ok: false,
-  };
 };
 
 self.addEventListener("message", (event: MessageEvent<WorkerRequest>) => {

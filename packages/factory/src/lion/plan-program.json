@@ -1,7 +1,8 @@
-["begin",
- ["relation","produce",["hole","choice"]],
- ["relation","filled",["hole"]],
- ["relation","conflict",["id"]],
- ["rule",["filled","?h"],["produce","?h","?c"]],
- ["rule",["conflict",1],["produce","?h","?a"],["produce","?h","?b"],["not",["=","?a","?b"]]]
+[
+  "begin",
+  ["rel", "produce", ["quote", ["any", "any"]]],
+  ["rel", "filled", ["quote", ["any"]]],
+  ["rel", "conflict", ["quote", ["any"]]],
+  ["rule", "r_filled", ["filled", "?h"], ["produce", "?h", "?c"]],
+  ["rule", "r_conflict", ["conflict", 1], ["produce", "?h", "?a"], ["produce", "?h", "?b"], ["when", ["not", ["=", "?a", "?b"]]]]
 ]

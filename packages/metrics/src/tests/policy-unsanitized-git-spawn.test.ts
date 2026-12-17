@@ -1,22 +1,20 @@
 /**
  * Property-based tests for the `unsanitized-git-spawn` modular policy invariant
- * and its verified kernel (`git-spawn-env-kernel.ts`).
+ * and its decision kernel (`git-spawn-env-kernel.ts`).
  */
-import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Arbitrary, Effect, Schema } from "effect";
+import { Arbitrary, Schema } from "effect";
 import {
   gitSpawnEnvSafe,
   requiresExplicitGitEnv,
 } from "../git-spawn-env-kernel.ts";
-import { load } from "../lion.ts";
 import {
   auditGitSpawnsInSource,
   collectUnsanitizedGitSpawnAtoms,
   unsanitizedGitSpawnExtension,
 } from "../policy/unsanitized-git-spawn.ts";
 import { evaluateRepoPolicy } from "../policy.ts";
-import { CORE, REPOSITORY } from "../sources.ts";
+import { REPOSITORY } from "../sources.ts";
 import { emptyFacts, policyProgram } from "./policy-test-helpers.ts";
 
 const IDENT_RE = /^[a-z][a-zA-Z0-9]{1,8}$/;
@@ -95,7 +93,6 @@ describe("unsanitized-git-spawn modular policy invariant", () => {
         { file: "packages/metrics/src/sample.ts", line: 1, safe: true },
       ]);
 
-      // Stage-6: raw process.env or { ...process.env, ... } leaks parent GIT_DIR/GIT_WORK_TREE and must fail closed
       expect(gitSpawnEnvSafe(true, false, true, true)).toBe(false);
       expect(gitSpawnEnvSafe(false, true, true, true)).toBe(false);
       expect(gitSpawnEnvSafe(false, false, true, true)).toBe(true);
@@ -145,7 +142,7 @@ describe("unsanitized-git-spawn modular policy invariant", () => {
     { arbitrary: { runs: 30 } }
   );
 
-  it.effect.prop(
+  it.prop(
     "Datalog rule flags unsanitized-git-spawn on synthetic unsafe facts and passes cleanly on live repo",
     {
       lineNo: Arbitrary.schema(
@@ -153,37 +150,31 @@ describe("unsanitized-git-spawn modular policy invariant", () => {
       ),
       slug: identArb,
     },
-    ({ lineNo, slug }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const file = `packages/metrics/src/tests/${slug}.test.ts`;
-        const report = yield* evaluateRepoPolicy(
-          lion,
-          policyProgram,
-          emptyFacts({
-            extraAtoms: [["git_spawn_env", ["quote", file], lineNo, false]],
-          })
-        );
-        const match = report.violations.find(
-          (v) => v.kind === "unsanitized-git-spawn" && v.subject === file
-        );
-        expect(match).toBeDefined();
-        expect(match?.detail).toContain(`line ${lineNo}`);
-        expect(match?.proofValid).toBe(true);
+    ({ lineNo, slug }) => {
+      const file = `packages/metrics/src/tests/${slug}.test.ts`;
+      const report = evaluateRepoPolicy(
+        policyProgram,
+        emptyFacts({
+          extraAtoms: [["git_spawn_env", ["quote", file], lineNo, false]],
+        })
+      );
+      const match = report.violations.find(
+        (v) => v.kind === "unsanitized-git-spawn" && v.subject === file
+      );
+      expect(match).toBeDefined();
+      expect(match?.detail).toContain(`line ${lineNo}`);
+      expect(match?.proofValid).toBe(true);
 
-        const liveAtoms = collectUnsanitizedGitSpawnAtoms(REPOSITORY);
-        const liveReport = yield* evaluateRepoPolicy(
-          lion,
-          policyProgram,
-          emptyFacts({ extraAtoms: liveAtoms })
-        );
-        expect(
-          liveReport.violations.filter(
-            (v) => v.kind === "unsanitized-git-spawn"
-          )
-        ).toEqual([]);
-        expect(unsanitizedGitSpawnExtension.name).toBe("unsanitized-git-spawn");
-      }),
+      const liveAtoms = collectUnsanitizedGitSpawnAtoms(REPOSITORY);
+      const liveReport = evaluateRepoPolicy(
+        policyProgram,
+        emptyFacts({ extraAtoms: liveAtoms })
+      );
+      expect(
+        liveReport.violations.filter((v) => v.kind === "unsanitized-git-spawn")
+      ).toEqual([]);
+      expect(unsanitizedGitSpawnExtension.name).toBe("unsanitized-git-spawn");
+    },
     { arbitrary: { runs: 2 } }
   );
 });

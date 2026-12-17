@@ -2,18 +2,18 @@
 
 # Lion
 
-Lion is a JSON-native Lisp with an in-memory Datalog logic database, exact rational arithmetic, counterfactual queries (`assuming`), causal explanations (`why`), and a zero-binary proof kernel (`proof/prove`). Every Lion program is valid JSON — diffable in Git, verifiable statically with `lion check`, and embeddable in Bun, Node, or any browser Web Worker.
+Lion is a JSON-native Lisp unifying five mathematical engines in one zero-dependency TypeScript kernel: functional Lisp with exact rationals and algebraic effects, three-valued WFS Datalog+-, a 9-primitive De Bruijn proof kernel with SAT/LRA/LIA/SOS solvers, TLA+/fairness state-machine verification, and Layer-B bitemporal/Merkle storage algebras. Mapped 1:1 to Lean 4.21.0 proofs in `.lion/proofs/kernel-v2/` with zero self-hosting. Every Lion program is valid JSON — diffable in Git, verifiable statically with `lion check`, and embeddable in Bun, Node, or any browser Web Worker.
 
 ## Why Lion?
 
 | Capability | **Lion** | OPA / Rego | JSONLogic | Cedar | SQLite | Z3 |
 |---|---|---|---|---|---|---|
 | Valid JSON AST (zero custom parser) | Yes | No | Yes | No | No | No |
-| Recursive Datalog rules & aggregates | Yes | Partial | No | No | CTEs | No |
+| 3-valued WFS Datalog+- & Skolem chase | Yes | Partial | No | No | CTEs | No |
 | Exact rationals & integers (`1/3`, `2^53+1`) | Yes | No (float) | No (float) | Int64 | No | Yes |
 | Positive **and** negative `why` trees | Yes | No | No | No | No | Unsat core |
 | Non-mutating `assuming` counterfactuals | Yes | No | No | No | Savepoints | Push/Pop |
-| Zero-binary SMT / invariant proofs | Yes | No | No | Analyzer | No | Native C++ |
+| Zero-binary De Bruijn proof & TLA+ kernel | Yes | No | No | Analyzer | No | Native C++ |
 | Runs in-memory in browser Web Workers | Yes | WASM | Yes | WASM | WASM | WASM |
 
 ## Quickstart
@@ -22,50 +22,54 @@ Lion is a JSON-native Lisp with an in-memory Datalog logic database, exact ratio
 npm install @lionlang/core
 ```
 
-Use `createSession()` with the typed TypeScript DSL (`@lionlang/core/dsl`) — no Effect imports required (`@lionlang/core/effect` is also exported for Effect v4 callers):
+Pure strict TypeScript with zero runtime dependencies — create a stateful 5-in-1 kernel session directly with `createKernel()`:
 
 ```ts
-import { createSession } from "@lionlang/core";
-import { l } from "@lionlang/core/dsl";
+import { createKernel, isDataVal, valToJson } from "@lionlang/core";
 
-const stage = l.rel("stage", ["id", "status"] as const, { key: ["id"] });
-const ready = l.rel("ready", ["id"] as const);
-const session = createSession();
+const kernel = createKernel();
 
-await session.eval(
-  l.begin(
-    stage.decl,
-    ready.decl,
-    l.fact(stage("task-1", "pending"), stage("task-2", "approved")),
-    l.rule(ready(l.var("id")), stage(l.var("id"), "approved"))
-  )
-);
+kernel.eval([
+  "begin",
+  ["rel", "stage", ["quote", ["str", "str"]]],
+  ["rel", "ready", ["quote", ["str"]]],
+  ["fact", "stage", ["quote", "task-1"], ["quote", "pending"]],
+  ["fact", "stage", ["quote", "task-2"], ["quote", "approved"]],
+  ["rule", "r-ready", ["ready", "?id"], ["stage", "?id", ["quote", "approved"]]]
+]);
 
-const rows = await session.query(ready(l.var("id"))); // [{ id: "task-2" }]
-const preview = await session.assuming([l.fact(stage("task-1", "approved"))], l.find(l.var("id"), ready(l.var("id")))); // ["task-1", "task-2"]
-const whyNo = await session.why(ready("task-1")); // { absent: ["ready", "task-1"], but: { ... } }
+const rows = kernel.eval(["query", ["ready", "?id"]]); // ok([{ "?id": "task-2" }])
+const preview = kernel.eval([
+  "assuming",
+  [["stage", ["quote", "task-1"], ["quote", "approved"]]],
+  ["query", ["ready", "?id"]]
+]); // ok([{ "?id": "task-1" }, { "?id": "task-2" }])
+const whyNo = kernel.eval(["why", ["ready", ["quote", "task-1"]]]);
+if (whyNo.tag === "ok" && isDataVal(whyNo.value)) {
+  console.log(valToJson(whyNo.value)); // { kind: "absent", ... }
+}
 ```
 
-## Three Things Lion Does Together
+## Five Engines in One Kernel
 
-1. **Causal `why` for both true and false results**: `session.why(ready("task-2"))` returns the derivation tree down to base facts; `session.why(ready("task-1"))` explains exactly which rule premise failed.
-2. **Zero-mutation `assuming` dry-runs**: `session.assuming([l.fact(...), l.retract(...)], expr)` evaluates policies, queries, or `snapshot()` previews against a hypothetical database state without mutating the live database.
-3. **Exact-rational `proof/prove`**: Prove arithmetic bounds and transition invariants in pure JS with exact rationals (`["proof/prove", ["not", ["and", ["value/integer?", "?m"], ["number/greaterThan", "?m", 10], ["number/lessThan", "?m", 5]]]]`), returning machine-checkable proof certificates.
+1. **Lisp Core**: Exact Q rationals (`rat`), canonical values, ADT pattern matching (`adt`, `match`), one-shot linear algebraic effects (`perform`, `handle`, `raise`, `catch`), cycle-safe thunks (`delay`, `force`), typed holes (`hole`), and capability-gated `eval`.
+2. **Datalog+- Engine**: Three-valued Well-Founded Semantics over the 4-valued epistemic bilattice (`bel/T`, `bel/F`, `bel/U`, `bel/C`), CALM Z-sets, Skolem chase (`exists`), EGD congruence, deferred rule-safe `when`/`bind`, non-mutating `assuming`, and `why` provenance.
+3. **De Bruijn Proof Kernel & Solvers**: Tiny 9-primitive checker (`verify`) certifying CDCL SAT/RUP (`sat`), exact-Q Farkas/LIA (`lra`, `lia`), LDL^T SOS polynomials (`sos`), and grounded WFS derivations (`wfs`) produced by `prove`.
+4. **TLA+ Temporal & Disambiguation Engine**: Finite-state safety, Tarjan SCC WF/SF fair liveness with ranking certificates, stuttering refinement, safety-only symmetry (`check-system`), and Decision #10 minimax probe selection (`disambiguate`).
+5. **Layer-B Storage Algebras**: Bitemporal `(tx, valid)` log with physical excision and audit trail (`bitemp/*`), history-independent SHA-256 Prolly Merkle roots (`prolly-root`), 3-way merge (`merge-kv3`), and OCC `VersionedStore` (`store/*`).
 
-## Curated `@lionlang/core` Entrypoints (10 Exports)
+## Unified `@lionlang/core` API
 
-| Subpath | Purpose |
+`@lionlang/core` exports its complete 5-in-1 surface from one zero-dependency entrypoint:
+
+| Group | Exports |
 |---|---|
-| `@lionlang/core` | Promise/sync facade (`createSession`, `evalLion`, `query`, `find`, `why`, `assuming`, `prove`, `check`, `snapshot`, `loadDatabase`, `bundleProgram`) |
-| `@lionlang/core/effect` | Effect v4 runtime (`run`, `runWithMetrics`, `watch`, journals, CALM, ontology, reconciler) |
-| `@lionlang/core/dsl` | Fluent typed `l` builder (`l.rel`, `l.var`, `l.rule`, `l.assuming`, `l.why`, `l.prove`) |
-| `@lionlang/core/logic` | `LogicDatabase`, Datomic views, Prolly trees, WAL, solvers, CALM, ontology, reconciler |
-| `@lionlang/core/evaluation` | Evaluator, JSON/wire codecs, incomplete hole execution, limits, profiler |
-| `@lionlang/core/analysis` | Static analyzer, pointer diagnostics, lint rules, RFC 6902 autofix, static module bundler |
-| `@lionlang/core/modules` | Standard library registries (`stdlib`, `safeStdlib`, `UNSAFE_STDLIB_NAMES`) |
-| `@lionlang/core/numbers` | Exact rational/decimal math and `NotJson` guard |
-| `@lionlang/core/schemas` | Effect Schema AST validators and `SPECIAL_FORM_NAMES` |
-| `@lionlang/core/errors` | Typed error classes (`LogicError`, `PermissionError`, `ConflictError`) |
+| Kernel & Eval | `createKernel`, `evaluate`, `KernelState`, `defaultEnv`, `makeHostFn`, `runEval`, `runIncomplete`, `SPECIAL_FORM_NAMES`, `PRIM_NAMES` |
+| Datalog+- & Snapshots | `DatalogEngine`, `saveDatabase`, `loadDatabase`, `snapshotDatabase`, `CongruenceEngine` |
+| Proof Kernel & Solvers | `verifyProof`, `solveSat`, `solveLRA`, `solveLIA`, `solveSOS`, `solveSmt`, `checkWfsCert`, `checkRupCert`, `checkFarkasSplitCert`, `checkSosCert` |
+| Temporal & Disambiguation | `checkSafety`, `checkSymbolicSafety`, `checkFairLiveness`, `checkRefinement`, `checkSymmetrySafety`, `findDistinguishingProbe` |
+| Storage & Canonical Values | `VersionedStore`, `BitemporalStore`, `prollyRoot`, `mergeKv3`, `encodeWire`, `decodeWire`, `valFromJson`, `valToJson`, `fits`, `schemaIncludes`, `formatLionProgram` |
+| Static Analysis | `analyze`, `lint`, `extractHoles`, `fillHoleAtPointer`, `lionProgramJsonSchema`, `classifyEffectTier` |
 
 ## Command Line (12 Subcommands)
 
@@ -77,7 +81,7 @@ bun add --dev @lionlang/cli
 |---|---|
 | `lion [files...]` | Evaluate files (auto-linking top-level imports), `-e`/`--eval`, or `-` stdin against optional `--database` & `--bind` |
 | `lion check` | Static analyzer & Datalog lint with JSON-pointer diagnostics |
-| `lion bundle` | Link multi-file `["import", ...]` programs into one self-contained JSON artifact |
+| `lion bundle` | Link multi-file programs into one self-contained JSON artifact |
 | `lion inspect` | Summarize relations, schemas, foreign keys, and CALM stratification as JSON |
 | `lion diff` | Semantic database & counterfactual `--apply`/`--eval` diff (`--derived`) |
 | `lion fmt` | Canonical JSON formatting check & normalization |
@@ -101,25 +105,25 @@ From a built checkout run `bun run packages/factory/src/cli.ts scout factory`. T
 
 ## Make this true
 
-After the workspace build, run `bun packages/examples/make-true.ts` or open **Make this true** in Factory Studio. Allow Bo to deploy without ever granting publishing access. Lion searches ordered edits, checks the cheapest safe sequence, and reports unfinished search separately. Try **Make this true** beside a why explanation or call `plan/make-true` with a quoted request. Inspect the full change list and check the proposal with `plan/verify?` before approving sandbox replay. The examples include enabling all 128 hosts, typed holes, profit with protected contracts and surviving any single node failure. For eligible rule programs, two decision diagrams certify cost and tie order without enumerating every sequence. Run `bun .lion/proofs/scale/bench.ts` for real Lion imports, a damaged Factory copy and generated workloads. Results include full evidence sizes and checking time. Add `requirements` over observed facts to continue past failed concrete checks. The examples also synthesize an executable Lion function and verify a refrigerated delivery under a capacity constraint.
+After the workspace build, run `bun packages/examples/make-true.ts` or open **Make this true** in Factory Studio. Allow Bo to deploy without ever granting publishing access. Lion searches ordered edits, checks the cheapest safe sequence, and reports unfinished search separately. Try **Make this true** beside a why explanation or call `plan/make-true` with a quoted request. Inspect the full change list and check the proposal with `plan/verify?` before approving sandbox replay. Run `bun .lion/proofs/scale/bench.ts` for real Lion imports, a damaged Factory copy and generated workloads.
 
 ## Workspace Packages
 
 ```text
 packages/
-  core/         @lionlang/core — evaluator, Datalog±, proofs, Prolly/WAL/CALM, 10 public exports
-  cli/          @lionlang/cli — 12-subcommand Effect CLI (incl. dis & explain), Web Worker emitter, and 5-tool MCP server
+  core/         @lionlang/core — unified 5-in-1 TypeScript kernel (zero runtime deps, zero self-hosting, mapped 1:1 to Lean 4 kernel-v2)
+  cli/          @lionlang/cli — 12-subcommand pure Node CLI (incl. dis & explain), Web Worker emitter, and 5-tool MCP server
   store/        @lionlang/store — file://, sqlite://, HTTP, S3/R2 (SigV4), and browser IndexedDB object stores
   contracts/    @lionlang/contracts — AsyncAPI/OpenAPI/Avro ingestion & diffContracts blast radius
   arch/         @lionlang/arch — private verification of Lion’s own model and import graph
   factory/      @lionlang/factory — Open Factory Spec v0.1 verifier, Antigravity ACP runtime, intent DB & @lionlang/ui console
   server/       @lionlang/server — HTTP/SSE/DIS push & Streamable MCP host and RemoteDistributedReplica SDK
-  ui/           @lionlang/ui — declarative ui/* primitives, DOM renderer & formal UI/UX verification
+  ui/           @lionlang/ui — declarative ui/* primitives, DOM/SSR renderer & formal UI/UX verification
   repl/         @lionlang/repl — private graph and proof inspector built into Factory Studio
-  typesafe-ai/  @lionlang/typesafe-ai — TypeSafe AI Jev bindings & shadow proxy
-  examples/     runnable Lion JSON studios & unified billing/contracts blueprint
+  typesafe-ai/  @lionlang/typesafe-ai — TypeSafe AI Jev algebraic-effect host bridge & Understudy shadow proxy
+  examples/     runnable 5-in-1 Lion JSON studios & unified billing/contracts blueprint
   site-runtime/ Diátaxis docs compiler & Web Worker playground (lionlang.dev)
-  metrics/      verified-kernel extraction, benchmarks, mutation, policy, and release tools
+  metrics/      benchmarks, mutation, policy, oracle, and release tools
 ```
 
 ## Documentation & Reference

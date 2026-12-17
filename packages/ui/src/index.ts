@@ -2,7 +2,7 @@
  * `@lionlang/ui`: Pure JSON UI bindings and stateful/streaming sessions for Lion.
  */
 
-export { makeUiBindings } from "./bindings.ts";
+export { makeUiBindings, makeUiKernelBindings } from "./bindings.ts";
 export {
   buildDuckBoxTableUiNode,
   buildMonotonicProgressUiNode,

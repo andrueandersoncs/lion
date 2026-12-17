@@ -2,722 +2,583 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "transform-lists",
-      "how-to",
-      4,
-      "Transform lists",
+      "quote",
+      "transform-lists"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    4,
+    [
+      "quote",
+      "Transform lists"
+    ],
+    [
+      "quote",
       "Make lists, map over them, filter them, flatten them, and fold them into a single value."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "transform-lists",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "transform-lists-section-1",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "This guide shows how to work with lists using the `array` module and lambdas."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Make a list"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "An array in a program is a call, so `[1, 2, 3]` on its own fails: `1` is not a function. Make a list with `array/make`, which evaluates its arguments, or with `quote`, which takes the list as written:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
+      "quote",
+      "transform-lists"
+    ],
+    1,
     [
-      "doc_block",
-      "transform-lists",
-      2,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Make lists",
-          "program": {
-            "made": [
-              "array/make",
-              1,
-              [
-                "number/add",
-                1,
-                1
-              ],
-              3
-            ],
-            "quoted": [
-              "quote",
-              [
-                1,
-                [
-                  "number/add",
-                  1,
-                  1
-                ],
-                3
-              ]
-            ],
-            "range": [
-              "array/range",
-              0,
-              5
-            ]
-          },
-          "source": "{\"made\": [\"array/make\", 1, [\"number/add\", 1, 1], 3],\n \"quoted\": [\"quote\", [1, [\"number/add\", 1, 1], 3]],\n \"range\": [\"array/range\", 0, 5]}"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
+      "quote",
+      "ui"
+    ],
     [
-      "doc_block",
-      "transform-lists",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "transform-lists-section-3",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Change every item"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Pass a list and a function to `array/map`:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "transform-lists",
-      4,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Map",
-          "program": [
-            "array/map",
-            [
-              "array/range",
-              1,
-              6
-            ],
-            [
-              "lambda",
-              [
-                "n"
-              ],
-              [
-                "number/multiply",
-                "n",
-                "n"
-              ]
-            ]
+      "quote",
+      {
+        "name": "transform-lists-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\"array/map\", [\"array/range\", 1, 6],\n  [\"lambda\", [\"n\"], [\"number/multiply\", \"n\", \"n\"]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "transform-lists",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "transform-lists-section-5",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Keep some items"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Pass a list and a predicate to `array/filter`. Its function gives `true` or `false`, as a condition does:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "transform-lists",
-      6,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Filter",
-          "program": [
-            "array/filter",
-            [
-              "array/range",
-              1,
-              11
-            ],
-            [
-              "lambda",
-              [
-                "n"
-              ],
-              [
-                "number/greaterThan",
-                "n",
-                6
-              ]
-            ]
-          ],
-          "source": "[\"array/filter\", [\"array/range\", 1, 11],\n  [\"lambda\", [\"n\"], [\"number/greaterThan\", \"n\", 6]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "transform-lists",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "transform-lists-section-7",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Reverse and sort"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`array/reverse` puts items in reverse order. `array/sort` puts items in ascending canonical order, or stably sorts by a two-argument predicate that says when the first item comes before the second:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "transform-lists",
-      8,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Reverse and sort",
-          "program": {
-            "reversed": [
-              "array/reverse",
-              [
-                "array/make",
-                "a",
-                "b",
-                "c"
-              ]
-            ],
-            "sorted": [
-              "array/sort",
-              [
-                "array/make",
-                3,
-                1,
-                4,
-                1,
-                5
-              ]
-            ],
-            "descending": [
-              "array/sort",
-              [
-                "array/make",
-                3,
-                1,
-                4,
-                1,
-                5
-              ],
-              "number/greaterThan"
-            ]
-          },
-          "source": "{\"reversed\": [\"array/reverse\", [\"array/make\", \"a\", \"b\", \"c\"]],\n \"sorted\": [\"array/sort\", [\"array/make\", 3, 1, 4, 1, 5]],\n \"descending\": [\"array/sort\", [\"array/make\", 3, 1, 4, 1, 5], \"number/greaterThan\"]}"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "transform-lists",
-      9,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "transform-lists-section-9",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Combine items into one value"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`array/reduce` takes a list, a starting value, and a function of the running value and the next item:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "transform-lists",
-      10,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Reduce",
-          "program": [
-            "array/reduce",
-            [
-              "array/make",
-              3,
-              9,
-              4
-            ],
-            0,
-            [
-              "lambda",
-              [
-                "sum",
-                "n"
-              ],
-              [
-                "number/add",
-                "sum",
-                "n"
-              ]
-            ]
-          ],
-          "source": "[\"array/reduce\", [\"array/make\", 3, 9, 4], 0,\n  [\"lambda\", [\"sum\", \"n\"], [\"number/add\", \"sum\", \"n\"]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "transform-lists",
-      11,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "transform-lists-section-11",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "For sums, counts, and other common totals, the [`aggregate` module](#module-aggregate) is shorter: `[\"aggregate/sum\", list]`."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Take lists apart"
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "transform-lists",
-      12,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Take apart",
-          "program": {
-            "first": [
-              "array/head",
-              [
-                "array/make",
-                "a",
-                "b",
-                "c"
-              ]
-            ],
-            "rest": [
-              "array/tail",
-              [
-                "array/make",
-                "a",
-                "b",
-                "c"
-              ]
-            ],
-            "length": [
-              "array/length",
-              [
-                "array/make",
-                "a",
-                "b",
-                "c"
-              ]
-            ],
-            "hasB": [
-              "array/includes?",
-              [
-                "array/make",
-                "a",
-                "b",
-                "c"
-              ],
-              "b"
-            ],
-            "joined": [
-              "array/concat",
-              [
-                "array/make",
-                1
-              ],
-              [
-                "array/make",
-                2,
-                3
-              ]
-            ]
-          },
-          "source": "{\"first\": [\"array/head\", [\"array/make\", \"a\", \"b\", \"c\"]],\n \"rest\": [\"array/tail\", [\"array/make\", \"a\", \"b\", \"c\"]],\n \"length\": [\"array/length\", [\"array/make\", \"a\", \"b\", \"c\"]],\n \"hasB\": [\"array/includes?\", [\"array/make\", \"a\", \"b\", \"c\"], \"b\"],\n \"joined\": [\"array/concat\", [\"array/make\", 1], [\"array/make\", 2, 3]]}"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "transform-lists",
-      13,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "transform-lists-section-13",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "An empty list has no first item and no rest, so `array/head` and `array/tail` fail on one, as Scheme's `car` and `cdr` do. Ask for its length first, or use `array/slice`, which gives what part there is:"
+                  "This guide shows how to work with lists using the `array` module and lambdas."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Make a list"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "An array in a program is a call, so `[1, 2, 3]` on its own fails: `1` is not a function. Make a list with `array/make`, which evaluates its arguments, or with `quote`, which takes the list as written:"
                 ]
               }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "transform-lists",
-      14,
-      "example",
-      [
-        "quote",
-        {
-          "name": "An empty list has no first item",
-          "expect": "error",
-          "program": [
-            "array/head",
+      "quote",
+      "transform-lists"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Make lists",
+        "source": "{\n  \"made\": [\n    \"list\",\n    1,\n    [\n      \"+\",\n      1,\n      1\n    ],\n    3\n  ],\n  \"quoted\": [\n    \"quote\",\n    [\n      1,\n      [\n        \"+\",\n        1,\n        1\n      ],\n      3\n    ]\n  ]\n}"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "transform-lists"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "transform-lists-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
             [
-              "array/make"
+              "quote",
+              {
+                "level": 2,
+                "text": "Change every item"
+              }
             ]
           ],
-          "source": "[\"array/head\", [\"array/make\"]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "transform-lists",
-      15,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Taking the first item only when there is one",
-          "program": [
-            "begin",
-            [
-              "define",
-              "first",
-              [
-                "lambda",
-                [
-                  "items",
-                  "otherwise"
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "number/equals?",
-                      [
-                        "array/length",
-                        "items"
-                      ],
-                      0
-                    ],
-                    "otherwise"
-                  ],
-                  [
-                    "else",
-                    [
-                      "array/head",
-                      "items"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            {
-              "of a list": [
-                "first",
-                [
-                  "array/make",
-                  "a",
-                  "b"
-                ],
-                "none"
-              ],
-              "of an empty one": [
-                "first",
-                [
-                  "array/make"
-                ],
-                "none"
-              ],
-              "a slice": [
-                "array/slice",
-                [
-                  "array/make"
-                ],
-                0,
-                1
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"first\", [\"lambda\", [\"items\", \"otherwise\"],\n    [\"cond\", [[\"number/equals?\", [\"array/length\", \"items\"], 0], \"otherwise\"],\n             [\"else\", [\"array/head\", \"items\"]]]]],\n  {\"of a list\": [\"first\", [\"array/make\", \"a\", \"b\"], \"none\"],\n   \"of an empty one\": [\"first\", [\"array/make\"], \"none\"],\n   \"a slice\": [\"array/slice\", [\"array/make\"], 0, 1]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "transform-lists",
-      16,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "transform-lists-section-16",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Related"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "[The `array` module](#module-array) describes every list function.",
-                    "[`lambda`](#form-lambda) in the reference."
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "Pass a list and a function to `array/map`:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "transform-lists"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Map",
+        "source": "[\n  \"map\",\n  [\n    \"fn\",\n    [\n      \"n\"\n    ],\n    [\n      \"*\",\n      \"n\",\n      \"n\"\n    ]\n  ],\n  [\n    \"list\",\n    1,\n    2,\n    3,\n    4,\n    5\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "transform-lists"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "transform-lists-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Keep some items"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Pass a list and a predicate to `array/filter`. Its function gives `true` or `false`, as a condition does:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "transform-lists"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Filter",
+        "source": "[\n  \"filter\",\n  [\n    \"fn\",\n    [\n      \"n\"\n    ],\n    [\n      \">\",\n      \"n\",\n      6\n    ]\n  ],\n  [\n    \"list\",\n    1,\n    4,\n    7,\n    8,\n    10\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "transform-lists"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "transform-lists-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Reverse and sort"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`array/reverse` puts items in reverse order. `array/sort` puts items in ascending canonical order, or stably sorts by a two-argument predicate that says when the first item comes before the second:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "transform-lists"
+    ],
+    8,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Reverse and sort",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"rev\",\n      [\n        \"fn\",\n        [\n          \"xs\"\n        ],\n        [\n          \"fold\",\n          [\n            \"fn\",\n            [\n              \"acc\",\n              \"x\"\n            ],\n            [\n              \"concat\",\n              [\n                \"list\",\n                \"x\"\n              ],\n              \"acc\"\n            ]\n          ],\n          [\n            \"quote\",\n            []\n          ],\n          \"xs\"\n        ]\n      ]\n    ]\n  ],\n  [\n    \"rev\",\n    [\n      \"list\",\n      [\n        \"quote\",\n        \"a\"\n      ],\n      [\n        \"quote\",\n        \"b\"\n      ],\n      [\n        \"quote\",\n        \"c\"\n      ]\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "transform-lists"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "transform-lists-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Combine items into one value"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`array/reduce` takes a list, a starting value, and a function of the running value and the next item:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "transform-lists"
+    ],
+    10,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Reduce",
+        "program": [
+          "array/reduce",
+          [
+            "array/make",
+            3,
+            9,
+            4
+          ],
+          0,
+          [
+            "lambda",
+            [
+              "sum",
+              "n"
+            ],
+            [
+              "number/add",
+              "sum",
+              "n"
+            ]
+          ]
+        ],
+        "source": "[\n  \"fold\",\n  [\n    \"fn\",\n    [\n      \"sum\",\n      \"n\"\n    ],\n    [\n      \"+\",\n      \"sum\",\n      \"n\"\n    ]\n  ],\n  0,\n  [\n    \"list\",\n    3,\n    9,\n    4\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "transform-lists"
+    ],
+    11,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "transform-lists-section-11",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "For sums, counts, and other common totals, the [`aggregate` module](#module-aggregate) is shorter: `[\"aggregate/sum\", list]`."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Take lists apart"
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "transform-lists"
+    ],
+    12,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Take apart",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"xs\",\n      [\n        \"list\",\n        [\n          \"quote\",\n          \"a\"\n        ],\n        [\n          \"quote\",\n          \"b\"\n        ],\n        [\n          \"quote\",\n          \"c\"\n        ]\n      ]\n    ]\n  ],\n  {\n    \"first\": [\n      \"nth\",\n      \"xs\",\n      0\n    ],\n    \"second\": [\n      \"nth\",\n      \"xs\",\n      1\n    ],\n    \"len\": [\n      \"len\",\n      \"xs\"\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "transform-lists"
+    ],
+    13,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "transform-lists-section-13",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {
+              "text": [
+                "An empty list has no first item and no rest, so `array/head` and `array/tail` fail on one, as Scheme's `car` and `cdr` do. Ask for its length first, or use `array/slice`, which gives what part there is:"
+              ]
+            }
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "transform-lists"
+    ],
+    14,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "An empty list has no first item",
+        "expect": "error",
+        "program": [
+          "array/head",
+          [
+            "array/make"
+          ]
+        ],
+        "source": "[\"array/head\", [\"array/make\"]]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "transform-lists"
+    ],
+    15,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Taking the first item only when there is one",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"firstOr\",\n      [\n        \"fn\",\n        [\n          \"items\",\n          \"fallback\"\n        ],\n        [\n          \"if\",\n          [\n            \"=\",\n            [\n              \"len\",\n              \"items\"\n            ],\n            0\n          ],\n          \"fallback\",\n          [\n            \"nth\",\n            \"items\",\n            0\n          ]\n        ]\n      ]\n    ]\n  ],\n  {\n    \"present\": [\n      \"firstOr\",\n      [\n        \"list\",\n        10,\n        20\n      ],\n      0\n    ],\n    \"empty\": [\n      \"firstOr\",\n      [\n        \"quote\",\n        []\n      ],\n      0\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "transform-lists"
+    ],
+    16,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "transform-lists-section-16",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Related"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "[The `array` module](#module-array) describes every list function.",
+                  "[`lambda`](#form-lambda) in the reference."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
     ]
   ]
 ]

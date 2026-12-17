@@ -127,10 +127,12 @@ describe("Stage-9: Concurrent replay.mjs temp-file isolation & cache-key stabili
         join(researchDir, "steps", "01-seed.json"),
         JSON.stringify([
           "begin",
-          ["relation", "finding", ["k", "v"]],
+          ["rel", "finding", ["quote", ["str", "str"]]],
           [
             "fact",
-            ["finding", ["quote", "stage9"], ["quote", "concurrent-safe"]],
+            "finding",
+            ["quote", "stage9"],
+            ["quote", "concurrent-safe"],
           ],
         ])
       );
@@ -177,10 +179,9 @@ describe("Stage-9: Concurrent replay.mjs temp-file isolation & cache-key stabili
         join(dir, "steps", "01-init.json"),
         JSON.stringify([
           "begin",
-          ["define", "replayed", true],
-          ["relation", "version", ["tag", "n"]],
-          ["relation", "belief", ["k", "v"]],
-          ["fact", ["belief", ["quote", "isolated"], true]],
+          ["rel", "version", ["quote", ["str", "int"]]],
+          ["rel", "belief", ["quote", ["str", "bool"]]],
+          ["fact", "belief", ["quote", "isolated"], true],
         ])
       );
       const prevCli = process.env.LION_CLI;

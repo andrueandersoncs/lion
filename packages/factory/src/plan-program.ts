@@ -3,17 +3,20 @@
  * quoted inputs and the actual result, never a candidate's claimed proof. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { MakeTrueProblem } from "./lion-planner.ts";
 import {
   approveRealization,
-  createSession,
-  extractHoles,
-  type MakeTrueProblem,
   type Realization,
   type Requirement,
   realizeChange,
   verifyRealization,
-} from "@lionlang/core";
-import { fillHoles } from "./plan-domains.ts";
+} from "./lion-realize.ts";
+import {
+  createFactorySession,
+  extractHoles,
+  type JsonExpr,
+} from "./lion-runtime.ts";
+import { fillHoles, parseTypedHoleLabel } from "./plan-domains.ts";
 import { digest, plainCopy, requireCondition, strict } from "./plan-world.ts";
 
 const rules = (name: string) =>
@@ -37,9 +40,9 @@ export interface ProgramProblem {
   readonly template: unknown;
 }
 const run = (fn: unknown, args: readonly number[]) =>
-  createSession({
+  createFactorySession({
     limits: { maxSteps: 100_000, maxFacts: 1000, maxSlots: 100_000 },
-  }).evalSync([fn, ...args.map((x) => ["quote", x])], {
+  }).evalSync([fn, ...args], {
     permissions: { readOnly: true },
   });
 function product(domain: ProgramProblem["domain"]) {
@@ -58,13 +61,10 @@ function product(domain: ProgramProblem["domain"]) {
   return inputs;
 }
 function certify(inputs: readonly number[][], outputs: readonly number[]) {
-  const result = createSession().evalSync([
+  const result = createFactorySession().evalSync([
     ...universal.slice(0, 6),
-    [
-      "fact",
-      ...inputs.map((_, i) => ["input_row", i]),
-      ...outputs.map((_, i) => ["accepted", i]),
-    ],
+    ...inputs.map((_, i) => ["fact", "input_row", i]),
+    ...outputs.map((_, i) => ["fact", "accepted", i]),
     ...universal.slice(6),
   ]) as { proved: boolean; valid: boolean; control: unknown; proof: unknown };
   requireCondition(
@@ -82,21 +82,20 @@ function validateBody(node: unknown, params: string[], open: boolean): void {
   ) {
     return;
   }
-  requireCondition(
-    Array.isArray(node) && node.length === 3,
-    "Expected binary arithmetic"
-  );
-  if (open && node[0] === "func/hole") {
+  if (open && Array.isArray(node) && node.length === 2 && node[0] === "hole") {
+    const parsed =
+      typeof node[1] === "string" ? parseTypedHoleLabel(node[1]) : undefined;
     requireCondition(
-      typeof node[1] === "string" && node[2] === "number",
+      parsed !== undefined && parsed.schema === "number",
       "Expected a number hole"
     );
     return;
   }
   requireCondition(
-    ["number/add", "number/subtract", "number/multiply"].includes(node[0]),
-    "Unauthorized operation"
+    Array.isArray(node) && node.length === 3,
+    "Expected binary arithmetic"
   );
+  requireCondition(["+", "-", "*"].includes(node[0]), "Unauthorized operation");
   validateBody(node[1], params, open);
   validateBody(node[2], params, open);
 }
@@ -107,7 +106,7 @@ function synthesis(source: ProgramProblem) {
   requireCondition(
     Array.isArray(template) &&
       template.length === 3 &&
-      template[0] === "lambda" &&
+      template[0] === "fn" &&
       Array.isArray(template[1]) &&
       Array.isArray(domain) &&
       domain.length > 0 &&
@@ -116,11 +115,15 @@ function synthesis(source: ProgramProblem) {
         (x) => typeof x === "string" && /^[a-z][a-z0-9]*$/.test(x)
       ) &&
       new Set(template[1]).size === domain.length,
-    "Expected a numeric lambda"
+    "Expected a numeric fn"
   );
   validateBody(template[2], template[1], true);
   const inputs = product(domain);
-  const holes = new Set(extractHoles(template).map((h) => h.name));
+  const holes = new Set(
+    extractHoles(template as JsonExpr).map(
+      (h) => parseTypedHoleLabel(h.label)?.name ?? h.label
+    )
+  );
   requireCondition(
     Array.isArray(grammar) &&
       grammar.length > 0 &&
@@ -181,7 +184,7 @@ function synthesis(source: ProgramProblem) {
     const { predicate, name, reject } = property;
     requireCondition(
       Array.isArray(predicate) &&
-        predicate[0] === "lambda" &&
+        predicate[0] === "fn" &&
         Array.isArray(predicate[1]) &&
         predicate[1].length === domain.length + 1 &&
         Number.isSafeInteger(reject) &&

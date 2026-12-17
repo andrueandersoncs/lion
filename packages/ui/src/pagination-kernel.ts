@@ -1,4 +1,3 @@
-// Generated from specs/ui/pagination-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Formally verified pure pagination math and compact ellipsis slot-windowing kernel for @lionlang/ui.
  *

@@ -1,26 +1,195 @@
-["begin",
-  ["define","initial",["lambda",["s"],["and",["=",["object/get","s","phase"],0],["=",["object/get","s","stale"],0]]]],
-  ["define","advance",["lambda",["s","n"],["or",
-    ["and",["=",["object/get","s","phase"],0],["=",["object/get","n","phase"],1],["=",["object/get","n","stale"],0]],
-    ["and",["=",["object/get","s","phase"],1],["=",["object/get","n","phase"],1],["=",["object/get","n","stale"],1]],
-    ["and",["=",["object/get","s","phase"],1],["=",["object/get","s","stale"],0],["=",["object/get","n","phase"],2],["=",["object/get","n","stale"],["object/get","s","stale"]]],
-    ["and",["=",["object/get","n","phase"],0],["=",["object/get","n","stale"],0]]
-  ]]],
-  ["define","safe",["lambda",["s"],["or",["not",["=",["object/get","s","phase"],2]],["=",["object/get","s","stale"],0]]]],
-  ["define","induction",["proof/prove",{"vars":{"phase":"value/integer?","stale":"value/integer?"},"init":"initial","next":"advance","invariant":"safe"}]],
-  ["define","bounded",["proof/prove",{"vars":{"phase":"value/integer?","stale":"value/integer?"},"init":"initial","next":"advance","property":"safe","depth":3}]],
-  ["define","overwrite",["proof/prove",{"vars":{"phase":"value/integer?","stale":"value/integer?"},"init":"initial","next":["lambda",["s","n"],["or",["advance","s","n"],["and",["=",["object/get","s","phase"],1],["=",["object/get","n","phase"],2],["=",["object/get","n","stale"],["object/get","s","stale"]]]]],"property":"safe","depth":3}]],
-  ["define","step",["lambda",["s","event"],["cond",
-    [["=","event","idle"],"s"],
-    [["and",["=","s",0],["=","event","read"]],1],
-    [["and",["=","s",1],["=","event","external"]],2],
-    [["and",["=","s",2],["=","event","reload"]],1],
-    [["and",["=","s",1],["=","event","commit"]],3],
-    [["=","event","reset"],0],
-    ["else",null]]]],
-  ["define","progress",["proof/prove",{"init":["array/make",0],"actions":["array/make","idle","read","external","reload","commit","reset"],"step":"step","mode":"liveness","p":["lambda",["s"],["=","s",0]],"q":["lambda",["s"],["=","s",3]],"sf":["array/make","read","reload","commit"]}]],
-  ["define","simulation",["proof/prove",{"concrete":{"init":["array/make",0],"actions":["array/make","idle","read","external","reload","commit","reset"],"step":"step"},"abstract":{"init":["array/make",0],"actions":["array/make","idle","commit","reset"],"step":["lambda",["s","event"],["cond",[["=","event","idle"],"s"],[["and",["=","s",0],["=","event","commit"]],1],[["=","event","reset"],0],["else",null]]]},"map":["lambda",["s"],["cond",[["=","s",3],1],["else",0]]]}]],
-  ["define","size",["proof/bounds",["number/subtract",["number/add","?shared","?private"],"?shown"],["and",["schema/fits?","?shared","value/integer?"],["schema/fits?","?private","value/integer?"],["schema/fits?","?shown","value/integer?"],["number/greaterThanOrEqualTo","?shared",0],["number/greaterThanOrEqualTo","?private",0],["number/greaterThanOrEqualTo","?shown",0],["number/lessThanOrEqualTo","?shown",["number/add","?shared","?private"]]]]],
-  ["define","checked",["lambda",["cert","claim"],["and",["object/get","cert","claim"],["proof/valid?","cert"],["not",["object/get","cert","vacuous",false]]]]],
-  {"induction":["checked","induction","proved"],"bounded":["checked","bounded","proved"],"progress":["checked","progress","holds"],"simulation":["checked","simulation","refines"],"counterexample":"overwrite","stale":["step",2,"commit"],"size":["proof/valid?","size",{"atLeast":0}]}
+[
+  "let",
+  [
+    [
+      "decode",
+      [
+        "fn",
+        ["s"],
+        [
+          "obj/get-or",
+          [
+            "quote",
+            {
+              "p0_s0": { "phase": 0, "stale": 0 },
+              "p1_s0": { "phase": 1, "stale": 0 },
+              "p1_s1": { "phase": 1, "stale": 1 },
+              "p2_s0": { "phase": 2, "stale": 0 },
+              "p2_s1": { "phase": 2, "stale": 1 }
+            }
+          ],
+          "s",
+          null
+        ]
+      ]
+    ],
+    [
+      "sys",
+      [
+        "quote",
+        {
+          "states": ["p0_s0", "p1_s0", "p1_s1", "p2_s0", "p2_s1"],
+          "init": ["p0_s0"],
+          "step": {
+            "p0_s0": ["p0_s0", "p1_s0"],
+            "p1_s0": ["p0_s0", "p1_s1", "p2_s0"],
+            "p1_s1": ["p0_s0", "p1_s1"],
+            "p2_s0": ["p0_s0"],
+            "p2_s1": ["p2_s1"]
+          }
+        }
+      ]
+    ],
+    [
+      "overwriteSys",
+      [
+        "quote",
+        {
+          "states": ["p0_s0", "p1_s0", "p1_s1", "p2_s0", "p2_s1"],
+          "init": ["p0_s0"],
+          "step": {
+            "p0_s0": ["p0_s0", "p1_s0"],
+            "p1_s0": ["p0_s0", "p1_s1", "p2_s0"],
+            "p1_s1": ["p0_s0", "p1_s1", "p2_s1"],
+            "p2_s0": ["p0_s0"],
+            "p2_s1": ["p2_s1"]
+          }
+        }
+      ]
+    ],
+    ["safeProp", ["quote", ["p0_s0", "p1_s0", "p1_s1", "p2_s0"]]],
+    ["safety", ["check-system", { "kind": ["quote", "safety"], "sys": "sys", "prop": "safeProp" }]],
+    ["safetyOk", ["if", ["=", ["get", "safety", ["quote", "status"]], ["quote", "safe"]], ["get", ["verify", ["get", "safety", ["quote", "certId"]]], ["quote", "ok"]], false]],
+    ["overRaw", ["check-system", { "kind": ["quote", "safety"], "sys": "overwriteSys", "prop": "safeProp" }]],
+    ["overTrace", ["map", "decode", ["obj/get-or", "overRaw", ["quote", "trace"], ["quote", []]]]],
+    [
+      "step",
+      [
+        "fn",
+        ["s", "event"],
+        [
+          "if",
+          ["=", "event", ["quote", "idle"]],
+          "s",
+          [
+            "if",
+            ["if", ["=", "s", 0], ["=", "event", ["quote", "read"]], false],
+            1,
+            [
+              "if",
+              ["if", ["=", "s", 1], ["=", "event", ["quote", "external"]], false],
+              2,
+              [
+                "if",
+                ["if", ["=", "s", 2], ["=", "event", ["quote", "reload"]], false],
+                1,
+                [
+                  "if",
+                  ["if", ["=", "s", 1], ["=", "event", ["quote", "commit"]], false],
+                  3,
+                  ["if", ["=", "event", ["quote", "reset"]], 0, null]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    [
+      "concSys",
+      [
+        "quote",
+        {
+          "states": ["s0", "s1", "s2", "s3"],
+          "init": ["s0"],
+          "step": {
+            "s0": ["s0", "s1"],
+            "s1": ["s1", "s2", "s3", "s0"],
+            "s2": ["s2", "s1", "s0"],
+            "s3": ["s3", "s0"]
+          }
+        }
+      ]
+    ],
+    [
+      "absSys",
+      [
+        "quote",
+        {
+          "states": ["a0", "a1"],
+          "init": ["a0"],
+          "step": {
+            "a0": ["a0", "a1"],
+            "a1": ["a1", "a0"]
+          }
+        }
+      ]
+    ],
+    [
+      "progress",
+      [
+        "check-system",
+        {
+          "kind": ["quote", "liveness"],
+          "sys": "concSys",
+          "goal": ["quote", ["s3"]],
+          "fairness": [
+            "quote",
+            [
+              { "name": "read", "kind": "SF", "act": { "s0": ["s1"] } },
+              { "name": "reload", "kind": "SF", "act": { "s2": ["s1"] } },
+              { "name": "commit", "kind": "SF", "act": { "s1": ["s3"] } }
+            ]
+          ]
+        }
+      ]
+    ],
+    ["progressOk", ["=", ["get", "progress", ["quote", "status"]], ["quote", "live"]]],
+    [
+      "sim",
+      [
+        "check-system",
+        {
+          "kind": ["quote", "refinement"],
+          "conc": "concSys",
+          "abs": "absSys",
+          "map": ["quote", { "s0": "a0", "s1": "a0", "s2": "a0", "s3": "a1" }]
+        }
+      ]
+    ],
+    ["simOk", ["if", ["=", ["get", "sim", ["quote", "status"]], ["quote", "refines"]], ["get", ["verify", ["get", "sim", ["quote", "certId"]]], ["quote", "ok"]], false]],
+    [
+      "sizeProof",
+      [
+        "prove",
+        {
+          "kind": ["quote", "lia"],
+          "sys": [
+            "quote",
+            [
+              { "coeffs": [-1, 0, 0], "rhs": 0 },
+              { "coeffs": [0, -1, 0], "rhs": 0 },
+              { "coeffs": [0, 0, -1], "rhs": 0 },
+              { "coeffs": [-1, -1, 1], "rhs": 0 },
+              { "coeffs": [1, 1, -1], "rhs": -1 }
+            ]
+          ]
+        }
+      ]
+    ],
+    ["sizeOk", ["if", ["=", ["get", "sizeProof", ["quote", "status"]], ["quote", "unsat"]], ["get", ["verify", ["get", "sizeProof", ["quote", "certId"]]], ["quote", "ok"]], false]]
+  ],
+  {
+    "induction": "safetyOk",
+    "bounded": "safetyOk",
+    "progress": "progressOk",
+    "simulation": "simOk",
+    "counterexample": {
+      "proved": ["=", ["get", "overRaw", ["quote", "status"]], ["quote", "safe"]],
+      "depth": ["-", ["len", "overTrace"], 1],
+      "trace": "overTrace"
+    },
+    "stale": ["step", 2, ["quote", "commit"]],
+    "size": "sizeOk"
+  }
 ]

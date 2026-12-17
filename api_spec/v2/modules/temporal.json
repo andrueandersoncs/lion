@@ -1,0 +1,15 @@
+{
+  "module": "temporal",
+  "package": "@lionlang/core",
+  "description": "TLA+ state machine engine: non-vacuous serial safety, symbolic induction, WF/SF Tarjan SCC liveness, stuttering refinement, safety-only symmetry, and active disambiguation.",
+  "symbols": [
+    { "name": "checkSafety", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Checks non-vacuous serial safety invariants over a finite transition system, emitting a verified invariant cert or shortest counterexample trace." },
+    { "name": "checkSymbolicSafety", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Checks symbolic inductive safety over unbounded integer state machines via LIA." },
+    { "name": "checkFairLiveness", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Checks weak-fairness (WF) and strong-fairness (SF) liveness via Tarjan SCC decomposition and ranking certificates." },
+    { "name": "checkRefinement", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Checks stuttering refinement between a concrete and abstract finite transition system." },
+    { "name": "checkSymmetrySafety", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Checks safety-only quotient symmetry reduction (rejects unsound liveness symmetry)." },
+    { "name": "findDistinguishingProbe", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Selects an optimal active-disambiguation probe separating competing consistent hypotheses." },
+    { "name": "evalCheckSystem", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Evaluates the canonical check-system special form for safety, liveness, refinement, and symmetry." },
+    { "name": "evalDisambiguate", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Evaluates the canonical disambiguate special form over hypotheses, observations, and probes." }
+  ]
+}

@@ -1,4 +1,3 @@
-// Generated from specs/ui/graph-layout-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Formally verified pure kernel for zero-movement Before/After graph diff scrubbing, external-node bundling threshold, nested group header clearance, bounding-box disjointness, viewport containment, and SVG strokeDashoffset edge draw-in.
  *

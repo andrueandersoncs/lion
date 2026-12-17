@@ -9,8 +9,10 @@ import {
   extractCycleBaselineFromModel,
   extractExposedFilesFromModel,
 } from "../component-cohesion.ts";
-import { analyzeTypeScriptCorpus } from "../quality-analysis.ts";
-import { listNonTestPackageTs } from "../quality-inventory.ts";
+import {
+  collectRuntimeImportEdges,
+  listNonTestPackageTs,
+} from "../ts-module-graph.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
 
 /** Collects component_surface_violation, component_new_cycle, and component_stale_cycle_baseline Lion fact atoms from .lion/model.json and the non-test workspace runtime import graph. */
@@ -35,10 +37,10 @@ export const collectComponentBoundariesAtoms = (
   if (nonTestTs.length === 0) {
     return atoms;
   }
-  const tsAnalysis = analyzeTypeScriptCorpus(root, nonTestTs);
+  const importEdges = collectRuntimeImportEdges(root, nonTestTs);
   const cohesion = analyzeComponentCohesion(
     nonTestTs,
-    tsAnalysis.importEdges,
+    importEdges,
     exposedByComp,
     cycleBaseline
   );

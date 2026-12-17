@@ -1,15 +1,6 @@
-// Generated from specs/metrics/release-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified decision kernel for npm release manifest validation (unresolved workspace:/catalog: specifiers and stale internal @lionlang/* versions), semver bumping, and registry propagation status.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] findPackedManifestDrift agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] isUnresolvedProtocolSpec flags workspace: and catalog: specifiers and accepts semver ranges (proved: true, proof/valid?: true)
- * - [prove] classifyDepSpecDrift detects unresolved protocol specifiers and stale internal workspace versions (proved: true, proof/valid?: true)
- * - [prove] bumpSemver computes exact major, minor, and patch increments (proved: true, proof/valid?: true)
- * - [prove] isRegistryPropagated holds iff live latest matches non-empty target version (proved: true, proof/valid?: true)
- * - [prove] shouldSkipPublishedVersion holds iff non-empty target version is already in live published versions (proved: true, proof/valid?: true)
- * - [prove] classifyReleaseTagAction enforces npm-gated tagging, release-commit binding, idempotency, and drift detection (proved: true, proof/valid?: true)
+ * Decision kernel for npm release manifest validation (unresolved workspace:/catalog:
+ * specifiers and stale internal @lionlang/* versions), semver bumping, and registry propagation status.
  */
 
 /** Returns true iff a packed dependency specifier still starts with workspace: or catalog:. */

@@ -11,7 +11,6 @@
     "typecheck": "turbo typecheck",
     "check": "bun run packages/metrics/lint.ts",
     "fix": "ultracite fix",
-    "extract": "bun run packages/metrics/extract.ts",
     "policy": "bun run packages/metrics/policy.ts",
     "verify": "bun run packages/metrics/verify.ts",
     "context": "bun run packages/metrics/context.ts",

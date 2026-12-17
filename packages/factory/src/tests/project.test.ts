@@ -10,18 +10,19 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import {
-  evalLionSync,
-  formatSnapshot,
-  loadDatabase,
-  query,
-} from "@lionlang/core";
 import { decodeHtmlEntities, escapeHtmlText } from "@lionlang/ui/html";
 import { renderUiToHtml } from "@lionlang/ui/ssr";
 import { verifyUiStylesheet, verifyUiTree } from "@lionlang/ui/verify";
 import { Effect, Schema } from "effect";
 import { buildInitialFactoryTask } from "../factory-types.ts";
 import { openIntentDatabase } from "../intent-db.ts";
+import {
+  evalLionSync,
+  formatDbSnapshot,
+  loadFactoryDb,
+  queryDb,
+  quoteFactExpr,
+} from "../lion-runtime.ts";
 import { openProjectDatabase, openProjectTasks } from "../project.ts";
 import { projectCss, projectTree } from "../project-studio.ts";
 import { openProjectTopic } from "../project-topic.ts";
@@ -55,28 +56,25 @@ const definitionAnchors = (card: string) =>
   );
 
 const renderEvidence = async (detail: Record<string, unknown>) => {
-  const db = await loadDatabase([
+  const db = loadFactoryDb([
     "begin",
-    ["relation", "project_kind", ["name", "label"]],
-    ["relation", "project_link", ["from_kind", "from_id", "to_kind", "to_id"]],
+    ["rel", "project_kind", ["quote", ["any", "any"]]],
+    ["rel", "project_link", ["quote", ["any", "any", "any", "any"]]],
     [
-      "relation",
+      "rel",
       "project_item",
-      ["kind", "id", "title", "category", "summary", "detail"],
+      ["quote", ["any", "any", "any", "any", "any", "any"]],
     ],
-    [
-      "fact",
-      ["project_kind", "research", "Research"],
-      [
-        "project_item",
-        "research",
-        "sample",
-        "Study",
-        "observation",
-        "Result",
-        ["quote", detail],
-      ],
-    ],
+    quoteFactExpr(["project_kind", "research", "Research"]),
+    quoteFactExpr([
+      "project_item",
+      "research",
+      "sample",
+      "Study",
+      "observation",
+      "Result",
+      detail,
+    ]),
   ]);
   return renderUiToHtml(
     await projectTree(db, new URLSearchParams({ kind: "research" }))
@@ -105,9 +103,9 @@ describe("Lion project database", () => {
         withProject(async (path, dir) => {
           const original = await openProjectDatabase(path, dir);
           const db = roundTrip
-            ? await loadDatabase(JSON.parse(formatSnapshot(original)))
+            ? loadFactoryDb(JSON.parse(formatDbSnapshot(original)))
             : original;
-          const rows = await query(db, item);
+          const rows = queryDb(db, item);
           const keys = new Set(rows.map((r) => `${r.kind}:${r.id}`));
           expect(keys.size).toBe(rows.length);
           for (const kind of [
@@ -141,7 +139,7 @@ describe("Lion project database", () => {
           ]) {
             expect(keys.has(`methodology:${id}`)).toBe(true);
           }
-          const links = await query(db, [
+          const links = queryDb(db, [
             "project_link",
             "?left",
             "?id",
@@ -160,7 +158,7 @@ describe("Lion project database", () => {
           expect(auditTerms).toContain("psival");
           expect(auditTerms).not.toContain("datalog");
           const words = new Map(
-            (await query(db, ["project_word", "?word", "?ref"])).map((r) => [
+            queryDb(db, ["project_word", "?word", "?ref"]).map((r) => [
               r.word,
               r.ref,
             ])
@@ -186,8 +184,8 @@ describe("Lion project database", () => {
             expect(keys.has(`${edge.left}:${edge.id}`)).toBe(true);
             expect(keys.has(`${edge.right}:${edge.ref}`)).toBe(true);
           }
-          expect(await query(db, ["ungrounded_finding", "?id"])).toEqual([]);
-          expect(await query(db, ["gap", "?id"])).toEqual([]);
+          expect(queryDb(db, ["ungrounded_finding", "?id"])).toEqual([]);
+          expect(queryDb(db, ["gap", "?id"])).toEqual([]);
         })
       ),
     { arbitrary: { runs: 3 } }
@@ -226,7 +224,7 @@ describe("Lion project database", () => {
           expect(readFileSync(path, "utf8")).toBe(initial);
           const db = await openProjectDatabase(path, dir);
           expect(
-            await query(db, [
+            queryDb(db, [
               "goal",
               ["quote", id],
               "?statement",
@@ -241,7 +239,7 @@ describe("Lion project database", () => {
           expect(html).not.toContain(task.gitDiff);
           writeFileSync(
             join(dir, "project.journal"),
-            JSON.stringify(["retract", ["task", id, "?_"]])
+            JSON.stringify(["retract", "task", ["quote", id], "?_"])
           );
           expect(() => openProjectTasks(path, dir)).toThrow(
             "Invalid project transaction"
@@ -281,33 +279,31 @@ describe("Lion project database", () => {
           );
           const after = await openProjectDatabase(path, dir);
           expect(
-            await query(after, [
+            queryDb(after, [
               "register_entry",
-              `intent:${id}`,
+              ["quote", `intent:${id}`],
               "?kind",
               "?record",
             ])
           ).toEqual([{ kind: "goal", record: id }]);
           expect(
-            await query(after, ["register_missing", "?section", "?ref"])
+            queryDb(after, ["register_missing", "?section", "?ref"])
           ).toEqual([]);
           const unaffected = (r: Record<string, unknown>) =>
             r.category !== "intent";
-          expect((await query(after, item)).filter(unaffected)).toEqual(
-            (await query(before, item)).filter(unaffected)
+          expect(queryDb(after, item).filter(unaffected)).toEqual(
+            queryDb(before, item).filter(unaffected)
           );
           expect(
-            (
-              await query(after, [
-                "active_intent",
-                ["quote", id],
-                "?_",
-                "?_",
-                "?_",
-                "?_",
-                "?_",
-              ])
-            ).length
+            queryDb(after, [
+              "active_intent",
+              ["quote", id],
+              "?_",
+              "?_",
+              "?_",
+              "?_",
+              "?_",
+            ]).length
           ).toBe(disable ? 0 : 1);
         })
       ),
@@ -334,9 +330,9 @@ describe("Lion project database", () => {
           const db = await openProjectDatabase(path, dir);
           evalLionSync(
             [
-              "fact",
-              ["project_kind", "extension", "Extensions"],
-              [
+              "begin",
+              quoteFactExpr(["project_kind", "extension", "Extensions"]),
+              quoteFactExpr([
                 "project_item",
                 "extension",
                 "ext-1",
@@ -344,7 +340,7 @@ describe("Lion project database", () => {
                 "extra",
                 "A new summary",
                 "Extra text",
-              ],
+              ]),
             ],
             { database: db }
           );
@@ -354,7 +350,7 @@ describe("Lion project database", () => {
             sort: compact ? "title" : "",
           });
           const tree = await projectTree(db, params);
-          const report = await Effect.runPromise(verifyUiTree(tree));
+          const report = await verifyUiTree(tree);
           expect(report.violations).toEqual([]);
           expect(report.hardPassed).toBe(true);
           const html = renderUiToHtml(tree);
@@ -364,9 +360,7 @@ describe("Lion project database", () => {
           expect(renderUiToHtml(await projectTree(db, params))).toContain(
             "No matching records"
           );
-          const styles = await Effect.runPromise(
-            verifyUiStylesheet(projectCss)
-          );
+          const styles = await verifyUiStylesheet(projectCss);
           expect(styles.violations).toEqual([]);
           expect(styles.rulesChecked).toBeGreaterThan(0);
         })
@@ -401,7 +395,11 @@ describe("Lion project database", () => {
         throw new Error("Missing project model");
       }
       expect(
-        evalLionSync([...model.slice(0, -1), ["step", stale ? 2 : 1, "commit"]])
+        evalLionSync([
+          "let",
+          model[1],
+          ["step", stale ? 2 : 1, ["quote", "commit"]],
+        ])
       ).toBe(stale ? null : 3);
     },
     { arbitrary: { runs: 3 } }
@@ -416,12 +414,13 @@ describe("Lion project database", () => {
           const topic = reasoning ? "datahike-integration" : "research/scale";
           // An isolated fresh topic starts with the project schema and no import receipts.
           const input = JSON.parse(readFileSync(path, "utf8")) as unknown[];
-          const program = input.map((form) =>
-            Array.isArray(form) && form[0] === "fact"
-              ? form.filter(
-                  (row) => !Array.isArray(row) || row[0] !== "project_step"
-                )
-              : form
+          const program = input.filter(
+            (form) =>
+              !(
+                Array.isArray(form) &&
+                form[0] === "fact" &&
+                form[1] === "project_step"
+              )
           );
           writeFileSync(path, JSON.stringify(program));
           mkdirSync(join(dir, "steps"));
@@ -429,37 +428,35 @@ describe("Lion project database", () => {
           const output = join(dir, "steps", file);
           const id = `import-${suffix}`;
           const source = reasoning
-            ? ["source", id, "read", "sample"]
-            : [
+            ? quoteFactExpr(["source", id, "read", "sample"])
+            : quoteFactExpr([
                 "source",
                 id,
                 "https://example.invalid",
-                ["quote", "Source"],
+                "Source",
                 "Example",
                 "primary",
                 2026,
-              ];
-          writeFileSync(output, JSON.stringify(["begin", ["fact", source]]));
+              ]);
+          writeFileSync(output, JSON.stringify(["begin", source]));
           const before = await openProjectDatabase(path, dir);
           const stale = openProjectTopic(path, topic);
           openProjectTopic(path, topic).apply(dir, [file]);
           const after = readFileSync(path, "utf8");
           const db = await openProjectDatabase(path, dir);
           expect(
-            (await query(db, ["research", "?type", id, "?_", "?_", "?_"]))
+            queryDb(db, ["research", "?type", ["quote", id], "?_", "?_", "?_"])
               .length
           ).toBe(1);
           const decisions = ["decision", "?id", "?area", "?record"];
-          expect(await query(db, decisions)).toEqual(
-            await query(before, decisions)
-          );
+          expect(queryDb(db, decisions)).toEqual(queryDb(before, decisions));
           expect(() => stale.apply(dir, [file])).toThrow(
             "Stale project revision"
           );
           const reload = openProjectTopic(path, topic);
           writeFileSync(
             join(dir, "steps", "02-invalid.json"),
-            JSON.stringify(["fact", ["source", "broken"]])
+            JSON.stringify(quoteFactExpr(["source", "broken"]))
           );
           expect(() => reload.apply(dir, [file, "02-invalid.json"])).toThrow();
           expect(readFileSync(path, "utf8") === after).toBe(true);
@@ -478,8 +475,8 @@ describe("Lion project database", () => {
     { upper: Schema.Boolean },
     ({ upper }) =>
       Effect.promise(async () => {
-        const db = await loadDatabase(JSON.parse(readFileSync(repo, "utf8")));
-        const words = await query(db, ["project_word", "?word", "?ref"]);
+        const db = await openProjectDatabase(repo);
+        const words = queryDb(db, ["project_word", "?word", "?ref"]);
         const names = words.filter((r) => r.ref);
         const ordinary = words.filter((r) => !r.ref).map((r) => r.word);
         const cases = [
@@ -496,29 +493,33 @@ describe("Lion project database", () => {
         ] as const;
         evalLionSync(
           [
-            "fact",
-            [
+            "begin",
+            quoteFactExpr([
               "goal",
               "supporting-words",
-              ["quote", ["PSIVal", ...ordinary].join(" | ")],
-              "independent",
-            ],
-            ...names.map(({ word }, i) => [
-              "goal",
-              ["quote", `spelling-${i}`],
-              ["quote", upper ? String(word).toUpperCase() : word],
+              ["PSIVal", ...ordinary].join(" | "),
               "independent",
             ]),
-            ...cases.map(([name, id]) => [
-              "goal",
-              ["quote", id],
-              ["quote", upper ? name.toUpperCase() : name],
-              "independent",
-            ]),
+            ...names.map(({ word }, i) =>
+              quoteFactExpr([
+                "goal",
+                `spelling-${i}`,
+                upper ? String(word).toUpperCase() : word,
+                "independent",
+              ])
+            ),
+            ...cases.map(([name, id]) =>
+              quoteFactExpr([
+                "goal",
+                id,
+                upper ? name.toUpperCase() : name,
+                "independent",
+              ])
+            ),
           ],
           { database: db }
         );
-        const links = await query(db, [
+        const links = queryDb(db, [
           "project_link",
           "?kind",
           "?id",
@@ -571,7 +572,7 @@ describe("Lion project database", () => {
     { suffix: Schema.Int },
     ({ suffix }) =>
       Effect.promise(async () => {
-        const db = await loadDatabase(JSON.parse(readFileSync(repo, "utf8")));
+        const db = await openProjectDatabase(repo);
         const name = `unrelated${Math.abs(suffix)}`;
         const id = `new-${suffix}`;
         const definition = [
@@ -584,37 +585,37 @@ describe("Lion project database", () => {
         const example = ["definition_example", id, "A new tool", "A file"];
         const other = `unknown${Math.abs(suffix)}`;
         for (const rows of [
-          [
-            definition,
-            example,
-            ["project_vocabulary", id, ["quote", [name, other]]],
-          ],
-          [definition, example, ["project_vocabulary", id, ["quote", [other]]]],
-          [["project_word", other, ["quote", "datalog"]]],
+          [definition, example, ["project_vocabulary", id, [name, other]]],
+          [definition, example, ["project_vocabulary", id, [other]]],
+          [["project_word", other, "datalog"]],
           [
             [
               "project_link",
-              ["quote", "research"],
+              "research",
               "src_psival_factory_audit",
-              ["quote", "definition"],
-              ["quote", "datalog"],
+              "definition",
+              "datalog",
             ],
           ],
         ]) {
           expect(() =>
-            evalLionSync(["fact", ...rows], { database: db })
+            evalLionSync(["begin", ...rows.map(quoteFactExpr)], {
+              database: db,
+            })
           ).toThrow();
         }
         expect(() =>
           evalLionSync(
-            ["fact", ["goal", id, "Test isHoleMarkerText", "independent"]],
+            quoteFactExpr(["goal", id, "Test isHoleMarkerText", "independent"]),
             { database: db }
           )
         ).toThrow("isholemarkertext");
-        expect(await query(db, ["definition", id, "?_", "?_", "?_"])).toEqual(
+        expect(
+          queryDb(db, ["definition", ["quote", id], "?_", "?_", "?_"])
+        ).toEqual([]);
+        expect(queryDb(db, ["project_word", ["quote", other], "?_"])).toEqual(
           []
         );
-        expect(await query(db, ["project_word", other, "?_"])).toEqual([]);
       }),
     { arbitrary: { runs: 2 } }
   );
@@ -634,11 +635,7 @@ describe("Lion project database", () => {
           const summary = `Test ${term} and Ωmegawidget`;
           const proposed = [
             ["goal", id, summary, "independent"],
-            [
-              "task",
-              id,
-              ["quote", { title: "Test", goal: summary, status: "open" }],
-            ],
+            ["task", id, { title: "Test", goal: summary, status: "open" }],
             [
               "methodology",
               id,
@@ -659,22 +656,19 @@ describe("Lion project database", () => {
               "decision",
               id,
               "project",
-              [
-                "quote",
-                {
-                  title: "Test",
-                  chosen: "Use the test",
-                  goal: "Test",
-                  research_refs: [],
-                  options: [{ summary }],
-                },
-              ],
+              {
+                title: "Test",
+                chosen: "Use the test",
+                goal: "Test",
+                research_refs: [],
+                options: [{ summary }],
+              },
             ],
           ];
           for (const row of proposed) {
-            expect(() => evalLionSync(["fact", row], { database: db })).toThrow(
-              new RegExp(`${term}.*ωmegawidget`, "u")
-            );
+            expect(() =>
+              evalLionSync(quoteFactExpr(row), { database: db })
+            ).toThrow(new RegExp(`${term}.*ωmegawidget`, "u"));
           }
           const define = [
             "definition",
@@ -687,17 +681,19 @@ describe("Lion project database", () => {
           for (const invalid of [
             [define],
             [define, example],
-            [["project_link", "goal", id, ["quote", "definition"], id]],
+            [["project_link", "goal", id, "definition", id]],
           ]) {
             expect(() =>
-              evalLionSync(["fact", ...invalid], { database: db })
+              evalLionSync(["begin", ...invalid.map(quoteFactExpr)], {
+                database: db,
+              })
             ).toThrow();
           }
           expect(
-            await query(db, [
+            queryDb(db, [
               "project_item",
               "?kind",
-              id,
+              ["quote", id],
               "?_",
               "?_",
               "?_",
@@ -706,35 +702,50 @@ describe("Lion project database", () => {
           ).toEqual([]);
           evalLionSync(
             [
-              "fact",
-              define,
-              ["definition_example", id, "A saved test", "An unsaved test"],
-              ["project_vocabulary", id, ["quote", [term]]],
-              ["goal", id, `Test ${term}`, "independent"],
+              "begin",
+              quoteFactExpr(define),
+              quoteFactExpr([
+                "definition_example",
+                id,
+                "A saved test",
+                "An unsaved test",
+              ]),
+              quoteFactExpr(["project_vocabulary", id, [term]]),
+              quoteFactExpr(["goal", id, `Test ${term}`, "independent"]),
             ],
             { database: db }
           );
           expect(
-            await query(db, [
+            queryDb(db, [
               "project_link",
               ["quote", "goal"],
-              id,
+              ["quote", id],
               ["quote", "definition"],
-              id,
+              ["quote", id],
             ])
           ).toHaveLength(1);
           expect(() =>
-            evalLionSync(["retract", define], { database: db })
+            evalLionSync(
+              [
+                "retract",
+                "definition",
+                ["quote", id],
+                ["quote", term],
+                ["quote", "A stored verification test."],
+                null,
+              ],
+              { database: db }
+            )
           ).toThrow();
           expect(() =>
             evalLionSync(
-              ["fact", ["goal", `empty-${id}`, "Do it", "independent"]],
+              quoteFactExpr(["goal", `empty-${id}`, "Do it", "independent"]),
               { database: db }
             )
           ).toThrow("no defined object");
           expect(() =>
             evalLionSync(
-              ["fact", ["goal", `context-${id}`, "Fix it", "independent"]],
+              quoteFactExpr(["goal", `context-${id}`, "Fix it", "independent"]),
               { database: db }
             )
           ).toThrow("name the object");
@@ -795,7 +806,7 @@ describe("Lion project database", () => {
             await intent.queryIntents([
               "intent_record",
               "?_",
-              id,
+              ["quote", id],
               "?_",
               "?_",
               "?_",
@@ -810,9 +821,8 @@ describe("Lion project database", () => {
           const file = "invalid.json";
           writeFileSync(
             join(dir, "steps", file),
-            JSON.stringify([
-              "fact",
-              [
+            JSON.stringify(
+              quoteFactExpr([
                 "source",
                 id,
                 "https://example.invalid",
@@ -820,8 +830,8 @@ describe("Lion project database", () => {
                 "Example",
                 "primary",
                 2026,
-              ],
-            ])
+              ])
+            )
           );
           expect(() =>
             openProjectTopic(path, "new-topic").apply(dir, [file])
@@ -844,7 +854,7 @@ describe("Lion project database", () => {
     ({ id }) =>
       Effect.promise(async () => {
         const db = await openProjectDatabase(repo);
-        const [row] = await query(db, ["decision", id, "?_", "?record"]);
+        const [row] = queryDb(db, ["decision", ["quote", id], "?_", "?record"]);
         const { mitigations } = Schema.decodeUnknownSync(
           Schema.Struct({
             mitigations: Schema.Array(
@@ -951,34 +961,30 @@ describe("Lion project database", () => {
         const text = `“${word}” &  ${word} — Negative control, tests! 🐾 <${label}>.`;
         evalLionSync(
           [
-            "fact",
-            [
+            "begin",
+            quoteFactExpr([
               "definition",
-              ["quote", key],
+              key,
               label,
               "A distinct item in a project.",
               null,
-            ],
-            [
+            ]),
+            quoteFactExpr([
               "definition_example",
-              ["quote", key],
+              key,
               "A sample item.",
               "No item.",
-            ],
-            [
-              "project_vocabulary",
-              ["quote", key],
-              ["quote", [label.toLowerCase()]],
-            ],
-            [
+            ]),
+            quoteFactExpr(["project_vocabulary", key, [label.toLowerCase()]]),
+            quoteFactExpr([
               "source",
               "inline-test",
-              ["quote", address],
-              ["quote", text],
+              address,
+              text,
               "Lion",
               "primary",
               2026,
-            ],
+            ]),
           ],
           { database: db }
         );
@@ -1055,10 +1061,10 @@ describe("Lion project database", () => {
       Effect.promise(async () => {
         const db = await openProjectDatabase(repo);
         const kind = id.startsWith("DEC-") ? "decision" : "methodology";
-        const targets = await query(db, [
+        const targets = queryDb(db, [
           "project_link",
           ["quote", kind],
-          id,
+          ["quote", id],
           ["quote", "definition"],
           "?ref",
         ]);

@@ -1,75 +1,35 @@
 /**
- * Lion-Driven Fuzz Generator & Generic Browser Physics Oracle (`@lionlang/ui/oracle`). Completely obviates manually writing Playwright tests: 1. `generateOracleCases`: automatically synthesizes boundary viewports, extreme/i18n/RTL content strings, and exhaustive reachable + adversarial interaction sequences directly from a `UiUxSpec`. 2. `BROWSER_SNAPSHOT_SCRIPT`: a single generic collector script runnable via Playwright/Puppeteer/CDP `page.evaluate(...)` to extract real rendered DOM geometry, hit-testing occlusion, focus, and ARIA facts as pure JSON. 3. `verifyBrowserSnapshots`: loads rendered `BrowserSnapshot` facts into a Lion `LogicDatabase` and checks real browser-physics invariants (overflow, interactive overlap, touch-target floor, click occlusion, focus trap) with exact Lion `why` provenance. 4. `verifyBrowserTrace`: validates a captured runtime execution trace against `spec.flow` using Lion's `proof/trace` + `proof/valid?` kernel check.
+ * Lion-Driven Fuzz Generator & Generic Browser Physics Oracle (`@lionlang/ui/oracle`).
+ * Built directly on `@lionlang/core`'s `DatalogEngine`, `createKernel`, `checkSafety`,
+ * and De Bruijn `verifyProof`.
  */
 
-import { run } from "@lionlang/core/evaluation";
-import { LogicDatabase, sameValue, verifyProof } from "@lionlang/core/logic";
-import { stdlib } from "@lionlang/core/modules";
-import { Effect } from "effect";
-import { elementOverflowsContainerX } from "./oracle-physics-kernel.ts";
-import type { TransitionDescriptor, UiUxSpec } from "./verify.ts";
+import {
+  checkSafety,
+  createKernel,
+  encodeWire,
+  type FinSys,
+  type JsonExpr,
+  type ProofClaim,
+  valEq,
+  valFromJson,
+  verifyProof,
+} from "@lionlang/core";
+import {
+  type BrowserSnapshot,
+  type BrowserSnapshotVerification,
+  verifyBrowserSnapshots,
+} from "./oracle-facts.ts";
+import type { TransitionDescriptor, UiUxSpec } from "./verify-types.ts";
 
-export interface DomBox {
-  readonly height: number;
-  readonly width: number;
-  readonly x: number;
-  readonly y: number;
-}
-
-export interface BrowserNodeFact {
-  readonly box: DomBox;
-  /** Inner clientWidth of this element when measured in a live browser (for container overflow detection). */
-  readonly clientWidth?: number;
-  readonly disabled: boolean;
-  /** Monotonic per-Element DOM identity stamped by BROWSER_SNAPSHOT_SCRIPT to detect mid-interaction remounts. */
-  readonly domInstanceId?: number;
-  readonly fontSize: number;
-  readonly id: string;
-  readonly inOpenDialog?: boolean;
-  readonly interactive: boolean;
-  readonly name: string;
-  readonly occluded: boolean;
-  /** True when the element or its content visibly overflows a non-scrollable container border. */
-  readonly overflowsContainer?: boolean;
-  /** Right edge of the nearest non-scrollable card/metric/alert/button ancestor box, if any. */
-  readonly parentRight?: number;
-  readonly role: string;
-  /** Horizontal scrollWidth of this element when measured in a live browser. */
-  readonly scrollWidth?: number;
-  readonly tag: string;
-  readonly visible: boolean;
-  readonly zIndex: number;
-}
-
-export interface BrowserSnapshot {
-  readonly activeElementId: string | null;
-  readonly horizontalOverflow: boolean;
-  readonly id: string;
-  /** Optional interactive element id that triggered this transition (empty/omitted checks all persistent controls). */
-  readonly interactionTargetId?: string;
-  readonly nodes: readonly BrowserNodeFact[];
-  readonly openDialogIds: readonly string[];
-  /** Optional preceding snapshot id for cross-render DOM stability and focus-continuity verification. */
-  readonly previousSnapshotId?: string;
-  readonly viewport: {
-    readonly height: number;
-    readonly width: number;
-  };
-}
-
-export interface BrowserViolation {
-  readonly message: string;
-  readonly nodeId: string;
-  readonly rule: string;
-  readonly snapshotId: string;
-  readonly why: unknown;
-}
-
-export interface BrowserSnapshotVerification {
-  readonly passed: boolean;
-  readonly snapshotCount: number;
-  readonly violations: readonly BrowserViolation[];
-}
+export {
+  type BrowserNodeFact,
+  type BrowserSnapshot,
+  type BrowserSnapshotVerification,
+  type BrowserViolation,
+  type DomBox,
+  verifyBrowserSnapshots,
+} from "./oracle-facts.ts";
 
 export interface TraceEvent {
   readonly action?: string;
@@ -102,15 +62,17 @@ export interface GeneratedOracleCase {
 }
 
 export interface BrowserOracleDriver {
-  readonly capture: (oracleCase: GeneratedOracleCase) => Effect.Effect<
-    {
-      /** Optional pre-interaction snapshot used for cross-render DOM stability and focus-continuity proofs. */
-      readonly beforeSnapshot?: BrowserSnapshot;
-      readonly snapshot: BrowserSnapshot;
-      readonly trace?: readonly TraceEvent[];
-    },
-    unknown
-  >;
+  readonly capture: (oracleCase: GeneratedOracleCase) =>
+    | Promise<{
+        readonly beforeSnapshot?: BrowserSnapshot;
+        readonly snapshot: BrowserSnapshot;
+        readonly trace?: readonly TraceEvent[];
+      }>
+    | {
+        readonly beforeSnapshot?: BrowserSnapshot;
+        readonly snapshot: BrowserSnapshot;
+        readonly trace?: readonly TraceEvent[];
+      };
 }
 
 export interface PlaywrightLikePage {
@@ -173,10 +135,11 @@ const applyTransitionLocally = (
 const initialFlowState = (
   flow: NonNullable<UiUxSpec["flow"]>
 ): Record<string, number | boolean | string> => {
-  const initial = {} as Record<string, number | boolean | string>;
-  for (const v of flow.vars) {
-    initial[v] =
-      flow.initialValues?.[v] ?? (flow.stateSchema?.[v] === "bool" ? false : 0);
+  const initial: Record<string, number | boolean | string> = {};
+  for (const varName of flow.vars) {
+    initial[varName] =
+      flow.initialValues?.[varName] ??
+      (flow.stateSchema?.[varName] === "bool" ? false : 0);
   }
   return initial;
 };
@@ -192,7 +155,7 @@ const generateFlowCases = (
     return [];
   }
   const initial = initialFlowState(spec.flow);
-  const out = [] as GeneratedOracleCase[];
+  const out: GeneratedOracleCase[] = [];
   const seen = new Set<string>([JSON.stringify(initial)]);
   const queue = [{ actions: [] as string[], state: initial }];
   while (queue.length > 0 && seen.size < maxStates) {
@@ -241,648 +204,205 @@ export const generateOracleCases = (
     Math.round((vpMin + vpMax) / 2),
     vpMax,
   ]);
-  const viewportCases = [...widthSet]
+  const viewportCases: GeneratedOracleCase[] = [...widthSet]
     .sort((a, b) => a - b)
     .map((width) => ({
-      actions: [] as string[],
+      actions: [],
       id: `viewport-${width}`,
       kind: "viewport-boundary",
       sampleText: "Default label",
       viewport: { height: width < 640 ? 667 : 900, width },
     }));
-  const stressCases = DEFAULT_STRESS_STRINGS.map((text, idx) => ({
-    actions: [] as string[],
-    id: `stress-text-${idx}`,
-    kind: "content-stress",
-    sampleText: text,
-    viewport: { height: 667, width: vpMin },
-  }));
+  const stressCases: GeneratedOracleCase[] = DEFAULT_STRESS_STRINGS.map(
+    (text, idx) => ({
+      actions: [],
+      id: `stress-text-${idx}`,
+      kind: "content-stress",
+      sampleText: text,
+      viewport: { height: 667, width: vpMin },
+    })
+  );
   const flowCases = generateFlowCases(
     spec,
     vpMin,
     options.maxFlowDepth ?? 5,
     options.maxStates ?? 64
   );
-  return [
-    ...viewportCases,
-    ...stressCases,
-    ...flowCases,
-  ] as readonly GeneratedOracleCase[];
+  return [...viewportCases, ...stressCases, ...flowCases];
 };
 
-const emitContainerOverflowFact = (
-  snapId: string,
-  node: BrowserNodeFact,
-  facts: unknown[]
-): void => {
-  if (
-    node.overflowsContainer === undefined &&
-    node.scrollWidth === undefined &&
-    node.clientWidth === undefined &&
-    node.parentRight === undefined
-  ) {
-    return;
-  }
-  const overflows =
-    node.overflowsContainer ??
-    elementOverflowsContainerX(node.scrollWidth ?? 0, node.clientWidth ?? 0, 1);
-  facts.push([
-    "dom_container_overflow",
-    snapId,
-    node.id,
-    node.scrollWidth ?? 0,
-    node.clientWidth ?? 0,
-    node.parentRight ?? 0,
-    overflows ? 1 : 0,
+const evalBoolFn = (
+  kernel: ReturnType<typeof createKernel>,
+  fnExpr: unknown,
+  args: readonly unknown[]
+): boolean => {
+  const quotedArgs: JsonExpr[] = args.map((a) => [
+    "quote",
+    encodeWire(valFromJson(a ?? null)) as JsonExpr,
   ]);
+  const out = kernel.eval([fnExpr as JsonExpr, ...quotedArgs]);
+  return out.tag === "ok" && out.value.tag === "bool" && out.value.value;
 };
 
-const lowerSnapshotNodes = (
-  snapId: string,
-  nodes: readonly BrowserNodeFact[],
-  facts: unknown[]
-): void => {
-  for (const node of nodes) {
-    facts.push([
-      "dom_node",
-      snapId,
-      node.id,
-      node.tag,
-      node.role,
-      node.name,
-      node.interactive ? 1 : 0,
-      node.visible ? 1 : 0,
-      node.disabled ? 1 : 0,
-      node.occluded ? 1 : 0,
-      node.inOpenDialog ? 1 : 0,
-    ]);
-    facts.push([
-      "dom_box",
-      snapId,
-      node.id,
-      node.box.x,
-      node.box.y,
-      node.box.width,
-      node.box.height,
-    ]);
-    if (node.domInstanceId !== undefined) {
-      facts.push(["dom_instance", snapId, node.id, node.domInstanceId]);
-    }
-    emitContainerOverflowFact(snapId, node, facts);
-  }
-};
-
-const lowerSnapshotsToFacts = (
-  spec: UiUxSpec,
-  snapshots: readonly BrowserSnapshot[]
-): readonly unknown[] => {
-  const facts = [
-    ["oracle_budget", "minTouchTarget", spec.tokens.minTouchTarget],
-    [
-      "oracle_budget",
-      "maxSimultaneousDialogs",
-      spec.budgets?.maxSimultaneousDialogs ?? 1,
-    ],
-    [
-      "oracle_budget",
-      "minInteractiveGap",
-      spec.budgets?.minInteractiveGap ?? 0,
-    ],
-  ];
-  for (const snap of snapshots) {
-    facts.push([
-      "snap_meta",
-      snap.id,
-      snap.viewport.width,
-      snap.viewport.height,
-      snap.horizontalOverflow ? 1 : 0,
-      snap.openDialogIds.length,
-      snap.activeElementId ?? "",
-    ]);
-    if (snap.previousSnapshotId !== undefined) {
-      facts.push([
-        "snap_transition",
-        snap.previousSnapshotId,
-        snap.id,
-        snap.interactionTargetId ?? "",
-      ]);
-    }
-    lowerSnapshotNodes(snap.id, snap.nodes, facts);
-  }
-  return facts;
-};
-
-export const verifyBrowserSnapshots = (
-  spec: UiUxSpec,
-  snapshots: readonly BrowserSnapshot[]
-): Effect.Effect<BrowserSnapshotVerification, unknown> =>
-  Effect.gen(function* () {
-    const db = new LogicDatabase();
-    const env = { ...stdlib };
-    const facts = lowerSnapshotsToFacts(spec, snapshots);
-    yield* run(
-      [
-        "begin",
-        ["relation", "oracle_budget", ["key", "value"], { key: ["key"] }],
-        [
-          "relation",
-          "snap_meta",
-          ["snap", "vw", "vh", "h_overflow", "open_dialogs", "active_id"],
-          { key: ["snap"] },
-        ],
-        [
-          "relation",
-          "dom_node",
-          [
-            "snap",
-            "id",
-            "tag",
-            "role",
-            "name",
-            "interactive",
-            "visible",
-            "disabled",
-            "occluded",
-            "in_dialog",
-          ],
-        ],
-        ["relation", "dom_box", ["snap", "id", "x", "y", "w", "h"]],
-        ["relation", "dom_instance", ["snap", "id", "instance"]],
-        [
-          "relation",
-          "dom_container_overflow",
-          ["snap", "id", "scroll_w", "client_w", "parent_right", "overflows"],
-        ],
-        ["relation", "snap_transition", ["prev", "next", "target"]],
-        ["relation", "browser_violation", ["rule", "snap", "node", "message"]],
-        ["fact", ...facts],
-        [
-          "rule",
-          [
-            "browser_violation",
-            "browser/horizontal-overflow",
-            "?s",
-            "viewport",
-            "Rendered page overflows viewport horizontally (scrollWidth > viewportWidth).",
-          ],
-          ["snap_meta", "?s", "?_", "?_", 1, "?_", "?_"],
-        ],
-        [
-          "rule",
-          [
-            "browser_violation",
-            "browser/element-clips-viewport",
-            "?s",
-            "?id",
-            "Visible element bounding box extends past viewport right edge.",
-          ],
-          ["snap_meta", "?s", "?vw", "?_", "?_", "?_", "?_"],
-          [
-            "dom_node",
-            "?s",
-            "?id",
-            "?_",
-            "?_",
-            "?_",
-            "?_",
-            1,
-            "?_",
-            "?_",
-            "?_",
-          ],
-          ["dom_box", "?s", "?id", "?x", "?_", "?w", "?_"],
-          [
-            "number/greaterThan",
-            ["number/add", "?x", "?w"],
-            ["number/add", "?vw", 1],
-          ],
-        ],
-        [
-          "rule",
-          [
-            "browser_violation",
-            "browser/element-overflows-container",
-            "?s",
-            "?id",
-            "Visible element content overflows its non-scrollable container border (scrollWidth > clientWidth or child extends past parent).",
-          ],
-          [
-            "dom_node",
-            "?s",
-            "?id",
-            "?_",
-            "?_",
-            "?_",
-            "?_",
-            1,
-            "?_",
-            "?_",
-            "?_",
-          ],
-          ["dom_box", "?s", "?id", "?x", "?_", "?w", "?_"],
-          [
-            "dom_container_overflow",
-            "?s",
-            "?id",
-            "?scroll_w",
-            "?client_w",
-            "?parent_right",
-            "?overflows",
-          ],
-          [
-            "or",
-            ["=", "?overflows", 1],
-            [
-              "and",
-              ["number/greaterThan", "?client_w", 0],
-              [
-                "number/greaterThan",
-                "?scroll_w",
-                ["number/add", "?client_w", 1],
-              ],
-            ],
-            [
-              "and",
-              ["number/greaterThan", "?parent_right", 0],
-              [
-                "number/greaterThan",
-                ["number/add", "?x", "?w"],
-                ["number/add", "?parent_right", 1],
-              ],
-            ],
-          ],
-        ],
-        [
-          "rule",
-          [
-            "browser_violation",
-            "browser/interactive-overlap",
-            "?s",
-            "?id1",
-            "Two visible interactive elements have overlapping bounding boxes.",
-          ],
-          [
-            "dom_node",
-            "?s",
-            "?id1",
-            "?_",
-            "?r1",
-            "?_",
-            1,
-            1,
-            "?_",
-            "?_",
-            "?d1",
-          ],
-          [
-            "dom_node",
-            "?s",
-            "?id2",
-            "?_",
-            "?r2",
-            "?_",
-            1,
-            1,
-            "?_",
-            "?_",
-            "?d2",
-          ],
-          ["not", ["=", "?r1", "dialog"]],
-          ["not", ["=", "?r2", "dialog"]],
-          ["=", "?d1", "?d2"],
-          ["string/lessThan", "?id1", "?id2"],
-          ["dom_box", "?s", "?id1", "?x1", "?y1", "?w1", "?h1"],
-          ["dom_box", "?s", "?id2", "?x2", "?y2", "?w2", "?h2"],
-          ["number/lessThan", "?x1", ["number/add", "?x2", "?w2"]],
-          ["number/lessThan", "?x2", ["number/add", "?x1", "?w1"]],
-          ["number/lessThan", "?y1", ["number/add", "?y2", "?h2"]],
-          ["number/lessThan", "?y2", ["number/add", "?y1", "?h1"]],
-        ],
-        [
-          "rule",
-          [
-            "browser_violation",
-            "browser/touch-target-too-small",
-            "?s",
-            "?id",
-            "Rendered interactive element is smaller than minTouchTarget.",
-          ],
-          ["oracle_budget", "minTouchTarget", "?min"],
-          ["dom_node", "?s", "?id", "?_", "?r", "?_", 1, 1, "?_", "?_", "?_"],
-          ["not", ["=", "?r", "dialog"]],
-          ["dom_box", "?s", "?id", "?_", "?_", "?w", "?h"],
-          [
-            "or",
-            ["number/lessThan", "?w", "?min"],
-            ["number/lessThan", "?h", "?min"],
-          ],
-        ],
-        [
-          "rule",
-          [
-            "browser_violation",
-            "browser/occluded-interactive",
-            "?s",
-            "?id",
-            "Visible enabled interactive element is occluded at its center point (hit-test failed).",
-          ],
-          ["dom_node", "?s", "?id", "?_", "?_", "?_", 1, 1, 0, 1, "?_"],
-        ],
-        [
-          "rule",
-          [
-            "browser_violation",
-            "browser/missing-accessible-name",
-            "?s",
-            "?id",
-            "Rendered interactive element has no accessible name.",
-          ],
-          ["dom_node", "?s", "?id", "?_", "?_", "", 1, 1, "?_", "?_", "?_"],
-        ],
-        [
-          "rule",
-          [
-            "browser_violation",
-            "browser/multiple-open-dialogs",
-            "?s",
-            "viewport",
-            "Rendered DOM has more open modal dialogs than maxSimultaneousDialogs allows.",
-          ],
-          ["oracle_budget", "maxSimultaneousDialogs", "?max"],
-          ["snap_meta", "?s", "?_", "?_", "?_", "?open", "?_"],
-          ["number/greaterThan", "?open", "?max"],
-        ],
-        [
-          "rule",
-          [
-            "browser_violation",
-            "browser/dialog-focus-escape",
-            "?s",
-            "?active",
-            "Active focused element lies outside the currently open modal dialog.",
-          ],
-          ["snap_meta", "?s", "?_", "?_", "?_", "?open", "?active"],
-          ["number/greaterThan", "?open", 0],
-          ["not", ["=", "?active", ""]],
-          [
-            "dom_node",
-            "?s",
-            "?active",
-            "?_",
-            "?_",
-            "?_",
-            "?_",
-            "?_",
-            "?_",
-            "?_",
-            0,
-          ],
-        ],
-        [
-          "rule",
-          [
-            "browser_violation",
-            "browser/touch-spacing-too-tight",
-            "?s",
-            "?id1",
-            "Adjacent interactive elements have less than minInteractiveGap spacing between them.",
-          ],
-          ["oracle_budget", "minInteractiveGap", "?gap"],
-          ["number/greaterThan", "?gap", 0],
-          [
-            "dom_node",
-            "?s",
-            "?id1",
-            "?_",
-            "?r1",
-            "?_",
-            1,
-            1,
-            "?_",
-            "?_",
-            "?d1",
-          ],
-          [
-            "dom_node",
-            "?s",
-            "?id2",
-            "?_",
-            "?r2",
-            "?_",
-            1,
-            1,
-            "?_",
-            "?_",
-            "?d2",
-          ],
-          ["not", ["=", "?r1", "dialog"]],
-          ["not", ["=", "?r2", "dialog"]],
-          ["=", "?d1", "?d2"],
-          ["string/lessThan", "?id1", "?id2"],
-          ["dom_box", "?s", "?id1", "?x1", "?y1", "?w1", "?h1"],
-          ["dom_box", "?s", "?id2", "?x2", "?y2", "?w2", "?h2"],
-          ["number/lessThan", "?y1", ["number/add", "?y2", "?h2"]],
-          ["number/lessThan", "?y2", ["number/add", "?y1", "?h1"]],
-          [
-            "or",
-            [
-              "and",
-              [
-                "number/greaterThanOrEqualTo",
-                "?x2",
-                ["number/add", "?x1", "?w1"],
-              ],
-              [
-                "number/lessThan",
-                ["number/subtract", "?x2", ["number/add", "?x1", "?w1"]],
-                "?gap",
-              ],
-            ],
-            [
-              "and",
-              [
-                "number/greaterThanOrEqualTo",
-                "?x1",
-                ["number/add", "?x2", "?w2"],
-              ],
-              [
-                "number/lessThan",
-                ["number/subtract", "?x1", ["number/add", "?x2", "?w2"]],
-                "?gap",
-              ],
-            ],
-          ],
-        ],
-        [
-          "rule",
-          [
-            "browser_violation",
-            "browser/control-remounted-on-input",
-            "?next",
-            "?id",
-            "Interactive control was detached and remounted during interaction (breaks pointer drag and focus).",
-          ],
-          ["snap_transition", "?prev", "?next", "?target"],
-          ["dom_node", "?prev", "?id", "?_", "?_", "?_", 1, 1, 0, "?_", "?_"],
-          ["dom_node", "?next", "?id", "?_", "?_", "?_", 1, 1, 0, "?_", "?_"],
-          ["dom_instance", "?prev", "?id", "?inst1"],
-          ["dom_instance", "?next", "?id", "?inst2"],
-          ["not", ["=", "?inst1", "?inst2"]],
-          ["or", ["=", "?target", ""], ["=", "?target", "?id"]],
-        ],
-        [
-          "rule",
-          [
-            "browser_violation",
-            "browser/focus-dropped-on-input",
-            "?next",
-            "?active",
-            "Focused interactive control lost keyboard focus across an in-place update without opening a dialog.",
-          ],
-          ["snap_transition", "?prev", "?next", "?_"],
-          ["snap_meta", "?prev", "?_", "?_", "?_", "?open1", "?active"],
-          ["snap_meta", "?next", "?_", "?_", "?_", "?open2", "?nextActive"],
-          ["not", ["=", "?active", ""]],
-          ["not", ["=", "?nextActive", "?active"]],
-          ["number/lessThanOrEqualTo", "?open2", "?open1"],
-          [
-            "dom_node",
-            "?prev",
-            "?active",
-            "?_",
-            "?_",
-            "?_",
-            1,
-            1,
-            0,
-            "?_",
-            "?_",
-          ],
-          [
-            "dom_node",
-            "?next",
-            "?active",
-            "?_",
-            "?_",
-            "?_",
-            1,
-            1,
-            0,
-            "?_",
-            "?_",
-          ],
-        ],
-      ],
-      env,
-      { database: db }
-    );
-    const raw = (yield* run(
-      [
-        "find",
-        {
-          message: "?msg",
-          nodeId: "?node",
-          rule: "?rule",
-          snapshotId: "?snap",
-        },
-        ["browser_violation", "?rule", "?snap", "?node", "?msg"],
-      ],
-      env,
-      { database: db }
-    )) as readonly {
-      readonly message: string;
-      readonly nodeId: string;
-      readonly rule: string;
-      readonly snapshotId: string;
-    }[];
-    const violations = [] as BrowserViolation[];
-    for (const v of raw) {
-      const whyTree = yield* run(
-        [
-          "why",
-          ["browser_violation", v.rule, v.snapshotId, v.nodeId, v.message],
-        ],
-        env,
-        { database: db }
-      );
-      violations.push({
-        message: v.message,
-        nodeId: v.nodeId,
-        rule: v.rule,
-        snapshotId: v.snapshotId,
-        why: whyTree,
-      });
-    }
-    return {
-      passed: violations.length === 0,
-      snapshotCount: snapshots.length,
-      violations,
-    };
-  });
-
-const combineInvariants = (
-  invariants: Readonly<Record<string, unknown>>
-): unknown | undefined => {
-  const entries = Object.values(invariants);
-  if (entries.length <= 1) {
-    return entries[0];
-  }
-  return ["lambda", ["s"], ["and", ...entries.map((inv) => [inv, "s"])]];
-};
-
-const formatTraceVerification = (
-  res: Record<string, unknown>
-): BrowserTraceVerification => {
-  const valid = res.valid === true && res.proved === true;
-  const cert = res.proof ?? res;
-  const kernelValid = valid ? verifyProof(cert) : false;
-  return {
-    certificate: cert,
-    ...(typeof res.failedAt === "number" ? { failedAt: res.failedAt } : {}),
-    kernelValid,
-    ...(Array.isArray(res.matchedActions)
-      ? { matchedActions: res.matchedActions as readonly string[] }
-      : {}),
-    proved: valid && kernelValid,
-    ...(typeof res.reason === "string" ? { reason: res.reason } : {}),
-    ...(typeof res.stutteringSteps === "number"
-      ? { stutteringSteps: res.stutteringSteps }
-      : {}),
-  };
-};
-
-const missingTrace = {
+const missingTrace: BrowserTraceVerification = {
   certificate: null,
   kernelValid: false,
   proved: false,
   reason: "Missing or mismatched browser flow evidence",
 };
+
 export const verifyBrowserTrace = (
   spec: UiUxSpec,
   trace: readonly TraceEvent[]
-): Effect.Effect<BrowserTraceVerification, unknown> =>
-  Effect.gen(function* () {
-    if (!(spec.flow && trace.length)) {
-      return missingTrace;
-    }
-    const flow = spec.flow;
-    const invariant = combineInvariants(flow.invariants);
-    const traceSpec = {
-      actions: flow.actions,
-      init: flow.init,
-      stuttering: true,
-      trace: ["quote", trace],
-      ...(invariant === undefined ? {} : { invariant }),
-      ...(flow.actionProperty === undefined
-        ? {}
-        : { actionProperty: flow.actionProperty }),
+): BrowserTraceVerification => {
+  if (!(spec.flow && trace.length > 0)) {
+    return missingTrace;
+  }
+  const flow = spec.flow;
+  const kernel = createKernel();
+  const invFns = Object.values(flow.invariants);
+  const firstState = (trace[0] as TraceEvent).state;
+
+  if (!evalBoolFn(kernel, flow.init, [firstState])) {
+    return {
+      certificate: null,
+      failedAt: 0,
+      kernelValid: false,
+      proved: false,
+      reason: "Initial trace state violates flow.init",
     };
-    const res = (yield* run(["proof/prove", traceSpec], stdlib)) as Record<
-      string,
-      unknown
-    >;
-    return formatTraceVerification(res);
-  });
+  }
+  for (const invFn of invFns) {
+    if (!evalBoolFn(kernel, invFn, [firstState])) {
+      return {
+        certificate: null,
+        failedAt: 0,
+        kernelValid: false,
+        proved: false,
+        reason: "Initial trace state violates flow invariant",
+      };
+    }
+  }
+
+  const matchedActions: string[] = [];
+  let stutteringSteps = 0;
+
+  for (let i = 1; i < trace.length; i += 1) {
+    const prev = (trace[i - 1] as TraceEvent).state;
+    const curr = (trace[i] as TraceEvent).state;
+    const act = (trace[i] as TraceEvent).action;
+
+    if (act === "stutter") {
+      if (!valEq(valFromJson(prev), valFromJson(curr))) {
+        return {
+          certificate: null,
+          failedAt: i,
+          kernelValid: false,
+          proved: false,
+          reason: `Stutter step at index ${i} mutated state`,
+        };
+      }
+      stutteringSteps += 1;
+      matchedActions.push("stutter");
+    } else if (typeof act === "string") {
+      const actFn = flow.actions[act];
+      if (actFn === undefined || !evalBoolFn(kernel, actFn, [prev, curr])) {
+        return {
+          certificate: null,
+          failedAt: i,
+          kernelValid: false,
+          proved: false,
+          reason: `Trace transition at index ${i} violates action "${act}"`,
+        };
+      }
+      matchedActions.push(act);
+    } else {
+      let matchedName: string | undefined;
+      for (const [name, fnExpr] of Object.entries(flow.actions)) {
+        if (evalBoolFn(kernel, fnExpr, [prev, curr])) {
+          matchedName = name;
+          break;
+        }
+      }
+      if (matchedName !== undefined) {
+        matchedActions.push(matchedName);
+      } else if (valEq(valFromJson(prev), valFromJson(curr))) {
+        stutteringSteps += 1;
+        matchedActions.push("stutter");
+      } else {
+        return {
+          certificate: null,
+          failedAt: i,
+          kernelValid: false,
+          proved: false,
+          reason: `Trace transition at index ${i} matches no declared flow action`,
+        };
+      }
+    }
+
+    for (const invFn of invFns) {
+      if (!evalBoolFn(kernel, invFn, [curr])) {
+        return {
+          certificate: null,
+          failedAt: i,
+          kernelValid: false,
+          proved: false,
+          reason: `Trace state at index ${i} violates flow invariant`,
+        };
+      }
+    }
+    if (
+      flow.actionProperty !== undefined &&
+      !evalBoolFn(kernel, flow.actionProperty, [prev, curr])
+    ) {
+      return {
+        certificate: null,
+        failedAt: i,
+        kernelValid: false,
+        proved: false,
+        reason: `Trace step at index ${i} violates actionProperty`,
+      };
+    }
+  }
+
+  // Certify the finite concrete trace as an inductive safety invariant via De Bruijn kernel.
+  const stateIds = trace.map((_, idx) => `t${idx}`);
+  const stepMap = new Map<string, Set<string>>();
+  for (let i = 0; i < stateIds.length; i += 1) {
+    const cur = stateIds[i] as string;
+    const next = stateIds[Math.min(i + 1, stateIds.length - 1)] as string;
+    stepMap.set(cur, new Set([next]));
+  }
+  const traceSys: FinSys = {
+    init: new Set([stateIds[0] as string]),
+    states: stateIds,
+    step: stepMap,
+  };
+  const allSafe = new Set(stateIds);
+  const safeRes = checkSafety(traceSys, allSafe);
+  if (safeRes.status !== "safe") {
+    return {
+      certificate: null,
+      kernelValid: false,
+      proved: false,
+      reason: "Trace safety certification failed",
+    };
+  }
+  const claim: ProofClaim = { prop: allSafe, sys: traceSys, tag: "invSafe" };
+  const verdict = verifyProof(safeRes.cert, claim);
+  return {
+    certificate: {
+      cert: safeRes.cert,
+      claim,
+      kind: "trace",
+      steps: trace.length - 1,
+    },
+    kernelValid: verdict.ok,
+    matchedActions,
+    proved: verdict.ok,
+    stutteringSteps,
+  };
+};
 
 const capturePageSnapshot = (
   page: PlaywrightLikePage,
@@ -894,7 +414,7 @@ const dispatchPageActions = async (
   page: PlaywrightLikePage,
   actions: readonly string[]
 ): Promise<readonly TraceEvent[]> => {
-  const trace = [] as TraceEvent[];
+  const trace: TraceEvent[] = [];
   const initialState = (await page.evaluate(
     'typeof window.__lionUxState === "function" ? window.__lionUxState() : null'
   )) as Readonly<Record<string, unknown>> | null;
@@ -916,71 +436,69 @@ export const createPlaywrightOracleDriver = (
   page: PlaywrightLikePage,
   url: string
 ): BrowserOracleDriver => ({
-  capture: (oracleCase) =>
-    Effect.tryPromise(async () => {
-      await page.setViewportSize(oracleCase.viewport);
-      await page.goto(url);
-      const beforeSnapshot =
-        oracleCase.actions.length > 0
-          ? await capturePageSnapshot(page, `${oracleCase.id}:before`)
-          : undefined;
-      const trace = await dispatchPageActions(page, oracleCase.actions);
-      const rawSnapshot = await capturePageSnapshot(page, oracleCase.id);
-      const snapshot = beforeSnapshot
-        ? { ...rawSnapshot, previousSnapshotId: beforeSnapshot.id }
-        : rawSnapshot;
-      return {
-        ...(beforeSnapshot ? { beforeSnapshot } : {}),
-        snapshot,
-        ...(trace.length > 0 ? { trace } : {}),
-      };
-    }),
+  capture: async (oracleCase) => {
+    await page.setViewportSize(oracleCase.viewport);
+    await page.goto(url);
+    const beforeSnapshot =
+      oracleCase.actions.length > 0
+        ? await capturePageSnapshot(page, `${oracleCase.id}:before`)
+        : undefined;
+    const trace = await dispatchPageActions(page, oracleCase.actions);
+    const rawSnapshot = await capturePageSnapshot(page, oracleCase.id);
+    const snapshot = beforeSnapshot
+      ? { ...rawSnapshot, previousSnapshotId: beforeSnapshot.id }
+      : rawSnapshot;
+    return {
+      ...(beforeSnapshot ? { beforeSnapshot } : {}),
+      snapshot,
+      ...(trace.length > 0 ? { trace } : {}),
+    };
+  },
 });
 
-export const runGenericBrowserOracle = (
+export const runGenericBrowserOracle = async (
   spec: UiUxSpec,
   driver: BrowserOracleDriver,
   options: { readonly maxFlowDepth?: number; readonly maxStates?: number } = {}
-): Effect.Effect<GenericOracleRunReport, unknown> =>
-  Effect.gen(function* () {
-    const cases = generateOracleCases(spec, options);
-    const snapshots = [] as BrowserSnapshot[];
-    const traceReports: GenericOracleRunReport["traceReports"][number][] = [];
-    for (const c of cases) {
-      const captured = yield* driver.capture(c);
-      if (captured.beforeSnapshot) {
-        snapshots.push(captured.beforeSnapshot);
-      }
-      snapshots.push(captured.snapshot);
-      if (!(spec.flow && (c.actions.length || captured.trace))) {
-        continue;
-      }
-      const trace = [...(captured.trace ?? [])];
-      const n = c.actions.length;
-      let matches =
-        trace.length === n + 1 &&
-        trace[0]?.action === undefined &&
-        c.actions.every((a, i) => trace[i + 1]?.action === a);
-      if (matches && c.kind === "adversarial-action") {
-        // A disabled dispatch must leave the state unchanged. Only that
-        // observed no-op is a stutter, never an accepted named transition.
-        const last = trace.at(-1);
-        matches = !!last && sameValue(trace.at(-2)?.state, last.state);
-        if (matches && last) {
-          trace[n] = { state: last.state, action: "stutter" };
-        }
-      }
-      const result = matches
-        ? yield* verifyBrowserTrace(spec, trace)
-        : missingTrace;
-      traceReports.push({ caseId: c.id, result });
+): Promise<GenericOracleRunReport> => {
+  const cases = generateOracleCases(spec, options);
+  const snapshots: BrowserSnapshot[] = [];
+  const traceReports: GenericOracleRunReport["traceReports"][number][] = [];
+  for (const c of cases) {
+    const captured = await driver.capture(c);
+    if (captured.beforeSnapshot) {
+      snapshots.push(captured.beforeSnapshot);
     }
-    const snapshotReport = yield* verifyBrowserSnapshots(spec, snapshots);
-    const tracesOk = traceReports.every((r) => r.result.proved);
-    return {
-      casesRun: cases.length,
-      passed: snapshotReport.passed && tracesOk,
-      snapshotReport,
-      traceReports,
-    };
-  });
+    snapshots.push(captured.snapshot);
+    if (!(spec.flow && (c.actions.length || captured.trace))) {
+      continue;
+    }
+    const trace = [...(captured.trace ?? [])];
+    const n = c.actions.length;
+    let matches =
+      trace.length === n + 1 &&
+      trace[0]?.action === undefined &&
+      c.actions.every((a, i) => trace[i + 1]?.action === a);
+    if (matches && c.kind === "adversarial-action") {
+      const last = trace.at(-1);
+      const prev = trace.at(-2);
+      matches =
+        last !== undefined &&
+        prev !== undefined &&
+        valEq(valFromJson(prev.state), valFromJson(last.state));
+      if (matches && last) {
+        trace[n] = { action: "stutter", state: last.state };
+      }
+    }
+    const result = matches ? verifyBrowserTrace(spec, trace) : missingTrace;
+    traceReports.push({ caseId: c.id, result });
+  }
+  const snapshotReport = verifyBrowserSnapshots(spec, snapshots);
+  const tracesOk = traceReports.every((r) => r.result.proved);
+  return {
+    casesRun: cases.length,
+    passed: snapshotReport.passed && tracesOk,
+    snapshotReport,
+    traceReports,
+  };
+};

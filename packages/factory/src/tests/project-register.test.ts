@@ -1,10 +1,17 @@
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { evalLionSync, loadDatabase, query, snapshot } from "@lionlang/core";
 import { renderUiToHtml } from "@lionlang/ui/ssr";
 import { Effect, Schema } from "effect";
-import { quoteFactTuple } from "../ofs-loader.ts";
+import {
+  copyDb,
+  evalLionSync,
+  loadFactoryDb,
+  queryDb,
+  quoteFactExpr,
+  quoteFactTuple,
+  snapshotDb,
+} from "../lion-runtime.ts";
 import { openProjectDatabase } from "../project.ts";
 import { projectTree } from "../project-studio.ts";
 
@@ -36,10 +43,10 @@ describe("Project specification in the Lion checkpoint", () => {
     ({ seed, replay }) =>
       Effect.promise(async () => {
         const db = replay
-          ? await loadDatabase(snapshot(await checkpoint))
+          ? loadFactoryDb(snapshotDb(await checkpoint))
           : await checkpoint;
-        const [metadata] = await query(db, ["register_metadata", "?meta"]);
-        const review = await query(
+        const [metadata] = queryDb(db, ["register_metadata", "?meta"]);
+        const review = queryDb(
           db,
           [
             "register_review",
@@ -60,7 +67,7 @@ describe("Project specification in the Lion checkpoint", () => {
             count: (members as string[]).length,
           }))
           .sort((a, b) => String(a.id).localeCompare(String(b.id)));
-        const rows = await query(db, [
+        const rows = queryDb(db, [
           "register_record",
           "?section",
           "?id",
@@ -77,13 +84,11 @@ describe("Project specification in the Lion checkpoint", () => {
         expect(digest(original)).toBe(expected);
         records[Math.abs(seed) % ids.length] = null;
         expect(digest(original)).not.toBe(expected);
-        const matrix = await query(db, ["register_matrix", "?id", "?row"]);
+        const matrix = queryDb(db, ["register_matrix", "?id", "?row"]);
         const byCell = new Map(matrix.map(({ id, row }) => [id, row]));
-        const columns = await query(
-          db,
-          ["register_column", "?position", "?name"],
-          { order: "position" }
-        );
+        const columns = queryDb(db, ["register_column", "?position", "?name"], {
+          order: "position",
+        });
         const sheet = [
           columns.map((column) => column.name),
           ...ids.filter((id) => byCell.has(id)).map((id) => byCell.get(id)),
@@ -92,7 +97,7 @@ describe("Project specification in the Lion checkpoint", () => {
         expect(digest(sheet)).toBe(
           "775f138e606539d5948d27b393ed797e402b9dfccd5b018944c64931a7f22a59"
         );
-        const exports = await query(db, [
+        const exports = queryDb(db, [
           "register_export",
           "?format",
           "?file",
@@ -122,7 +127,7 @@ describe("Project specification in the Lion checkpoint", () => {
     { seed: Schema.Int },
     ({ seed }) =>
       Effect.promise(async () => {
-        const database = await loadDatabase(snapshot(await checkpoint));
+        const database = loadFactoryDb(snapshotDb(await checkpoint));
         const historical = [
           "register_edge",
           "8.5",
@@ -137,11 +142,11 @@ describe("Project specification in the Lion checkpoint", () => {
           "intervention",
         ];
         expect(
-          await query(database, [
+          queryDb(database, [
             "and",
             quoteFactTuple(historical),
             quoteFactTuple(current),
-            ["register_meaning", "projectLinks", "?meaning"],
+            ["register_meaning", ["quote", "projectLinks"], "?meaning"],
             [
               "not",
               quoteFactTuple([
@@ -156,11 +161,11 @@ describe("Project specification in the Lion checkpoint", () => {
         ).toEqual([
           { meaning: "Directed relations queried from the project snapshot." },
         ]);
-        const lists = await query(database, [
+        const lists = queryDb(database, [
           "and",
           ["register_sequences", "?id", "?lists"],
-          ["object/has?", "?lists", ["quote", "projectLinks"]],
-          ["not", ["object/has?", "?lists", ["quote", "refs"]]],
+          ["when", ["obj/has?", "?lists", ["quote", "projectLinks"]]],
+          ["when", ["not", ["obj/has?", "?lists", ["quote", "refs"]]]],
         ]);
         const picked = lists[Math.abs(seed) % lists.length];
         if (!picked) {
@@ -169,13 +174,13 @@ describe("Project specification in the Lion checkpoint", () => {
         const tuple = quoteFactTuple([
           "register_sequences",
           picked.id,
-          ["quote", picked.lists],
+          picked.lists,
         ]);
-        expect(() => evalLionSync(["retract", tuple], { database })).toThrow(
+        expect(() => evalLionSync(["retract", ...tuple], { database })).toThrow(
           "register_fragment"
         );
         expect(
-          await query(database, [
+          queryDb(database, [
             "register_sequences",
             ["quote", picked.id],
             "?lists",
@@ -183,15 +188,12 @@ describe("Project specification in the Lion checkpoint", () => {
         ).toEqual([{ lists: picked.lists }]);
         expect(() =>
           evalLionSync(
-            [
-              "fact",
-              quoteFactTuple([
-                "register_edge",
-                "8.5",
-                "projectLinks",
-                "definition:intervention",
-              ]),
-            ],
+            quoteFactExpr([
+              "register_edge",
+              "8.5",
+              "projectLinks",
+              "definition:intervention",
+            ]),
             { database }
           )
         ).toThrow();
@@ -213,7 +215,7 @@ describe("Project specification in the Lion checkpoint", () => {
     ({ choice, replay }) =>
       Effect.promise(async () => {
         const db = replay
-          ? await loadDatabase(snapshot(await checkpoint))
+          ? loadFactoryDb(snapshotDb(await checkpoint))
           : await checkpoint;
         const target = {
           "S04.R1": "C06",
@@ -222,10 +224,19 @@ describe("Project specification in the Lion checkpoint", () => {
           "S14.A2": "C21",
           "S16.A1": "C23",
         }[choice];
-        const rows = await query(db, [
+        const rows = queryDb(db, [
           "and",
-          ["specification", choice, "?_", "?_", "?_", "?statement", "?_", "?_"],
-          ["register_link", choice, "traces_to", "?id"],
+          [
+            "specification",
+            ["quote", choice],
+            "?_",
+            "?_",
+            "?_",
+            "?statement",
+            "?_",
+            "?_",
+          ],
+          ["register_link", ["quote", choice], ["quote", "traces_to"], "?id"],
           ["specification_check", "?id", "?pass", "?fail"],
           [
             "project_item",
@@ -244,7 +255,7 @@ describe("Project specification in the Lion checkpoint", () => {
             fail: expect.any(String),
           })
         );
-        const decisions = await query(db, [
+        const decisions = queryDb(db, [
           "and",
           [
             "specification",
@@ -256,9 +267,9 @@ describe("Project specification in the Lion checkpoint", () => {
             "?_",
             "?_",
           ],
-          ["register_link", "?source", "traces_to", "?requirement"],
+          ["register_link", "?source", ["quote", "traces_to"], "?requirement"],
           ["specification_check", "?requirement", "?witness", "?failure"],
-          ["register_link", "?decision", "references", "?source"],
+          ["register_link", "?decision", ["quote", "references"], "?source"],
           ["decision", "?decision", "?area", "?_"],
           ["goal", "?decision", "?goal", ["quote", "decision"]],
         ]);
@@ -277,10 +288,10 @@ describe("Project specification in the Lion checkpoint", () => {
             decision: "DEC-PROJECT-005",
           })
         );
-        expect(
-          await query(db, ["register_missing", "?section", "?ref"])
-        ).toEqual([]);
-        const tests = await query(db, controls);
+        expect(queryDb(db, ["register_missing", "?section", "?ref"])).toEqual(
+          []
+        );
+        const tests = queryDb(db, controls);
         expect(tests.length).toBeGreaterThanOrEqual(152);
         expect(
           tests.every((t) => t.witness && t.failure && t.witness !== t.failure)
@@ -306,7 +317,7 @@ describe("Project specification in the Lion checkpoint", () => {
     },
     ({ seed }) =>
       Effect.promise(async () => {
-        const db = await loadDatabase(snapshot(await checkpoint));
+        const db = loadFactoryDb(snapshotDb(await checkpoint));
         const expected = [6, 7, 6, 10, 8, 10, 6, 7].flatMap((n, i) =>
           Array.from(
             { length: n },
@@ -320,18 +331,17 @@ describe("Project specification in the Lion checkpoint", () => {
         if (!cell) {
           throw new Error("Missing principle or question");
         }
-        const selected = await query(db, cells);
+        const selected = queryDb(db, cells);
         expect(new Set(selected.map((x) => x.cell))).toEqual(new Set(all));
         expect(selected.length).toBe(540);
-        const answer = [
+        const answer = quoteFactExpr([
           "assessment_answer",
           cell,
           "Review the proof.",
           "modelchecking",
-        ];
-        const gap = ["find", "?id", ["unanswered_cell", "?id"]];
+        ]);
         // Future answers may already exist. Open just the chosen cell in this copy.
-        const answered = await query(db, [
+        const answered = queryDb(db, [
           "assessment_answer",
           "?cell",
           "?text",
@@ -342,12 +352,10 @@ describe("Project specification in the Lion checkpoint", () => {
           evalLionSync(
             [
               "retract",
-              [
-                "assessment_answer",
-                cell,
-                ["quote", prior.text],
-                ["quote", prior.source],
-              ],
+              "assessment_answer",
+              ["quote", cell],
+              ["quote", prior.text],
+              ["quote", prior.source],
             ],
             { database: db }
           );
@@ -355,65 +363,63 @@ describe("Project specification in the Lion checkpoint", () => {
         const remaining = new Set(answered.map((r) => r.cell));
         remaining.delete(cell);
         const open = all.filter((id) => !remaining.has(id));
-        const before = evalLionSync(gap, { database: db });
-        expect(new Set(before as string[])).toEqual(new Set(open));
-        const next = evalLionSync(["assuming", ["fact", answer], gap], {
-          database: db,
-        });
-        expect(new Set(next as string[])).toEqual(
-          new Set(open.filter((x) => x !== cell))
-        );
-        expect(evalLionSync(gap, { database: db })).toEqual(before);
+        const unanswered = (targetDb: typeof db) =>
+          queryDb(targetDb, ["unanswered_cell", "?id"]).map((r) =>
+            String(r.id)
+          );
+        const before = unanswered(db);
+        expect(new Set(before)).toEqual(new Set(open));
+        const assumedDb = copyDb(db);
+        evalLionSync(answer, { database: assumedDb });
+        const next = unanswered(assumedDb);
+        expect(new Set(next)).toEqual(new Set(open.filter((x) => x !== cell)));
+        expect(unanswered(db)).toEqual(before);
         expect(() =>
           evalLionSync(
-            [
-              "fact",
-              [
-                "assessment_answer",
-                cell,
-                "Review the proof.",
-                `missing-${seed}`,
-              ],
-            ],
+            quoteFactExpr([
+              "assessment_answer",
+              cell,
+              "Review the proof.",
+              `missing-${seed}`,
+            ]),
             { database: db }
           )
         ).toThrow();
         expect(() =>
           evalLionSync(
-            [
-              "fact",
-              [
-                "assessment_answer",
-                cell,
-                `UnknownNewTerm${Math.abs(seed)}`,
-                "modelchecking",
-              ],
-            ],
+            quoteFactExpr([
+              "assessment_answer",
+              cell,
+              `UnknownNewTerm${Math.abs(seed)}`,
+              "modelchecking",
+            ]),
             { database: db }
           )
         ).toThrow(`unknownnewterm${Math.abs(seed)}`);
         expect(() =>
           evalLionSync(
-            [
-              "fact",
-              [
-                "assessment_answer",
-                `missing-${seed}`,
-                "Review the proof.",
-                "modelchecking",
-              ],
-            ],
+            quoteFactExpr([
+              "assessment_answer",
+              `missing-${seed}`,
+              "Review the proof.",
+              "modelchecking",
+            ]),
             { database: db }
           )
         ).toThrow();
         expect(() =>
           evalLionSync(
-            ["fact", ["register_link", "C19", "references", `missing-${seed}`]],
+            quoteFactExpr([
+              "register_link",
+              "C19",
+              "references",
+              `missing-${seed}`,
+            ]),
             { database: db }
           )
         ).toThrow();
         expect(
-          await query(db, ["assessment_answer", cell, "?_", "?_"])
+          queryDb(db, ["assessment_answer", ["quote", cell], "?_", "?_"])
         ).toEqual([]);
       }),
     { arbitrary: { runs: 2 } }

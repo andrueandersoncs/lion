@@ -16,8 +16,14 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { LogicDatabase, readJson, run, stdlib } from "@lionlang/core/effect";
-import { Arbitrary, Effect, Schema } from "effect";
+import {
+  createKernel,
+  decodeWire,
+  encodeWire,
+  type JsonExpr,
+  type Val,
+} from "@lionlang/core";
+import { Arbitrary, Schema } from "effect";
 import {
   type AuditTelemetryEntry,
   aggregateTelemetryStats,
@@ -625,19 +631,17 @@ describe("Agent Decision Documentation Protocol", () => {
           readFileSync(join(REPOSITORY, file), "utf8")
         );
         for (const form of candidate.slice(1)) {
-          if (form[0] !== "fact") {
+          if (!Array.isArray(form) || form[0] !== "fact") {
             continue;
           }
-          for (const row of form.slice(1)) {
-            if (row[0] === "project_vocabulary" && row[1][1] === "psival") {
-              row[2][1] = [];
-            }
-            if (row[0] === "project_vocabulary" && row[1][1] === target) {
-              row[2][1].push("psival");
-            }
-            if (row[0] === "definition_example" && row[1][1] === "proof") {
-              row[2] = ["quote", "An unrelated example"];
-            }
+          if (form[1] === "project_vocabulary" && form[2]?.[1] === "psival") {
+            form[3][1] = [];
+          }
+          if (form[1] === "project_vocabulary" && form[2]?.[1] === target) {
+            form[3][1].push("psival");
+          }
+          if (form[1] === "definition_example" && form[2]?.[1] === "proof") {
+            form[3] = ["quote", "An unrelated example"];
           }
         }
         candidate.push(["error", "Untrusted program"]);
@@ -666,16 +670,18 @@ describe("Agent Decision Documentation Protocol", () => {
         const missing =
           `UnknownTerm${suffix.replaceAll(/[^a-z0-9]/giu, "")}`.toLowerCase();
         for (const form of candidate.slice(1)) {
-          if (form[0] !== "fact") {
+          if (!Array.isArray(form) || form[0] !== "fact") {
             continue;
           }
-          for (const row of form.slice(1)) {
-            if (row[0] === "definition_example" && row[1][1] === "proof") {
-              row[3] = ["quote", "  "];
-            }
-            if (row[0] === "decision" && row[1] === "DEC-PROJECT-002") {
-              row[3][1].options[0].summary = `Verify ${missing} and AnotherUndefinedThing`;
-            }
+          if (form[1] === "definition_example" && form[2]?.[1] === "proof") {
+            form[4] = ["quote", "  "];
+          }
+          if (
+            form[1] === "decision" &&
+            (form[2] === "DEC-PROJECT-002" ||
+              form[2]?.[1] === "DEC-PROJECT-002")
+          ) {
+            form[4][1].options[0].summary = `Verify ${missing} and AnotherUndefinedThing`;
           }
         }
         candidate.push(["error", "Untrusted program"]);
@@ -696,14 +702,105 @@ describe("Agent Decision Documentation Protocol", () => {
     [identArb],
     ([suffix]) => {
       // 1. Live Lion execution of the repository research DB + invariant check
-      const db = new LogicDatabase();
-      const researchAst = Effect.runSync(
-        readJson(readFileSync(join(REPOSITORY, "factory/project.json"), "utf8"))
-      );
-      Effect.runSync(run(researchAst, stdlib, { database: db }));
-      const ungrounded = Effect.runSync(
-        run(["query", ["ungrounded_finding", "?id"]], stdlib, { database: db })
+      const researchAst = JSON.parse(
+        readFileSync(join(REPOSITORY, "factory/project.json"), "utf8")
       ) as unknown[];
+      const unwrap = (v: unknown): unknown =>
+        Array.isArray(v) && v.length === 2 && v[0] === "quote" ? v[1] : v;
+      // Validate ALL relations, rules, and facts in factory/project.json load cleanly on 5-in-1 core
+      const fullKernel = createKernel({ fuelBudget: 5_000_000 });
+      const allDecls = researchAst
+        .slice(1)
+        .filter((f): f is JsonExpr => Array.isArray(f) && f[0] !== "fact");
+      expect(fullKernel.eval(["begin", ...allDecls]).tag).toBe("ok");
+      for (const form of researchAst.slice(1)) {
+        if (
+          Array.isArray(form) &&
+          form[0] === "fact" &&
+          typeof form[1] === "string"
+        ) {
+          const res = fullKernel.state.db.assertFact(
+            form[1],
+            form.slice(2).map((a) => decodeWire(unwrap(a)))
+          );
+          expect(res.tag).toBe("ok");
+        }
+      }
+      // Compute transitive dependency closure of `ungrounded_finding` and evaluate WFS
+      const needed = new Set<string>(["ungrounded_finding"]);
+      const collectGoalRels = (goal: unknown): void => {
+        if (!Array.isArray(goal) || typeof goal[0] !== "string") {
+          return;
+        }
+        if (goal[0] === "not" && Array.isArray(goal[1])) {
+          collectGoalRels(goal[1]);
+          return;
+        }
+        if (!["when", "bind", "="].includes(goal[0])) {
+          needed.add(goal[0]);
+        }
+      };
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const form of allDecls) {
+          if (
+            Array.isArray(form) &&
+            form[0] === "rule" &&
+            Array.isArray(form[2]) &&
+            typeof form[2][0] === "string" &&
+            needed.has(form[2][0])
+          ) {
+            const before = needed.size;
+            for (const goal of form.slice(3)) {
+              collectGoalRels(goal);
+            }
+            if (needed.size > before) {
+              grew = true;
+            }
+          }
+        }
+      }
+      const sliceKernel = createKernel();
+      const sliceDecls = allDecls.filter((f) => {
+        if (!Array.isArray(f)) {
+          return false;
+        }
+        if (f[0] === "rel" && typeof f[1] === "string") {
+          return needed.has(f[1]);
+        }
+        if (
+          f[0] === "rule" &&
+          Array.isArray(f[2]) &&
+          typeof f[2][0] === "string"
+        ) {
+          return needed.has(f[2][0]);
+        }
+        return false;
+      });
+      expect(sliceKernel.eval(["begin", ...sliceDecls]).tag).toBe("ok");
+      for (const form of researchAst.slice(1)) {
+        if (
+          Array.isArray(form) &&
+          form[0] === "fact" &&
+          typeof form[1] === "string" &&
+          needed.has(form[1])
+        ) {
+          sliceKernel.state.db.assertFact(
+            form[1],
+            form.slice(2).map((a) => decodeWire(unwrap(a)))
+          );
+        }
+      }
+      const queryRes = sliceKernel.eval([
+        "query",
+        ["ungrounded_finding", "?id"],
+      ]);
+      expect(queryRes.tag).toBe("ok");
+      const ungrounded =
+        queryRes.tag === "ok"
+          ? (encodeWire(queryRes.value as Val) as unknown[])
+          : [];
       expect(ungrounded).toEqual([]);
 
       // 2. Policy collector catches missing database & missing finding id on an isolated temp repo
@@ -758,22 +855,30 @@ describe("Agent Decision Documentation Protocol", () => {
           join(tmp, "factory", "project.json"),
           JSON.stringify([
             "begin",
-            ["relation", "decision_area", ["name", "phase"]],
-            ["relation", "decision", ["id", "area", "record"]],
-            ["relation", "finding", ["id", "summary"]],
+            ["rel", "decision_area", ["quote", ["str", "str"]]],
+            ["rel", "decision", ["quote", ["str", "str", "any"]]],
+            ["rel", "finding", ["quote", ["str", "str"]]],
             [
               "fact",
-              ["finding", realId, "grounded finding"],
-              ["decision_area", "test", "implemented"],
-              ...[okDecision, missingFinding, missingDb].map(
-                ({ id, ...record }) => [
-                  "decision",
-                  id,
-                  "test",
-                  ["quote", record],
-                ]
-              ),
+              "finding",
+              ["quote", realId],
+              ["quote", "grounded finding"],
             ],
+            [
+              "fact",
+              "decision_area",
+              ["quote", "test"],
+              ["quote", "implemented"],
+            ],
+            ...[okDecision, missingFinding, missingDb].map(
+              ({ id, ...record }) => [
+                "fact",
+                "decision",
+                ["quote", id],
+                ["quote", "test"],
+                ["quote", record],
+              ]
+            ),
           ])
         );
         const atoms = collectDecisionProtocolAtoms(tmp) as readonly unknown[][];

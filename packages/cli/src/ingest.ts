@@ -1,13 +1,12 @@
 /**
- * Lean declarative loader for JSON, JSONL, CSV, and TSV sources
- * producing standard Lion `["begin", ["relation", ...], ["fact", ...]]` programs.
+ * Lean declarative loader for JSON, JSONL, CSV, and TSV sources producing
+ * canonical 5-in-1 Lion `["begin", ["rel", name, ["quote", [...]]], ["fact", name, ...], ...]` programs.
  */
 
 import { readdir, readFile } from "node:fs/promises";
 import { join as joinPath, relative } from "node:path";
-import { readJson } from "@lionlang/core/evaluation";
-import { isPlainObject } from "@lionlang/core/logic";
-import { Effect } from "effect";
+import { isPlainObject, type JsonExpr } from "@lionlang/core";
+import { parseExactJson } from "@lionlang/server";
 
 export interface CsvDialectOptions {
   readonly delimiter?: string;
@@ -41,7 +40,7 @@ export interface IngestionRow {
 
 export interface IngestionReport {
   readonly filesRead: readonly string[];
-  readonly lionProgram: readonly unknown[];
+  readonly lionProgram: readonly JsonExpr[];
   readonly ok: boolean;
   readonly rejectCount: number;
   readonly rejects: readonly IngestionReject[];
@@ -97,6 +96,8 @@ const parseDelimitedRows = (
   return rows;
 };
 
+const NUMBER_SCALAR_RE = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[Ee][+-]?\d+)?$/;
+
 const coerceCsvScalar = (raw: string): unknown => {
   const trimmed = raw.trim();
   if (trimmed === "") {
@@ -108,10 +109,10 @@ const coerceCsvScalar = (raw: string): unknown => {
   if (trimmed === "false") {
     return false;
   }
-  if (!/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[Ee][+-]?\d+)?$/.test(trimmed)) {
+  if (!NUMBER_SCALAR_RE.test(trimmed)) {
     return raw;
   }
-  return Effect.runSync(readJson(trimmed));
+  return parseExactJson(trimmed);
 };
 
 const inferFormat = (
@@ -133,10 +134,12 @@ const inferFormat = (
   return "json";
 };
 
-const encodeFactAtom = (val: unknown): unknown =>
-  typeof val === "string" || Array.isArray(val) || isPlainObject(val)
-    ? ["quote", val]
-    : val;
+const encodeFactArg = (val: unknown): JsonExpr => {
+  if (val === null || typeof val === "boolean" || typeof val === "number") {
+    return val;
+  }
+  return ["quote", val as JsonExpr];
+};
 
 const recordsToRows = (
   records: readonly Record<string, unknown>[],
@@ -174,77 +177,89 @@ const recordsToRows = (
   }
 };
 
-/** Ingests an in-memory map of files according to `manifest`, producing a declarative Lion program. */
+/** Ingests an in-memory map of files according to `manifest`, producing a canonical 5-in-1 Lion program. */
 export const ingestInMemory = (
   manifest: IngestionManifest,
   files: Readonly<Record<string, string>>
-): Effect.Effect<IngestionReport, unknown> =>
-  Effect.sync(() => {
-    const filesRead: string[] = [];
-    const rows: IngestionRow[] = [];
-    const rejects: IngestionReject[] = [];
-    const required = manifest.requiredColumns ?? manifest.key ?? [];
-    for (const source of manifest.sources) {
-      const content = files[source.path];
-      if (content === undefined) {
-        rejects.push({
-          detail: `Missing source file "${source.path}"`,
-          line: 0,
-          source: source.path,
-        });
+): IngestionReport => {
+  const filesRead: string[] = [];
+  const rows: IngestionRow[] = [];
+  const rejects: IngestionReject[] = [];
+  const required = manifest.requiredColumns ?? manifest.key ?? [];
+
+  for (const source of manifest.sources) {
+    const content = files[source.path];
+    if (content === undefined) {
+      rejects.push({
+        detail: `Missing source file "${source.path}"`,
+        line: 0,
+        source: source.path,
+      });
+      continue;
+    }
+    filesRead.push(source.path);
+    const fmt = inferFormat(source);
+    if (fmt === "csv" || fmt === "tsv") {
+      const delim = source.csv?.delimiter ?? (fmt === "tsv" ? "\t" : ",");
+      const matrix = parseDelimitedRows(content, delim);
+      if (matrix.length === 0) {
         continue;
       }
-      filesRead.push(source.path);
-      const fmt = inferFormat(source);
-      if (fmt === "csv" || fmt === "tsv") {
-        const delim = source.csv?.delimiter ?? (fmt === "tsv" ? "\t" : ",");
-        const matrix = parseDelimitedRows(content, delim);
-        if (matrix.length === 0) {
+      const hasHeader = source.csv?.hasHeader ?? true;
+      const headers = hasHeader
+        ? (matrix[0] ?? manifest.columns).map((h) => h.trim())
+        : manifest.columns;
+      const dataStart = hasHeader ? 1 : 0;
+      for (let r = dataStart; r < matrix.length; r += 1) {
+        const lineCells = matrix[r] ?? [];
+        const rec: Record<string, unknown> = {};
+        for (let c = 0; c < headers.length; c += 1) {
+          const name = headers[c];
+          if (name !== undefined && lineCells[c] !== undefined) {
+            rec[name] = coerceCsvScalar(lineCells[c] ?? "");
+          }
+        }
+        recordsToRows(
+          [rec],
+          manifest.columns,
+          required,
+          source.path,
+          rows,
+          rejects
+        );
+      }
+    } else if (fmt === "jsonl") {
+      const objs: Record<string, unknown>[] = [];
+      const lines = content.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i += 1) {
+        const trimmed = (lines[i] ?? "").trim();
+        if (trimmed.length === 0) {
           continue;
         }
-        const hasHeader = source.csv?.hasHeader ?? true;
-        const headers = hasHeader
-          ? (matrix[0] ?? manifest.columns).map((h) => h.trim())
-          : manifest.columns;
-        const dataStart = hasHeader ? 1 : 0;
-        for (let r = dataStart; r < matrix.length; r += 1) {
-          const lineCells = matrix[r] ?? [];
-          const rec: Record<string, unknown> = {};
-          for (let c = 0; c < headers.length; c += 1) {
-            const name = headers[c];
-            if (name !== undefined && lineCells[c] !== undefined) {
-              rec[name] = coerceCsvScalar(lineCells[c] ?? "");
-            }
-          }
-          recordsToRows(
-            [rec],
-            manifest.columns,
-            required,
-            source.path,
-            rows,
-            rejects
-          );
+        try {
+          objs.push(parseExactJson(trimmed) as Record<string, unknown>);
+        } catch (err) {
+          rejects.push({
+            detail: err instanceof Error ? err.message : String(err),
+            line: i + 1,
+            source: source.path,
+          });
         }
-      } else if (fmt === "jsonl") {
-        const objs: Record<string, unknown>[] = [];
-        const lines = content.split(/\r?\n/);
-        for (let i = 0; i < lines.length; i += 1) {
-          const trimmed = (lines[i] ?? "").trim();
-          if (trimmed.length === 0) {
-            continue;
-          }
-          try {
-            objs.push(
-              Effect.runSync(readJson(trimmed)) as Record<string, unknown>
-            );
-          } catch (err) {
-            rejects.push({
-              detail: err instanceof Error ? err.message : String(err),
-              line: i + 1,
-              source: source.path,
-            });
-          }
-        }
+      }
+      recordsToRows(
+        objs,
+        manifest.columns,
+        required,
+        source.path,
+        rows,
+        rejects
+      );
+    } else {
+      try {
+        const parsed = parseExactJson(content);
+        const objs = Array.isArray(parsed)
+          ? (parsed as Record<string, unknown>[])
+          : [parsed as Record<string, unknown>];
         recordsToRows(
           objs,
           manifest.columns,
@@ -253,56 +268,37 @@ export const ingestInMemory = (
           rows,
           rejects
         );
-      } else {
-        try {
-          const parsed = Effect.runSync(readJson(content)) as unknown;
-          const objs = Array.isArray(parsed)
-            ? (parsed as Record<string, unknown>[])
-            : [parsed as Record<string, unknown>];
-          recordsToRows(
-            objs,
-            manifest.columns,
-            required,
-            source.path,
-            rows,
-            rejects
-          );
-        } catch (err) {
-          rejects.push({
-            detail: err instanceof Error ? err.message : String(err),
-            line: 1,
-            source: source.path,
-          });
-        }
+      } catch (err) {
+        rejects.push({
+          detail: err instanceof Error ? err.message : String(err),
+          line: 1,
+          source: source.path,
+        });
       }
     }
-    const relMeta =
-      manifest.key !== undefined && manifest.key.length > 0
-        ? [{ key: [...manifest.key] }]
-        : [];
-    const relDecl = [
-      "relation",
-      manifest.relation,
-      [...manifest.columns],
-      ...relMeta,
-    ];
-    const factAtoms = rows.map((row) => [
-      manifest.relation,
-      ...row.values.map(encodeFactAtom),
-    ]);
-    const lionProgram: unknown[] =
-      factAtoms.length > 0
-        ? ["begin", relDecl, ["fact", ...factAtoms]]
-        : ["begin", relDecl];
-    return {
-      filesRead,
-      lionProgram,
-      ok: rejects.length === 0,
-      rejectCount: rejects.length,
-      rejects,
-      rows,
-    };
-  });
+  }
+
+  const relDecl: JsonExpr = [
+    "rel",
+    manifest.relation,
+    ["quote", manifest.columns.map(() => "any")],
+  ];
+  const factForms: JsonExpr[] = rows.map((row) => [
+    "fact",
+    manifest.relation,
+    ...row.values.map(encodeFactArg),
+  ]);
+  const lionProgram: JsonExpr[] = ["begin", relDecl, ...factForms];
+
+  return {
+    filesRead,
+    lionProgram,
+    ok: rejects.length === 0,
+    rejectCount: rejects.length,
+    rejects,
+    rows,
+  };
+};
 
 const listFilesRecursive = async (
   baseDir: string,
@@ -322,19 +318,18 @@ const listFilesRecursive = async (
 };
 
 /** Walks `rootDir` and runs `ingestInMemory` on all discovered files. */
-export const ingestFromDirectory = (
+export const ingestFromDirectory = async (
   manifest: IngestionManifest,
   rootDir: string,
   excludeRelativePaths: readonly string[] = []
-): Effect.Effect<IngestionReport, unknown> =>
-  Effect.gen(function* () {
-    const files: Record<string, string> = {};
-    yield* Effect.tryPromise(() => listFilesRecursive(rootDir, rootDir, files));
-    for (const excluded of excludeRelativePaths) {
-      Reflect.deleteProperty(files, excluded.replaceAll("\\", "/"));
-    }
-    return yield* ingestInMemory(manifest, files);
-  });
+): Promise<IngestionReport> => {
+  const files: Record<string, string> = {};
+  await listFilesRecursive(rootDir, rootDir, files);
+  for (const excluded of excludeRelativePaths) {
+    Reflect.deleteProperty(files, excluded.replaceAll("\\", "/"));
+  }
+  return ingestInMemory(manifest, files);
+};
 
 /** Ingests standalone CSV or TSV text into a declared Lion relation. */
 export const ingestCsvText = (
@@ -346,7 +341,7 @@ export const ingestCsvText = (
     readonly requiredColumns?: readonly string[];
     readonly sourcePath?: string;
   } = {}
-): Effect.Effect<IngestionReport, unknown> => {
+): IngestionReport => {
   const sourcePath = options.sourcePath ?? "inline.csv";
   const delim =
     options.csv?.delimiter ??

@@ -2,54 +2,64 @@
   "begin",
   [
     "fact",
+    "blog_post",
     [
-      "blog_post",
-      "checking-real-changes",
-      "2026-12-12",
-      "When the cheapest change fails verification",
-      "Lion tried 64 possible extractions in a cross-check. Only two eliminated its runtime import cycles. The cheaper one moved 28 declarations.",
+      "quote",
+      "checking-real-changes"
+    ],
+    [
+      "quote",
+      "2026-12-12"
+    ],
+    [
+      "quote",
+      "When the cheapest change fails verification"
+    ],
+    [
+      "quote",
+      "Lion tried 64 possible extractions in a cross-check. Only two eliminated its runtime import cycles. The cheaper one moved 28 declarations."
+    ],
+    [
+      "quote",
       [
-        "quote",
-        [
-          "factory",
-          "testing",
-          "proofs"
-        ]
-      ],
+        "factory",
+        "testing",
+        "proofs"
+      ]
+    ],
+    [
+      "quote",
       [
-        "quote",
-        [
-          {
-            "kind": "prose",
-            "text": [
-              "A graph can lose an edge in one edit. Real code still has to import the functions behind that edge. We gave Lion six named entry points for extracting declarations from its own model checker and CALM analyzer. Each entry cost one, including its private dependencies."
-            ]
-          },
-          {
-            "kind": "heading",
-            "level": 2,
-            "text": "Learn from a rejected change"
-          },
-          {
-            "kind": "prose",
-            "text": [
-              "For each proposed minimum, Lion projected the source edits in memory. If a cycle remained inside a group untouched by other moves, it ruled out every completion that kept that group unchanged. The original costs and the safety conditions at every intermediate step stayed in force.",
-              "After 16 rejections the solver selected five entry points. The patch moved 28 declarations, preserved 423 declaration bodies across the affected files and removed all 11 cyclic runtime edges. A second check transpiled all 64 selections to JavaScript. Only the selections costing five and six eliminated the cycles. This comparison covers the permitted extractions. It cannot establish equivalence for every possible program."
-            ]
-          },
-          {
-            "kind": "heading",
-            "level": 2,
-            "text": "Try a smaller example"
-          },
-          {
-            "kind": "prose",
-            "text": [
-              "Build with `bun run build` and run `bun packages/examples/make-true.ts`. The freight check rejects 13 kg on a truck rated for 10 kg. Its two observations rule out that pairing for either shipping label. The verified delivery costs five.",
-              "In the same example, three rejected programs lead to a function computing twice its input plus three. A separate predicate checks all 21 declared inputs. Open the standard library planning example to try your own requirement, or run `bun .lion/proofs/realize/refactor.ts` with the Git history present to reproduce the extraction without writing any source."
-            ]
-          }
-        ]
+        {
+          "kind": "prose",
+          "text": [
+            "A graph can lose an edge in one edit. Real code still has to import the functions behind that edge. We gave Lion six named entry points for extracting declarations from its own model checker and CALM analyzer. Each entry cost one, including its private dependencies."
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "Learn from a rejected change"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "For each proposed minimum, Lion projected the source edits in memory. If a cycle remained inside a group untouched by other moves, it ruled out every completion that kept that group unchanged. The original costs and the safety conditions at every intermediate step stayed in force.",
+            "After 16 rejections the solver selected five entry points. The patch moved 28 declarations, preserved 423 declaration bodies across the affected files and removed all 11 cyclic runtime edges. A second check transpiled all 64 selections to JavaScript. Only the selections costing five and six eliminated the cycles. This comparison covers the permitted extractions. It cannot establish equivalence for every possible program."
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "Try a smaller example"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Build with `bun run build` and run `bun packages/examples/make-true.ts`. The freight check rejects 13 kg on a truck rated for 10 kg. Its two observations rule out that pairing for either shipping label. The verified delivery costs five.",
+            "In the same example, three rejected programs lead to a function computing twice its input plus three. A separate predicate checks all 21 declared inputs. Open the standard library planning example to try your own requirement, or run `bun .lion/proofs/realize/refactor.ts` with the Git history present to reproduce the extraction without writing any source."
+          ]
+        }
       ]
     ]
   ]

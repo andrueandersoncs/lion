@@ -1,17 +1,17 @@
 /**
- * Pure MCP protocol schemas, lean 5-tool definitions, JSON-RPC types, consistency metadata helpers, and Prolly entry classification for `@lionlang/cli`.
+ * Pure MCP protocol schemas, canonical 5-tool definitions, JSON-RPC types, and
+ * epoch-gated polynomial tool-state controller for `@lionlang/server`.
  */
 
-import type {
-  DatabasePermissions,
-  ExecutionLimits,
-} from "@lionlang/core/evaluation";
-import type {
-  DistributedStore,
-  JournalStore,
-  ObjectStoreJournalStore,
-  ReadConsistency,
-} from "@lionlang/core/logic";
+import type { CapInterface, RuntimeVal } from "@lionlang/core";
+import type { DistributedStore, ObjectStore } from "@lionlang/store/browser";
+import { validateDeclaredBooleanArgs as validateDeclaredBooleanArgsCore } from "./mcp-core.ts";
+
+export {
+  normalizeQueryForm,
+  normalizeWhyForm,
+  optionalString,
+} from "./mcp-core.ts";
 
 export interface JsonRpcRequest {
   readonly id?: number | string | null;
@@ -34,55 +34,28 @@ export interface JsonRpcResponse {
 export interface LionMcpOptions {
   /** Optional bearer token forwarded when syncing with authenticated peers. */
   readonly authToken?: string;
-  /** Auto-compact the journal after every N committed revisions (0 disables). */
-  readonly compactEvery?: number;
-  /** Optional DistributedStore enabling DIS metadata introspection in `lion_inspect`. */
+  /** Optional custom host bindings passed to `@lionlang/core` (`makeHostFn`). */
+  readonly bindings?: Readonly<Record<string, RuntimeVal>>;
+  /** Optional write capability interface override (default `HOST_INTERFACE`, attenuated when read-only). */
+  readonly capabilities?: CapInterface;
+  /** Optional `DistributedStore` backing durable commits, branches, diff, merge, audit, and GC. */
   readonly distributedStore?: DistributedStore;
-  /** Opt-in epoch-gated MCP tools/list_changed capability and polynomial state narrowing. */
+  /** Opt-in epoch-gated MCP `tools/list_changed` capability and polynomial state narrowing. */
   readonly enableEpochListChanged?: boolean;
-  readonly environment?: Record<string, unknown>;
-  /** Coalesce concurrent main-branch commits within this window (ms) into one batched WAL write. */
-  readonly groupCommitMs?: number;
-  /** Optional initial polynomial tool-interface state key in toolInterfaceStates. */
+  /** Cooperative fuel budget per evaluation/commit (default 100_000). */
+  readonly fuelBudget?: number;
+  /** Optional initial polynomial tool-interface state key in `toolInterfaceStates`. */
   readonly initialToolState?: string;
-  readonly limits?: ExecutionLimits;
-  /** Optional object-store journal handle enabling GC and zero-copy cloning. */
-  readonly objectStoreJournal?: ObjectStoreJournalStore;
-  readonly permissions?: DatabasePermissions;
-  /** When true, opens an SWMR read-only `ReadReplica` instead of a writer. */
+  /** Optional backing `ObjectStore` when `distributedStore` is not supplied directly. */
+  readonly objectStore?: ObjectStore;
+  /** Optional object key prefix when constructing a `DistributedStore` from `objectStore`. */
+  readonly prefix?: string;
+  /** When true, attenuates all session operations to read-only (blocks writes with 403). */
+  readonly readOnly?: boolean;
+  /** When true, opens a read-only SWMR replica tracking `distributedStore`. */
   readonly replica?: boolean;
-  /** Optional domain scope confining reads via native filter hints. */
-  readonly scopeDomain?: string;
-  readonly store?: JournalStore;
-  /** Optional finite-state polynomial map of stateId -> allowed MCP tool names. */
+  /** Optional finite-state polynomial map of `stateId -> allowed MCP tool names`. */
   readonly toolInterfaceStates?: Readonly<Record<string, readonly string[]>>;
-}
-
-export interface ProllyDiffItem {
-  readonly beforeForm?: unknown;
-  readonly confluent?: boolean;
-  readonly form: unknown;
-  readonly key: string;
-  readonly kind:
-    | "define"
-    | "fact"
-    | "invariant"
-    | "relation"
-    | "rule"
-    | "schema";
-  readonly relation?: string;
-}
-
-export interface ConsistencyOptionBag {
-  readonly allowFallback?: boolean;
-  readonly consistency?: ReadConsistency;
-  readonly maxStalenessMs?: number;
-  readonly minRevision?: number;
-}
-
-export interface WriterConsistencyOptionBag {
-  readonly consistency?: ReadConsistency;
-  readonly minRevision?: number;
 }
 
 export interface McpToolDefinition {
@@ -138,13 +111,11 @@ export interface McpPolynomialToolController {
 
 export const PROTOCOL_VERSION: string = "2024-11-05";
 
-export const TRAILING_SLASHES: RegExp = /\/+$/;
-
-/** Lean 5-tool MCP surface synced 1:1 with dispatch cases in `mcp.ts`. */
+/** Canonical 5-tool MCP surface synced 1:1 with dispatch cases in `session-mcp.ts`. */
 export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
   {
     description:
-      "Evaluate a read-only Lion JSON expression, proof/* goal, or assuming counterfactual against the session database.",
+      "Evaluate a read-only Lion JSON S-expression, `prove`/`verify`/`check-system`/`disambiguate` goal, or `assuming` counterfactual against the session database.",
     inputSchema: {
       additionalProperties: false,
       properties: {
@@ -153,10 +124,11 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
           type: "string",
         },
         incomplete: {
-          description: "If true, evaluate partial programs with holes.",
+          description:
+            "If true, evaluate partial programs containing typed holes.",
           type: "boolean",
         },
-        program: { description: "Lion JSON expression to evaluate." },
+        program: { description: "Lion JSON S-expression to evaluate." },
       },
       required: ["program"],
       type: "object",
@@ -165,7 +137,7 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
     outputSchema: {
       type: "object",
       properties: {
-        diagnostics: { type: "array" },
+        holes: { type: "array" },
         revision: { type: "integer" },
         value: {},
       },
@@ -174,15 +146,11 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
   },
   {
     description:
-      "Statically check and lint a Lion JSON program without running it; returns diagnostics, lints, holes, and optional RFC 6902 auto-fix patches.",
+      "Statically analyze and lint a Lion JSON S-expression without running it; returns diagnostics, bindings, effect tier, and typed holes.",
     inputSchema: {
       additionalProperties: false,
       properties: {
-        applyFixes: {
-          description: "If true, also returns the patched program.",
-          type: "boolean",
-        },
-        program: { description: "Lion JSON expression to validate." },
+        program: { description: "Lion JSON S-expression to validate." },
       },
       required: ["program"],
       type: "object",
@@ -191,19 +159,18 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
     outputSchema: {
       type: "object",
       properties: {
+        bindings: { type: "array" },
         diagnostics: { type: "array" },
-        fixes: { type: "array" },
+        effectTier: { type: "string" },
         holes: { type: "array" },
-        lints: { type: "array" },
         ok: { type: "boolean" },
-        patched: {},
       },
       required: ["ok", "diagnostics"],
     },
   },
   {
     description:
-      "Execute a Lion Datalog `query` or `find` form with automatic ontology diagnostics when results are empty.",
+      'Execute a canonical Lion Datalog `query` form (`["query", goal, ...moreGoals]`) or relation goal atom against the session database.',
     inputSchema: {
       additionalProperties: false,
       properties: {
@@ -211,13 +178,9 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
           description: "Optional branch name (defaults to main).",
           type: "string",
         },
-        explain: {
-          description:
-            "If true, returns the static cost-based EXPLAIN query plan without executing.",
-          type: "boolean",
-        },
         query: {
-          description: "Lion `query`, `find`, or predicate atom form to run.",
+          description:
+            "Lion `query` form or relation goal `[rel, ...args]` to run.",
         },
       },
       required: ["query"],
@@ -227,7 +190,6 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
     outputSchema: {
       type: "object",
       properties: {
-        diagnostics: { type: "array" },
         revision: { type: "integer" },
         value: {},
       },
@@ -236,7 +198,7 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
   },
   {
     description:
-      "Explain why a Lion fact or derived goal holds (or fails) via provenance derivations and rule dependencies.",
+      "Explain why a Lion fact or derived goal holds (or fails/is undecided) via Well-Founded Semantics provenance derivations.",
     inputSchema: {
       additionalProperties: false,
       properties: {
@@ -246,7 +208,7 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
         },
         fact: {
           description:
-            "Target fact atom `[rel, ...args]` or `[why, atom]` form.",
+            'Target fact atom `[rel, ...args]` or `["why", atom]` form.',
         },
       },
       required: ["fact"],
@@ -264,7 +226,7 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
   },
   {
     description:
-      "Inspect relations, rules, invariants, schemas, foreign keys, and CALM monotonicity across the session database.",
+      "Inspect relations, rules, fact counts, Prolly Merkle root, CALM monotonicity, and optional DIS branch metadata across the session database.",
     inputSchema: {
       additionalProperties: false,
       properties: {
@@ -274,7 +236,7 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
         },
         dis: {
           description:
-            "If true and a DistributedStore is attached, includes DIS branch heads and commit metadata.",
+            "If true, includes DistributedStore branch heads and commit metadata.",
           type: "boolean",
         },
         relation: {
@@ -295,59 +257,6 @@ export const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
     },
   },
 ];
-
-/** Returns true iff any replica read consistency option is specified. */
-export const hasConsistencyOptions = (
-  options?: ConsistencyOptionBag
-): boolean => {
-  if (options === undefined) {
-    return false;
-  }
-  return (
-    options.consistency !== undefined ||
-    options.maxStalenessMs !== undefined ||
-    options.minRevision !== undefined ||
-    options.allowFallback !== undefined
-  );
-};
-
-/** Builds read consistency diagnostic metadata for a primary writer session. */
-export const buildWriterConsistencyMeta = (
-  revision: number,
-  options?: WriterConsistencyOptionBag
-): Record<string, unknown> => {
-  if (options === undefined) {
-    return {};
-  }
-  return {
-    consistency: options.consistency ?? "strong",
-    consistencyFallback:
-      options.minRevision !== undefined && revision < options.minRevision,
-    stalenessMs: 0,
-  };
-};
-
-/** Classifies a canonical Prolly Merkle tree key prefix into its database artifact kind. */
-export const prollyEntryKind = (
-  key: string
-): "define" | "fact" | "invariant" | "relation" | "rule" | "schema" => {
-  if (key.startsWith("4:fact:")) {
-    return "fact";
-  }
-  if (key.startsWith("0:rel:") || key.startsWith("2z:rel:")) {
-    return "relation";
-  }
-  if (key.startsWith("1:schema:")) {
-    return "schema";
-  }
-  if (key.startsWith("2:def:")) {
-    return "define";
-  }
-  if (key.startsWith("3:rule:")) {
-    return "rule";
-  }
-  return "invariant";
-};
 
 /** Creates an epoch-gated finite-state polynomial MCP tool controller. */
 export const createMcpPolynomialToolController = (
@@ -481,14 +390,6 @@ export const createMcpPolynomialToolController = (
     toolInterfaceStates,
   };
 };
-
-import { validateDeclaredBooleanArgs as validateDeclaredBooleanArgsCore } from "./mcp-core.ts";
-
-export {
-  normalizeQueryFormWithExplain,
-  normalizeWhyForm,
-  optionalString,
-} from "./mcp-core.ts";
 
 /** Validates declared boolean property types for an MCP tool call; returns an error message on type mismatch. */
 export const validateDeclaredBooleanArgs = (

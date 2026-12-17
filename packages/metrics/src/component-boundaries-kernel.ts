@@ -1,19 +1,7 @@
-// Generated from specs/metrics/component-boundaries-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Formally verified pure kernel for component-level file_exposed surface enforcement, shrink-only set-inclusion component cycle baselining, gravity-well fan-in thresholds (>= 3), and Clauset-Newman-Moore split-cluster modularity criteria (Q >= 0.30).
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] isGravityWell agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] isSetInclusionSubset agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] qualifiesForSplitCluster agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] cnmModularityDelta agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] isGravityWell never flags any exposed facade regardless of external caller fan-in (proved: true, proof/valid?: true)
- * - [prove] isGravityWell never flags a file with external fan-in below threshold (proved: true, proof/valid?: true)
- * - [prove] isSurfaceViolation enforces closed exposes surfaces strictly on cross-component reach-ins (proved: true, proof/valid?: true)
- * - [prove] isUnbaselinedCycleMember fails closed on any unbaselined cyclic component and permits non-cyclic or baselined components (proved: true, proof/valid?: true)
- * - [prove] isStaleCycleBaselineMember flags stale baseline entries iff inBaseline and not inCycle and is mutually exclusive with isUnbaselinedCycleMember (proved: true, proof/valid?: true)
- * - [prove] qualifiesForSplitCluster rejects any component below file count 12, modularity Q 0.30, or 2 clusters (proved: true, proof/valid?: true)
- * - [prove] isSetInclusionSubset rejects every key-swap widening with addedOutside >= 1 even when cardinality shrinks (proved: true, proof/valid?: true)
+ * Pure kernel for component-level file_exposed surface enforcement, shrink-only
+ * set-inclusion component cycle baselining, gravity-well fan-in thresholds (>= 3),
+ * and Clauset-Newman-Moore split-cluster modularity criteria (Q >= 0.30).
  */
 
 /** Minimum distinct external caller components required to flag an unexposed file as an advisory gravity well. */

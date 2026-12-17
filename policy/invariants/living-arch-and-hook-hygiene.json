@@ -1,66 +1,21 @@
 [
   "begin",
-  [
-    "relation",
-    "living_arch_problem",
-    ["subject", "kind", "message"],
-    {
-      "certified": true,
-      "description": "Verbatim code anchor, secret-hygiene, or workspace Reflexion problem detected in .lion/model.json + .lion/evidence.json",
-      "key": ["subject", "kind", "message"]
-    }
-  ],
-  [
-    "relation",
-    "gitignore_blanket_ignores_dot_lion",
-    ["line"],
-    {
-      "certified": true,
-      "description": "Blanket .lion/ ignore rule or missing allowlist negation in .gitignore that blocks tracking .lion/model.json, .lion/evidence.json, and .lion/conventions.md",
-      "key": ["line"]
-    }
-  ],
-  [
-    "fact",
-    [
-      "policy_hint",
-      "living-arch-reflexion-problem",
-      "update .lion/model.json and .lion/evidence.json to resolve {subject} ({detail}) and verify with `bunx vitest run packages/arch/src/tests/lion-self-arch.test.ts`"
-    ],
-    [
-      "policy_hint",
-      "gitignore-blanket-ignores-dot-lion",
-      "replace blanket .lion/ ignore in .gitignore ({detail}) with .lion/* plus explicit !.lion/model.json, !.lion/evidence.json, and !.lion/conventions.md negations"
-    ]
-  ],
+  ["rel", "living_arch_problem", ["quote", ["str", "str", "str"]]],
+  ["rel", "gitignore_blanket_ignores_dot_lion", ["quote", ["str"]]],
+  ["fact", "policy_hint", ["quote", "living-arch-reflexion-problem"], ["quote", "update .lion/model.json and .lion/evidence.json to resolve {subject} ({detail}) and verify with `bunx vitest run packages/arch/src/tests/lion-self-arch.test.ts`"]],
+  ["fact", "policy_hint", ["quote", "gitignore-blanket-ignores-dot-lion"], ["quote", "replace blanket .lion/ ignore in .gitignore ({detail}) with .lion/* plus explicit !.lion/model.json, !.lion/evidence.json, and !.lion/conventions.md negations"]],
   [
     "rule",
-    [
-      "policy_violation",
-      "living-arch-reflexion-problem",
-      "?subject",
-      "?detail"
-    ],
+    "pv_living_arch_reflexion_problem",
+    ["policy_violation", ["quote", "living-arch-reflexion-problem"], "?subject", "?detail"],
     ["living_arch_problem", "?subject", "?kind", "?msg"],
-    ["=", "?detail", ["string/concat", "?kind", ": ", "?msg"]]
+    ["bind", "?detail", ["concat", "?kind", ["quote", ": "], "?msg"]]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "gitignore-blanket-ignores-dot-lion",
-      ".gitignore",
-      "?detail"
-    ],
+    "pv_gitignore_blanket_ignores_dot_lion",
+    ["policy_violation", ["quote", "gitignore-blanket-ignores-dot-lion"], ["quote", ".gitignore"], "?detail"],
     ["gitignore_blanket_ignores_dot_lion", "?line"],
-    [
-      "=",
-      "?detail",
-      [
-        "string/concat",
-        "blanket .lion/ ignore or missing allowlist: ",
-        "?line"
-      ]
-    ]
+    ["bind", "?detail", ["concat", ["quote", "blanket .lion/ ignore or missing allowlist: "], "?line"]]
   ]
 ]

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation";
-import { stdlib } from "@lionlang/core/modules";
+import { checkSafety, type FinSys, verifyProof } from "@lionlang/core";
 import { Arbitrary, Effect, Schema } from "effect";
 import { makeUiBindings } from "../bindings.ts";
 import { compileToHtml } from "../compile.ts";
@@ -116,7 +115,7 @@ describe("@lionlang/ui/ssr and unified static compileToHtml properties", () => {
       payload: unsafeArb,
     },
     ({ kind, payload }) =>
-      Effect.gen(function* () {
+      Effect.promise(async () => {
         expect(UI_KINDS).toContain("prose");
         expect(UI_KINDS).toContain("playground");
         expect(UI_KINDS.length).toBeGreaterThanOrEqual(47);
@@ -130,7 +129,7 @@ describe("@lionlang/ui/ssr and unified static compileToHtml properties", () => {
         expect(ssrHtml).not.toContain("<script>alert(1)</script>");
         expect(ssrHtml).not.toContain('"><img src=x');
 
-        const compiled = yield* compileToHtml(makeSpecWithKind(kind, payload), {
+        const compiled = await compileToHtml(makeSpecWithKind(kind, payload), {
           mode: "static",
         });
         expect(compiled.mode).toBe("static");
@@ -462,20 +461,20 @@ describe("@lionlang/ui/ssr and unified static compileToHtml properties", () => {
   );
 
   it.effect.prop(
-    "live SSR and unified HTML compile traces over untrusted payloads satisfy zero-inline-XSS invariant under proof/trace and proof/valid?",
+    "live SSR and unified HTML compile traces over untrusted payloads satisfy zero-inline-XSS invariant under checkSafety and verifyProof",
     {
       kind: pick(UI_KINDS),
       payload: unsafeArb,
     },
     ({ kind, payload }) =>
-      Effect.gen(function* () {
+      Effect.promise(async () => {
         const node = makeSampleNodeForKind(kind, payload);
         const ssrHtml = renderUiToHtml(node);
         const pageHtml = buildStaticPageHtml({
           body: ssrHtml,
           title: payload,
         });
-        const compiled = yield* compileToHtml(makeSpecWithKind(kind, payload), {
+        const compiled = await compileToHtml(makeSpecWithKind(kind, payload), {
           mode: "static",
         });
         const countInlineXss = (html: string) =>
@@ -484,75 +483,48 @@ describe("@lionlang/ui/ssr and unified static compileToHtml properties", () => {
         const trace = [
           {
             bytes: ssrHtml.length,
+            id: "stage1",
             inlineXssCount: countInlineXss(ssrHtml),
             stage: 1,
           },
           {
             bytes: pageHtml.length,
+            id: "stage2",
             inlineXssCount: countInlineXss(pageHtml),
             stage: 2,
           },
           {
             bytes: compiled.html.length,
+            id: "stage3",
             inlineXssCount: countInlineXss(compiled.html),
             stage: 3,
           },
         ];
 
-        const res = (yield* run(
-          [
-            "begin",
-            [
-              "define",
-              "tr",
-              [
-                "proof/prove",
-                {
-                  init: [
-                    "lambda",
-                    ["s"],
-                    [
-                      "and",
-                      ["=", ["object/get", "s", "stage"], 1],
-                      ["=", ["object/get", "s", "inlineXssCount"], 0],
-                      ["number/greaterThan", ["object/get", "s", "bytes"], 0],
-                    ],
-                  ],
-                  invariant: [
-                    "lambda",
-                    ["s"],
-                    [
-                      "and",
-                      ["=", ["object/get", "s", "inlineXssCount"], 0],
-                      ["number/greaterThan", ["object/get", "s", "bytes"], 0],
-                    ],
-                  ],
-                  next: [
-                    "lambda",
-                    ["s", "s2"],
-                    [
-                      "and",
-                      [
-                        "=",
-                        ["object/get", "s2", "stage"],
-                        ["number/add", ["object/get", "s", "stage"], 1],
-                      ],
-                      ["=", ["object/get", "s2", "inlineXssCount"], 0],
-                    ],
-                  ],
-                  trace: ["quote", trace],
-                },
-              ],
-            ],
-            {
-              proved: ["object/get", "tr", "proved"],
-              steps: ["object/get", "tr", "steps"],
-              valid: ["proof/valid?", "tr"],
-            },
-          ],
-          stdlib
-        )) as { proved: boolean; steps: number; valid: boolean };
-        expect(res).toEqual({ proved: true, steps: 2, valid: true });
+        const sys: FinSys = {
+          init: new Set(["stage1"]),
+          states: trace.map((t) => t.id),
+          step: new Map([
+            ["stage1", new Set(["stage2"])],
+            ["stage2", new Set(["stage3"])],
+            ["stage3", new Set(["stage3"])],
+          ]),
+        };
+        const safeProp = new Set(
+          trace
+            .filter((t) => t.inlineXssCount === 0 && t.bytes > 0)
+            .map((t) => t.id)
+        );
+        const safety = checkSafety(sys, safeProp);
+        expect(safety.status).toBe("safe");
+        if (safety.status === "safe") {
+          const verdict = verifyProof(safety.cert, {
+            prop: safeProp,
+            sys,
+            tag: "invSafe",
+          });
+          expect(verdict.ok).toBe(true);
+        }
       }),
     { arbitrary: { runs: 15 } }
   );

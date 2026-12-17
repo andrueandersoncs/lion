@@ -1,12 +1,16 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { MakeTrueProblem } from "@lionlang/core";
 import {
-  createSession,
-  extractHoles,
+  type MakeTrueProblem,
   makeTrue,
   verifyChange,
-} from "@lionlang/core";
+} from "./lion-planner.ts";
+import {
+  createFactorySession,
+  extractHoles,
+  type JsonExpr,
+  quoteFactExpr,
+} from "./lion-runtime.ts";
 import { digest, plainCopy, requireCondition, strict } from "./plan-world.ts";
 
 const program = (name: string) =>
@@ -78,7 +82,9 @@ export const lionImportProblem = (source: LionImports): MakeTrueProblem => {
     pairs.set(key, files);
   }
   requireCondition(found.size === names.size, "Missing Lion core dependencies");
-  const facts = [...pairs.keys()].map((key) => ["imports", ...key.split("/")]);
+  const facts = [...pairs.keys()].map((key) =>
+    quoteFactExpr(["imports", ...key.split("/")])
+  );
   const actions = removable.map(([from, to]) => {
     const cost = pairs.get(`${from}/${to}`)?.size;
     requireCondition(cost, "Unknown dependency");
@@ -90,10 +96,7 @@ export const lionImportProblem = (source: LionImports): MakeTrueProblem => {
   });
   return {
     revision: digest({ edges, components }),
-    program: [
-      ...program("plan-imports"),
-      ...(facts.length ? [["fact", ...facts]] : []),
-    ],
+    program: [...program("plan-imports"), ...facts],
     actions,
     budget,
     goal: ["acyclic", 1],
@@ -117,6 +120,16 @@ export interface HoleProblem {
 }
 // A finite portfolio of typed substitutions in a trusted Lion function. Evaluate each
 // in a fresh session. A finite example contract proves only these input/output pairs.
+export const parseTypedHoleLabel = (
+  label: string
+): { readonly name: string; readonly schema: string } | undefined => {
+  const idx = label.indexOf(":");
+  if (idx <= 0 || idx === label.length - 1) {
+    return undefined;
+  }
+  return { name: label.slice(0, idx), schema: label.slice(idx + 1) };
+};
+
 export const planHole = (source: HoleProblem) => {
   const input = plainCopy(source);
   strict(input, ["expression", "candidates", "cases", "budget"]);
@@ -131,13 +144,16 @@ export const planHole = (source: HoleProblem) => {
   for (const c of candidates) {
     strict(c, ["value", "cost"]);
   }
-  const holes = extractHoles(expression);
+  const rawHoles = extractHoles(expression as JsonExpr);
+  const holes = rawHoles.map((h) => {
+    const parsed = parseTypedHoleLabel(h.label);
+    return { ...h, name: parsed?.name ?? "", schema: parsed?.schema ?? "" };
+  });
   requireCondition(
     holes.length > 0 &&
       holes.every(
         (h) =>
-          h.kind === "hole" &&
-          typeof h.schema === "string" &&
+          h.name.length > 0 &&
           ["boolean", "number", "string"].includes(h.schema)
       ),
     "Expected typed scalar holes"
@@ -145,11 +161,11 @@ export const planHole = (source: HoleProblem) => {
   const names = new Set(holes.map((h) => h.name));
   requireCondition(
     Array.isArray(expression) &&
-      expression[0] === "lambda" &&
+      expression[0] === "fn" &&
       Array.isArray(expression[1]) &&
       cases.length > 0 &&
       candidates.length <= 256,
-    "Expected a lambda, nonempty contract and at most 256 candidates"
+    "Expected a fn, nonempty contract and at most 256 candidates"
   );
   const scalar = (v: unknown) =>
     typeof v === "string" || typeof v === "boolean" || Number.isSafeInteger(v);
@@ -180,15 +196,23 @@ export const planHole = (source: HoleProblem) => {
         scalar(literal) && typeof literal === schema,
         "Wrong hole type"
       );
-      return ["quote", literal];
+      return typeof literal === "string" ? ["quote", literal] : literal;
     });
     const passed = cases.every(
       (c) =>
-        createSession({
+        createFactorySession({
           limits: { maxSteps: 100_000, maxFacts: 1000, maxSlots: 100_000 },
-        }).evalSync([filled, ...c.args.map((a: Scalar) => ["quote", a])], {
-          permissions: { readOnly: true },
-        }) === c.expected
+        }).evalSync(
+          [
+            filled,
+            ...c.args.map((a: Scalar) =>
+              typeof a === "string" ? ["quote", a] : a
+            ),
+          ],
+          {
+            permissions: { readOnly: true },
+          }
+        ) === c.expected
     );
     return {
       filled,
@@ -196,13 +220,12 @@ export const planHole = (source: HoleProblem) => {
       action: { id: String(i), cost, edit: ["fact", ["choose", i]] as const },
     };
   });
-  const evidence = choices.map((c, i) => ["result", i, c.passed]);
+  const evidence = choices.map((c, i) =>
+    quoteFactExpr(["result", i, c.passed])
+  );
   const problem: MakeTrueProblem = {
     revision: digest(input),
-    program: [
-      ...program("plan-hole"),
-      ...(evidence.length ? [["fact", ...evidence]] : []),
-    ],
+    program: [...program("plan-hole"), ...evidence],
     goal: ["matches", 1],
     preserve: [{ atom: ["violates", 1], holds: false }],
     actions: choices.map((c) => c.action),
@@ -226,7 +249,10 @@ export function fillHoles(
   body: (name: string, schema: unknown) => unknown
 ) {
   const filled = structuredClone(expression);
-  for (const hole of extractHoles(expression)) {
+  for (const hole of extractHoles(expression as JsonExpr)) {
+    const parsed = parseTypedHoleLabel(hole.label);
+    const name = parsed?.name ?? hole.label;
+    const schema = parsed?.schema;
     const path = hole.pointer
       .split("/")
       .slice(1)
@@ -247,10 +273,13 @@ export function fillHoles(
         target !== null &&
         typeof target === "object" &&
         Object.hasOwn(target, last) &&
-        Reflect.set(target, last, body(hole.name, hole.schema)),
+        Reflect.set(target, last, body(name, schema)),
       "Hole substitution failed"
     );
   }
-  requireCondition(extractHoles(filled).length === 0, "Remaining holes");
+  requireCondition(
+    extractHoles(filled as JsonExpr).length === 0,
+    "Remaining holes"
+  );
   return filled;
 }

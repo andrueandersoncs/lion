@@ -1,4 +1,3 @@
-// Generated from specs/ui-vdom-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Verified Virtual DOM reconciliation, input focus-preservation, URL safety, and HTML void-tag decision kernel for @lionlang/ui.
  *

@@ -10,14 +10,17 @@ export {
   type IngestionReport,
   type IngestionSourceSpec,
   ingestCsvText,
+  ingestFromDirectory,
   ingestInMemory,
 } from "./ingest.ts";
 export {
+  DATA_NOT_INSTRUCTIONS_NOTE,
   extractErrorInfo,
   handleMcpRequest,
   type JsonRpcRequest,
   type JsonRpcResponse,
   type LionMcpOptions,
   LionRuntimeSession,
+  type McpToolDefinition,
   serveMcpStdio,
 } from "./mcp.ts";

@@ -2,11 +2,14 @@ import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
-import { evalLion, type LogicDatabase, safeStdlib } from "@lionlang/core";
-import { makeUiBindings } from "@lionlang/ui/bindings";
 import { renderUiToHtml } from "@lionlang/ui/ssr";
 import type { UiNode } from "@lionlang/ui/types";
 import { allowLocalView } from "./inspector.ts";
+import {
+  evalLion,
+  type FactoryDatabase,
+  makeUiKernelBindings,
+} from "./lion-runtime.ts";
 import { openProjectDatabase } from "./project.ts";
 import { threadHref, threadView } from "./project-thread.ts";
 import { sendJson } from "./studio-http.ts";
@@ -69,14 +72,14 @@ const webParts = (value: unknown) => {
 };
 
 const bindings = {
-  ...makeUiBindings(),
+  ...makeUiKernelBindings(),
   "project/webParts": webParts,
   "project/definitionHref": (id: unknown) =>
     `/project/?kind=definition&item=${encodeURIComponent(`definition:${id}`)}`,
 };
 
 export const projectTree = async (
-  database: LogicDatabase,
+  database: FactoryDatabase,
   params: URLSearchParams
 ) => {
   const view = {
@@ -89,7 +92,7 @@ export const projectTree = async (
   };
   return (await evalLion(program, {
     database,
-    environment: { ...safeStdlib, ...bindings, view },
+    environment: { ...bindings, view },
   })) as UiNode;
 };
 

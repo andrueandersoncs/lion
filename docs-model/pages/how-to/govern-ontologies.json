@@ -2,543 +2,236 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "govern-ontologies",
-      "how-to",
-      19,
-      "Govern ontologies, prevent join fanout, and enforce workflow policies",
+      "quote",
+      "govern-ontologies"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    19,
+    [
+      "quote",
+      "Govern ontologies, prevent join fanout, and enforce workflow policies"
+    ],
+    [
+      "quote",
       "Attach description, synonyms, certified, and foreign-key references to relations, avoid aggregate join fanout, and enforce completion invariants and counterfactual assuming diffs."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "govern-ontologies",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "govern-ontologies-section-1",
-          "program": [
+      "quote",
+      "govern-ontologies"
+    ],
+    1,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "govern-ontologies-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Relations in Lion carry first-class ontology metadata directly in their declaration: `description`, `synonyms`, `certified`, and foreign-key `references`. That metadata round-trips through snapshots, Prolly trees, HTTP `/v1/ontology/*`, MCP `lion_search` / `lion_answerable`, and Apache Ossie 3-file YAML bundles."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Declare governed relations with foreign keys and synonyms"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Attach `description`, `synonyms`, `certified`, and `references` to each base relation, then enforce workflow completion invariants (such as requiring verification before a task can be marked `\"done\"`) and resolve decision contradictions declaratively:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "govern-ontologies",
-      2,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Governed ontology metadata and completion invariant",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "work_item",
-              [
-                "id",
-                "title",
-                "status"
-              ],
               {
-                "key": [
-                  "id"
-                ],
-                "certified": true,
-                "description": "Tracked engineering work item",
-                "synonyms": [
-                  "task",
-                  "todo"
+                "text": [
+                  "Relations in Lion carry first-class ontology metadata directly in their declaration: `description`, `synonyms`, `certified`, and foreign-key `references`. That metadata round-trips through snapshots, Prolly trees, HTTP `/v1/ontology/*`, MCP `lion_search` / `lion_answerable`, and Apache Ossie 3-file YAML bundles."
                 ]
               }
-            ],
-            [
-              "relation",
-              "verification",
-              [
-                "item_id",
-                "proof"
-              ],
-              {
-                "certified": true,
-                "description": "Test or benchmark evidence backing a work item",
-                "references": {
-                  "item_id": [
-                    "work_item",
-                    "id"
-                  ]
-                },
-                "synonyms": [
-                  "evidence"
-                ]
-              }
-            ],
-            [
-              "invariant",
-              [
-                "and",
-                [
-                  "work_item",
-                  "?id",
-                  "?_",
-                  "done"
-                ],
-                [
-                  "not",
-                  [
-                    "verification",
-                    "?id",
-                    "?_"
-                  ]
-                ]
-              ],
-              {
-                "assert": "none"
-              }
-            ],
-            [
-              "fact",
-              [
-                "work_item",
-                "t1",
-                "Ship ontology guide",
-                "done"
-              ],
-              [
-                "verification",
-                "t1",
-                "build-docs passed"
-              ]
-            ],
-            [
-              "query",
-              [
-                "and",
-                [
-                  "work_item",
-                  "?id",
-                  "?title",
-                  "done"
-                ],
-                [
-                  "verification",
-                  "?id",
-                  "?proof"
-                ]
-              ]
             ]
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"work_item\", [\"id\", \"title\", \"status\"], {\n    \"key\": [\"id\"],\n    \"certified\": true,\n    \"description\": \"Tracked engineering work item\",\n    \"synonyms\": [\"task\", \"todo\"]\n  }],\n  [\"relation\", \"verification\", [\"item_id\", \"proof\"], {\n    \"certified\": true,\n    \"description\": \"Test or benchmark evidence backing a work item\",\n    \"references\": {\"item_id\": [\"work_item\", \"id\"]},\n    \"synonyms\": [\"evidence\"]\n  }],\n  [\"invariant\", [\"and\", [\"work_item\", \"?id\", \"?_\", \"done\"], [\"not\", [\"verification\", \"?id\", \"?_\"]]], {\"assert\": \"none\"}],\n  [\"fact\",\n    [\"work_item\", \"t1\", \"Ship ontology guide\", \"done\"],\n    [\"verification\", \"t1\", \"build-docs passed\"]],\n  [\"query\", [\"and\", [\"work_item\", \"?id\", \"?title\", \"done\"], [\"verification\", \"?id\", \"?proof\"]]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "govern-ontologies",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "govern-ontologies-section-3",
-          "program": [
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Declare governed relations with foreign keys and synonyms"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Avoid aggregate join fanout by pre-aggregating detail tables"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Joining a measured parent relation (`supplier`) with a repeating child relation (`shipment`) inside `aggregate/sum` inflates the parent budget once per matching child row. Lion's declarative lint flags this statically; pre-aggregating the child relation in its own rule keeps every total exact:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "Attach `description`, `synonyms`, `certified`, and `references` to each base relation, then enforce workflow completion invariants (such as requiring verification before a task can be marked `\"done\"`) and resolve decision contradictions declaratively:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "govern-ontologies",
-      4,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Safe pre-aggregation vs join fanout",
-          "program": [
-            "begin",
+      "quote",
+      "govern-ontologies"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Governed ontology metadata and completion invariant",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"warehouse\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"known_warehouse\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"shipment\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\",\n        \"int\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"orphan_shipment\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"warehouse\",\n    [\n      \"quote\",\n      \"wh-east\"\n    ],\n    [\n      \"quote\",\n      \"us-east\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"shipment\",\n    [\n      \"quote\",\n      \"sh-1\"\n    ],\n    [\n      \"quote\",\n      \"wh-east\"\n    ],\n    50\n  ],\n  [\n    \"rule\",\n    \"r-known-wh\",\n    [\n      \"known_warehouse\",\n      \"?wh\"\n    ],\n    [\n      \"warehouse\",\n      \"?wh\",\n      \"?_\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-orphan\",\n    [\n      \"orphan_shipment\",\n      \"?id\"\n    ],\n    [\n      \"shipment\",\n      \"?id\",\n      \"?wh\",\n      \"?_\"\n    ],\n    [\n      \"not\",\n      [\n        \"known_warehouse\",\n        \"?wh\"\n      ]\n    ]\n  ],\n  {\n    \"shipments\": [\n      \"query\",\n      [\n        \"shipment\",\n        \"?id\",\n        \"?wh\",\n        \"?qty\"\n      ]\n    ],\n    \"orphans\": [\n      \"query\",\n      [\n        \"orphan_shipment\",\n        \"?id\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "govern-ontologies"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "govern-ontologies-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
             [
-              "relation",
-              "supplier",
-              [
-                "id",
-                "budget"
-              ],
+              "quote",
               {
-                "key": [
-                  "id"
-                ],
-                "certified": true,
-                "description": "Approved suppliers"
+                "level": 2,
+                "text": "Avoid aggregate join fanout by pre-aggregating detail tables"
               }
-            ],
-            [
-              "relation",
-              "shipment",
-              [
-                "id",
-                "supplier_id",
-                "qty"
-              ],
-              {
-                "key": [
-                  "id"
-                ],
-                "references": {
-                  "supplier_id": [
-                    "supplier",
-                    "id"
-                  ]
-                },
-                "description": "Individual deliveries"
-              }
-            ],
-            [
-              "relation",
-              "shipped_by_supplier",
-              [
-                "supplier_id",
-                "total_qty"
-              ]
-            ],
-            [
-              "relation",
-              "supplier_summary",
-              [
-                "total_budget",
-                "total_qty"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "supplier",
-                "s1",
-                100
-              ],
-              [
-                "shipment",
-                "sh1",
-                "s1",
-                4
-              ],
-              [
-                "shipment",
-                "sh2",
-                "s1",
-                6
-              ]
-            ],
-            [
-              "rule",
-              [
-                "shipped_by_supplier",
-                "?s",
-                [
-                  "aggregate/sum",
-                  "?q"
-                ]
-              ],
-              [
-                "shipment",
-                "?_",
-                "?s",
-                "?q"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "supplier_summary",
-                [
-                  "aggregate/sum",
-                  "?b"
-                ],
-                [
-                  "aggregate/sum",
-                  "?q"
-                ]
-              ],
-              [
-                "supplier",
-                "?s",
-                "?b"
-              ],
-              [
-                "shipped_by_supplier",
-                "?s",
-                "?q"
-              ]
-            ],
-            [
-              "query",
-              [
-                "supplier_summary",
-                "?budget",
-                "?qty"
-              ]
             ]
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"supplier\", [\"id\", \"budget\"], {\"key\": [\"id\"], \"certified\": true, \"description\": \"Approved suppliers\"}],\n  [\"relation\", \"shipment\", [\"id\", \"supplier_id\", \"qty\"], {\"key\": [\"id\"], \"references\": {\"supplier_id\": [\"supplier\", \"id\"]}, \"description\": \"Individual deliveries\"}],\n  [\"relation\", \"shipped_by_supplier\", [\"supplier_id\", \"total_qty\"]],\n  [\"relation\", \"supplier_summary\", [\"total_budget\", \"total_qty\"]],\n  [\"fact\",\n    [\"supplier\", \"s1\", 100],\n    [\"shipment\", \"sh1\", \"s1\", 4],\n    [\"shipment\", \"sh2\", \"s1\", 6]],\n  [\"rule\", [\"shipped_by_supplier\", \"?s\", [\"aggregate/sum\", \"?q\"]], [\"shipment\", \"?_\", \"?s\", \"?q\"]],\n  [\"rule\", [\"supplier_summary\", [\"aggregate/sum\", \"?b\"], [\"aggregate/sum\", \"?q\"]],\n    [\"supplier\", \"?s\", \"?b\"],\n    [\"shipped_by_supplier\", \"?s\", \"?q\"]],\n  [\"query\", [\"supplier_summary\", \"?budget\", \"?qty\"]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "govern-ontologies",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "govern-ontologies-section-5",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "inline": true,
-                  "text": "Preview policy impact with `assuming` before committing"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Use `assuming` to test how a proposed change alters derived violations or active decisions without mutating the underlying database:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "Joining a measured parent relation (`supplier`) with a repeating child relation (`shipment`) inside `aggregate/sum` inflates the parent budget once per matching child row. Lion's declarative lint flags this statically; pre-aggregating the child relation in its own rule keeps every total exact:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "govern-ontologies",
-      6,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Counterfactual policy check with assuming",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "decision",
-              [
-                "id",
-                "topic",
-                "choice"
-              ],
-              {
-                "key": [
-                  "id"
-                ],
-                "certified": true,
-                "description": "Recorded design choices"
-              }
-            ],
-            [
-              "relation",
-              "supersedes",
-              [
-                "newer",
-                "older"
-              ],
-              {
-                "references": {
-                  "newer": [
-                    "decision",
-                    "id"
-                  ],
-                  "older": [
-                    "decision",
-                    "id"
-                  ]
-                }
-              }
-            ],
-            [
-              "relation",
-              "active_decision",
-              [
-                "id",
-                "topic",
-                "choice"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "active_decision",
-                "?id",
-                "?t",
-                "?c"
-              ],
-              [
-                "decision",
-                "?id",
-                "?t",
-                "?c"
-              ],
-              [
-                "not",
-                [
-                  "supersedes",
-                  "?_",
-                  "?id"
-                ]
-              ]
-            ],
-            [
-              "fact",
-              [
-                "decision",
-                "d1",
-                "lint",
-                "typescript"
-              ]
-            ],
-            {
-              "before": [
-                "find",
-                "?c",
-                [
-                  "active_decision",
-                  "?_",
-                  "lint",
-                  "?c"
-                ]
-              ],
-              "after": [
-                "assuming",
-                [
-                  "fact",
-                  [
-                    "decision",
-                    "d2",
-                    "lint",
-                    "lion-datalog"
-                  ],
-                  [
-                    "supersedes",
-                    "d2",
-                    "d1"
-                  ]
-                ],
-                [
-                  "find",
-                  "?c",
-                  [
-                    "active_decision",
-                    "?_",
-                    "lint",
-                    "?c"
-                  ]
-                ]
-              ]
-            }
+      "quote",
+      "govern-ontologies"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Safe pre-aggregation vs join fanout",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"order_qty\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"int\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"payment\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"int\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"order_qty\",\n    [\n      \"quote\",\n      \"ord-1\"\n    ],\n    10\n  ],\n  [\n    \"fact\",\n    \"payment\",\n    [\n      \"quote\",\n      \"ord-1\"\n    ],\n    60\n  ],\n  [\n    \"fact\",\n    \"payment\",\n    [\n      \"quote\",\n      \"ord-1\"\n    ],\n    40\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"payments\",\n        [\n          \"query\",\n          [\n            \"payment\",\n            [\n              \"quote\",\n              \"ord-1\"\n            ],\n            \"?p\"\n          ]\n        ]\n      ],\n      [\n        \"paidTotal\",\n        [\n          \"fold\",\n          [\n            \"fn\",\n            [\n              \"a\",\n              \"r\"\n            ],\n            [\n              \"+\",\n              \"a\",\n              [\n                \"get\",\n                \"r\",\n                [\n                  \"quote\",\n                  \"?p\"\n                ]\n              ]\n            ]\n          ],\n          0,\n          \"payments\"\n        ]\n      ]\n    ],\n    {\n      \"qty\": [\n        \"query\",\n        [\n          \"order_qty\",\n          [\n            \"quote\",\n            \"ord-1\"\n          ],\n          \"?q\"\n        ]\n      ],\n      \"paidTotal\": \"paidTotal\"\n    }\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "govern-ontologies"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "govern-ontologies-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"decision\", [\"id\", \"topic\", \"choice\"], {\"key\": [\"id\"], \"certified\": true, \"description\": \"Recorded design choices\"}],\n  [\"relation\", \"supersedes\", [\"newer\", \"older\"], {\"references\": {\"newer\": [\"decision\", \"id\"], \"older\": [\"decision\", \"id\"]}}],\n  [\"relation\", \"active_decision\", [\"id\", \"topic\", \"choice\"]],\n  [\"rule\", [\"active_decision\", \"?id\", \"?t\", \"?c\"], [\"decision\", \"?id\", \"?t\", \"?c\"], [\"not\", [\"supersedes\", \"?_\", \"?id\"]]],\n  [\"fact\", [\"decision\", \"d1\", \"lint\", \"typescript\"]],\n  {\"before\": [\"find\", \"?c\", [\"active_decision\", \"?_\", \"lint\", \"?c\"]],\n   \"after\": [\"assuming\",\n     [\"fact\", [\"decision\", \"d2\", \"lint\", \"lion-datalog\"], [\"supersedes\", \"d2\", \"d1\"]],\n     [\"find\", \"?c\", [\"active_decision\", \"?_\", \"lint\", \"?c\"]]]}]"
-        }
-      ]
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "inline": true,
+                "text": "Preview policy impact with `assuming` before committing"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Use `assuming` to test how a proposed change alters derived violations or active decisions without mutating the underlying database:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "govern-ontologies"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Counterfactual policy check with assuming",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"policy_flag\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"blocked\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"allowed\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"policy_flag\",\n    [\n      \"quote\",\n      \"deploy-eu\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-allow\",\n    [\n      \"allowed\",\n      \"?op\"\n    ],\n    [\n      \"policy_flag\",\n      \"?op\"\n    ],\n    [\n      \"not\",\n      [\n        \"blocked\",\n        \"?op\"\n      ]\n    ]\n  ],\n  {\n    \"now\": [\n      \"query\",\n      [\n        \"allowed\",\n        \"?op\"\n      ]\n    ],\n    \"ifFrozen\": [\n      \"assuming\",\n      [\n        [\n          \"blocked\",\n          [\n            \"quote\",\n            \"deploy-eu\"\n          ]\n        ]\n      ],\n      [\n        \"query\",\n        [\n          \"allowed\",\n          \"?op\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
     ]
   ]
 ]

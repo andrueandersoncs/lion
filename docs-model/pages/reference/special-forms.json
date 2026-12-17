@@ -2,1641 +2,449 @@
   "begin",
   [
     "fact",
+    "doc_page",
+    ["quote", "special-forms"],
+    ["quote", "reference"],
+    2,
+    ["quote", "Special forms"],
     [
-      "doc_page",
-      "special-forms",
-      "reference",
-      2,
-      "Special forms",
-      "The forms that control evaluation: quote, eval, begin, define, set!, lambda, cond, and match."
+      "quote",
+      "All 28 canonical special forms of the unified 5-in-1 Lion kernel — data, binding, control, effects, logic, proofs, temporal checking, and disambiguation."
     ]
   ],
   [
     "fact",
+    "doc_block",
+    ["quote", "special-forms"],
+    1,
+    ["quote", "ui"],
     [
-      "doc_block",
-      "special-forms",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-1",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A special form is an array whose first element is the form's name, where no scope declares that name. Unlike a function call, a special form decides which of its parts to evaluate, and when. The logic layer's forms are in [Logic forms](#logic-forms)."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "form-quote",
-                  "inline": true,
-                  "text": "`quote`"
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      2,
-      "code",
-      [
-        "quote",
-        {
-          "code": "[\"quote\", expression]",
-          "lang": "json"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-3",
-          "program": [
+      "quote",
+      {
+        "name": "special-forms-intro",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "Returns `expression` without evaluating it. Use it for literal lists, records that contain lists, and strings that might be bound names."
+                  "Lion has exactly 28 canonical special forms in `SPECIAL_FORM_NAMES`, spanning all five unified kernel engines: 16 functional/effect forms (`quote`, `rat`, `adt`, `hole`, `begin`, `let`, `fn`, `if`, `match`, `perform`, `handle`, `raise`, `catch`, `delay`, `force`, `eval`), 8 Datalog+- forms (`rel`, `fact`, `retract`, `rule`, `query`, `truth`, `why`, `assuming`), and 4 proof/temporal/disambiguation forms (`prove`, `verify`, `check-system`, `disambiguate`).",
+                  "Bare strings in expression position resolve as lexical symbols. Use `[\"quote\", \"...\"]` for string literals and literal arrays/objects."
                 ]
               }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      4,
-      "example",
-      [
-        "quote",
-        {
-          "name": "quote",
-          "program": [
-            "quote",
-            [
-              "number/add",
-              1,
-              2
-            ]
           ],
-          "source": "[\"quote\", [\"number/add\", 1, 2]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-5",
-          "program": [
+          [
             "ui/heading",
             [
               "quote",
               {
-                "level": 2,
-                "id": "form-eval",
+                "id": "form-quote",
                 "inline": true,
-                "text": "`eval`"
+                "level": 2,
+                "text": "Data literals: `quote`, `rat`, `adt`, `hole`"
               }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      6,
-      "code",
-      [
-        "quote",
-        {
-          "code": "[\"eval\", expression]",
-          "lang": "json"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-7",
-          "program": [
-            "ui/prose",
+          ],
+          [
+            "ui/kv",
             [
               "quote",
               {
-                "text": [
-                  "Evaluates `expression`, then evaluates the result as a program in the current environment. The result is compiled when it runs, as a program is: its strings mean what the scope declares then, together with the names the code defines, which it binds in the body `eval` stands in, and the relations and schemas it declares. The result must be JSON data; a function or other host value fails with `SchemaError`."
-                ]
+                "inline": true,
+                "items": [
+                  {
+                    "entry": "quote",
+                    "label": "`[\"quote\", value]`",
+                    "value": "Returns `value` as canonical data without evaluating it. Required for string literals and literal lists."
+                  },
+                  {
+                    "entry": "rat",
+                    "label": "`[\"rat\", num, den?]`",
+                    "value": "Constructs an exact arbitrary-precision rational number (`1/3`, `\"9007199254740993\"`)."
+                  },
+                  {
+                    "entry": "adt",
+                    "label": "`[\"adt\", ctor, ...args]`",
+                    "value": "Constructs a tagged algebraic data type value matched by `match`."
+                  },
+                  {
+                    "entry": "hole",
+                    "label": "`[\"hole\", label]`",
+                    "value": "Produces a first-class typed hole (`vHole`) tracked by `analyze`, `extractHoles`, and `runIncomplete`; proof forms refuse holes soundly."
+                  }
+                ],
+                "variant": "entries"
               }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
+    ["quote", "special-forms"],
+    2,
+    ["quote", "example"],
     [
-      "doc_block",
-      "special-forms",
-      8,
-      "example",
-      [
-        "quote",
-        {
-          "name": "eval",
-          "program": [
-            "eval",
-            [
-              "quote",
-              [
-                "number/add",
-                1,
-                2
-              ]
-            ]
-          ],
-          "source": "[\"eval\", [\"quote\", [\"number/add\", 1, 2]]]"
-        }
-      ]
+      "quote",
+      {
+        "name": "quote, rat, adt, and hole",
+        "source": "{\n  \"text\": [\"quote\", \"hello\"],\n  \"third\": [\"rat\", 1, 3],\n  \"sum\": [\"+\", [\"rat\", 1, 3], [\"rat\", 2, 3]],\n  \"node\": [\"adt\", \"Some\", 42],\n  \"pending\": [\"hole\", \"todo\"]\n}"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
+    ["quote", "special-forms"],
+    3,
+    ["quote", "ui"],
     [
-      "doc_block",
-      "special-forms",
-      9,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Code that defines its own names",
-          "program": [
-            "eval",
-            [
-              "quote",
-              [
-                "begin",
-                [
-                  "define",
-                  "twice",
-                  [
-                    "lambda",
-                    [
-                      "n"
-                    ],
-                    [
-                      "double",
-                      [
-                        "double",
-                        "n"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "double",
-                  [
-                    "lambda",
-                    [
-                      "n"
-                    ],
-                    [
-                      "number/multiply",
-                      "n",
-                      2
-                    ]
-                  ]
-                ],
-                [
-                  "twice",
-                  5
-                ]
-              ]
-            ]
-          ],
-          "source": "[\"eval\", [\"quote\",\n  [\"begin\",\n    [\"define\", \"twice\", [\"lambda\", [\"n\"], [\"double\", [\"double\", \"n\"]]]],\n    [\"define\", \"double\", [\"lambda\", [\"n\"], [\"number/multiply\", \"n\", 2]]],\n    [\"twice\", 5]]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      10,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-10",
-          "program": [
+      "quote",
+      {
+        "name": "special-forms-binding",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
             "ui/heading",
             [
               "quote",
               {
-                "level": 2,
                 "id": "form-begin",
                 "inline": true,
-                "text": "`begin`"
+                "level": 2,
+                "text": "Sequencing & Binding: `begin`, `let`"
               }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      11,
-      "code",
-      [
-        "quote",
-        {
-          "code": "[\"begin\", expression, ...]",
-          "lang": "json"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      12,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-12",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "text": [
-                  "Evaluates each expression in order and returns the last result. `[\"begin\"]` returns `[]`."
-                ]
-              }
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      13,
-      "example",
-      [
-        "quote",
-        {
-          "name": "begin",
-          "program": [
-            "begin",
-            [
-              "define",
-              "x",
-              1
-            ],
-            [
-              "define",
-              "x",
-              2
-            ],
-            "x"
           ],
-          "source": "[\"begin\", [\"define\", \"x\", 1], [\"define\", \"x\", 2], \"x\"]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      14,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-14",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "items": [
-                  "Every expression before the last runs, also one that waits for a logic variable. Such an expression, or a question in a rule, a query, or a `find`, makes the whole `begin` wait, as a condition makes `cond` wait, and the `begin` then runs every expression for each answer, as plain code would with the values in place. A question it does not need is not asked, but what the question holds runs.",
-                  "A program's own `begin`, and a `begin` among its forms, runs its forms one at a time instead, as Scheme splices a top-level `begin` into the program. A definition there of a value that waits names it, and the forms after it run."
-                ]
-              }
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      15,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A function that checks its argument first, in a find",
-          "expect": "error",
-          "program": [
-            "begin",
-            [
-              "define",
-              "pair",
-              [
-                "lambda",
-                [
-                  "n"
-                ],
-                [
-                  "begin",
-                  [
-                    "schema/assert",
-                    "n",
-                    "value/number?"
-                  ],
-                  [
-                    "array/make",
-                    "n",
-                    "n"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "find",
-              [
-                "pair",
-                "?item"
-              ],
-              [
-                "in",
-                "?item",
-                [
-                  "array/make",
-                  3,
-                  "three"
-                ]
-              ]
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"pair\", [\"lambda\", [\"n\"],\n    [\"begin\", [\"schema/assert\", \"n\", \"value/number?\"], [\"array/make\", \"n\", \"n\"]]]],\n  [\"find\", [\"pair\", \"?item\"], [\"in\", \"?item\", [\"array/make\", 3, \"three\"]]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      16,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A program names a value that waits",
-          "program": [
-            "begin",
-            [
-              "define",
-              "half",
-              [
-                "number/divide",
-                "?n",
-                2
-              ]
-            ],
-            [
-              "find",
-              "half",
-              [
-                "in",
-                "?n",
-                [
-                  "array/make",
-                  2,
-                  4
-                ]
-              ]
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"half\", [\"number/divide\", \"?n\", 2]],\n  [\"find\", \"half\", [\"in\", \"?n\", [\"array/make\", 2, 4]]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      17,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-17",
-          "program": [
+          [
             "ui/heading",
             [
               "quote",
               {
-                "level": 2,
                 "id": "form-define",
                 "inline": true,
-                "text": "`define`"
+                "level": 3,
+                "text": "`let` (lexical sequential bindings)"
               }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      18,
-      "code",
-      [
-        "quote",
-        {
-          "code": "[\"define\", name, expression]\n[\"define\", name, expression, {\"persist\": true}]",
-          "lang": "json"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      19,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-19",
-          "program": [
-            "ui/prose",
+          ],
+          [
+            "ui/kv",
             [
               "quote",
               {
+                "inline": true,
                 "items": [
-                  "Evaluates `expression`, binds `name` to the result in the body the form stands in, a lambda's or the program's, and returns the result.",
-                  "The body declares the name from its start, so the name means this definition everywhere in the body, and functions can name each other in any order. Read before the `define` has run, it fails with `UndefinedYetError`.",
-                  "A `define` inside a lambda binds in the lambda's call, and never changes a name outside it. To change one, use [`set!`](#form-set).",
-                  "Binding a name again replaces its value. Functions that use the name see the new value when they next run.",
-                  "`name` can be any non-empty string but `__proto__`, a form's name among them: see [Names of forms](#rule-reserved).",
                   {
-                    "text": "At top level, an optional fourth argument `{\"persist\": true}` saves the binding in the logic database so later programs and snapshots inherit it.",
-                    "entry": "persist"
+                    "entry": "begin",
+                    "label": "`[\"begin\", expr1, ..., exprN]`",
+                    "value": "Evaluates expressions left to right and returns the last value (or `null` when empty)."
+                  },
+                  {
+                    "entry": "let",
+                    "label": "`[\"let\", [[name, expr], ...], body]`",
+                    "value": "Binds lexical names sequentially (supporting recursive `fn` bindings) and evaluates `body`."
                   }
-                ]
-              }
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      20,
-      "example",
-      [
-        "quote",
-        {
-          "name": "define",
-          "program": [
-            "begin",
-            [
-              "define",
-              "greet",
-              [
-                "lambda",
-                [],
-                [
-                  "string/concat",
-                  "hello, ",
-                  "who"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "who",
-              "world"
-            ],
-            [
-              "greet"
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"greet\", [\"lambda\", [], [\"string/concat\", \"hello, \", \"who\"]]],\n  [\"define\", \"who\", \"world\"],\n  [\"greet\"]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      21,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-21",
-          "program": [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "level": 2,
-                "id": "form-delay",
-                "inline": true,
-                "text": "`delay`"
-              }
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      22,
-      "code",
-      [
-        "quote",
-        {
-          "code": "[\"delay\", expression]",
-          "lang": "json"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      23,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-23",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "items": [
-                  "Returns a promise of `expression`, in the scope the form is written in, as Racket's `delay` does. Nothing runs until [`value/force`](#module-value) asks.",
-                  "The first force runs the expression and keeps its value; every force after gives that value without running it again. A failure keeps nothing, so the next force runs the expression again. A promise forced while it is being forced fails, since forcing it would never end.",
-                  "`value/force` of any other value gives the value, and `value/promise?` tells a promise apart. A promise is not data: a fact or a query's answer cannot hold one."
-                ]
-              }
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      24,
-      "example",
-      [
-        "quote",
-        {
-          "name": "delay",
-          "program": [
-            "begin",
-            [
-              "define",
-              "runs",
-              0
-            ],
-            [
-              "define",
-              "total",
-              [
-                "delay",
-                [
-                  "begin",
-                  [
-                    "set!",
-                    "runs",
-                    [
-                      "number/add",
-                      "runs",
-                      1
-                    ]
-                  ],
-                  [
-                    "aggregate/sum",
-                    [
-                      "array/range",
-                      0,
-                      1000
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            {
-              "before a force, the expression has run": "runs",
-              "forced": [
-                "value/force",
-                "total"
-              ],
-              "forced again": [
-                "value/force",
-                "total"
-              ],
-              "after two forces, it has run": "runs"
-            }
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"runs\", 0],\n  [\"define\", \"total\", [\"delay\", [\"begin\", [\"set!\", \"runs\", [\"number/add\", \"runs\", 1]], [\"aggregate/sum\", [\"array/range\", 0, 1000]]]]],\n  {\"before a force, the expression has run\": \"runs\",\n   \"forced\": [\"value/force\", \"total\"],\n   \"forced again\": [\"value/force\", \"total\"],\n   \"after two forces, it has run\": \"runs\"}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      25,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-25",
-          "program": [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "level": 2,
-                "id": "form-set",
-                "inline": true,
-                "text": "`set!`"
-              }
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      26,
-      "code",
-      [
-        "quote",
-        {
-          "code": "[\"set!\", name, expression]",
-          "lang": "json"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      27,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-27",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "items": [
-                  "Evaluates `expression`, changes the value of the nearest binding of `name` to it, and returns it, as `set!` does in Scheme.",
-                  "It is how a lambda changes a name around it, such as a counter or the state of an app that its callbacks update.",
-                  "A name no scope around the form declares has no binding to change, so the form fails with `UnboundNameError`.",
-                  "A rule, query, or find runs its parts when and as often as the engine chooses, so there `set!` fails for a binding made outside it, where a counter would give every row one number. A binding the call makes for itself it changes as anywhere."
-                ]
-              }
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      28,
-      "example",
-      [
-        "quote",
-        {
-          "name": "set! in a rule",
-          "expect": "error",
-          "program": [
-            "begin",
-            [
-              "define",
-              "calls",
-              0
-            ],
-            [
-              "define",
-              "counted",
-              [
-                "lambda",
-                [
-                  "x"
                 ],
-                [
-                  "begin",
-                  [
-                    "set!",
-                    "calls",
-                    [
-                      "number/add",
-                      "calls",
-                      1
-                    ]
-                  ],
-                  "calls"
-                ]
-              ]
-            ],
-            [
-              "relation",
-              "item",
-              [
-                "x"
-              ]
-            ],
-            [
-              "relation",
-              "numbered",
-              [
-                "x",
-                "n"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "numbered",
-                "?x",
-                [
-                  "counted",
-                  "?x"
-                ]
-              ],
-              [
-                "item",
-                "?x"
-              ]
+                "variant": "entries"
+              }
             ]
           ],
-          "source": "[\"begin\",\n  [\"define\", \"calls\", 0],\n  [\"define\", \"counted\", [\"lambda\", [\"x\"], [\"begin\", [\"set!\", \"calls\", [\"number/add\", \"calls\", 1]], \"calls\"]]],\n  [\"relation\", \"item\", [\"x\"]],\n  [\"relation\", \"numbered\", [\"x\", \"n\"]],\n  [\"rule\", [\"numbered\", \"?x\", [\"counted\", \"?x\"]], [\"item\", \"?x\"]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      29,
-      "example",
-      [
-        "quote",
-        {
-          "name": "set!",
-          "program": [
-            "begin",
-            [
-              "define",
-              "count",
-              0
-            ],
-            [
-              "define",
-              "tick",
-              [
-                "lambda",
-                [],
-                [
-                  "set!",
-                  "count",
-                  [
-                    "number/add",
-                    "count",
-                    1
-                  ]
-                ]
-              ]
-            ],
-            [
-              "tick"
-            ],
-            [
-              "tick"
-            ],
-            "count"
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"count\", 0],\n  [\"define\", \"tick\", [\"lambda\", [], [\"set!\", \"count\", [\"number/add\", \"count\", 1]]]],\n  [\"tick\"], [\"tick\"],\n  \"count\"]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      30,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-30",
-          "program": [
+          [
             "ui/heading",
             [
               "quote",
               {
-                "level": 2,
                 "id": "form-lambda",
                 "inline": true,
-                "text": "`lambda`"
+                "level": 2,
+                "text": "Functions & Branching: `fn`, `if`, `match`"
               }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      31,
-      "code",
-      [
-        "quote",
-        {
-          "code": "[\"lambda\", [parameter, ...], body]\n[\"lambda\", [parameter, ...], body, returnSchema]\n[\"lambda\", name, body]",
-          "lang": "json"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      32,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-32",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "items": [
-                  "Returns a function. Calling it binds each parameter to the matching argument, and declares the names its body defines, in a new environment whose parent is the one where the lambda was created, then evaluates `body`.",
-                  "Written with one name in place of its list of parameters, it takes any number of arguments and binds the name to the list of them, as `(lambda args body)` does in Scheme. The list is what `array/make` gives with the arguments: a goal among them is asked, and where an argument waits for a logic variable, the list waits with it.",
-                  "A call gives a lambda with a list of parameters one argument for each. Called with any other number, it fails as every function does: `[\"lambda\",[\"a\",\"b\"],\"a\"] takes 2 arguments but got 1.`, or, when a `define` bound it, with the name it was bound to. Host code that passes more, as `Array.prototype.map` does, calls it through [`func/callback`](#module-func), which gives it as many as it takes.",
-                  "The body is one expression; use `begin` for several. It is in [tail position](#rule-calls), so a lambda that calls itself last loops in constant memory.",
-                  "Parameters can be any non-empty strings but `__proto__`; one that takes a form's name makes the form a call in the body: see [Names of forms](#rule-reserved). Listing a parameter name more than once is warned of by `lion check` and the graph editor.",
-                  "A parameter written `[name, schema]` is a contract: a call checks the argument as `schema/assert` does, before the body runs, so a misfit fails there and the functions the failure left start with the caller. Parameter schemas may reference earlier parameters in the list (dependent contracts), and an optional fourth element `returnSchema` checks the result after the body runs (and may also reference any parameter), blaming the lambda on failure. Where the call waits for a logic variable, the check waits too. A [match](#form-match) with no fallback on such a parameter is checked to cover every value the contract allows."
-                ]
-              }
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      33,
-      "example",
-      [
-        "quote",
-        {
-          "name": "lambda",
-          "program": [
-            "begin",
-            [
-              "define",
-              "makeAdder",
-              [
-                "lambda",
-                [
-                  "n"
-                ],
-                [
-                  "lambda",
-                  [
-                    "x"
-                  ],
-                  [
-                    "number/add",
-                    "x",
-                    "n"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "addTen",
-              [
-                "makeAdder",
-                10
-              ]
-            ],
-            [
-              "addTen",
-              5
-            ]
           ],
-          "source": "[\"begin\",\n  [\"define\", \"makeAdder\", [\"lambda\", [\"n\"], [\"lambda\", [\"x\"], [\"number/add\", \"x\", \"n\"]]]],\n  [\"define\", \"addTen\", [\"makeAdder\", 10]],\n  [\"addTen\", 5]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      34,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A lambda that takes any number of arguments",
-          "program": [
-            "begin",
-            [
-              "define",
-              "total",
-              [
-                "lambda",
-                "amounts",
-                [
-                  "array/reduce",
-                  "amounts",
-                  0,
-                  "number/add"
-                ]
-              ]
-            ],
-            {
-              "three": [
-                "total",
-                5,
-                10,
-                20
-              ],
-              "none": [
-                "total"
-              ],
-              "applied": [
-                "func/apply",
-                "total",
-                null,
-                1,
-                [
-                  "array/make",
-                  2,
-                  3
-                ]
-              ],
-              "in a find": [
-                "find",
-                [
-                  "total",
-                  "?x",
-                  1
-                ],
-                [
-                  "in",
-                  "?x",
-                  [
-                    "array/make",
-                    10,
-                    20
-                  ]
-                ]
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"total\", [\"lambda\", \"amounts\", [\"array/reduce\", \"amounts\", 0, \"number/add\"]]],\n  {\"three\": [\"total\", 5, 10, 20],\n   \"none\": [\"total\"],\n   \"applied\": [\"func/apply\", \"total\", null, 1, [\"array/make\", 2, 3]],\n   \"in a find\": [\"find\", [\"total\", \"?x\", 1], [\"in\", \"?x\", [\"array/make\", 10, 20]]]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      35,
-      "example",
-      [
-        "quote",
-        {
-          "name": "A contract blames the caller",
-          "expect": "error",
-          "program": [
-            "begin",
-            [
-              "define",
-              "next",
-              [
-                "lambda",
-                [
-                  [
-                    "n",
-                    "value/number?"
-                  ]
-                ],
-                [
-                  "number/add",
-                  "n",
-                  1
-                ]
-              ]
-            ],
-            [
-              "define",
-              "label",
-              [
-                "lambda",
-                [
-                  "n"
-                ],
-                [
-                  "string/concat",
-                  "item ",
-                  [
-                    "number/toString",
-                    [
-                      "next",
-                      "n"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "label",
-              "seven"
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"next\", [\"lambda\", [[\"n\", \"value/number?\"]], [\"number/add\", \"n\", 1]]],\n  [\"define\", \"label\", [\"lambda\", [\"n\"], [\"string/concat\", \"item \", [\"number/toString\", [\"next\", \"n\"]]]]],\n  [\"label\", \"seven\"]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      36,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-36",
-          "program": [
+          [
             "ui/heading",
             [
               "quote",
               {
-                "level": 2,
                 "id": "form-cond",
                 "inline": true,
-                "text": "`cond`"
+                "level": 3,
+                "text": "`if` (strict boolean conditional)"
               }
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      37,
-      "code",
-      [
-        "quote",
-        {
-          "code": "[\"cond\", [condition, result], ..., [\"else\", result]]",
-          "lang": "json"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      38,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-38",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "items": [
-                  "Evaluates each `condition` in order and returns the evaluated `result` of the first one that is `true`. Later conditions are not evaluated. A condition must be `true` or `false`; any other value fails: see [Conditions](#rule-truthiness).",
-                  "A condition that is a goal with a relation in it, such as a relation call, is [asked](#logic-asking): it holds when the goal has a match.",
-                  "An `else` branch always matches, unless a scope declares `else`. Any branch after an unshadowed `else` is warned of by `lion check` and the graph editor.",
-                  "With no match and no `else`, returns `null`."
-                ]
-              }
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      39,
-      "example",
-      [
-        "quote",
-        {
-          "name": "cond",
-          "program": [
-            "cond",
-            [
-              [
-                "number/greaterThan",
-                3,
-                5
-              ],
-              "big"
-            ],
-            [
-              [
-                "number/greaterThan",
-                3,
-                1
-              ],
-              "medium"
-            ],
-            [
-              "else",
-              "small"
             ]
           ],
-          "source": "[\"cond\",\n  [[\"number/greaterThan\", 3, 5], \"big\"],\n  [[\"number/greaterThan\", 3, 1], \"medium\"],\n  [\"else\", \"small\"]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      40,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-40",
-          "program": [
+          [
             "ui/heading",
             [
               "quote",
               {
-                "level": 2,
                 "id": "form-match",
                 "inline": true,
-                "text": "`match`"
+                "level": 3,
+                "text": "`match` (ADT, list, literal & schema pattern matching)"
               }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      41,
-      "code",
-      [
-        "quote",
-        {
-          "code": "[\"match\", value, [schema, function], ..., fallback?]",
-          "lang": "json"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "special-forms",
-      42,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-42",
-          "program": [
-            "ui/prose",
+          ],
+          [
+            "ui/kv",
             [
               "quote",
               {
+                "inline": true,
                 "items": [
-                  "Evaluates `value`, then tries each pair in order. The first whose schema the value [fits](#schema-fitting) is chosen, and its function is called with the value. If the value fits none, `fallback` is called with the value; a match with no fallback fails, as Racket's does, naming the value.",
-                  "Anything is a schema. A function is a predicate: the value fits when it returns `true`, and a failure, or any other result, counts as not fitting. A relation with one column is a predicate too: the value fits when the goal the relation builds from it [has a match](#logic-asking).",
-                  "A record fits a record with the same keys, where each value fits the schema under the same key; `[\"schema/open\", record]` fits a record that has other keys too. A list fits a list of the same length, item by item. Any other value fits a value equal to it. Schemas nest.",
-                  "At least one pair is required, and the fallback may be left out. A last part that is a pair is a case, so write a fallback as a lambda or a name, not as a call of two parts.",
-                  "A case after one whose schema takes every value it allows can never be reached. Reading the program finds it, as [`schema/includes?`](#module-schema) decides, where both schemas have one value wherever the match runs: the graph editor shows it, and `lion check` prints it."
-                ]
+                  {
+                    "entry": "fn",
+                    "label": "`[\"fn\", [param1, ...], body]`",
+                    "value": "Creates a lexically scoped closure with exact arity checking."
+                  },
+                  {
+                    "entry": "if",
+                    "label": "`[\"if\", cond, thenExpr, elseExpr]`",
+                    "value": "Requires a strict boolean `cond` and evaluates only the chosen branch."
+                  },
+                  {
+                    "entry": "match",
+                    "label": "`[\"match\", value, [pattern, body], ...]`",
+                    "value": "Dispatches on literals, `\"_\"`, variables, `[\"quote\", v]`, `[\"adt\", ctor, ...]`, `[\"list\", ...]`, and `[\"fits\", schema]`."
+                  }
+                ],
+                "variant": "entries"
               }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
+    ["quote", "special-forms"],
+    4,
+    ["quote", "example"],
     [
-      "doc_block",
-      "special-forms",
-      43,
-      "example",
-      [
-        "quote",
-        {
-          "name": "match",
-          "program": [
-            "match",
-            {
-              "type": "user",
-              "name": "Ada"
-            },
-            [
-              {
-                "type": [
-                  "func/partial",
-                  "string/equals?",
-                  "user"
-                ],
-                "name": "value/string?"
-              },
-              [
-                "lambda",
-                [
-                  "u"
-                ],
-                [
-                  "string/concat",
-                  "user ",
-                  [
-                    "object/get",
-                    "u",
-                    "name"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "lambda",
-              [
-                "other"
-              ],
-              "unknown"
-            ]
-          ],
-          "source": "[\"match\", {\"type\": \"user\", \"name\": \"Ada\"},\n  [{\"type\": [\"func/partial\", \"string/equals?\", \"user\"], \"name\": \"value/string?\"},\n   [\"lambda\", [\"u\"], [\"string/concat\", \"user \", [\"object/get\", \"u\", \"name\"]]]],\n  [\"lambda\", [\"other\"], \"unknown\"]]"
-        }
-      ]
+      "quote",
+      {
+        "name": "begin, let, fn, if, and match",
+        "source": "[\n  \"begin\",\n  [\n    \"let\",\n    [\n      [\"factN\", [\"fn\", [\"n\"], [\"if\", [\"<=\", \"n\", 1], 1, [\"*\", \"n\", [\"factN\", [\"-\", \"n\", 1]]]]]],\n      [\"describe\", [\"fn\", [\"v\"], [\n        \"match\", \"v\",\n        [[\"adt\", \"Ok\", \"x\"], [\"+\", \"x\", 1]],\n        [[\"fits\", \"str\"], [\"len\", \"v\"]],\n        [\"_\", 0]\n      ]]]\n    ],\n    {\n      \"fact5\": [\"factN\", 5],\n      \"okVal\": [\"describe\", [\"adt\", \"Ok\", 41]],\n      \"strLen\": [\"describe\", [\"quote\", \"lion\"]]\n    }\n  ]\n]"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
+    ["quote", "special-forms"],
+    5,
+    ["quote", "ui"],
     [
-      "doc_block",
-      "special-forms",
-      44,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-44",
-          "program": [
-            "ui/prose",
+      "quote",
+      {
+        "name": "special-forms-effects",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/heading",
             [
               "quote",
               {
-                "text": [
-                  "Without a fallback, a value no case fits fails:"
-                ]
+                "id": "form-delay",
+                "inline": true,
+                "level": 2,
+                "text": "Effects, Errors, Thunks & Eval: `perform`, `handle`, `raise`, `catch`, `delay`, `force`, `eval`"
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "id": "form-eval",
+                "inline": true,
+                "level": 3,
+                "text": "`eval` (capability-gated code as data)"
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "id": "form-set",
+                "inline": true,
+                "level": 3,
+                "text": "Pure state via `handle`, `store/commit`, and `retract`/`fact`"
+              }
+            ]
+          ],
+          [
+            "ui/kv",
+            [
+              "quote",
+              {
+                "inline": true,
+                "items": [
+                  {
+                    "entry": "perform",
+                    "label": "`[\"perform\", op, arg]`",
+                    "value": "Performs a linear algebraic effect operation handled by an enclosing `handle`."
+                  },
+                  {
+                    "entry": "handle",
+                    "label": "`[\"handle\", body, [[op, argVar, resumeVar, handlerBody], ...]]`",
+                    "value": "Deep one-shot linear algebraic effect handler; resuming a continuation twice raises a linearity error."
+                  },
+                  {
+                    "entry": "raise",
+                    "label": "`[\"raise\", message]`",
+                    "value": "Raises an error value catchable by `catch`."
+                  },
+                  {
+                    "entry": "catch",
+                    "label": "`[\"catch\", body, errVar, fallback]`",
+                    "value": "Evaluates `body` and intercepts `err` outcomes into `fallback` with `errVar` bound."
+                  },
+                  {
+                    "entry": "delay",
+                    "label": "`[\"delay\", expr]`",
+                    "value": "Captures a capability-attenuated lazy thunk with memoization and cycle detection."
+                  },
+                  {
+                    "entry": "force",
+                    "label": "`[\"force\", thunk]`",
+                    "value": "Evaluates a thunk created by `delay`."
+                  },
+                  {
+                    "entry": "eval",
+                    "label": "`[\"eval\", expr]`",
+                    "value": "Evaluates a data-represented Lion JSON expression under the active capability interface."
+                  }
+                ],
+                "variant": "entries"
               }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
+    ["quote", "special-forms"],
+    6,
+    ["quote", "example"],
     [
-      "doc_block",
-      "special-forms",
-      45,
-      "example",
-      [
-        "quote",
-        {
-          "name": "match with no fallback",
-          "expect": "error",
-          "program": [
-            "match",
-            "five",
-            [
-              "value/integer?",
-              [
-                "lambda",
-                [
-                  "n"
-                ],
-                "an integer"
-              ]
-            ],
-            [
-              "value/number?",
-              [
-                "lambda",
-                [
-                  "n"
-                ],
-                "a number"
-              ]
-            ]
-          ],
-          "source": "[\"match\", \"five\",\n  [\"value/integer?\", [\"lambda\", [\"n\"], \"an integer\"]],\n  [\"value/number?\", [\"lambda\", [\"n\"], \"a number\"]]]"
-        }
-      ]
+      "quote",
+      {
+        "name": "perform, handle, raise, catch, delay, force, and eval",
+        "source": "{\n  \"handled\": [\n    \"handle\",\n    [\"+\", [\"perform\", \"ask\", 10], [\"perform\", \"ask\", 5]],\n    [[\"ask\", \"x\", \"k\", [\"k\", [\"*\", \"x\", 2]]]]\n  ],\n  \"caught\": [\"catch\", [\"raise\", [\"quote\", \"boom\"]], \"e\", \"e\"],\n  \"forced\": [\"let\", [[\"t\", [\"delay\", [\"+\", 20, 22]]]], [\"force\", \"t\"]],\n  \"evaluated\": [\"eval\", [\"quote\", [\"+\", 3, 4]]]\n}"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
+    ["quote", "special-forms"],
+    7,
+    ["quote", "ui"],
     [
-      "doc_block",
-      "special-forms",
-      46,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "special-forms-section-46",
-          "program": [
-            "ui/prose",
+      "quote",
+      {
+        "name": "special-forms-logic-proof",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/heading",
             [
               "quote",
               {
-                "text": [
-                  "A plain value, a list, and a schema built by the [`schema` module](#module-schema) are schemas too. The first pair here asks for a record with one key, so it does not fit; the third opens the record and takes it:"
-                ]
+                "id": "form-prove-verify",
+                "inline": true,
+                "level": 2,
+                "text": "Datalog+-, Proofs, Temporal & Disambiguation"
+              }
+            ]
+          ],
+          [
+            "ui/kv",
+            [
+              "quote",
+              {
+                "inline": true,
+                "items": [
+                  {
+                    "entry": "rel",
+                    "label": "`rel`, `fact`, `retract`, `rule`, `query`, `truth`, `why`, `assuming`",
+                    "value": "Three-valued Well-Founded Semantics Datalog+- forms. See [Logic forms](#logic-forms) for complete reference."
+                  },
+                  {
+                    "entry": "prove",
+                    "label": "`[\"prove\", spec]`",
+                    "value": "Runs a solver (`wfs`, `sat`, `lra`, `lia`, `sos`), checks its certificate inside the 9-primitive De Bruijn kernel, and registers verified handles."
+                  },
+                  {
+                    "entry": "verify",
+                    "label": "`[\"verify\", certId]`",
+                    "value": "Independently re-verifies a registered certificate handle and detects stale WFS database mutations."
+                  },
+                  {
+                    "entry": "check-system",
+                    "label": "`[\"check-system\", spec]`",
+                    "value": "Finite-state `safety`, WF/SF `liveness`, stuttering `refinement`, and safety-only `symmetry` verification."
+                  },
+                  {
+                    "entry": "disambiguate",
+                    "label": "`[\"disambiguate\", spec]`",
+                    "value": "Minimax active disambiguation selecting the probe that minimizes worst-case remaining hypotheses."
+                  }
+                ],
+                "variant": "entries"
               }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
+    ["quote", "special-forms"],
+    8,
+    ["quote", "example"],
     [
-      "doc_block",
-      "special-forms",
-      47,
-      "example",
-      [
-        "quote",
-        {
-          "name": "match on schemas",
-          "program": [
-            "match",
-            [
-              "quote",
-              {
-                "type": "refund",
-                "amount": 5,
-                "lines": [
-                  1,
-                  2
-                ]
-              }
-            ],
-            [
-              {
-                "type": "refund"
-              },
-              [
-                "lambda",
-                [
-                  "m"
-                ],
-                "a refund and nothing else"
-              ]
-            ],
-            [
-              [
-                "schema/open",
-                {
-                  "type": "sale"
-                }
-              ],
-              [
-                "lambda",
-                [
-                  "m"
-                ],
-                "a sale"
-              ]
-            ],
-            [
-              [
-                "schema/open",
-                {
-                  "type": [
-                    "schema/anyOf",
-                    "refund",
-                    "void"
-                  ],
-                  "lines": [
-                    "array/make",
-                    "value/number?",
-                    "value/number?"
-                  ]
-                }
-              ],
-              [
-                "lambda",
-                [
-                  "m"
-                ],
-                [
-                  "object/get",
-                  "m",
-                  "amount"
-                ]
-              ]
-            ],
-            [
-              "lambda",
-              [
-                "m"
-              ],
-              "something else"
-            ]
-          ],
-          "source": "[\"match\", [\"quote\", {\"type\": \"refund\", \"amount\": 5, \"lines\": [1, 2]}],\n  [{\"type\": \"refund\"}, [\"lambda\", [\"m\"], \"a refund and nothing else\"]],\n  [[\"schema/open\", {\"type\": \"sale\"}], [\"lambda\", [\"m\"], \"a sale\"]],\n  [[\"schema/open\", {\"type\": [\"schema/anyOf\", \"refund\", \"void\"],\n                    \"lines\": [\"array/make\", \"value/number?\", \"value/number?\"]}],\n   [\"lambda\", [\"m\"], [\"object/get\", \"m\", \"amount\"]]],\n  [\"lambda\", [\"m\"], \"something else\"]]"
-        }
-      ]
+      "quote",
+      {
+        "name": "rel, fact, retract, rule, query, truth, why, and assuming",
+        "source": "[\n  \"begin\",\n  [\"rel\", \"edge\", [\"quote\", [\"str\", \"str\"]]],\n  [\"rel\", \"reach\", [\"quote\", [\"str\", \"str\"]]],\n  [\"fact\", \"edge\", [\"quote\", \"a\"], [\"quote\", \"b\"]],\n  [\"fact\", \"edge\", [\"quote\", \"b\"], [\"quote\", \"c\"]],\n  [\"retract\", \"edge\", [\"quote\", \"b\"], [\"quote\", \"c\"]],\n  [\"rule\", \"r-base\", [\"reach\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\"rule\", \"r-step\", [\"reach\", \"?x\", \"?z\"], [\"reach\", \"?x\", \"?y\"], [\"edge\", \"?y\", \"?z\"]],\n  {\n    \"now\": [\"query\", [\"reach\", [\"quote\", \"a\"], \"?to\"]],\n    \"truthAB\": [\"truth\", [\"reach\", [\"quote\", \"a\"], [\"quote\", \"b\"]]],\n    \"whyAB\": [\"why\", [\"reach\", [\"quote\", \"a\"], [\"quote\", \"b\"]]],\n    \"ifRestored\": [\n      \"assuming\",\n      [[\"edge\", [\"quote\", \"b\"], [\"quote\", \"c\"]]],\n      [\"query\", [\"reach\", [\"quote\", \"a\"], \"?to\"]]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "special-forms"],
+    9,
+    ["quote", "example"],
+    [
+      "quote",
+      {
+        "name": "prove, verify, check-system, and disambiguate",
+        "source": "[\n  \"let\",\n  [\n    [\"satProof\", [\"prove\", { \"kind\": [\"quote\", \"sat\"], \"cnf\": [\"quote\", [[1], [-1, 2], [-2]]] }]],\n    [\"sysCheck\", [\"check-system\", {\n      \"kind\": [\"quote\", \"safety\"],\n      \"sys\": [\"quote\", { \"states\": [\"idle\", \"busy\"], \"init\": [\"idle\"], \"step\": { \"idle\": [\"busy\"], \"busy\": [\"idle\"] } }],\n      \"prop\": [\"quote\", [\"idle\", \"busy\"]]\n    }]],\n    [\"probe\", [\"disambiguate\", {\n      \"hypotheses\": [\"quote\", { \"h1\": { \"p1\": \"a\", \"p2\": \"x\" }, \"h2\": { \"p1\": \"b\", \"p2\": \"x\" } }],\n      \"probes\": [\"quote\", [\"p1\", \"p2\"]],\n      \"observations\": [\"quote\", []]\n    }]]\n  ],\n  {\n    \"satVerified\": [\"verify\", [\"get\", \"satProof\", [\"quote\", \"certId\"]]],\n    \"sysVerified\": [\"verify\", [\"get\", \"sysCheck\", [\"quote\", \"certId\"]]],\n    \"nextProbe\": [\"get\", \"probe\", [\"quote\", \"probe\"]]\n  }\n]"
+      }
     ]
   ]
 ]

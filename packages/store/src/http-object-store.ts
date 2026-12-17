@@ -1,11 +1,20 @@
 /**
- * Fetch-based HTTP / S3-compatible `ObjectStore` adapter supporting direct DIS block reads, byte-range `Range:` reads, `If-None-Match: *` CAS `putIfNotExists`, and `HEAD` `stat`.
+ * Fetch-based HTTP / S3-compatible `ObjectStore` adapter supporting byte-range
+ * `Range:` reads, `If-None-Match: *` CAS `putIfAbsent`, prefix `list`, and
+ * `HEAD` `stat`.
  */
 
-import { ConflictError, type LogicError } from "@lionlang/core/errors";
-import { type ObjectStore, sliceByteRange } from "@lionlang/core/logic";
-import { Effect } from "effect";
-import { normalizeObjectKey, toLogicError } from "./storage-helpers.ts";
+import {
+  ConflictError,
+  normalizeObjectKey,
+  type ObjectStat,
+  type ObjectStore,
+  type ObjectStoreOpOptions,
+  type ObjectStorePutResult,
+  resolveByteRange,
+  sliceByteRange,
+  toStoreError,
+} from "./object-store.ts";
 
 export interface HttpObjectStoreOptions {
   /** Base URL for object paths (e.g. `https://bucket.example.com/lion`). */
@@ -18,7 +27,7 @@ export interface HttpObjectStoreOptions {
   readonly listUrl?: (prefix: string) => string;
 }
 
-/** HTTP / S3-compatible `ObjectStore` for direct Distributed Index Space reads and CAS writes. */
+/** HTTP / S3-compatible `ObjectStore` for direct reads, byte-range slicing, and CAS writes. */
 export class HttpObjectStore implements ObjectStore {
   private readonly baseUrl: string;
 
@@ -49,38 +58,41 @@ export class HttpObjectStore implements ObjectStore {
     return `${this.baseUrl}/${key.split("/").map(encodeURIComponent).join("/")}`;
   }
 
-  get(path: string): Effect.Effect<Uint8Array | undefined, LogicError> {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`HttpObjectStore.get("${path}")`, error),
-      try: async () => {
-        const res = await this.fetchImpl(this.objectUrl(path), {
-          headers: this.headers,
-          method: "GET",
-        });
-        if (res.status === 404) {
-          return undefined;
-        }
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status} reading ${path}`);
-        }
-        return new Uint8Array(await res.arrayBuffer());
-      },
-    });
+  async get(
+    path: string,
+    opts?: ObjectStoreOpOptions
+  ): Promise<Uint8Array | undefined> {
+    try {
+      const res = await this.fetchImpl(this.objectUrl(path), {
+        headers: this.headers,
+        method: "GET",
+        ...(opts?.signal === undefined ? {} : { signal: opts.signal }),
+      });
+      if (res.status === 404) {
+        return undefined;
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} reading ${path}`);
+      }
+      return new Uint8Array(await res.arrayBuffer());
+    } catch (error) {
+      throw toStoreError(`HttpObjectStore.get("${path}")`, error);
+    }
   }
 
-  getRange(
+  async getRange(
     path: string,
     start: number,
-    end?: number
-  ): Effect.Effect<Uint8Array | undefined, LogicError> {
-    return Effect.gen({ self: this }, function* () {
-      yield* sliceByteRange(new Uint8Array(0), start, end);
+    end?: number,
+    opts?: ObjectStoreOpOptions
+  ): Promise<Uint8Array | undefined> {
+    try {
+      resolveByteRange(0, start, end);
       if (
         (end !== undefined && Math.floor(start) === Math.floor(end)) ||
         (start < 0 && end === undefined && Math.trunc(start) === 0)
       ) {
-        const meta = yield* this.stat(path);
+        const meta = await this.stat(path, opts);
         return meta === undefined ? undefined : new Uint8Array(0);
       }
       const rangeHeader =
@@ -89,157 +101,159 @@ export class HttpObjectStore implements ObjectStore {
           : end === undefined
             ? `bytes=${Math.floor(start)}-`
             : `bytes=${Math.floor(start)}-${Math.floor(end) - 1}`;
-      return yield* Effect.tryPromise({
-        catch: (error: unknown) =>
-          toLogicError(`HttpObjectStore.getRange("${path}")`, error),
-        try: async () => {
-          const res = await this.fetchImpl(this.objectUrl(path), {
-            headers: { ...this.headers, Range: rangeHeader },
-            method: "GET",
-          });
-          if (res.status === 404) {
-            return undefined;
-          }
-          if (res.status === 416) {
-            return new Uint8Array(0);
-          }
-          if (!res.ok) {
-            throw new Error(`HTTP ${res.status} range-reading ${path}`);
-          }
-          const bytes = new Uint8Array(await res.arrayBuffer());
-          if (res.status === 206) {
-            return bytes;
-          }
-          return Effect.runSync(sliceByteRange(bytes, start, end));
-        },
+      const res = await this.fetchImpl(this.objectUrl(path), {
+        headers: { ...this.headers, Range: rangeHeader },
+        method: "GET",
+        ...(opts?.signal === undefined ? {} : { signal: opts.signal }),
       });
-    });
+      if (res.status === 404) {
+        return undefined;
+      }
+      if (res.status === 416) {
+        return new Uint8Array(0);
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} range-reading ${path}`);
+      }
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      if (res.status === 206) {
+        return bytes;
+      }
+      return sliceByteRange(bytes, start, end);
+    } catch (error) {
+      throw toStoreError(`HttpObjectStore.getRange("${path}")`, error);
+    }
   }
 
-  put(path: string, data: Uint8Array): Effect.Effect<void, LogicError> {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`HttpObjectStore.put("${path}")`, error),
-      try: async () => {
-        const res = await this.fetchImpl(this.objectUrl(path), {
-          body: new Uint8Array(data),
-          headers: {
-            "content-type": "application/octet-stream",
-            ...this.headers,
-          },
-          method: "PUT",
-        });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status} putting ${path}`);
-        }
-      },
-    });
-  }
-
-  putIfNotExists(
+  async put(
     path: string,
-    data: Uint8Array
-  ): Effect.Effect<void, ConflictError | LogicError> {
-    return Effect.tryPromise({
-      catch: (error: unknown) => {
-        if (error instanceof ConflictError) {
-          return error;
-        }
-        return toLogicError(`HttpObjectStore.putIfNotExists("${path}")`, error);
-      },
-      try: async () => {
-        const res = await this.fetchImpl(this.objectUrl(path), {
-          body: new Uint8Array(data),
-          headers: {
-            "content-type": "application/octet-stream",
-            "if-none-match": "*",
-            ...this.headers,
-          },
-          method: "PUT",
-        });
-        if (res.status === 409 || res.status === 412) {
-          throw new ConflictError({
-            actual: 1,
-            expected: 0,
-            message: `Object "${path}" already exists (HTTP ${res.status} CAS failed).`,
-          });
-        }
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status} CAS-putting ${path}`);
-        }
-      },
-    });
+    data: Uint8Array,
+    opts?: ObjectStoreOpOptions
+  ): Promise<ObjectStorePutResult> {
+    try {
+      const res = await this.fetchImpl(this.objectUrl(path), {
+        body: new Uint8Array(data),
+        headers: {
+          "content-type": "application/octet-stream",
+          ...this.headers,
+        },
+        method: "PUT",
+        ...(opts?.signal === undefined ? {} : { signal: opts.signal }),
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} putting ${path}`);
+      }
+      const etag = res.headers.get("etag");
+      return etag === null
+        ? { size: data.byteLength }
+        : { etag, size: data.byteLength };
+    } catch (error) {
+      throw toStoreError(`HttpObjectStore.put("${path}")`, error);
+    }
   }
 
-  list(prefix: string): Effect.Effect<readonly string[], LogicError> {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`HttpObjectStore.list("${prefix}")`, error),
-      try: async () => {
-        const normalized = normalizeObjectKey(prefix);
-        const res = await this.fetchImpl(this.listUrlFn(normalized), {
-          headers: this.headers,
-          method: "GET",
-        });
-        if (res.status === 404) {
-          return [];
-        }
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status} listing ${prefix}`);
-        }
-        const json: unknown = await res.json();
-        const keys: readonly string[] = Array.isArray(json)
-          ? (json as readonly string[])
-          : ((json as { readonly keys?: readonly string[] } | null)?.keys ??
-            []);
-        return keys.filter((k) => k.startsWith(normalized)).sort();
-      },
-    });
+  async putIfAbsent(
+    path: string,
+    data: Uint8Array,
+    opts?: ObjectStoreOpOptions
+  ): Promise<ObjectStorePutResult> {
+    try {
+      const res = await this.fetchImpl(this.objectUrl(path), {
+        body: new Uint8Array(data),
+        headers: {
+          "content-type": "application/octet-stream",
+          "if-none-match": "*",
+          ...this.headers,
+        },
+        method: "PUT",
+        ...(opts?.signal === undefined ? {} : { signal: opts.signal }),
+      });
+      if (res.status === 409 || res.status === 412) {
+        throw new ConflictError(
+          `Object "${path}" already exists (HTTP ${res.status} CAS failed).`,
+          { actual: 1, expected: 0 }
+        );
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} CAS-putting ${path}`);
+      }
+      const etag = res.headers.get("etag");
+      return etag === null
+        ? { size: data.byteLength }
+        : { etag, size: data.byteLength };
+    } catch (error) {
+      throw toStoreError(`HttpObjectStore.putIfAbsent("${path}")`, error);
+    }
   }
 
-  delete(path: string): Effect.Effect<void, LogicError> {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`HttpObjectStore.delete("${path}")`, error),
-      try: async () => {
-        const res = await this.fetchImpl(this.objectUrl(path), {
-          headers: this.headers,
-          method: "DELETE",
-        });
-        if (res.status !== 404 && !res.ok) {
-          throw new Error(`HTTP ${res.status} deleting ${path}`);
-        }
-      },
-    });
+  async list(
+    prefix: string,
+    opts?: ObjectStoreOpOptions
+  ): Promise<readonly string[]> {
+    try {
+      const normalized = normalizeObjectKey(prefix);
+      const res = await this.fetchImpl(this.listUrlFn(normalized), {
+        headers: this.headers,
+        method: "GET",
+        ...(opts?.signal === undefined ? {} : { signal: opts.signal }),
+      });
+      if (res.status === 404) {
+        return [];
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} listing ${prefix}`);
+      }
+      const json: unknown = await res.json();
+      const keys: readonly string[] = Array.isArray(json)
+        ? (json as readonly string[])
+        : ((json as { readonly keys?: readonly string[] } | null)?.keys ?? []);
+      return keys.filter((k) => k.startsWith(normalized)).sort();
+    } catch (error) {
+      throw toStoreError(`HttpObjectStore.list("${prefix}")`, error);
+    }
   }
 
-  stat(
-    path: string
-  ): Effect.Effect<
-    { readonly modifiedAtMs: number; readonly size: number } | undefined,
-    LogicError
-  > {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`HttpObjectStore.stat("${path}")`, error),
-      try: async () => {
-        const res = await this.fetchImpl(this.objectUrl(path), {
-          headers: this.headers,
-          method: "HEAD",
-        });
-        if (res.status === 404) {
-          return undefined;
-        }
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status} stat ${path}`);
-        }
-        const lenHeader = res.headers.get("content-length");
-        const lmHeader = res.headers.get("last-modified");
-        const size = lenHeader === null ? 0 : Number(lenHeader);
-        const modifiedAtMs =
-          lmHeader === null ? Date.now() : Date.parse(lmHeader) || Date.now();
-        return { modifiedAtMs, size };
-      },
-    });
+  async delete(path: string, opts?: ObjectStoreOpOptions): Promise<void> {
+    try {
+      const res = await this.fetchImpl(this.objectUrl(path), {
+        headers: this.headers,
+        method: "DELETE",
+        ...(opts?.signal === undefined ? {} : { signal: opts.signal }),
+      });
+      if (res.status !== 404 && !res.ok) {
+        throw new Error(`HTTP ${res.status} deleting ${path}`);
+      }
+    } catch (error) {
+      throw toStoreError(`HttpObjectStore.delete("${path}")`, error);
+    }
+  }
+
+  async stat(
+    path: string,
+    opts?: ObjectStoreOpOptions
+  ): Promise<ObjectStat | undefined> {
+    try {
+      const res = await this.fetchImpl(this.objectUrl(path), {
+        headers: this.headers,
+        method: "HEAD",
+        ...(opts?.signal === undefined ? {} : { signal: opts.signal }),
+      });
+      if (res.status === 404) {
+        return undefined;
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} stat ${path}`);
+      }
+      const lenHeader = res.headers.get("content-length");
+      const lmHeader = res.headers.get("last-modified");
+      const size = lenHeader === null ? 0 : Number(lenHeader);
+      const parsedLm = lmHeader === null ? Number.NaN : Date.parse(lmHeader);
+      return {
+        modifiedAtMs: Number.isNaN(parsedLm) ? Date.now() : parsedLm,
+        size,
+      };
+    } catch (error) {
+      throw toStoreError(`HttpObjectStore.stat("${path}")`, error);
+    }
   }
 }

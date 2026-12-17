@@ -1,258 +1,61 @@
-import { stringifyWire } from "@lionlang/core/evaluation";
-import type {
-  AnswerabilityReport,
-  CalmAnalysis,
-  EmptyFilterDiagnostic,
-  ForeignKeyEdge,
-  JoinHop,
-  OntologySearchHit,
-  ProgramSchemaMode,
-  ProllyRoot,
-} from "@lionlang/core/logic";
+/**
+ * Reactive controller for `@lionlang/server` connections, branches, peer sync,
+ * JSON Schema queries, local ontology exploration, and SSE watches.
+ */
+
+import type { ProgramSchemaMode } from "@lionlang/core";
+import type { CommitDiff, LionClient } from "@lionlang/server/client";
 import {
-  LionClient,
-  LionClientError,
-  type LionProllyDiffResult,
-  type LionWatchEvent,
-} from "@lionlang/server/client";
+  type AnswerabilityReport,
+  createLiveServerClient,
+  DEFAULT_SERVER_URL,
+  DEFAULT_WATCH_QUERY,
+  fetchServerSnapshot,
+  findSchemaJoinPath,
+  formatErrorMessage,
+  gradeAnswerabilityLocally,
+  type LiveConnectionStatus,
+  type LiveExecutionResult,
+  type LiveJoinPathResult,
+  type LiveProllySyncSummary,
+  type LiveServerConfig,
+  type LiveServerController,
+  type LiveServerSnapshot,
+  type LiveServerStateSnapshot,
+  type LiveWatchEntry,
+  type OntologySearchHit,
+  parseLionJson,
+  searchRelationsLocally,
+} from "./live-server-client";
 
-export interface LiveServerConfig {
-  readonly authToken: string;
-  readonly baseUrl: string;
-}
-
-export interface LiveRelationSummary {
-  readonly certified?: boolean;
-  readonly columns: readonly string[];
-  readonly description?: string;
-  readonly facts: number;
-  readonly name: string;
-  readonly references?: Readonly<Record<string, readonly [string, string]>>;
-  readonly synonyms?: readonly string[];
-}
-
-export interface LiveProllySyncSummary {
-  readonly fetchedBlocks: number;
-  readonly mergedFacts: number;
-  readonly peerUrl: string;
-  readonly revision: number;
-  readonly roundTrips: number;
-  readonly skippedRelations: readonly string[];
-  readonly timestamp: number;
-}
-
-export interface LiveServerSnapshot {
-  readonly branch: string;
-  readonly branches: readonly string[];
-  readonly calm: CalmAnalysis & { readonly revision: number };
-  readonly foreignKeys: readonly ForeignKeyEdge[];
-  readonly invariants: number;
-  readonly merkle: ProllyRoot & { readonly revision: number };
-  readonly mode: string;
-  readonly relations: readonly LiveRelationSummary[];
-  readonly revision: number;
-  readonly rules: number;
-  readonly schemas: readonly string[];
-  readonly totalFacts: number;
-}
-
-export interface LiveLintWarning {
-  readonly at: string;
-  readonly warning: string;
-}
-
-export interface LiveExecutionResult {
-  readonly branch: string;
-  readonly changed?: boolean;
-  readonly diagnostics?: readonly EmptyFilterDiagnostic[];
-  readonly kind: "check" | "commit" | "eval";
-  readonly lints?: readonly LiveLintWarning[];
-  readonly metrics: Record<string, unknown>;
-  readonly revision: number;
-  readonly timestamp: number;
-  readonly value: unknown;
-}
-
-export interface LiveWatchEntry {
-  readonly event: LionWatchEvent;
-  readonly id: number;
-  readonly receivedAt: number;
-}
-
-export interface LiveJoinPathResult {
-  readonly found: boolean;
-  readonly from: string;
-  readonly path: readonly JoinHop[];
-  readonly to: string;
-}
-
-export interface LiveServerStateSnapshot {
-  readonly answerability: AnswerabilityReport | null;
-  readonly branch: string;
-  readonly busy: boolean;
-  readonly config: LiveServerConfig;
-  readonly error: string | null;
-  readonly joinPathResult: LiveJoinPathResult | null;
-  readonly lastResult: LiveExecutionResult | null;
-  readonly ontologyHits: readonly OntologySearchHit[];
-  readonly prollyDiff: LionProllyDiffResult | null;
-  readonly prollyDiffLabel: string | null;
-  readonly prollySyncSummary: LiveProllySyncSummary | null;
-  readonly schemaMode: ProgramSchemaMode;
-  readonly schemaText: string | null;
-  readonly snapshot: LiveServerSnapshot | null;
-  readonly status: LiveConnectionStatus;
-  readonly watchError: string | null;
-  readonly watchEvents: readonly LiveWatchEntry[];
-  readonly watching: boolean;
-  readonly watchQueryText: string;
-}
-
-export interface LiveServerController extends LiveServerStateSnapshot {
-  readonly branchAction: (
-    action: "delete" | "fork" | "merge",
-    name: string
-  ) => Promise<void>;
-  readonly checkAnswerableOnServer: (
-    question: string
-  ) => Promise<AnswerabilityReport>;
-  readonly checkOnServer: (sourceText: string) => Promise<LiveExecutionResult>;
-  readonly clearWatchEvents: () => void;
-  readonly commitOnServer: (sourceText: string) => Promise<LiveExecutionResult>;
-  readonly connect: (override?: Partial<LiveServerConfig>) => Promise<void>;
-  readonly diffAgainstBranch: (
-    targetBranch: string
-  ) => Promise<LionProllyDiffResult>;
-  readonly diffAgainstPeer: (peerUrl: string) => Promise<LionProllyDiffResult>;
-  readonly disconnect: () => void;
-  readonly dispose: () => void;
-  readonly evalOnServer: (sourceText: string) => Promise<LiveExecutionResult>;
-  readonly fetchSchemaOnServer: (mode: ProgramSchemaMode) => Promise<string>;
-  readonly findJoinPathOnServer: (
-    from: string,
-    to: string
-  ) => Promise<LiveJoinPathResult>;
-  readonly getState: () => LiveServerStateSnapshot;
-  readonly refresh: (targetBranch?: string) => Promise<void>;
-  readonly searchOntologyOnServer: (
-    query: string
-  ) => Promise<readonly OntologySearchHit[]>;
-  readonly setBranch: (nextBranch: string) => Promise<void>;
-  readonly setConfig: (patch: Partial<LiveServerConfig>) => void;
-  readonly setWatchQueryText: (text: string) => void;
-  readonly startWatch: () => void;
-  readonly stopWatch: () => void;
-  readonly subscribe: (listener: () => void) => () => void;
-  readonly syncFromPeer: (peerUrl: string) => Promise<LiveProllySyncSummary>;
-}
-
-export type LiveConnectionStatus =
-  | "connected"
-  | "connecting"
-  | "disconnected"
-  | "error";
-
-export const DEFAULT_SERVER_URL = "http://127.0.0.1:4100";
-
-export const DEFAULT_WATCH_QUERY = JSON.stringify([
-  "find",
-  "?x",
-  ["win", "?x"],
-]);
-
-export const LIVE_SERVER_DEMO_SOURCE = `${JSON.stringify(["begin", ["relation", "move", ["from", "to"]], ["relation", "win", ["node"]], ["relation", "score", ["player", "points"], { key: ["player"], merge: { points: "aggregate/max" } }], ["fact", ["move", "a", "b"], ["move", "b", "c"], ["move", "d", "d"]], ["fact", ["score", "a", 10], ["score", "b", 25]], ["rule", ["win", "?x"], ["move", "?x", "?y"], ["not", ["win", "?y"]]], ["find", "?x", ["win", "?x"]]], null, 2)}\n`;
-
-export const LIVE_SERVER_FOLLOWUP_FACT = `${JSON.stringify(["begin", ["fact", ["move", "z", "c"]], ["find", "?x", ["win", "?x"]]], null, 2)}\n`;
-
-export const ONTOLOGY_DEMO_SOURCE = `${JSON.stringify(["begin", ["relation", "supplier", ["id", "name", "budget"], { certified: true, description: "Approved vendor accounts and annual spend caps", key: ["id"], synonyms: ["vendor", "merchant"] }], ["relation", "shipment", ["id", "supplier_id", "status", "qty"], { description: "Outbound freight deliveries per supplier", key: ["id"], references: { supplier_id: ["supplier", "id"] }, synonyms: ["delivery", "freight"] }], ["fact", ["supplier", "s1", "Acme", 100], ["supplier", "s2", "Beacon", 250], ["shipment", "sh1", "s1", "Shipped", 12], ["shipment", "sh2", "s1", "Pending", 8], ["shipment", "sh3", "s2", "Shipped", 20]], ["find", "?id", ["shipment", "?id", "?s", "Shipped", "?qty"]]], null, 2)}\n`;
+export {
+  type AnswerabilityReport,
+  createLiveServerClient,
+  DEFAULT_SERVER_URL,
+  DEFAULT_WATCH_QUERY,
+  fetchServerSnapshot,
+  formatErrorMessage,
+  formatLiveValue,
+  LIVE_SERVER_DEMO_SOURCE,
+  LIVE_SERVER_FOLLOWUP_FACT,
+  type LiveConnectionStatus,
+  type LiveExecutionResult,
+  type LiveJoinHop,
+  type LiveJoinPathResult,
+  type LiveProllySyncSummary,
+  type LiveRelationSummary,
+  type LiveServerConfig,
+  type LiveServerController,
+  type LiveServerSnapshot,
+  type LiveServerStateSnapshot,
+  type LiveWatchEntry,
+  ONTOLOGY_DEMO_SOURCE,
+  type OntologySearchHit,
+  parseLionJson,
+} from "./live-server-client";
 
 const STORAGE_URL_KEY = "lion.liveServer.baseUrl";
-
 const MAX_WATCH_EVENTS = 50;
-
-export const parseLionJson = (sourceText: string): unknown => {
-  const trimmed = sourceText.trim();
-  if (trimmed === "") {
-    throw new Error("The editor document is empty.");
-  }
-  return JSON.parse(trimmed) as unknown;
-};
-
-export const formatLiveValue = (value: unknown): string => {
-  try {
-    return JSON.stringify(JSON.parse(stringifyWire(value)), null, 2);
-  } catch (_err) {
-    return String(value);
-  }
-};
-
-export const formatErrorMessage = (error: unknown): string => {
-  if (error instanceof LionClientError) {
-    return `${error.tag} (${error.status}): ${error.message}`;
-  }
-  if (error instanceof Error) {
-    return error.message;
-  }
-  return String(error);
-};
-
-export const createLiveServerClient = (
-  config: LiveServerConfig,
-  fetchFn?: typeof fetch
-): LionClient => {
-  const baseUrl = config.baseUrl.trim() || DEFAULT_SERVER_URL;
-  const authToken = config.authToken.trim();
-  return new LionClient({
-    ...(authToken === "" ? {} : { authToken }),
-    baseUrl,
-    ...(fetchFn === undefined ? {} : { fetchFn }),
-  });
-};
-
-export const fetchServerSnapshot = async (
-  client: LionClient,
-  branch: string
-): Promise<LiveServerSnapshot> => {
-  const targetBranch = branch === "main" ? undefined : branch;
-  const __d0 = await Promise.all([
-    client.inspect(targetBranch),
-    client.calm(targetBranch),
-    client.merkle(targetBranch),
-  ]);
-  const inspect = __d0[0];
-  const calm = __d0[1];
-  const merkle = __d0[2];
-  const rawBranches = Array.isArray(inspect.branches)
-    ? (inspect.branches as unknown[]).filter(
-        (b): b is string => typeof b === "string"
-      )
-    : [];
-  const relations = Array.isArray(inspect.relations)
-    ? (inspect.relations as LiveRelationSummary[])
-    : [];
-  const schemas = Array.isArray(inspect.schemas)
-    ? (inspect.schemas as unknown[]).filter(
-        (s): s is string => typeof s === "string"
-      )
-    : [];
-  const foreignKeys = Array.isArray(inspect.foreignKeys)
-    ? (inspect.foreignKeys as ForeignKeyEdge[])
-    : [];
-  return {
-    branch,
-    branches: ["main", ...rawBranches.filter((b) => b !== "main")],
-    calm,
-    foreignKeys,
-    invariants: Number(inspect.invariants ?? 0),
-    merkle,
-    mode: typeof inspect.mode === "string" ? inspect.mode : "writer",
-    relations,
-    revision: Number(inspect.revision ?? merkle.revision ?? 0),
-    rules: Number(inspect.rules ?? 0),
-    schemas,
-    totalFacts: Number(inspect.totalFacts ?? 0),
-  };
-};
 
 const readStoredConfig = (): LiveServerConfig => {
   if (typeof window === "undefined") {
@@ -281,18 +84,18 @@ export const createLiveServerController = (): LiveServerController => {
   let watchQueryText = DEFAULT_WATCH_QUERY;
   let watching = false;
   let watchError: string | null = null;
-  let watchEvents: readonly LiveWatchEntry[] = [] as readonly LiveWatchEntry[];
-  let prollyDiff: LionProllyDiffResult | null = null;
+  let watchEvents: readonly LiveWatchEntry[] = [];
+  let prollyDiff: CommitDiff | null = null;
   let prollyDiffLabel: string | null = null;
   let prollySyncSummary: LiveProllySyncSummary | null = null;
   let schemaText: string | null = null;
   let schemaMode: ProgramSchemaMode = "query";
-  let ontologyHits: readonly OntologySearchHit[] =
-    [] as readonly OntologySearchHit[];
+  let ontologyHits: readonly OntologySearchHit[] = [];
   let answerability: AnswerabilityReport | null = null;
   let joinPathResult: LiveJoinPathResult | null = null;
   let watchAbort: AbortController | null = null;
   let watchSeq = 0;
+
   const notify = () => {
     for (const listener of listeners) {
       listener();
@@ -302,25 +105,27 @@ export const createLiveServerController = (): LiveServerController => {
     watchAbort?.abort();
     watchAbort = null;
     watching = false;
-    return notify();
+    notify();
   };
   const setConfig = (patch: Partial<LiveServerConfig>) => {
     config = { ...config, ...patch };
     if (typeof window !== "undefined") {
       try {
         window.localStorage.setItem(STORAGE_URL_KEY, config.baseUrl);
-      } catch (_err) {}
+      } catch {
+        // Ignore restricted storage contexts.
+      }
     }
-    return notify();
+    notify();
   };
   const getClient = () => createLiveServerClient(config);
+
   const refresh = async (targetBranch = branch): Promise<void> => {
     busy = true;
     error = null;
     notify();
     try {
-      const next = await fetchServerSnapshot(getClient(), targetBranch);
-      snapshot = next;
+      snapshot = await fetchServerSnapshot(getClient(), targetBranch);
       status = "connected";
     } catch (err) {
       error = formatErrorMessage(err);
@@ -331,6 +136,7 @@ export const createLiveServerController = (): LiveServerController => {
       notify();
     }
   };
+
   const connect = async (
     override?: Partial<LiveServerConfig>
   ): Promise<void> => {
@@ -341,15 +147,17 @@ export const createLiveServerController = (): LiveServerController => {
     status = "connecting";
     error = null;
     notify();
-    return await refresh(branch);
+    await refresh(branch);
   };
+
   const disconnect = () => {
     stopWatch();
     status = "disconnected";
     snapshot = null;
     error = null;
-    return notify();
+    notify();
   };
+
   const withBusy = async <T>(fn: () => Promise<T>): Promise<T> => {
     busy = true;
     error = null;
@@ -364,6 +172,7 @@ export const createLiveServerController = (): LiveServerController => {
       notify();
     }
   };
+
   const commitOnServer = (sourceText: string) =>
     withBusy(async () => {
       const program = parseLionJson(sourceText);
@@ -376,7 +185,7 @@ export const createLiveServerController = (): LiveServerController => {
         branch,
         changed: res.changed,
         kind: "commit",
-        metrics: (res.metrics ?? {}) as Record<string, unknown>,
+        metrics: res.metrics ?? {},
         revision: res.revision,
         timestamp: Date.now(),
         value: res.value,
@@ -386,6 +195,7 @@ export const createLiveServerController = (): LiveServerController => {
       status = "connected";
       return result;
     });
+
   const evalOnServer = (sourceText: string) =>
     withBusy(async () => {
       const program = parseLionJson(sourceText);
@@ -395,7 +205,7 @@ export const createLiveServerController = (): LiveServerController => {
       const result: LiveExecutionResult = {
         branch,
         kind: "eval",
-        metrics: (res.metrics ?? {}) as Record<string, unknown>,
+        metrics: res.metrics ?? {},
         revision: res.revision,
         timestamp: Date.now(),
         value: res.value,
@@ -403,20 +213,16 @@ export const createLiveServerController = (): LiveServerController => {
       lastResult = result;
       return result;
     });
+
   const checkOnServer = (sourceText: string) =>
     withBusy(async () => {
       const program = parseLionJson(sourceText);
       const client = getClient();
-      const res = await client.check(program);
+      const targetBranch = branch === "main" ? undefined : branch;
+      const res = await client.check(program, targetBranch);
       const result: LiveExecutionResult = {
         branch,
-        ...(Array.isArray(res.diagnostics)
-          ? { diagnostics: res.diagnostics as readonly EmptyFilterDiagnostic[] }
-          : {}),
         kind: "check",
-        ...(Array.isArray(res.lints)
-          ? { lints: res.lints as readonly LiveLintWarning[] }
-          : {}),
         metrics: {},
         revision: snapshot?.revision ?? 0,
         timestamp: Date.now(),
@@ -425,6 +231,7 @@ export const createLiveServerController = (): LiveServerController => {
       lastResult = result;
       return result;
     });
+
   const setBranch = async (nextBranch: string): Promise<void> => {
     branch = nextBranch;
     notify();
@@ -432,52 +239,101 @@ export const createLiveServerController = (): LiveServerController => {
       await refresh(nextBranch);
     }
   };
+
   const branchAction = (action: "delete" | "fork" | "merge", name: string) =>
     withBusy(async () => {
       const client = getClient();
       await client.branch({ action, name });
-      let nextBranch = branch;
       if (action === "fork") {
-        nextBranch = name;
+        branch = name;
       } else if (action === "delete" && branch === name) {
-        nextBranch = "main";
+        branch = "main";
       }
-      branch = nextBranch;
-      snapshot = await fetchServerSnapshot(client, nextBranch);
+      snapshot = await fetchServerSnapshot(client, branch);
     });
-  const diffProllyWithLabel = (
-    target: { readonly peerUrl: string } | { readonly targetBranch: string },
-    label: string
-  ) =>
+
+  const diffAgainstBranch = (targetBranch: string) =>
     withBusy(async () => {
-      const diff = await getClient().diffProlly(target);
+      const diff = await getClient().diff(targetBranch, branch);
       prollyDiff = diff;
-      prollyDiffLabel = label;
+      prollyDiffLabel = `Branch ${targetBranch}`;
       return diff;
     });
-  const diffAgainstBranch = (targetBranch: string) =>
-    diffProllyWithLabel({ targetBranch }, `Branch ${targetBranch}`);
+
   const diffAgainstPeer = (peerUrl: string) =>
-    diffProllyWithLabel({ peerUrl }, `Peer ${peerUrl}`);
+    withBusy(async () => {
+      const targetBranch = branch === "main" ? undefined : branch;
+      const localClient = getClient();
+      const peerClient = createLiveServerClient({
+        authToken: config.authToken,
+        baseUrl: peerUrl,
+      });
+      const [localDelta, peerDelta] = await Promise.all([
+        localClient.extractDelta(undefined, targetBranch),
+        peerClient.extractDelta(undefined, targetBranch),
+      ]);
+      const localKeys = new Set(
+        localDelta.delta.facts.map((f) => JSON.stringify(f))
+      );
+      const peerKeys = new Set(
+        peerDelta.delta.facts.map((f) => JSON.stringify(f))
+      );
+      const factsAdded = peerDelta.delta.facts
+        .filter((f) => !localKeys.has(JSON.stringify(f)))
+        .map((f) => ({
+          args: [...f.args],
+          key: JSON.stringify(f),
+          rel: f.rel,
+        }));
+      const factsRemoved = localDelta.delta.facts
+        .filter((f) => !peerKeys.has(JSON.stringify(f)))
+        .map((f) => ({
+          args: [...f.args],
+          key: JSON.stringify(f),
+          rel: f.rel,
+        }));
+      const diff: CommitDiff = {
+        factsAdded,
+        factsRemoved,
+        fromCommitId: snapshot?.headCommitId ?? null,
+        identical: factsAdded.length === 0 && factsRemoved.length === 0,
+        relationsAdded: peerDelta.delta.relations
+          .map((r) => r.name)
+          .filter(
+            (n) => !localDelta.delta.relations.some((lr) => lr.name === n)
+          ),
+        relationsRemoved: localDelta.delta.relations
+          .map((r) => r.name)
+          .filter(
+            (n) => !peerDelta.delta.relations.some((pr) => pr.name === n)
+          ),
+        relationsModified: [],
+        rulesAdded: [],
+        rulesModified: [],
+        rulesRemoved: [],
+        toCommitId: null,
+      };
+      prollyDiff = diff;
+      prollyDiffLabel = `Peer ${peerUrl}`;
+      return diff;
+    });
+
   const syncFromPeer = (peerUrl: string) =>
     withBusy(async () => {
       const client = getClient();
-      const res = await client.syncProlly(peerUrl);
+      const targetBranch = branch === "main" ? undefined : branch;
+      const res = await client.syncFromPeer(peerUrl, targetBranch);
       const summary: LiveProllySyncSummary = {
-        fetchedBlocks: Number(res.fetchedBlocks ?? 0),
-        mergedFacts: Number(res.mergedFacts ?? 0),
+        mergedFacts: Number(res.appliedFacts ?? res.mergedFacts ?? 0),
         peerUrl,
         revision: Number(res.revision ?? 0),
-        roundTrips: Number(res.roundTrips ?? 0),
-        skippedRelations: Array.isArray(res.skippedRelations)
-          ? (res.skippedRelations as readonly string[])
-          : [],
         timestamp: Date.now(),
       };
       prollySyncSummary = summary;
       snapshot = await fetchServerSnapshot(client, branch);
       return summary;
     });
+
   const fetchSchemaOnServer = (mode: ProgramSchemaMode) =>
     withBusy(async () => {
       schemaMode = mode;
@@ -486,30 +342,28 @@ export const createLiveServerController = (): LiveServerController => {
       schemaText = text;
       return text;
     });
-  const searchOntologyOnServer = (query: string) =>
-    withBusy(async () => {
-      const targetBranch = branch === "main" ? undefined : branch;
-      const res = await getClient().searchOntology(
-        query,
-        targetBranch ? { branch: targetBranch } : {}
-      );
-      ontologyHits = res.hits;
-      return res.hits;
-    });
-  const checkAnswerableOnServer = (question: string) =>
-    withBusy(async () => {
-      const targetBranch = branch === "main" ? undefined : branch;
-      const report = await getClient().checkAnswerable(question, targetBranch);
-      answerability = report;
-      return report;
-    });
-  const findJoinPathOnServer = (from: string, to: string) =>
-    withBusy(async () => {
-      const targetBranch = branch === "main" ? undefined : branch;
-      const res = await getClient().findJoinPath(from, to, targetBranch);
-      joinPathResult = res;
-      return res;
-    });
+
+  const searchOntologyOnServer = (query: string) => {
+    ontologyHits = searchRelationsLocally(snapshot?.relations ?? [], query);
+    notify();
+    return Promise.resolve(ontologyHits);
+  };
+
+  const checkAnswerableOnServer = (question: string) => {
+    answerability = gradeAnswerabilityLocally(
+      snapshot?.relations ?? [],
+      question
+    );
+    notify();
+    return Promise.resolve(answerability);
+  };
+
+  const findJoinPathOnServer = (from: string, to: string) => {
+    joinPathResult = findSchemaJoinPath(snapshot?.relations ?? [], from, to);
+    notify();
+    return Promise.resolve(joinPathResult);
+  };
+
   const runWatchLoop = async (
     client: LionClient,
     parsedQuery: unknown,
@@ -543,6 +397,7 @@ export const createLiveServerController = (): LiveServerController => {
       }
     }
   };
+
   const startWatch = () => {
     stopWatch();
     let parsedQuery: unknown;
@@ -558,18 +413,12 @@ export const createLiveServerController = (): LiveServerController => {
     watching = true;
     watchError = null;
     notify();
-    const client = getClient();
     const targetBranch = branch === "main" ? undefined : branch;
-    return runWatchLoop(client, parsedQuery, ac, targetBranch);
+    runWatchLoop(getClient(), parsedQuery, ac, targetBranch).catch(
+      () => undefined
+    );
   };
-  const clearWatchEvents = () => {
-    watchEvents = [];
-    return notify();
-  };
-  const setWatchQueryText = (text: string) => {
-    watchQueryText = text;
-    return notify();
-  };
+
   const getState = (): LiveServerStateSnapshot => ({
     answerability,
     branch,
@@ -591,16 +440,7 @@ export const createLiveServerController = (): LiveServerController => {
     watching,
     watchQueryText,
   });
-  const subscribe = (listener: () => void) => {
-    listeners.add(listener);
-    return () => {
-      return listeners.delete(listener);
-    };
-  };
-  const dispose = () => {
-    stopWatch();
-    return listeners.clear();
-  };
+
   return {
     get answerability() {
       return answerability;
@@ -614,7 +454,10 @@ export const createLiveServerController = (): LiveServerController => {
     },
     checkAnswerableOnServer,
     checkOnServer,
-    clearWatchEvents,
+    clearWatchEvents: () => {
+      watchEvents = [];
+      notify();
+    },
     commitOnServer,
     get config() {
       return config;
@@ -623,7 +466,10 @@ export const createLiveServerController = (): LiveServerController => {
     diffAgainstBranch,
     diffAgainstPeer,
     disconnect,
-    dispose,
+    dispose: () => {
+      stopWatch();
+      listeners.clear();
+    },
     get error() {
       return error;
     },
@@ -659,7 +505,10 @@ export const createLiveServerController = (): LiveServerController => {
     searchOntologyOnServer,
     setBranch,
     setConfig,
-    setWatchQueryText,
+    setWatchQueryText: (text: string) => {
+      watchQueryText = text;
+      notify();
+    },
     get snapshot() {
       return snapshot;
     },
@@ -668,7 +517,12 @@ export const createLiveServerController = (): LiveServerController => {
       return status;
     },
     stopWatch,
-    subscribe,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
     syncFromPeer,
     get watchError() {
       return watchError;

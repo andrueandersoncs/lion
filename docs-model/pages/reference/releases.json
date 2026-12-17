@@ -2,2387 +2,1168 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "releases",
-      "reference",
-      10,
-      "Release examples by version",
+      "quote",
+      "releases"
+    ],
+    [
+      "quote",
+      "reference"
+    ],
+    10,
+    [
+      "quote",
+      "Release examples by version"
+    ],
+    [
+      "quote",
       "Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.28.0, statically verified by the docs build."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "releases",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "releases-section-1",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Every shipped version of `@lionlang/core` and `@lionlang/cli` is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "release-0-28",
-                  "data": {
-                    "release": "0.28.0",
-                    "cliRelease": "0.28.0"
-                  },
-                  "text": "@lionlang/core 0.28.0, @lionlang/cli 0.28.0, @lionlang/ui 0.5.0, @lionlang/typesafe-ai 0.2.1 & First Releases of @lionlang/store, @lionlang/server, @lionlang/contracts, @lionlang/arch, @lionlang/factory 0.1.0 — Distributed Index Space, Prolly Trees, DP EXPLAIN & Local-First SSE Sync"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Ships Lion’s Distributed Index Space (DIS) in `@lionlang/core` 0.28.0 with content-addressed Prolly trees (`O(log N)` mutation locality), cryptographic commit DAGs, CALM-gated 3-way branch merges, bitemporal valid-time + as-of views, static DP query cost planning (`query(..., { explain: true })` including native `find` template compilation), exact-order Yannakakis semi-join pushdown, synchronous plain aggregates, and cooperative `maxSlots`/`maxSteps`/`AbortSignal` budgets across joins, WCOJ, and IEJoin; ships `@lionlang/store` 0.1.0 (`FsObjectStore`, `SqliteObjectStore`, WebCrypto `S3ObjectStore`, and browser-safe `@lionlang/store/browser` with `IndexedDBObjectStore`); ships `@lionlang/server` 0.1.0 (`/v1/dis/*` SSE streaming, `@lionlang/server/client` `RemoteDistributedReplica`, and `@lionlang/server/mcp-core`); upgrades `@lionlang/cli` 0.28.0 with `lion dis` and `lion explain`; upgrades `@lionlang/ui` 0.5.0 with `duckbox`, `dynamic-document`, `live-shell`, and formal Datalog UI verification; and ships first public `0.1.0` releases of `@lionlang/contracts`, `@lionlang/arch`, and `@lionlang/factory`."
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
+      "quote",
+      "releases"
+    ],
+    1,
     [
-      "doc_block",
-      "releases",
-      2,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Release 0.28.0: static DP query plan EXPLAIN for find, exact grouped aggregates, and why provenance",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "emp",
-              [
-                "id",
-                "dept",
-                "salary"
-              ],
-              {
-                "key": [
-                  "id"
-                ]
-              }
-            ],
-            [
-              "relation",
-              "dept_budget",
-              [
-                "dept",
-                "cap"
-              ],
-              {
-                "key": [
-                  "dept"
-                ]
-              }
-            ],
-            [
-              "relation",
-              "dept_avg",
-              [
-                "dept",
-                "mean_salary"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "dept_avg",
-                "?d",
-                [
-                  "aggregate/mean",
-                  "?s"
-                ]
-              ],
-              [
-                "emp",
-                "?_",
-                "?d",
-                "?s"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "emp",
-                1,
-                "eng",
-                180000
-              ],
-              [
-                "emp",
-                2,
-                "eng",
-                200000
-              ],
-              [
-                "emp",
-                3,
-                "ops",
-                150000
-              ],
-              [
-                "dept_budget",
-                "eng",
-                500000
-              ],
-              [
-                "dept_budget",
-                "ops",
-                300000
-              ]
-            ],
-            {
-              "averages": [
-                "query",
-                [
-                  "dept_avg",
-                  "?d",
-                  "?m"
-                ]
-              ],
-              "findPlan": [
-                "query",
-                [
-                  "find",
-                  "?id",
-                  [
-                    "and",
-                    [
-                      "dept_budget",
-                      "?d",
-                      "?cap"
-                    ],
-                    [
-                      "emp",
-                      "?id",
-                      "?d",
-                      "?s"
-                    ]
-                  ]
-                ],
-                {
-                  "explain": true
-                }
-              ],
-              "provenance": [
-                "why",
-                [
-                  "dept_avg",
-                  "eng",
-                  190000
-                ]
-              ]
-            }
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "releases-section-0-29",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\n  \"begin\",\n  [\n    \"relation\",\n    \"emp\",\n    [\n      \"id\",\n      \"dept\",\n      \"salary\"\n    ],\n    {\n      \"key\": [\n        \"id\"\n      ]\n    }\n  ],\n  [\n    \"relation\",\n    \"dept_budget\",\n    [\n      \"dept\",\n      \"cap\"\n    ],\n    {\n      \"key\": [\n        \"dept\"\n      ]\n    }\n  ],\n  [\n    \"relation\",\n    \"dept_avg\",\n    [\n      \"dept\",\n      \"mean_salary\"\n    ]\n  ],\n  [\n    \"rule\",\n    [\n      \"dept_avg\",\n      \"?d\",\n      [\n        \"aggregate/mean\",\n        \"?s\"\n      ]\n    ],\n    [\n      \"emp\",\n      \"?_\",\n      \"?d\",\n      \"?s\"\n    ]\n  ],\n  [\n    \"fact\",\n    [\n      \"emp\",\n      1,\n      \"eng\",\n      180000\n    ],\n    [\n      \"emp\",\n      2,\n      \"eng\",\n      200000\n    ],\n    [\n      \"emp\",\n      3,\n      \"ops\",\n      150000\n    ],\n    [\n      \"dept_budget\",\n      \"eng\",\n      500000\n    ],\n    [\n      \"dept_budget\",\n      \"ops\",\n      300000\n    ]\n  ],\n  {\n    \"averages\": [\n      \"query\",\n      [\n        \"dept_avg\",\n        \"?d\",\n        \"?m\"\n      ]\n    ],\n    \"findPlan\": [\n      \"query\",\n      [\n        \"find\",\n        \"?id\",\n        [\n          \"and\",\n          [\n            \"dept_budget\",\n            \"?d\",\n            \"?cap\"\n          ],\n          [\n            \"emp\",\n            \"?id\",\n            \"?d\",\n            \"?s\"\n          ]\n        ]\n      ],\n      {\n        \"explain\": true\n      }\n    ],\n    \"provenance\": [\n      \"why\",\n      [\n        \"dept_avg\",\n        \"eng\",\n        190000\n      ]\n    ]\n  }\n]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "releases-section-3",
-          "program": [
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "id": "release-0-29",
+                "level": 2,
+                "release": "0.29.0",
+                "text": "0.29.0 — Unified 5-in-1 Mathematical Kernel (Zero Self-Hosting, Zero Runtime Dependencies)"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "release-0-27",
-                  "data": {
-                    "release": "0.27.0",
-                    "cliRelease": "0.27.0"
-                  },
-                  "text": "@lionlang/core 0.27.0, @lionlang/cli 0.27.0 & @lionlang/typesafe-ai 0.2.0 — Object-Store Byte-Range & CAS Hardening, SPANN/IVF+RaBitQ Vector ANN, Code-Attached Grounding & Shadow Proxy"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Hardens `@lionlang/core` 0.27.0 object-store journals with `getRange` / `readObjectRange` (including negative suffix footer reads), `probeObjectStoreConditionalWrites` (`If-None-Match: *` startup probe), and idempotent WAL `writeId` retry deduplication while eliminating circular runtime imports; upgrades `@lionlang/cli` 0.27.0 with object-store-native SPANN/IVF + 1-bit RaBitQ ANN search and persistent BM25 hybrid RRF (`@lionlang/cli/vector-ann`, `<= 4`-wave cold search, `db/filter` + `excise()` tombstone enforcement), code-attached verbatim citation ingest, MCP `lion_facts_since_written` cursors, single-flight `DiskCachedObjectStore`, and workspace `lion-arch` Reflexion; and ships `@lionlang/typesafe-ai` 0.2.0 with the verified Understudy shadow proxy (`./shadow-kernel`, `./shadow-proxy`)."
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "`@lionlang/core` 0.29.0 consolidates Lion into one pure strict TypeScript, zero-runtime-dependency 5-in-1 kernel mapped 1:1 to Lean 4.21.0 proofs in `.lion/proofs/kernel-v2/` (28 canonical special forms, 50 canonical primitives, zero self-hosting): Lisp with exact Q rationals and linear algebraic effects, 3-valued WFS Datalog+- with Skolem chase and EGD congruence, a 9-primitive De Bruijn proof kernel (`prove`/`verify`), TLA+ safety/liveness/refinement/disambiguation (`check-system`/`disambiguate`), and Layer-B bitemporal/Prolly/OCC storage algebras."
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "releases",
-      4,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Release 0.27.0: code-attached standing facts, explicit retraction, and why provenance",
-          "program": [
-            "begin",
+      "quote",
+      "releases"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Release 0.29.0: unified 5-in-1 kernel (Datalog+-, De Bruijn proof, TLA+ safety, bitemporal & Prolly)",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"edge\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"reach\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"b\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"b\"\n    ],\n    [\n      \"quote\",\n      \"c\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-base\",\n    [\n      \"reach\",\n      \"?x\",\n      \"?y\"\n    ],\n    [\n      \"edge\",\n      \"?x\",\n      \"?y\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-step\",\n    [\n      \"reach\",\n      \"?x\",\n      \"?z\"\n    ],\n    [\n      \"reach\",\n      \"?x\",\n      \"?y\"\n    ],\n    [\n      \"edge\",\n      \"?y\",\n      \"?z\"\n    ]\n  ],\n  [\n    \"bitemp/append\",\n    [\n      \"quote\",\n      \"k\"\n    ],\n    [\n      \"quote\",\n      \"v1\"\n    ],\n    1,\n    0,\n    10\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"wfs\",\n        [\n          \"prove\",\n          {\n            \"kind\": [\n              \"quote\",\n              \"wfs\"\n            ],\n            \"rel\": [\n              \"quote\",\n              \"reach\"\n            ],\n            \"args\": [\n              \"quote\",\n              [\n                \"a\",\n                \"c\"\n              ]\n            ]\n          }\n        ]\n      ],\n      [\n        \"sat\",\n        [\n          \"prove\",\n          {\n            \"kind\": [\n              \"quote\",\n              \"sat\"\n            ],\n            \"cnf\": [\n              \"quote\",\n              [\n                [\n                  1\n                ],\n                [\n                  -1,\n                  2\n                ],\n                [\n                  -2\n                ]\n              ]\n            ]\n          }\n        ]\n      ],\n      [\n        \"sys\",\n        [\n          \"check-system\",\n          {\n            \"kind\": [\n              \"quote\",\n              \"safety\"\n            ],\n            \"sys\": [\n              \"quote\",\n              {\n                \"states\": [\n                  \"s0\",\n                  \"s1\"\n                ],\n                \"init\": [\n                  \"s0\"\n                ],\n                \"step\": {\n                  \"s0\": [\n                    \"s1\"\n                  ],\n                  \"s1\": [\n                    \"s0\"\n                  ]\n                }\n              }\n            ],\n            \"prop\": [\n              \"quote\",\n              [\n                \"s0\",\n                \"s1\"\n              ]\n            ]\n          }\n        ]\n      ]\n    ],\n    {\n      \"wfsVerified\": [\n        \"get\",\n        [\n          \"verify\",\n          [\n            \"get\",\n            \"wfs\",\n            [\n              \"quote\",\n              \"certId\"\n            ]\n          ]\n        ],\n        [\n          \"quote\",\n          \"ok\"\n        ]\n      ],\n      \"satVerified\": [\n        \"get\",\n        [\n          \"verify\",\n          [\n            \"get\",\n            \"sat\",\n            [\n              \"quote\",\n              \"certId\"\n            ]\n          ]\n        ],\n        [\n          \"quote\",\n          \"ok\"\n        ]\n      ],\n      \"sysVerified\": [\n        \"get\",\n        [\n          \"verify\",\n          [\n            \"get\",\n            \"sys\",\n            [\n              \"quote\",\n              \"certId\"\n            ]\n          ]\n        ],\n        [\n          \"quote\",\n          \"ok\"\n        ]\n      ],\n      \"bitemp\": [\n        \"bitemp/query\",\n        [\n          \"quote\",\n          \"k\"\n        ],\n        1,\n        5\n      ],\n      \"prollyLen\": [\n        \"len\",\n        [\n          \"prolly-root\",\n          {\n            \"a\": 1,\n            \"b\": 2\n          }\n        ]\n      ]\n    }\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "releases-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
             [
-              "relation",
-              "cited_fact",
-              [
-                "id",
-                "doc",
-                "quote_hash"
-              ]
-            ],
+              "quote",
+              {
+                "text": [
+                  "Every shipped version of `@lionlang/core` and `@lionlang/cli` is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "relation",
-              "retracted",
-              [
-                "id"
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "id": "release-0-28",
+                "data": {
+                  "release": "0.28.0",
+                  "cliRelease": "0.28.0"
+                },
+                "text": "@lionlang/core 0.28.0, @lionlang/cli 0.28.0, @lionlang/ui 0.5.0, @lionlang/typesafe-ai 0.2.1 & First Releases of @lionlang/store, @lionlang/server, @lionlang/contracts, @lionlang/arch, @lionlang/factory 0.1.0 — Distributed Index Space, Prolly Trees, DP EXPLAIN & Local-First SSE Sync"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "relation",
+              "quote",
+              {
+                "text": [
+                  "Ships Lion’s Distributed Index Space (DIS) in `@lionlang/core` 0.28.0 with content-addressed Prolly trees (`O(log N)` mutation locality), cryptographic commit DAGs, CALM-gated 3-way branch merges, bitemporal valid-time + as-of views, static DP query cost planning (`query(..., { explain: true })` including native `find` template compilation), exact-order Yannakakis semi-join pushdown, synchronous plain aggregates, and cooperative `maxSlots`/`maxSteps`/`AbortSignal` budgets across joins, WCOJ, and IEJoin; ships `@lionlang/store` 0.1.0 (`FsObjectStore`, `SqliteObjectStore`, WebCrypto `S3ObjectStore`, and browser-safe `@lionlang/store/browser` with `IndexedDBObjectStore`); ships `@lionlang/server` 0.1.0 (`/v1/dis/*` SSE streaming, `@lionlang/server/client` `RemoteDistributedReplica`, and `@lionlang/server/mcp-core`); upgrades `@lionlang/cli` 0.28.0 with `lion dis` and `lion explain`; upgrades `@lionlang/ui` 0.5.0 with `duckbox`, `dynamic-document`, `live-shell`, and formal Datalog UI verification; and ships first public `0.1.0` releases of `@lionlang/contracts`, `@lionlang/arch`, and `@lionlang/factory`."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Release 0.28.0: static DP query plan EXPLAIN for find, exact grouped aggregates, and why provenance",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"sale\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"int\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"sale\",\n    [\n      \"quote\",\n      \"north\"\n    ],\n    40\n  ],\n  [\n    \"fact\",\n    \"sale\",\n    [\n      \"quote\",\n      \"north\"\n    ],\n    60\n  ],\n  [\n    \"fact\",\n    \"sale\",\n    [\n      \"quote\",\n      \"south\"\n    ],\n    25\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"northRows\",\n        [\n          \"query\",\n          [\n            \"sale\",\n            [\n              \"quote\",\n              \"north\"\n            ],\n            \"?amt\"\n          ]\n        ]\n      ],\n      [\n        \"northSum\",\n        [\n          \"fold\",\n          [\n            \"fn\",\n            [\n              \"a\",\n              \"r\"\n            ],\n            [\n              \"+\",\n              \"a\",\n              [\n                \"get\",\n                \"r\",\n                [\n                  \"quote\",\n                  \"?amt\"\n                ]\n              ]\n            ]\n          ],\n          0,\n          \"northRows\"\n        ]\n      ]\n    ],\n    {\n      \"northSum\": \"northSum\",\n      \"whyNorth\": [\n        \"why\",\n        [\n          \"sale\",\n          [\n            \"quote\",\n            \"north\"\n          ],\n          40\n        ]\n      ]\n    }\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "releases-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "release-0-27",
+                "data": {
+                  "release": "0.27.0",
+                  "cliRelease": "0.27.0"
+                },
+                "text": "@lionlang/core 0.27.0, @lionlang/cli 0.27.0 & @lionlang/typesafe-ai 0.2.0 — Object-Store Byte-Range & CAS Hardening, SPANN/IVF+RaBitQ Vector ANN, Code-Attached Grounding & Shadow Proxy"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Hardens `@lionlang/core` 0.27.0 object-store journals with `getRange` / `readObjectRange` (including negative suffix footer reads), `probeObjectStoreConditionalWrites` (`If-None-Match: *` startup probe), and idempotent WAL `writeId` retry deduplication while eliminating circular runtime imports; upgrades `@lionlang/cli` 0.27.0 with object-store-native SPANN/IVF + 1-bit RaBitQ ANN search and persistent BM25 hybrid RRF (`@lionlang/cli/vector-ann`, `<= 4`-wave cold search, `db/filter` + `excise()` tombstone enforcement), code-attached verbatim citation ingest, MCP `lion_facts_since_written` cursors, single-flight `DiskCachedObjectStore`, and workspace `lion-arch` Reflexion; and ships `@lionlang/typesafe-ai` 0.2.0 with the verified Understudy shadow proxy (`./shadow-kernel`, `./shadow-proxy`)."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Release 0.27.0: code-attached standing facts, explicit retraction, and why provenance",
+        "program": [
+          "begin",
+          [
+            "relation",
+            "cited_fact",
+            [
+              "id",
+              "doc",
+              "quote_hash"
+            ]
+          ],
+          [
+            "relation",
+            "retracted",
+            [
+              "id"
+            ]
+          ],
+          [
+            "relation",
+            "standing_fact",
+            [
+              "id",
+              "doc"
+            ]
+          ],
+          [
+            "rule",
+            [
               "standing_fact",
-              [
-                "id",
-                "doc"
-              ]
+              "?id",
+              "?doc"
             ],
             [
-              "rule",
+              "cited_fact",
+              "?id",
+              "?doc",
+              "?_"
+            ],
+            [
+              "not",
+              [
+                "retracted",
+                "?id"
+              ]
+            ]
+          ],
+          [
+            "fact",
+            [
+              "cited_fact",
+              "fact:cas-probe",
+              "doc:storage",
+              "sha256:cas01"
+            ],
+            [
+              "cited_fact",
+              "fact:legacy-scan",
+              "doc:storage",
+              "sha256:old02"
+            ],
+            [
+              "retracted",
+              "fact:legacy-scan"
+            ]
+          ],
+          {
+            "standing": [
+              "query",
               [
                 "standing_fact",
                 "?id",
                 "?doc"
-              ],
-              [
-                "cited_fact",
-                "?id",
-                "?doc",
-                "?_"
-              ],
-              [
-                "not",
-                [
-                  "retracted",
-                  "?id"
-                ]
               ]
             ],
-            [
-              "fact",
+            "provenance": [
+              "why",
               [
-                "cited_fact",
+                "standing_fact",
                 "fact:cas-probe",
-                "doc:storage",
-                "sha256:cas01"
-              ],
-              [
-                "cited_fact",
-                "fact:legacy-scan",
-                "doc:storage",
-                "sha256:old02"
-              ],
-              [
-                "retracted",
-                "fact:legacy-scan"
-              ]
-            ],
-            {
-              "standing": [
-                "query",
-                [
-                  "standing_fact",
-                  "?id",
-                  "?doc"
-                ]
-              ],
-              "provenance": [
-                "why",
-                [
-                  "standing_fact",
-                  "fact:cas-probe",
-                  "doc:storage"
-                ]
-              ]
-            }
-          ],
-          "source": "[\n  \"begin\",\n  [\n    \"relation\",\n    \"cited_fact\",\n    [\n      \"id\",\n      \"doc\",\n      \"quote_hash\"\n    ]\n  ],\n  [\n    \"relation\",\n    \"retracted\",\n    [\n      \"id\"\n    ]\n  ],\n  [\n    \"relation\",\n    \"standing_fact\",\n    [\n      \"id\",\n      \"doc\"\n    ]\n  ],\n  [\n    \"rule\",\n    [\n      \"standing_fact\",\n      \"?id\",\n      \"?doc\"\n    ],\n    [\n      \"cited_fact\",\n      \"?id\",\n      \"?doc\",\n      \"?_\"\n    ],\n    [\n      \"not\",\n      [\n        \"retracted\",\n        \"?id\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    [\n      \"cited_fact\",\n      \"fact:cas-probe\",\n      \"doc:storage\",\n      \"sha256:cas01\"\n    ],\n    [\n      \"cited_fact\",\n      \"fact:legacy-scan\",\n      \"doc:storage\",\n      \"sha256:old02\"\n    ],\n    [\n      \"retracted\",\n      \"fact:legacy-scan\"\n    ]\n  ],\n  {\n    \"standing\": [\n      \"query\",\n      [\n        \"standing_fact\",\n        \"?id\",\n        \"?doc\"\n      ]\n    ],\n    \"provenance\": [\n      \"why\",\n      [\n        \"standing_fact\",\n        \"fact:cas-probe\",\n        \"doc:storage\"\n      ]\n    ]\n  }\n]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "releases-section-5",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "release-rex-0-1",
-                  "data": {
-                    "cliRelease": "0.26.0"
-                  },
-                  "text": "@lionlang/rex 0.1.0, @lionlang/cli 0.26.0 & @lionlang/ui 0.4.0 — Superlogical Rex Integration, Infinite-Canvas Workspace & Verified Dark Theme"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Ships `@lionlang/rex` 0.1.0 for Superlogical Rex (verified OSC 7501/7577 reporters, stateless Lua palette actions with `rex config check` rollback, live Rex 1.0.1 API revision 31 client, debounced event ingestion, Datalog `unsafe_rex_write` conductor with `why` provenance, `RexShellAdapter`, and `<lion-rex-canvas>`); upgrades `@lionlang/cli` 0.26.0 with `lion rex`, `lion repl --rex [--open]`, `POST /rex/callback`, three Rex MCP tools, `lion anchor`, `lion fmt`, and markdown/zero-server `lion diff`/`lion artifact`; and upgrades `@lionlang/ui` 0.4.0 with symmetric dark/light theme tokens, universal `[hidden]` guards, and formal `verifyUiStylesheet` Datalog proofs."
-                  ]
-                }
+                "doc:storage"
               ]
             ]
-          ]
-        }
-      ]
+          }
+        ],
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"cited_fact\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"retracted\",\n    [\n      \"quote\",\n      [\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"standing_fact\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-1\",\n    [\n      \"standing_fact\",\n      \"?id\",\n      \"?doc\"\n    ],\n    [\n      \"cited_fact\",\n      \"?id\",\n      \"?doc\",\n      \"?_\"\n    ],\n    [\n      \"not\",\n      [\n        \"retracted\",\n        \"?id\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"cited_fact\",\n    [\n      \"quote\",\n      \"fact:cas-probe\"\n    ],\n    [\n      \"quote\",\n      \"doc:storage\"\n    ],\n    [\n      \"quote\",\n      \"sha256:cas01\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"cited_fact\",\n    [\n      \"quote\",\n      \"fact:legacy-scan\"\n    ],\n    [\n      \"quote\",\n      \"doc:storage\"\n    ],\n    [\n      \"quote\",\n      \"sha256:old02\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"retracted\",\n    [\n      \"quote\",\n      \"fact:legacy-scan\"\n    ]\n  ],\n  {\n    \"standing\": [\n      \"query\",\n      [\n        \"standing_fact\",\n        \"?id\",\n        \"?doc\"\n      ]\n    ],\n    \"provenance\": [\n      \"why\",\n      [\n        \"standing_fact\",\n        [\n          \"quote\",\n          \"fact:cas-probe\"\n        ],\n        [\n          \"quote\",\n          \"doc:storage\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "releases",
-      6,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Release @lionlang/rex 0.1.0 & @lionlang/cli 0.26.0: unsafe_rex_write conductor guard and assuming approval simulation",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "rex_block",
-              [
-                "id",
-                "owner",
-                "status"
-              ]
-            ],
-            [
-              "relation",
-              "rex_approval",
-              [
-                "block_id",
-                "approved"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "rex_block",
-                "block:agent-1",
-                "lion",
-                "blocked"
-              ],
-              [
-                "rex_block",
-                "block:prod-ssh",
-                "user",
-                "idle"
-              ]
-            ],
-            [
-              "relation",
-              "unsafe_rex_write",
-              [
-                "block_id",
-                "reason"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "unsafe_rex_write",
-                "?b",
-                "protected-user-pane"
-              ],
-              [
-                "rex_block",
-                "?b",
-                "user",
-                "?_"
-              ],
-              [
-                "not",
-                [
-                  "rex_approval",
-                  "?b",
-                  true
-                ]
-              ]
-            ],
-            [
-              "define",
-              "blockedNow",
-              [
-                "query",
-                [
-                  "unsafe_rex_write",
-                  "?b",
-                  "?r"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "afterApproval",
-              [
-                "assuming",
-                [
-                  "fact",
-                  [
-                    "rex_approval",
-                    "block:prod-ssh",
-                    true
-                  ]
-                ],
-                [
-                  "query",
-                  [
-                    "unsafe_rex_write",
-                    "?b",
-                    "?r"
-                  ]
-                ]
-              ]
-            ],
-            {
-              "blockedNow": "blockedNow",
-              "afterApproval": "afterApproval"
-            }
+      "quote",
+      "releases"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "releases-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\n  \"begin\",\n  [\n    \"relation\",\n    \"rex_block\",\n    [\n      \"id\",\n      \"owner\",\n      \"status\"\n    ]\n  ],\n  [\n    \"relation\",\n    \"rex_approval\",\n    [\n      \"block_id\",\n      \"approved\"\n    ]\n  ],\n  [\n    \"fact\",\n    [\n      \"rex_block\",\n      \"block:agent-1\",\n      \"lion\",\n      \"blocked\"\n    ],\n    [\n      \"rex_block\",\n      \"block:prod-ssh\",\n      \"user\",\n      \"idle\"\n    ]\n  ],\n  [\n    \"relation\",\n    \"unsafe_rex_write\",\n    [\n      \"block_id\",\n      \"reason\"\n    ]\n  ],\n  [\n    \"rule\",\n    [\n      \"unsafe_rex_write\",\n      \"?b\",\n      \"protected-user-pane\"\n    ],\n    [\n      \"rex_block\",\n      \"?b\",\n      \"user\",\n      \"?_\"\n    ],\n    [\n      \"not\",\n      [\n        \"rex_approval\",\n        \"?b\",\n        true\n      ]\n    ]\n  ],\n  [\n    \"define\",\n    \"blockedNow\",\n    [\n      \"query\",\n      [\n        \"unsafe_rex_write\",\n        \"?b\",\n        \"?r\"\n      ]\n    ]\n  ],\n  [\n    \"define\",\n    \"afterApproval\",\n    [\n      \"assuming\",\n      [\n        \"fact\",\n        [\n          \"rex_approval\",\n          \"block:prod-ssh\",\n          true\n        ]\n      ],\n      [\n        \"query\",\n        [\n          \"unsafe_rex_write\",\n          \"?b\",\n          \"?r\"\n        ]\n      ]\n    ]\n  ],\n  {\n    \"blockedNow\": \"blockedNow\",\n    \"afterApproval\": \"afterApproval\"\n  }\n]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "releases-section-7",
-          "program": [
-            "ui/prose",
+          [
+            "ui/heading",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "release-0-26",
-                  "data": {
-                    "release": "0.26.0",
-                    "cliRelease": "0.25.0"
-                  },
-                  "text": "@lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0 & @lionlang/typesafe-ai 0.1.1 — Verified Self-Hosted Extraction, Temporal db/* & Search, Dependent Schemas & Verified UI"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Extracts 132 of 142 non-test `@lionlang/core` modules from verified Lion specs; adds Lean 4 & TLA+ Wave 2 provers (LRAT SAT, BV/ADT/extensionality SMT, IC3/PDR, ranking liveness, LTL, `proof/calc`, `proof/trace`, `proof/transport`, EPR/FNT & UEQ E-graphs), dependent/inductive/symmetry schemas (`schema/fn`, `schema/dependent`, `schema/inductive`, `schema/elim`, `schema/scalarset`), the Datomic-style `db/*` suite (`db/pull`, `db/as-of`, `db/since`, `db/filter`, `db/history`, `db/tx-log`, `db/describe`, and TF-IDF/BM25/fuzzy/RRF `db/search`), `array/group-by`, reactive effect reconciliation, CALM tiers, DAG wire, and Kosha/Strata storage hardening; upgrades `@lionlang/cli` 0.25.0 with `lion ui verify|compile|calibrate`, fair DRR tenant admission, scoped hashed API keys, idempotent commits & actor threads, and `lion_describe`/content `lion_search` MCP tools; upgrades `@lionlang/ui` 0.3.0 with formal UI/UX verification, verified VDOM kernel, universal CSS containment, opaque islands, and `<lion-circuit-diagram>` Neural Circuit Diagrams; and ships `@lionlang/typesafe-ai` 0.1.1 with its verified `./binding-kernel` export."
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      8,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Release 0.26.0: temporal db/as-of & db/pull, schema/dependent, and array/group-by",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "service",
-              [
-                "id",
-                "tier",
-                "summary"
-              ],
               {
-                "key": [
-                  "id"
-                ]
-              }
-            ],
-            [
-              "fact",
-              [
-                "service",
-                "api",
-                "gold",
-                "low latency payments gateway"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "service",
-                "batch",
-                "silver",
-                "nightly billing ledger"
-              ]
-            ],
-            [
-              "define",
-              "t1",
-              [
-                "object/get",
-                [
-                  "array/at",
-                  [
-                    "db/tx-log"
-                  ],
-                  -1
-                ],
-                "tx"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "service",
-                "api",
-                "platinum",
-                "low latency global payments gateway"
-              ]
-            ],
-            [
-              "define",
-              "before",
-              [
-                "db/as-of",
-                "t1",
-                [
-                  "lambda",
-                  [],
-                  [
-                    "db/pull",
-                    "service",
-                    "api",
-                    [
-                      "quote",
-                      [
-                        "id",
-                        "tier"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "dep",
-              [
-                "schema/dependent",
-                "kind",
-                [
-                  "schema/anyOf",
-                  "fixed",
-                  "percent"
-                ],
-                [
-                  "lambda",
-                  [
-                    "k"
-                  ],
-                  [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        "k",
-                        "percent"
-                      ],
-                      {
-                        "amount": [
-                          "schema/allOf",
-                          "value/number?",
-                          [
-                            "lambda",
-                            [
-                              "n"
-                            ],
-                            [
-                              "and",
-                              [
-                                "number/greaterThanOrEqualTo",
-                                "n",
-                                0
-                              ],
-                              [
-                                "number/lessThanOrEqualTo",
-                                "n",
-                                100
-                              ]
-                            ]
-                          ]
-                        ]
-                      }
-                    ],
-                    [
-                      "else",
-                      {
-                        "amount": "value/number?"
-                      }
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "byTier",
-              [
-                "array/group-by",
-                [
-                  "query",
-                  [
-                    "service",
-                    "?id",
-                    "?tier",
-                    "?_"
-                  ]
-                ],
-                [
-                  "lambda",
-                  [
-                    "row"
-                  ],
-                  [
-                    "object/get",
-                    "row",
-                    "tier"
-                  ]
-                ]
-              ]
-            ],
-            {
-              "beforeTier": [
-                "object/get",
-                "before",
-                "tier"
-              ],
-              "depValid": [
-                "schema/fits?",
-                {
-                  "kind": "percent",
-                  "amount": 25
+                "level": 2,
+                "id": "release-rex-0-1",
+                "data": {
+                  "cliRelease": "0.26.0"
                 },
-                "dep"
-              ],
-              "depInvalid": [
-                "schema/fits?",
-                {
-                  "kind": "percent",
-                  "amount": 150
+                "text": "@lionlang/rex 0.1.0, @lionlang/cli 0.26.0 & @lionlang/ui 0.4.0 — Superlogical Rex Integration, Infinite-Canvas Workspace & Verified Dark Theme"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Ships `@lionlang/rex` 0.1.0 for Superlogical Rex (verified OSC 7501/7577 reporters, stateless Lua palette actions with `rex config check` rollback, live Rex 1.0.1 API revision 31 client, debounced event ingestion, Datalog `unsafe_rex_write` conductor with `why` provenance, `RexShellAdapter`, and `<lion-rex-canvas>`); upgrades `@lionlang/cli` 0.26.0 with `lion rex`, `lion repl --rex [--open]`, `POST /rex/callback`, three Rex MCP tools, `lion anchor`, `lion fmt`, and markdown/zero-server `lion diff`/`lion artifact`; and upgrades `@lionlang/ui` 0.4.0 with symmetric dark/light theme tokens, universal `[hidden]` guards, and formal `verifyUiStylesheet` Datalog proofs."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    8,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Release @lionlang/rex 0.1.0 & @lionlang/cli 0.26.0: unsafe_rex_write conductor guard and assuming approval simulation",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"action\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"approved\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"blocked_write\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"action\",\n    [\n      \"quote\",\n      \"act-1\"\n    ],\n    [\n      \"quote\",\n      \"write\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-block\",\n    [\n      \"blocked_write\",\n      \"?a\"\n    ],\n    [\n      \"action\",\n      \"?a\",\n      [\n        \"quote\",\n        \"write\"\n      ]\n    ],\n    [\n      \"not\",\n      [\n        \"approved\",\n        \"?a\"\n      ]\n    ]\n  ],\n  {\n    \"before\": [\n      \"query\",\n      [\n        \"blocked_write\",\n        \"?a\"\n      ]\n    ],\n    \"afterApproval\": [\n      \"assuming\",\n      [\n        [\n          \"approved\",\n          [\n            \"quote\",\n            \"act-1\"\n          ]\n        ]\n      ],\n      [\n        \"query\",\n        [\n          \"blocked_write\",\n          \"?a\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "releases-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "release-0-26",
+                "data": {
+                  "release": "0.26.0",
+                  "cliRelease": "0.25.0"
                 },
-                "dep"
-              ],
-              "tiers": [
-                "array/sort",
-                [
-                  "object/keys",
-                  "byTier"
-                ]
-              ]
-            }
+                "text": "@lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0 & @lionlang/typesafe-ai 0.1.1 — Verified Self-Hosted Extraction, Temporal db/* & Search, Dependent Schemas & Verified UI"
+              }
+            ]
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"service\", [\"id\", \"tier\", \"summary\"], {\"key\": [\"id\"]}],\n  [\"fact\", [\"service\", \"api\", \"gold\", \"low latency payments gateway\"]],\n  [\"fact\", [\"service\", \"batch\", \"silver\", \"nightly billing ledger\"]],\n  [\"define\", \"t1\", [\"object/get\", [\"array/at\", [\"db/tx-log\"], -1], \"tx\"]],\n  [\"fact\", [\"service\", \"api\", \"platinum\", \"low latency global payments gateway\"]],\n  [\"define\", \"before\", [\"db/as-of\", \"t1\", [\"lambda\", [], [\"db/pull\", \"service\", \"api\", [\"quote\", [\"id\", \"tier\"]]]]]],\n  [\"define\", \"dep\",\n    [\"schema/dependent\", \"kind\", [\"schema/anyOf\", \"fixed\", \"percent\"],\n      [\"lambda\", [\"k\"],\n        [\"cond\",\n          [[\"=\", \"k\", \"percent\"], {\"amount\": [\"schema/allOf\", \"value/number?\", [\"lambda\", [\"n\"], [\"and\", [\"number/greaterThanOrEqualTo\", \"n\", 0], [\"number/lessThanOrEqualTo\", \"n\", 100]]]]}],\n          [\"else\", {\"amount\": \"value/number?\"}]]]]],\n  [\"define\", \"byTier\", [\"array/group-by\", [\"query\", [\"service\", \"?id\", \"?tier\", \"?_\"]], [\"lambda\", [\"row\"], [\"object/get\", \"row\", \"tier\"]]]],\n  {\"beforeTier\": [\"object/get\", \"before\", \"tier\"],\n   \"depValid\": [\"schema/fits?\", {\"kind\": \"percent\", \"amount\": 25}, \"dep\"],\n   \"depInvalid\": [\"schema/fits?\", {\"kind\": \"percent\", \"amount\": 150}, \"dep\"],\n   \"tiers\": [\"array/sort\", [\"object/keys\", \"byTier\"]]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      9,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "releases-section-9",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "release-0-25",
-                  "data": {
-                    "release": "0.25.0",
-                    "cliRelease": "0.24.0"
-                  },
-                  "text": "@lionlang/core 0.25.0, @lionlang/cli 0.24.0 & @lionlang/ui 0.2.0 — SMT forall, PDR, proof/optimize & Public UI Artifacts"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Adds quantified `forall` E-matching (`forall-inst` certificates) in `proof/smt`, CTI-guided PDR-lite invariant strengthening (`strengthen: true`) in `proof/invariant`, kernel-verified linear & mixed-integer optimization (`proof/optimize`) with tamper-bound Farkas/Chvátal-Gomory duality verification, `lion artifact` standalone public HTML export, 36 pure JSON UI primitives in `@lionlang/ui` 0.2.0 with live SMT models & expandable DPLL(T) lemma cards in `ui/proof`, and 14 live public proof & Graph-as-Code artifacts."
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      10,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Release 0.25.0: forall E-matching, PDR strengthening, and duality-certified proof/optimize",
-          "program": [
-            "begin",
-            [
-              "define",
-              "q",
-              [
-                "proof/prove",
-                [
-                  "quote",
-                  [
-                    "and",
-                    [
-                      "forall",
-                      [
-                        "x"
-                      ],
-                      [
-                        "=",
-                        [
-                          "inv",
-                          [
-                            "inv",
-                            "x"
-                          ]
-                        ],
-                        "x"
-                      ]
-                    ],
-                    [
-                      "=",
-                      [
-                        "inv",
-                        "a"
-                      ],
-                      "b"
-                    ],
-                    [
-                      "!=",
-                      [
-                        "inv",
-                        "b"
-                      ],
-                      "a"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "pdr",
-              [
-                "proof/prove",
-                {
-                  "vars": {
-                    "x": "value/integer?",
-                    "y": "value/integer?"
-                  },
-                  "init": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s",
-                          "x"
-                        ],
-                        0
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s",
-                          "y"
-                        ],
-                        0
-                      ]
-                    ]
-                  ],
-                  "next": [
-                    "lambda",
-                    [
-                      "s",
-                      "s2"
-                    ],
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s2",
-                          "x"
-                        ],
-                        [
-                          "number/add",
-                          [
-                            "object/get",
-                            "s",
-                            "x"
-                          ],
-                          1
-                        ]
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s2",
-                          "y"
-                        ],
-                        [
-                          "number/add",
-                          [
-                            "object/get",
-                            "s",
-                            "y"
-                          ],
-                          [
-                            "object/get",
-                            "s",
-                            "x"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  "invariant": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "number/greaterThanOrEqualTo",
-                      [
-                        "object/get",
-                        "s",
-                        "y"
-                      ],
-                      0
-                    ]
-                  ],
-                  "strengthen": true
-                }
-              ]
-            ],
-            [
-              "define",
-              "opt",
-              [
-                "proof/optimize",
-                "min",
-                [
-                  "number/add",
-                  [
-                    "number/multiply",
-                    420,
-                    "?s"
-                  ],
-                  [
-                    "number/multiply",
-                    980,
-                    "?m"
-                  ]
-                ],
-                [
-                  "and",
-                  [
-                    "schema/fits?",
-                    "?s",
-                    "value/integer?"
-                  ],
-                  [
-                    "schema/fits?",
-                    "?m",
-                    "value/integer?"
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    "?s",
-                    0
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    "?m",
-                    0
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    [
-                      "number/add",
-                      "?s",
-                      "?m"
-                    ],
-                    3
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    [
-                      "number/add",
-                      [
-                        "number/multiply",
-                        120,
-                        "?s"
-                      ],
-                      [
-                        "number/multiply",
-                        320,
-                        "?m"
-                      ]
-                    ],
-                    700
-                  ]
-                ]
-              ]
-            ],
-            {
-              "forallValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "q",
-                  "proof"
-                ]
-              ],
-              "pdrLemmas": [
-                "object/get",
-                "pdr",
-                "strengthened"
-              ],
-              "pdrValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "pdr",
-                  "proof"
-                ]
-              ],
-              "optimalCost": [
-                "object/get",
-                "opt",
-                "optimal"
-              ],
-              "optValid": [
-                "proof/valid?",
-                "opt"
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"q\",\n    [\"proof/prove\", [\"quote\",\n      [\"and\",\n        [\"forall\", [\"x\"], [\"=\", [\"inv\", [\"inv\", \"x\"]], \"x\"]],\n        [\"=\", [\"inv\", \"a\"], \"b\"],\n        [\"!=\", [\"inv\", \"b\"], \"a\"]]]]],\n  [\"define\", \"pdr\",\n    [\"proof/prove\", {\n      \"vars\": {\"x\": \"value/integer?\", \"y\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"x\"], 0], [\"=\", [\"object/get\", \"s\", \"y\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"and\",\n          [\"=\", [\"object/get\", \"s2\", \"x\"], [\"number/add\", [\"object/get\", \"s\", \"x\"], 1]],\n          [\"=\", [\"object/get\", \"s2\", \"y\"], [\"number/add\", [\"object/get\", \"s\", \"y\"], [\"object/get\", \"s\", \"x\"]]]]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"y\"], 0]],\n      \"strengthen\": true\n    }]],\n  [\"define\", \"opt\",\n    [\"proof/optimize\", \"min\",\n      [\"number/add\", [\"number/multiply\", 420, \"?s\"], [\"number/multiply\", 980, \"?m\"]],\n      [\"and\",\n        [\"schema/fits?\", \"?s\", \"value/integer?\"],\n        [\"schema/fits?\", \"?m\", \"value/integer?\"],\n        [\"number/greaterThanOrEqualTo\", \"?s\", 0],\n        [\"number/greaterThanOrEqualTo\", \"?m\", 0],\n        [\"number/greaterThanOrEqualTo\", [\"number/add\", \"?s\", \"?m\"], 3],\n        [\"number/greaterThanOrEqualTo\",\n          [\"number/add\", [\"number/multiply\", 120, \"?s\"], [\"number/multiply\", 320, \"?m\"]],\n          700]]]],\n  {\"forallValid\": [\"proof/valid?\", [\"object/get\", \"q\", \"proof\"]],\n   \"pdrLemmas\": [\"object/get\", \"pdr\", \"strengthened\"],\n   \"pdrValid\": [\"proof/valid?\", [\"object/get\", \"pdr\", \"proof\"]],\n   \"optimalCost\": [\"object/get\", \"opt\", \"optimal\"],\n   \"optValid\": [\"proof/valid?\", \"opt\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      11,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "releases-section-11",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "release-0-24",
-                  "data": {
-                    "release": "0.24.0",
-                    "cliRelease": "0.23.0"
-                  },
-                  "text": "@lionlang/core 0.24.0 & @lionlang/cli 0.23.0 — Native DPLL(T) SMT, Arrays, k-Induction & Proof Inspector"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Ships native lazy DPLL(T) SMT (`proof/smt`) combining CDCL SAT, LIA/LRA, polynomial sum-of-squares (`sos`), EUF congruence closure with bidirectional Nelson-Oppen equality sharing, and McCarthy's Theory of Arrays & Records (`select`/`store`, `object/get`/`object/set`, kernel-verified `array-axiom` certificates); automated `k`-induction in `proof/invariant`; declarative Lion Datalog join-fanout lint with zero false positives on quoted proofs; the interactive Proof & SMT Inspector in `@lionlang/repl`; and strict commit-time typecheck, policy, complexity-ceiling, and runnable-docs gates."
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      12,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Release 0.24.0: DPLL(T) arrays, nonlinear SOS, and k-induction",
-          "program": [
-            "begin",
-            [
-              "define",
-              "arr",
-              [
-                "proof/prove",
-                [
-                  "quote",
-                  [
-                    "and",
-                    [
-                      "=",
-                      "b",
-                      [
-                        "store",
-                        "a",
-                        "i",
-                        10
-                      ]
-                    ],
-                    [
-                      "<=",
-                      "i",
-                      "j"
-                    ],
-                    [
-                      "<=",
-                      "j",
-                      "i"
-                    ],
-                    [
-                      "<",
-                      [
-                        "select",
-                        "b",
-                        "j"
-                      ],
-                      10
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "sos",
-              [
-                "proof/prove",
-                [
-                  "quote",
-                  [
-                    "<",
-                    [
-                      "+",
-                      [
-                        "*",
-                        "x",
-                        "x"
-                      ],
-                      [
-                        "*",
-                        "y",
-                        "y"
-                      ],
-                      1
-                    ],
-                    0
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "kind",
-              [
-                "proof/prove",
-                {
-                  "vars": {
-                    "a": "value/integer?",
-                    "b": "value/integer?"
-                  },
-                  "init": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s",
-                          "a"
-                        ],
-                        0
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s",
-                          "b"
-                        ],
-                        0
-                      ]
-                    ]
-                  ],
-                  "next": [
-                    "lambda",
-                    [
-                      "s",
-                      "s2"
-                    ],
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s2",
-                          "a"
-                        ],
-                        1
-                      ],
-                      [
-                        "=",
-                        [
-                          "object/get",
-                          "s2",
-                          "b"
-                        ],
-                        [
-                          "object/get",
-                          "s",
-                          "a"
-                        ]
-                      ]
-                    ]
-                  ],
-                  "invariant": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "number/greaterThanOrEqualTo",
-                      [
-                        "object/get",
-                        "s",
-                        "b"
-                      ],
-                      0
-                    ]
-                  ],
-                  "k": 3
-                }
-              ]
-            ],
-            {
-              "arrValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "arr",
-                  "proof"
-                ]
-              ],
-              "sosValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "sos",
-                  "proof"
-                ]
-              ],
-              "k": [
-                "object/get",
-                "kind",
-                "k"
-              ],
-              "kValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "kind",
-                  "proof"
-                ]
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"arr\",\n    [\"proof/prove\", [\"quote\",\n      [\"and\",\n        [\"=\", \"b\", [\"store\", \"a\", \"i\", 10]],\n        [\"<=\", \"i\", \"j\"],\n        [\"<=\", \"j\", \"i\"],\n        [\"<\", [\"select\", \"b\", \"j\"], 10]]]]],\n  [\"define\", \"sos\",\n    [\"proof/prove\", [\"quote\", [\"<\", [\"+\", [\"*\", \"x\", \"x\"], [\"*\", \"y\", \"y\"], 1], 0]]]],\n  [\"define\", \"kind\",\n    [\"proof/prove\", {\n      \"vars\": {\"a\": \"value/integer?\", \"b\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"a\"], 0], [\"=\", [\"object/get\", \"s\", \"b\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"], [\"and\", [\"=\", [\"object/get\", \"s2\", \"a\"], 1], [\"=\", [\"object/get\", \"s2\", \"b\"], [\"object/get\", \"s\", \"a\"]]]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"b\"], 0]],\n      \"k\": 3\n    }]],\n  {\"arrValid\": [\"proof/valid?\", [\"object/get\", \"arr\", \"proof\"]],\n   \"sosValid\": [\"proof/valid?\", [\"object/get\", \"sos\", \"proof\"]],\n   \"k\": [\"object/get\", \"kind\", \"k\"],\n   \"kValid\": [\"proof/valid?\", [\"object/get\", \"kind\", \"proof\"]]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      13,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "releases-section-13",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "release-0-23",
-                  "data": {
-                    "release": "0.23.0",
-                    "cliRelease": "0.22.0"
-                  },
-                  "text": "@lionlang/core 0.23.0 & @lionlang/cli 0.22.0 — Symbolic provers, governed ontologies, Ossie & spine pushdown"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Adds `proof/invariant`, `proof/bmc`, `proof/simp`, `proof/sat`, `proof/liveness`, `proof/refines`, governed relation ontology metadata (`description`, `synonyms`, `certified`, `references`), declarative join-fanout lint, Apache Ossie export/import, and out-of-core `RelationSpine` semi-join pushdown."
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      14,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Release 0.23.0: proof/invariant, proof/sat, and governed ontology",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "service",
-              [
-                "id",
-                "tier"
-              ],
               {
-                "key": [
-                  "id"
-                ],
-                "certified": true,
-                "description": "Production services",
-                "synonyms": [
-                  "app"
+                "text": [
+                  "Extracts 132 of 142 non-test `@lionlang/core` modules from verified Lion specs; adds Lean 4 & TLA+ Wave 2 provers (LRAT SAT, BV/ADT/extensionality SMT, IC3/PDR, ranking liveness, LTL, `proof/calc`, `proof/trace`, `proof/transport`, EPR/FNT & UEQ E-graphs), dependent/inductive/symmetry schemas (`schema/fn`, `schema/dependent`, `schema/inductive`, `schema/elim`, `schema/scalarset`), the Datomic-style `db/*` suite (`db/pull`, `db/as-of`, `db/since`, `db/filter`, `db/history`, `db/tx-log`, `db/describe`, and TF-IDF/BM25/fuzzy/RRF `db/search`), `array/group-by`, reactive effect reconciliation, CALM tiers, DAG wire, and Kosha/Strata storage hardening; upgrades `@lionlang/cli` 0.25.0 with `lion ui verify|compile|calibrate`, fair DRR tenant admission, scoped hashed API keys, idempotent commits & actor threads, and `lion_describe`/content `lion_search` MCP tools; upgrades `@lionlang/ui` 0.3.0 with formal UI/UX verification, verified VDOM kernel, universal CSS containment, opaque islands, and `<lion-circuit-diagram>` Neural Circuit Diagrams; and ships `@lionlang/typesafe-ai` 0.1.1 with its verified `./binding-kernel` export."
                 ]
               }
-            ],
-            [
-              "fact",
-              [
-                "service",
-                "api",
-                "gold"
-              ]
-            ],
-            [
-              "define",
-              "inv",
-              [
-                "proof/prove",
-                {
-                  "vars": {
-                    "x": "value/integer?"
-                  },
-                  "init": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "=",
-                      [
-                        "object/get",
-                        "s",
-                        "x"
-                      ],
-                      0
-                    ]
-                  ],
-                  "invariant": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "number/greaterThanOrEqualTo",
-                      [
-                        "object/get",
-                        "s",
-                        "x"
-                      ],
-                      0
-                    ]
-                  ],
-                  "next": [
-                    "lambda",
-                    [
-                      "s",
-                      "s2"
-                    ],
-                    [
-                      "=",
-                      [
-                        "object/get",
-                        "s2",
-                        "x"
-                      ],
-                      [
-                        "number/add",
-                        [
-                          "object/get",
-                          "s",
-                          "x"
-                        ],
-                        1
-                      ]
-                    ]
-                  ],
-                  "property": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "number/greaterThanOrEqualTo",
-                      [
-                        "object/get",
-                        "s",
-                        "x"
-                      ],
-                      0
-                    ]
-                  ]
-                }
-              ]
-            ],
-            [
-              "define",
-              "sat",
-              [
-                "proof/prove",
-                [
-                  "quote",
-                  [
-                    "and",
-                    "p",
-                    [
-                      "not",
-                      "p"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            {
-              "invValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "inv",
-                  "proof"
-                ]
-              ],
-              "unsatValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "sat",
-                  "proof"
-                ]
-              ],
-              "services": [
-                "find",
-                "?id",
-                [
-                  "service",
-                  "?id",
-                  "gold"
-                ]
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"service\", [\"id\", \"tier\"], {\"key\": [\"id\"], \"certified\": true, \"description\": \"Production services\", \"synonyms\": [\"app\"]}],\n  [\"fact\", [\"service\", \"api\", \"gold\"]],\n  [\"define\", \"inv\",\n    [\"proof/prove\", {\n      \"vars\": {\"x\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"x\"], 0]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"x\"], 0]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"], [\"=\", [\"object/get\", \"s2\", \"x\"], [\"number/add\", [\"object/get\", \"s\", \"x\"], 1]]],\n      \"property\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"x\"], 0]]\n    }]],\n  [\"define\", \"sat\", [\"proof/prove\", [\"quote\", [\"and\", \"p\", [\"not\", \"p\"]]]]],\n  {\"invValid\": [\"proof/valid?\", [\"object/get\", \"inv\", \"proof\"]], \"unsatValid\": [\"proof/valid?\", [\"object/get\", \"sat\", \"proof\"]], \"services\": [\"find\", \"?id\", [\"service\", \"?id\", \"gold\"]]}]"
-        }
-      ]
+            ]
+          ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "releases",
-      15,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "releases-section-15",
-          "program": [
+      "quote",
+      "releases"
+    ],
+    10,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Release 0.26.0: temporal db/as-of & db/pull, schema/dependent, and array/group-by",
+        "source": "[\n  \"begin\",\n  [\n    \"bitemp/append\",\n    [\n      \"quote\",\n      \"price\"\n    ],\n    100,\n    1,\n    0,\n    50\n  ],\n  [\n    \"bitemp/append\",\n    [\n      \"quote\",\n      \"price\"\n    ],\n    120,\n    2,\n    50,\n    100\n  ],\n  {\n    \"atTx1\": [\n      \"bitemp/query\",\n      [\n        \"quote\",\n        \"price\"\n      ],\n      1,\n      25\n    ],\n    \"atTx2\": [\n      \"bitemp/query\",\n      [\n        \"quote\",\n        \"price\"\n      ],\n      2,\n      75\n    ],\n    \"fitsFixed\": [\n      \"fits?\",\n      {\n        \"kind\": [\n          \"quote\",\n          \"fixed\"\n        ],\n        \"amount\": 10\n      },\n      [\n        \"quote\",\n        [\n          \"obj\",\n          {\n            \"kind\": [\n              \"lit\",\n              \"fixed\"\n            ],\n            \"amount\": \"int\"\n          }\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    11,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "releases-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "release-0-25",
+                "data": {
+                  "release": "0.25.0",
+                  "cliRelease": "0.24.0"
+                },
+                "text": "@lionlang/core 0.25.0, @lionlang/cli 0.24.0 & @lionlang/ui 0.2.0 — SMT forall, PDR, proof/optimize & Public UI Artifacts"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "release-0-22",
-                  "data": {
-                    "release": "0.22.0",
-                    "cliRelease": "0.21.0"
-                  },
-                  "text": "@lionlang/core 0.22.0 & @lionlang/cli 0.21.0 — EUF congruence, lemma chaining, and two-state invariants"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Adds Lean 4-style EUF congruence closure, `proof/prove` with `using` lemmas, strong remainder induction, and TLA+ two-state action invariants via `was`."
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "Adds quantified `forall` E-matching (`forall-inst` certificates) in `proof/smt`, CTI-guided PDR-lite invariant strengthening (`strengthen: true`) in `proof/invariant`, kernel-verified linear & mixed-integer optimization (`proof/optimize`) with tamper-bound Farkas/Chvátal-Gomory duality verification, `lion artifact` standalone public HTML export, 36 pure JSON UI primitives in `@lionlang/ui` 0.2.0 with live SMT models & expandable DPLL(T) lemma cards in `ui/proof`, and 14 live public proof & Graph-as-Code artifacts."
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "releases",
-      16,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Release 0.22.0: proof/prove and monotonic two-state invariant",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "epoch",
-              [
-                "k",
-                "n"
-              ],
-              {
-                "key": [
-                  "k"
-                ]
-              }
-            ],
-            [
-              "invariant",
-              [
-                "and",
-                [
-                  "was",
-                  [
-                    "epoch",
-                    "?k",
-                    "?old"
-                  ]
-                ],
-                [
-                  "epoch",
-                  "?k",
-                  "?new"
-                ],
-                [
-                  "number/lessThan",
-                  "?new",
-                  "?old"
-                ]
-              ],
-              {
-                "assert": "none"
-              }
-            ],
-            [
-              "fact",
-              [
-                "epoch",
-                "wal",
-                1
-              ]
-            ],
-            [
-              "fact",
-              [
-                "epoch",
-                "wal",
-                2
-              ]
-            ],
-            [
-              "define",
-              "lem",
-              [
-                "proof/prove",
-                [
-                  "not",
-                  [
-                    "exists",
-                    [
-                      "?x"
-                    ],
-                    [
-                      "and",
-                      [
-                        "schema/fits?",
-                        "?x",
-                        "value/integer?"
-                      ],
-                      [
-                        "number/greaterThan",
-                        "?x",
-                        0
-                      ],
-                      [
-                        "number/lessThan",
-                        [
-                          "number/add",
-                          "?x",
-                          1
-                        ],
-                        2
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            {
-              "epoch": [
-                "find",
-                "?n",
-                [
-                  "epoch",
-                  "wal",
-                  "?n"
-                ]
-              ],
-              "lemmaValid": [
-                "proof/valid?",
-                "lem"
-              ]
-            }
+      "quote",
+      "releases"
+    ],
+    12,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Release 0.25.0: forall E-matching, PDR strengthening, and duality-certified proof/optimize",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"lra\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"lra\"\n          ],\n          \"sys\": [\n            \"quote\",\n            [\n              {\n                \"coeffs\": [\n                  1\n                ],\n                \"rhs\": 0\n              },\n              {\n                \"coeffs\": [\n                  -1\n                ],\n                \"rhs\": -1\n              }\n            ]\n          ]\n        }\n      ]\n    ],\n    [\n      \"lia\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"lia\"\n          ],\n          \"sys\": [\n            \"quote\",\n            [\n              {\n                \"coeffs\": [\n                  2\n                ],\n                \"rhs\": 1\n              },\n              {\n                \"coeffs\": [\n                  -2\n                ],\n                \"rhs\": -1\n              }\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"lraOk\": [\n      \"get\",\n      [\n        \"verify\",\n        [\n          \"get\",\n          \"lra\",\n          [\n            \"quote\",\n            \"certId\"\n          ]\n        ]\n      ],\n      [\n        \"quote\",\n        \"ok\"\n      ]\n    ],\n    \"liaOk\": [\n      \"get\",\n      [\n        \"verify\",\n        [\n          \"get\",\n          \"lia\",\n          [\n            \"quote\",\n            \"certId\"\n          ]\n        ]\n      ],\n      [\n        \"quote\",\n        \"ok\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    13,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "releases-section-11",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"epoch\", [\"k\", \"n\"], {\"key\": [\"k\"]}],\n  [\"invariant\", [\"and\", [\"was\", [\"epoch\", \"?k\", \"?old\"]], [\"epoch\", \"?k\", \"?new\"], [\"number/lessThan\", \"?new\", \"?old\"]], {\"assert\": \"none\"}],\n  [\"fact\", [\"epoch\", \"wal\", 1]],\n  [\"fact\", [\"epoch\", \"wal\", 2]],\n  [\"define\", \"lem\", [\"proof/prove\", [\"not\", [\"exists\", [\"?x\"], [\"and\", [\"schema/fits?\", \"?x\", \"value/integer?\"], [\"number/greaterThan\", \"?x\", 0], [\"number/lessThan\", [\"number/add\", \"?x\", 1], 2]]]]]],\n  {\"epoch\": [\"find\", \"?n\", [\"epoch\", \"wal\", \"?n\"]], \"lemmaValid\": [\"proof/valid?\", \"lem\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      17,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "releases-section-17",
-          "program": [
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "release-0-24",
+                "data": {
+                  "release": "0.24.0",
+                  "cliRelease": "0.23.0"
+                },
+                "text": "@lionlang/core 0.24.0 & @lionlang/cli 0.23.0 — Native DPLL(T) SMT, Arrays, k-Induction & Proof Inspector"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "release-0-21",
-                  "data": {
-                    "release": "0.21.0",
-                    "cliRelease": "0.20.0"
-                  },
-                  "text": "@lionlang/core 0.21.0 & @lionlang/cli 0.20.0 — Quorum WAL, CALM sync, Prolly trees & LsmSpine"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Introduces monotonic lattice merges for CALM coordination-free sync, Prolly-tree checkpoints, and content-addressed storage primitives."
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "Ships native lazy DPLL(T) SMT (`proof/smt`) combining CDCL SAT, LIA/LRA, polynomial sum-of-squares (`sos`), EUF congruence closure with bidirectional Nelson-Oppen equality sharing, and McCarthy's Theory of Arrays & Records (`select`/`store`, `object/get`/`object/set`, kernel-verified `array-axiom` certificates); automated `k`-induction in `proof/invariant`; declarative Lion Datalog join-fanout lint with zero false positives on quoted proofs; the interactive Proof & SMT Inspector in `@lionlang/repl`; and strict commit-time typecheck, policy, complexity-ceiling, and runnable-docs gates."
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "releases",
-      18,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Release 0.21.0: lattice merge for confluent state",
-          "program": [
-            "begin",
+      "quote",
+      "releases"
+    ],
+    14,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Release 0.24.0: DPLL(T) arrays, nonlinear SOS, and k-induction",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"sos\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"sos\"\n          ],\n          \"poly\": [\n            \"quote\",\n            {\n              \"\": 1,\n              \"x:2\": 1,\n              \"y:2\": 1\n            }\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"sos\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"verified\": [\n      \"get\",\n      [\n        \"verify\",\n        [\n          \"get\",\n          \"sos\",\n          [\n            \"quote\",\n            \"certId\"\n          ]\n        ]\n      ],\n      [\n        \"quote\",\n        \"ok\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    15,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "releases-section-13",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
             [
-              "relation",
+              "quote",
+              {
+                "level": 2,
+                "id": "release-0-23",
+                "data": {
+                  "release": "0.23.0",
+                  "cliRelease": "0.22.0"
+                },
+                "text": "@lionlang/core 0.23.0 & @lionlang/cli 0.22.0 — Symbolic provers, governed ontologies, Ossie & spine pushdown"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Adds `proof/invariant`, `proof/bmc`, `proof/simp`, `proof/sat`, `proof/liveness`, `proof/refines`, governed relation ontology metadata (`description`, `synonyms`, `certified`, `references`), declarative join-fanout lint, Apache Ossie export/import, and out-of-core `RelationSpine` semi-join pushdown."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    16,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Release 0.23.0: proof/invariant, proof/sat, and governed ontology",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"service\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"service\",\n    [\n      \"quote\",\n      \"api\"\n    ],\n    [\n      \"quote\",\n      \"gold\"\n    ]\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"inv\",\n        [\n          \"check-system\",\n          {\n            \"kind\": [\n              \"quote\",\n              \"safety\"\n            ],\n            \"sys\": [\n              \"quote\",\n              {\n                \"states\": [\n                  \"ok\",\n                  \"degraded\"\n                ],\n                \"init\": [\n                  \"ok\"\n                ],\n                \"step\": {\n                  \"ok\": [\n                    \"ok\",\n                    \"degraded\"\n                  ],\n                  \"degraded\": [\n                    \"ok\"\n                  ]\n                }\n              }\n            ],\n            \"prop\": [\n              \"quote\",\n              [\n                \"ok\",\n                \"degraded\"\n              ]\n            ]\n          }\n        ]\n      ]\n    ],\n    {\n      \"services\": [\n        \"query\",\n        [\n          \"service\",\n          \"?id\",\n          \"?tier\"\n        ]\n      ],\n      \"safe\": [\n        \"get\",\n        [\n          \"verify\",\n          [\n            \"get\",\n            \"inv\",\n            [\n              \"quote\",\n              \"certId\"\n            ]\n          ]\n        ],\n        [\n          \"quote\",\n          \"ok\"\n        ]\n      ]\n    }\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    17,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "releases-section-15",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "release-0-22",
+                "data": {
+                  "release": "0.22.0",
+                  "cliRelease": "0.21.0"
+                },
+                "text": "@lionlang/core 0.22.0 & @lionlang/cli 0.21.0 — EUF congruence, lemma chaining, and two-state invariants"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Adds Lean 4-style EUF congruence closure, `proof/prove` with `using` lemmas, strong remainder induction, and TLA+ two-state action invariants via `was`."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    18,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Release 0.22.0: proof/prove and monotonic two-state invariant",
+        "source": "[\n  \"begin\",\n  [\n    \"store/commit\",\n    [\n      \"store/rev\"\n    ],\n    {\n      \"epoch\": 1\n    }\n  ],\n  [\n    \"store/commit\",\n    [\n      \"store/rev\"\n    ],\n    {\n      \"epoch\": 2\n    }\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"lem\",\n        [\n          \"prove\",\n          {\n            \"kind\": [\n              \"quote\",\n              \"lia\"\n            ],\n            \"sys\": [\n              \"quote\",\n              [\n                {\n                  \"coeffs\": [\n                    1\n                  ],\n                  \"rhs\": 0\n                },\n                {\n                  \"coeffs\": [\n                    -1\n                  ],\n                  \"rhs\": -1\n                }\n              ]\n            ]\n          }\n        ]\n      ]\n    ],\n    {\n      \"epoch\": [\n        \"store/get\",\n        [\n          \"quote\",\n          \"epoch\"\n        ]\n      ],\n      \"lemmaValid\": [\n        \"get\",\n        [\n          \"verify\",\n          [\n            \"get\",\n            \"lem\",\n            [\n              \"quote\",\n              \"certId\"\n            ]\n          ]\n        ],\n        [\n          \"quote\",\n          \"ok\"\n        ]\n      ]\n    }\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    19,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "releases-section-17",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "release-0-21",
+                "data": {
+                  "release": "0.21.0",
+                  "cliRelease": "0.20.0"
+                },
+                "text": "@lionlang/core 0.21.0 & @lionlang/cli 0.20.0 — Quorum WAL, CALM sync, Prolly trees & LsmSpine"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Introduces monotonic lattice merges for CALM coordination-free sync, Prolly-tree checkpoints, and content-addressed storage primitives."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    20,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Release 0.21.0: lattice merge for confluent state",
+        "program": [
+          "begin",
+          [
+            "relation",
+            "high_water",
+            [
+              "node",
+              "seq"
+            ],
+            {
+              "key": [
+                "node"
+              ],
+              "merge": {
+                "seq": "aggregate/max"
+              }
+            }
+          ],
+          [
+            "fact",
+            [
               "high_water",
-              [
-                "node",
-                "seq"
-              ],
+              "n1",
+              3
+            ],
+            [
+              "high_water",
+              "n1",
+              7
+            ],
+            [
+              "high_water",
+              "n1",
+              5
+            ]
+          ],
+          [
+            "query",
+            [
+              "high_water",
+              "n1",
+              "?seq"
+            ]
+          ]
+        ],
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"high_water\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"high_water\",\n    [\n      \"quote\",\n      \"n1\"\n    ],\n    3\n  ],\n  [\n    \"fact\",\n    \"high_water\",\n    [\n      \"quote\",\n      \"n1\"\n    ],\n    7\n  ],\n  [\n    \"fact\",\n    \"high_water\",\n    [\n      \"quote\",\n      \"n1\"\n    ],\n    5\n  ],\n  [\n    \"query\",\n    [\n      \"high_water\",\n      [\n        \"quote\",\n        \"n1\"\n      ],\n      \"?seq\"\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    21,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "releases-section-19",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
               {
-                "key": [
-                  "node"
-                ],
-                "merge": {
-                  "seq": "aggregate/max"
-                }
-              }
-            ],
-            [
-              "fact",
-              [
-                "high_water",
-                "n1",
-                3
-              ],
-              [
-                "high_water",
-                "n1",
-                7
-              ],
-              [
-                "high_water",
-                "n1",
-                5
-              ]
-            ],
-            [
-              "query",
-              [
-                "high_water",
-                "n1",
-                "?seq"
-              ]
-            ]
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"high_water\", [\"node\", \"seq\"], {\"key\": [\"node\"], \"merge\": {\"seq\": \"aggregate/max\"}}],\n  [\"fact\", [\"high_water\", \"n1\", 3], [\"high_water\", \"n1\", 7], [\"high_water\", \"n1\", 5]],\n  [\"query\", [\"high_water\", \"n1\", \"?seq\"]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      19,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "releases-section-19",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "release-0-20",
-                  "data": {
-                    "release": "0.20.0",
-                    "cliRelease": "0.19.0"
-                  },
-                  "text": "@lionlang/core 0.20.0 & @lionlang/cli 0.19.0 — Proof kernel, induction, and MCP server"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Ships `proof/valid?`, structural and numeric induction proofs, and the stateful HTTP + MCP runtime."
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      20,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Release 0.20.0: kernel-verified proof certificate",
-          "program": [
-            "begin",
-            [
-              "define",
-              "p",
-              [
-                "proof/prove",
-                [
-                  "not",
-                  [
-                    "exists",
-                    [
-                      "?n"
-                    ],
-                    [
-                      "and",
-                      [
-                        "schema/fits?",
-                        "?n",
-                        "value/integer?"
-                      ],
-                      [
-                        "number/greaterThan",
-                        "?n",
-                        5
-                      ],
-                      [
-                        "number/lessThan",
-                        "?n",
-                        4
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            {
-              "proved": [
-                "object/get",
-                "p",
-                "proved"
-              ],
-              "valid": [
-                "proof/valid?",
-                "p"
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"p\", [\"proof/prove\", [\"not\", [\"exists\", [\"?n\"], [\"and\", [\"schema/fits?\", \"?n\", \"value/integer?\"], [\"number/greaterThan\", \"?n\", 5], [\"number/lessThan\", \"?n\", 4]]]]]],\n  {\"proved\": [\"object/get\", \"p\", \"proved\"], \"valid\": [\"proof/valid?\", \"p\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      21,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "releases-section-21",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "release-0-16-0-19",
-                  "data": {
-                    "release": "0.19.0,0.18.0,0.17.0,0.16.0",
-                    "cliRelease": "0.18.0,0.17.0,0.16.0,0.15.0"
-                  },
-                  "text": "@lionlang/core 0.16.0–0.19.0 & @lionlang/cli 0.15.0–0.18.0 — Exact rationals, units, solver bounds, and autofix"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Brings exact rational arithmetic, dimensional quantities (`quantity/*`), symbolic solver bounds (`proof/bounds`), and static RFC 6902 autofix."
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      22,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Releases 0.16–0.19: exact rationals and quantities",
-          "program": [
-            "begin",
-            [
-              "define",
-              "third",
-              [
-                "number/divide",
-                1,
-                3
-              ]
-            ],
-            [
-              "define",
-              "dist",
-              [
-                "quantity/add",
-                [
-                  "quote",
-                  {
-                    "value": 2000,
-                    "unit": {
-                      "m": 1
-                    }
-                  }
-                ],
-                [
-                  "quote",
-                  {
-                    "value": 500,
-                    "unit": {
-                      "m": 1
-                    }
-                  }
-                ]
-              ]
-            ],
-            {
-              "exactOne": [
-                "number/equals?",
-                [
-                  "number/multiply",
-                  "third",
-                  3
-                ],
-                1
-              ],
-              "meters": [
-                "object/get",
-                "dist",
-                "value"
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"third\", [\"number/divide\", 1, 3]],\n  [\"define\", \"dist\", [\"quantity/add\", [\"quote\", {\"value\": 2000, \"unit\": {\"m\": 1}}], [\"quote\", {\"value\": 500, \"unit\": {\"m\": 1}}]]],\n  {\"exactOne\": [\"number/equals?\", [\"number/multiply\", \"third\", 3], 1], \"meters\": [\"object/get\", \"dist\", \"value\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      23,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "releases-section-23",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "release-0-11-0-15",
-                  "data": {
-                    "release": "0.15.0,0.14.1,0.14.0,0.13.0,0.12.0,0.11.0",
-                    "cliRelease": "0.14.0,0.13.1,0.13.0,0.12.0,0.11.0,0.10.0"
-                  },
-                  "text": "@lionlang/core 0.11.0–0.15.0 & @lionlang/cli 0.10.0–0.14.0 — Explainable provenance, assuming, and existentials"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Introduces `why` provenance trees, counterfactual `assuming`, existential invention (`exists`), and goal-directed evaluation."
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      24,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Releases 0.11–0.15: why provenance and counterfactual assuming",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "edge",
-              [
-                "from",
-                "to"
-              ]
-            ],
-            [
-              "relation",
-              "reach",
-              [
-                "from",
-                "to"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "reach",
-                "?a",
-                "?b"
-              ],
-              [
-                "edge",
-                "?a",
-                "?b"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "reach",
-                "?a",
-                "?c"
-              ],
-              [
-                "edge",
-                "?a",
-                "?b"
-              ],
-              [
-                "reach",
-                "?b",
-                "?c"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "edge",
-                "a",
-                "b"
-              ]
-            ],
-            {
-              "whyValid": [
-                "proof/valid?",
-                [
-                  "why",
-                  [
-                    "reach",
-                    "a",
-                    "b"
-                  ]
-                ]
-              ],
-              "ifAdded": [
-                "assuming",
-                [
-                  "fact",
-                  [
-                    "edge",
-                    "b",
-                    "c"
-                  ]
-                ],
-                [
-                  "find",
-                  "?x",
-                  [
-                    "reach",
-                    "a",
-                    "?x"
-                  ]
-                ]
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"relation\", \"reach\", [\"from\", \"to\"]],\n  [\"rule\", [\"reach\", \"?a\", \"?b\"], [\"edge\", \"?a\", \"?b\"]],\n  [\"rule\", [\"reach\", \"?a\", \"?c\"], [\"edge\", \"?a\", \"?b\"], [\"reach\", \"?b\", \"?c\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"]],\n  {\"whyValid\": [\"proof/valid?\", [\"why\", [\"reach\", \"a\", \"b\"]]],\n   \"ifAdded\": [\"assuming\", [\"fact\", [\"edge\", \"b\", \"c\"]], [\"find\", \"?x\", [\"reach\", \"a\", \"?x\"]]]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      25,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "releases-section-25",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "release-0-1-0-10",
-                  "data": {
-                    "release": "0.10.0,0.9.0,0.8.0,0.7.0,0.6.0,0.5.0,0.4.0,0.3.0,0.2.0,0.1.1,0.1.0",
-                    "cliRelease": "0.9.0,0.8.0,0.7.0,0.6.0,0.5.0,0.4.0,0.3.0,0.2.0,0.1.0"
-                  },
-                  "text": "@lionlang/core 0.1.0–0.10.0 & @lionlang/cli 0.1.0–0.9.0 — Core JSON Lisp, schemas, match, and Datalog foundations"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Establishes the JSON-based Lisp evaluator, lexical closures, pattern matching, schema validation, recursive relations, aggregates, and the `lion` CLI."
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      26,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Releases 0.1–0.10: JSON Lisp closures, match, and aggregates",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "sale",
-              [
-                "dept",
-                "amt"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "sale",
-                "books",
-                12
-              ],
-              [
-                "sale",
-                "books",
-                18
-              ],
-              [
-                "sale",
-                "games",
-                25
-              ]
-            ],
-            [
-              "relation",
-              "dept_total",
-              [
-                "dept",
-                "sum"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "dept_total",
-                "?d",
-                [
-                  "aggregate/sum",
-                  "?a"
-                ]
-              ],
-              [
-                "sale",
-                "?d",
-                "?a"
-              ]
-            ],
-            [
-              "query",
-              [
-                "dept_total",
-                "?dept",
-                "?sum"
-              ],
-              {
-                "order": "?dept"
+                "level": 2,
+                "id": "release-0-20",
+                "data": {
+                  "release": "0.20.0",
+                  "cliRelease": "0.19.0"
+                },
+                "text": "@lionlang/core 0.20.0 & @lionlang/cli 0.19.0 — Proof kernel, induction, and MCP server"
               }
             ]
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"sale\", [\"dept\", \"amt\"]],\n  [\"fact\", [\"sale\", \"books\", 12], [\"sale\", \"books\", 18], [\"sale\", \"games\", 25]],\n  [\"relation\", \"dept_total\", [\"dept\", \"sum\"]],\n  [\"rule\", [\"dept_total\", \"?d\", [\"aggregate/sum\", \"?a\"]], [\"sale\", \"?d\", \"?a\"]],\n  [\"query\", [\"dept_total\", \"?dept\", \"?sum\"], {\"order\": \"?dept\"}]]"
-        }
-      ]
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Ships `proof/valid?`, structural and numeric induction proofs, and the stateful HTTP + MCP runtime."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    22,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Release 0.20.0: kernel-verified proof certificate",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"p\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"lia\"\n          ],\n          \"sys\": [\n            \"quote\",\n            [\n              {\n                \"coeffs\": [\n                  1\n                ],\n                \"rhs\": 4\n              },\n              {\n                \"coeffs\": [\n                  -1\n                ],\n                \"rhs\": -5\n              }\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"p\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"valid\": [\n      \"get\",\n      [\n        \"verify\",\n        [\n          \"get\",\n          \"p\",\n          [\n            \"quote\",\n            \"certId\"\n          ]\n        ]\n      ],\n      [\n        \"quote\",\n        \"ok\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    23,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "releases-section-21",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "release-0-16-0-19",
+                "data": {
+                  "release": "0.19.0,0.18.0,0.17.0,0.16.0",
+                  "cliRelease": "0.18.0,0.17.0,0.16.0,0.15.0"
+                },
+                "text": "@lionlang/core 0.16.0–0.19.0 & @lionlang/cli 0.15.0–0.18.0 — Exact rationals, units, solver bounds, and autofix"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Brings exact rational arithmetic, dimensional quantities (`quantity/*`), symbolic solver bounds (`proof/bounds`), and static RFC 6902 autofix."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    24,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Releases 0.16–0.19: exact rationals and quantities",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"third\",\n      [\n        \"rat\",\n        1,\n        3\n      ]\n    ],\n    [\n      \"meters\",\n      [\n        \"+\",\n        2000,\n        500\n      ]\n    ]\n  ],\n  {\n    \"exactOne\": [\n      \"=\",\n      [\n        \"*\",\n        \"third\",\n        3\n      ],\n      1\n    ],\n    \"meters\": \"meters\"\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    25,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "releases-section-23",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "release-0-11-0-15",
+                "data": {
+                  "release": "0.15.0,0.14.1,0.14.0,0.13.0,0.12.0,0.11.0",
+                  "cliRelease": "0.14.0,0.13.1,0.13.0,0.12.0,0.11.0,0.10.0"
+                },
+                "text": "@lionlang/core 0.11.0–0.15.0 & @lionlang/cli 0.10.0–0.14.0 — Explainable provenance, assuming, and existentials"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Introduces `why` provenance trees, counterfactual `assuming`, existential invention (`exists`), and goal-directed evaluation."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    26,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Releases 0.11–0.15: why provenance and counterfactual assuming",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"edge\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"reach\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-base\",\n    [\n      \"reach\",\n      \"?a\",\n      \"?b\"\n    ],\n    [\n      \"edge\",\n      \"?a\",\n      \"?b\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-step\",\n    [\n      \"reach\",\n      \"?a\",\n      \"?c\"\n    ],\n    [\n      \"edge\",\n      \"?a\",\n      \"?b\"\n    ],\n    [\n      \"reach\",\n      \"?b\",\n      \"?c\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"edge\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"b\"\n    ]\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"wfs\",\n        [\n          \"prove\",\n          {\n            \"kind\": [\n              \"quote\",\n              \"wfs\"\n            ],\n            \"rel\": [\n              \"quote\",\n              \"reach\"\n            ],\n            \"args\": [\n              \"quote\",\n              [\n                \"a\",\n                \"b\"\n              ]\n            ]\n          }\n        ]\n      ]\n    ],\n    {\n      \"whyValid\": [\n        \"get\",\n        [\n          \"verify\",\n          [\n            \"get\",\n            \"wfs\",\n            [\n              \"quote\",\n              \"certId\"\n            ]\n          ]\n        ],\n        [\n          \"quote\",\n          \"ok\"\n        ]\n      ],\n      \"ifAdded\": [\n        \"assuming\",\n        [\n          [\n            \"edge\",\n            [\n              \"quote\",\n              \"b\"\n            ],\n            [\n              \"quote\",\n              \"c\"\n            ]\n          ]\n        ],\n        [\n          \"query\",\n          [\n            \"reach\",\n            [\n              \"quote\",\n              \"a\"\n            ],\n            \"?x\"\n          ]\n        ]\n      ]\n    }\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    27,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "releases-section-25",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "release-0-1-0-10",
+                "data": {
+                  "release": "0.10.0,0.9.0,0.8.0,0.7.0,0.6.0,0.5.0,0.4.0,0.3.0,0.2.0,0.1.1,0.1.0",
+                  "cliRelease": "0.9.0,0.8.0,0.7.0,0.6.0,0.5.0,0.4.0,0.3.0,0.2.0,0.1.0"
+                },
+                "text": "@lionlang/core 0.1.0–0.10.0 & @lionlang/cli 0.1.0–0.9.0 — Core JSON Lisp, schemas, match, and Datalog foundations"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Establishes the JSON-based Lisp evaluator, lexical closures, pattern matching, schema validation, recursive relations, aggregates, and the `lion` CLI."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "releases"
+    ],
+    28,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Releases 0.1–0.10: JSON Lisp closures, match, and aggregates",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"sale\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"int\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"sale\",\n    [\n      \"quote\",\n      \"books\"\n    ],\n    12\n  ],\n  [\n    \"fact\",\n    \"sale\",\n    [\n      \"quote\",\n      \"books\"\n    ],\n    18\n  ],\n  [\n    \"fact\",\n    \"sale\",\n    [\n      \"quote\",\n      \"games\"\n    ],\n    25\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"bookSales\",\n        [\n          \"query\",\n          [\n            \"sale\",\n            [\n              \"quote\",\n              \"books\"\n            ],\n            \"?a\"\n          ]\n        ]\n      ],\n      [\n        \"bookTotal\",\n        [\n          \"fold\",\n          [\n            \"fn\",\n            [\n              \"acc\",\n              \"r\"\n            ],\n            [\n              \"+\",\n              \"acc\",\n              [\n                \"get\",\n                \"r\",\n                [\n                  \"quote\",\n                  \"?a\"\n                ]\n              ]\n            ]\n          ],\n          0,\n          \"bookSales\"\n        ]\n      ]\n    ],\n    {\n      \"books\": \"bookTotal\",\n      \"allSales\": [\n        \"query\",\n        [\n          \"sale\",\n          \"?dept\",\n          \"?amt\"\n        ]\n      ]\n    }\n  ]\n]"
+      }
     ]
   ]
 ]

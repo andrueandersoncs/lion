@@ -2,17 +2,23 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { evalLionSync, loadDatabase, query } from "@lionlang/core";
 import { Effect, Schema } from "effect";
 import { methodRevision } from "../engineering.ts";
 import { assembleStagePrompt } from "../factory-prompts.ts";
 import { buildInitialFactoryTask } from "../factory-types.ts";
+import {
+  copyDb,
+  evalLionSync,
+  loadFactoryDb,
+  queryDb,
+  quoteFactExpr,
+} from "../lion-runtime.ts";
 
 const root = resolve(import.meta.dirname, "../../../..");
 const factoryDir = join(root, "factory");
 const file = join(factoryDir, "project.json");
 const read = (name: string) => readFileSync(name, "utf8");
-const checkpoint = loadDatabase(JSON.parse(read(file)));
+const checkpoint = loadFactoryDb(JSON.parse(read(file)));
 const prompt = (
   path: string,
   paths: string[],
@@ -51,10 +57,10 @@ describe("Project instructions", () => {
     "publishes every approved rule once in both entry points and links its review, check and work",
     { guide: Schema.Literals(["AGENTS.md", "CLAUDE.md"]) },
     ({ guide }) =>
-      Effect.promise(async () => {
-        const db = await checkpoint;
+      Effect.sync(() => {
+        const db = checkpoint;
         const md = read(join(root, guide));
-        const rows = await query(db, [
+        const rows = queryDb(db, [
           "agent_instruction",
           "?id",
           "?order",
@@ -67,16 +73,21 @@ describe("Project instructions", () => {
         for (const r of rows) {
           expect(md.split(`${r.id} ${r.statement}`)).toHaveLength(2);
           expect(
-            await query(db, [
+            queryDb(db, [
               "and",
-              ["specification_check", r.id, "?pass", "?fail"],
-              ["register_link", r.id, "references", "?ref"],
+              ["specification_check", ["quote", r.id], "?pass", "?fail"],
+              [
+                "register_link",
+                ["quote", r.id],
+                ["quote", "references"],
+                "?ref",
+              ],
               ["register_entry", "?ref", ["quote", "task"], "?task"],
               ["task", "?task", "?_"],
             ])
           ).not.toEqual([]);
         }
-        const review = await query(db, [
+        const review = queryDb(db, [
           "agent_review",
           "?id",
           "?review",
@@ -94,12 +105,12 @@ describe("Project instructions", () => {
             (r) => r.review && r.goal && r.status && r.pass !== r.fail
           )
         ).toBe(true);
-        const pending = await query(
+        const pending = queryDb(
           db,
           ["agent_pending", "?id", "?position", "?goal"],
           { order: "position" }
         );
-        const next = await query(db, ["agent_next", "?id", "?goal"]);
+        const next = queryDb(db, ["agent_next", "?id", "?goal"]);
         expect(next).toEqual(
           pending.slice(0, 1).map(({ id, goal }) => ({ id, goal }))
         );
@@ -116,22 +127,23 @@ describe("Project instructions", () => {
           const path = join(dir, "project.json");
           const count = 33 + Math.abs(extra % 9);
           const data = JSON.parse(read(file)) as unknown[];
-          data.push([
-            "fact",
-            ...Array.from({ length: count }, (_, i) => [
-              "intent_record",
-              `control-${i}`,
-              "session",
-              `control-${i}`,
-              "factory",
-              "must",
-              "Verify the project.",
-              "user_explicit",
-              9000,
-              "2026-12-14",
-              false,
-            ]),
-          ]);
+          data.push(
+            ...Array.from({ length: count }, (_, i) =>
+              quoteFactExpr([
+                "intent_record",
+                `control-${i}`,
+                "session",
+                `control-${i}`,
+                "factory",
+                "must",
+                "Verify the project.",
+                "user_explicit",
+                9000,
+                "2026-12-14",
+                false,
+              ])
+            )
+          );
           writeFileSync(path, JSON.stringify(data));
           const result = await prompt(path, [
             match
@@ -198,22 +210,26 @@ describe("Project instructions", () => {
           "fixture",
           [observed]
         );
-        const wanted = evalLionSync(
+        const probeDb = copyDb(checkpoint);
+        evalLionSync(
           [
-            "assuming",
-            [
-              "fact",
-              ["agent_request", "fixture", "implement", "implementer", risk],
-              ["agent_path", "fixture", path],
-              ["agent_path", "fixture", observed],
-            ],
-            [
-              "query",
-              ["agent_prompt", "fixture", "?id", "?body"],
-              { order: "id" },
-            ],
+            "begin",
+            quoteFactExpr([
+              "agent_request",
+              "fixture",
+              "implement",
+              "implementer",
+              risk,
+            ]),
+            quoteFactExpr(["agent_path", "fixture", path]),
+            quoteFactExpr(["agent_path", "fixture", observed]),
           ],
-          { database: await checkpoint }
+          { database: probeDb }
+        );
+        const wanted = queryDb(
+          probeDb,
+          ["agent_prompt", ["quote", "fixture"], "?id", "?body"],
+          { order: "id" }
         ) as readonly { id: string; body: string }[];
         const block = result
           .split("## Applicable project instructions\n")[1]
@@ -247,8 +263,10 @@ describe("Project instructions", () => {
               !(
                 Array.isArray(form) &&
                 form[0] === "rule" &&
-                form[1][0] === "agent_content" &&
-                form[2][0] === (cell ? "assessment_cell" : "specification")
+                Array.isArray(form[2]) &&
+                form[2][0] === "agent_content" &&
+                Array.isArray(form[3]) &&
+                form[3][0] === (cell ? "assessment_cell" : "specification")
               )
           );
           expect(edited).toHaveLength(data.length - 1);
@@ -285,8 +303,10 @@ describe("Project instructions", () => {
               !(
                 Array.isArray(form) &&
                 form[0] === "rule" &&
-                form[1][0] === "agent_prompt" &&
-                form[2][0] ===
+                Array.isArray(form[2]) &&
+                form[2][0] === "agent_prompt" &&
+                Array.isArray(form[3]) &&
+                form[3][0] ===
                   (scope === "global" ? "agent_request" : "agent_match")
               )
           );
@@ -301,7 +321,7 @@ describe("Project instructions", () => {
             path,
             JSON.stringify([
               ...data,
-              ["fact", ["agent_path", "fixture", "factory/project.json"]],
+              quoteFactExpr(["agent_path", "fixture", "factory/project.json"]),
             ])
           );
           await expect(prompt(path, [])).rejects.toThrow(

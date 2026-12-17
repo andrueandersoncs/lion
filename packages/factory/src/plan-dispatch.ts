@@ -1,11 +1,11 @@
 import { isDeepStrictEqual } from "node:util";
-import type { MakeTrueProblem } from "@lionlang/core";
 import {
   type ChangeProposal,
-  evalLionSync,
+  type MakeTrueProblem,
   makeTrue,
   verifyChange,
-} from "@lionlang/core";
+} from "./lion-planner.ts";
+import { loadFactoryDb, queryDb } from "./lion-runtime.ts";
 import { digest, requireCondition } from "./plan-world.ts";
 
 export const checkDispatch = (
@@ -34,7 +34,9 @@ export const planDispatch = (
   limit: number
 ) => {
   const ready = new Set(
-    evalLionSync([...base, ["find", "?i", ["ready", "?i", "?p"]]]) as number[]
+    queryDb(loadFactoryDb(base), ["ready", "?i", "?p"]).map(
+      (r) => r.i as number
+    )
   );
   const actions = rows.flatMap((r, i) =>
     ready.has(i)
@@ -49,9 +51,15 @@ export const planDispatch = (
   );
   const program = [
     ...base,
-    ["relation", "reserve", ["id"]],
-    ["relation", "scheduled", ["slots"]],
-    ["rule", ["scheduled", 1], ["reserve", "?i"], ["ready", "?i", "?p"]],
+    ["rel", "reserve", ["quote", ["any"]]],
+    ["rel", "scheduled", ["quote", ["any"]]],
+    [
+      "rule",
+      "r_scheduled",
+      ["scheduled", 1],
+      ["reserve", "?i"],
+      ["ready", "?i", "?p"],
+    ],
   ];
   const revision = digest({ rows, running, limit });
   const batches: string[] = [];

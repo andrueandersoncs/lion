@@ -13,8 +13,9 @@ export const REPOSITORY = "https://github.com/andrueandersoncs/lion";
 export const LANGUAGE: readonly string[] = [
   "Why Lion?",
   "Quickstart",
+  "Five Engines in One Kernel",
   "Three Things Lion Does Together",
-  "Curated `@lionlang/core` Entrypoints (10 Exports)",
+  "Unified `@lionlang/core` API",
   "Basic Usage",
   "Custom Environment",
   "Expression Model",

@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
-import { evalLionSync } from "@lionlang/core";
 import { Schema } from "effect";
 import { heldAssertion } from "../acceptance.ts";
 import {
@@ -12,6 +11,7 @@ import {
   scenarios,
 } from "../application.ts";
 import { reviewAcknowledged } from "../factory-exec.ts";
+import { loadFactoryDb, queryDb, quoteFactExpr } from "../lion-runtime.ts";
 
 it.prop(
   "requires a fresh complete forecast and rejects a changed answer, scope, receipt or observation",
@@ -118,41 +118,32 @@ it.prop(
       stoppingEvidence: true,
     };
     const base = { bestCorrectCoverage: options, agentHours: Math.abs(work) };
-    const values = evalLionSync([
+    const db = loadFactoryDb([
       ...policy,
-      [
-        "fact",
+      ...[
         [
           "scenario",
           1,
           "K.priority",
-          ["quote", { ...base, chosenCorrectCoverage: options }],
+          { ...base, chosenCorrectCoverage: options },
         ],
         [
           "scenario",
           2,
           "K.priority",
-          [
-            "quote",
-            { ...base, chosenCorrectCoverage: options - 1, agentHours: 0 },
-          ],
+          { ...base, chosenCorrectCoverage: options - 1, agentHours: 0 },
         ],
-        ["scenario", 3, "K.search", ["quote", facts]],
+        ["scenario", 3, "K.search", facts],
         [
           "scenario",
           4,
           "K.search",
-          ["quote", { ...facts, untestedDiscriminatingAlternatives: 1 }],
+          { ...facts, untestedDiscriminatingAlternatives: 1 },
         ],
-        [
-          "scenario",
-          5,
-          "K.search",
-          ["quote", { ...facts, options: options + 1 }],
-        ],
-      ],
-      ["find", "?i", ["satisfied", "?i"]],
+        ["scenario", 5, "K.search", { ...facts, options: options + 1 }],
+      ].map(quoteFactExpr),
     ]);
+    const values = queryDb(db, ["satisfied", "?i"]).map((r) => r.i);
     expect(values).toEqual([1, 3]);
   }
 );

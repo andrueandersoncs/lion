@@ -1,11 +1,22 @@
 /**
- * Driver-agnostic SQL ObjectStore adapter (compatible with bun:sqlite, node:sqlite, D1, and DO SQLite) with ACID PRIMARY KEY putIfNotExists CAS and byte-range reads.
+ * Driver-agnostic SQL `ObjectStore` adapter (compatible with `bun:sqlite`,
+ * `node:sqlite`, D1, and Durable Object SQLite) with ACID `PRIMARY KEY`
+ * `putIfAbsent` CAS and indexed prefix range scans.
  */
 
-import { ConflictError, type LogicError } from "@lionlang/core/errors";
-import { type ObjectStore, sliceByteRange } from "@lionlang/core/logic";
-import { Effect } from "effect";
-import { nextLexPrefixBound, toLogicError } from "./storage-helpers.ts";
+import {
+  ConflictError,
+  normalizeObjectKey,
+  type ObjectStat,
+  type ObjectStore,
+  type ObjectStoreOpOptions,
+  type ObjectStorePutResult,
+  resolveByteRange,
+  StoreError,
+  sliceByteRange,
+  toStoreError,
+} from "./object-store.ts";
+import { nextLexPrefixBound } from "./storage-helpers.ts";
 
 export interface SqlStorageDriver {
   readonly execute: (
@@ -18,7 +29,9 @@ export interface SqlStorageDriver {
   ) => readonly Row[] | Promise<readonly Row[]>;
 }
 
-/** `ObjectStore` backed by any SQLite-compatible `SqlStorageDriver`, using a single `PRIMARY KEY` table (`lion_objects`) and `INSERT OR IGNORE` for ACID-enforced `putIfNotExists` CAS. */
+const SQL_IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** `ObjectStore` backed by any SQLite-compatible `SqlStorageDriver`, using a single `PRIMARY KEY` table (`lion_objects`) and `INSERT OR IGNORE` for ACID-enforced `putIfAbsent` CAS. */
 export class SqlObjectStore implements ObjectStore {
   private readonly driver: SqlStorageDriver;
 
@@ -27,6 +40,12 @@ export class SqlObjectStore implements ObjectStore {
   private initialized = false;
 
   constructor(driver: SqlStorageDriver, tableName = "lion_objects") {
+    if (!SQL_IDENT.test(tableName)) {
+      throw new StoreError(
+        `Invalid SQL table name "${tableName}".`,
+        "INVALID_SPEC"
+      );
+    }
     this.driver = driver;
     this.tableName = tableName;
   }
@@ -42,155 +61,171 @@ export class SqlObjectStore implements ObjectStore {
       await this.driver.execute(
         `ALTER TABLE ${this.tableName} ADD COLUMN modified_at INTEGER NOT NULL DEFAULT 0`
       );
-    } catch (_err) {}
+    } catch {
+      // Column already exists on newer tables.
+    }
     this.initialized = true;
   }
 
-  get(path: string): Effect.Effect<Uint8Array | undefined, LogicError> {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`SqlObjectStore.get("${path}")`, error),
-      try: async () => {
-        await this.ensureTable();
-        const rows = (await this.driver.query(
-          `SELECT data FROM ${this.tableName} WHERE path = ?`,
-          [path]
-        )) as readonly { readonly data: Uint8Array }[];
-        const row = rows[0];
-        if (row === undefined) {
-          return undefined;
-        }
-        return new Uint8Array(row.data);
-      },
-    });
+  async get(
+    path: string,
+    opts?: ObjectStoreOpOptions
+  ): Promise<Uint8Array | undefined> {
+    try {
+      opts?.signal?.throwIfAborted();
+      const key = normalizeObjectKey(path);
+      await this.ensureTable();
+      const rows = (await this.driver.query(
+        `SELECT data FROM ${this.tableName} WHERE path = ?`,
+        [key]
+      )) as readonly { readonly data: Uint8Array }[];
+      const row = rows[0];
+      if (row === undefined) {
+        return undefined;
+      }
+      return new Uint8Array(row.data);
+    } catch (error) {
+      throw toStoreError(`SqlObjectStore.get("${path}")`, error);
+    }
   }
 
-  getRange(
+  async getRange(
     path: string,
     start: number,
-    end?: number
-  ): Effect.Effect<Uint8Array | undefined, LogicError> {
-    return Effect.gen({ self: this }, function* () {
-      yield* sliceByteRange(new Uint8Array(0), start, end);
-      const bytes = yield* this.get(path);
+    end?: number,
+    opts?: ObjectStoreOpOptions
+  ): Promise<Uint8Array | undefined> {
+    try {
+      opts?.signal?.throwIfAborted();
+      resolveByteRange(0, start, end);
+      const bytes = await this.get(path, opts);
       if (bytes === undefined) {
         return undefined;
       }
-      return yield* sliceByteRange(bytes, start, end);
-    });
+      return sliceByteRange(bytes, start, end);
+    } catch (error) {
+      throw toStoreError(`SqlObjectStore.getRange("${path}")`, error);
+    }
   }
 
-  put(path: string, data: Uint8Array): Effect.Effect<void, LogicError> {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`SqlObjectStore.put("${path}")`, error),
-      try: async () => {
-        await this.ensureTable();
-        return await this.driver.execute(
-          `INSERT OR REPLACE INTO ${this.tableName} (path, data, modified_at) VALUES (?, ?, ?)`,
-          [path, new Uint8Array(data), Date.now()]
-        );
-      },
-    });
-  }
-
-  putIfNotExists(
+  async put(
     path: string,
-    data: Uint8Array
-  ): Effect.Effect<void, ConflictError | LogicError> {
-    return Effect.gen({ self: this }, function* () {
-      const result = yield* Effect.tryPromise({
-        catch: (error: unknown) =>
-          toLogicError(`SqlObjectStore.putIfNotExists("${path}")`, error),
-        try: async () => {
-          await this.ensureTable();
-          return this.driver.execute(
-            `INSERT OR IGNORE INTO ${this.tableName} (path, data, modified_at) VALUES (?, ?, ?)`,
-            [path, new Uint8Array(data), Date.now()]
-          );
-        },
-      });
+    data: Uint8Array,
+    opts?: ObjectStoreOpOptions
+  ): Promise<ObjectStorePutResult> {
+    try {
+      opts?.signal?.throwIfAborted();
+      const key = normalizeObjectKey(path);
+      await this.ensureTable();
+      const copy = new Uint8Array(data);
+      await this.driver.execute(
+        `INSERT OR REPLACE INTO ${this.tableName} (path, data, modified_at) VALUES (?, ?, ?)`,
+        [key, copy, Date.now()]
+      );
+      return { size: copy.byteLength };
+    } catch (error) {
+      throw toStoreError(`SqlObjectStore.put("${path}")`, error);
+    }
+  }
+
+  async putIfAbsent(
+    path: string,
+    data: Uint8Array,
+    opts?: ObjectStoreOpOptions
+  ): Promise<ObjectStorePutResult> {
+    try {
+      opts?.signal?.throwIfAborted();
+      const key = normalizeObjectKey(path);
+      await this.ensureTable();
+      const copy = new Uint8Array(data);
+      const result = await this.driver.execute(
+        `INSERT OR IGNORE INTO ${this.tableName} (path, data, modified_at) VALUES (?, ?, ?)`,
+        [key, copy, Date.now()]
+      );
       if (result.changes === 0) {
-        return yield* Effect.fail(
-          new ConflictError({
-            actual: 1,
-            expected: 0,
-            message: `Object "${path}" already exists (CAS failed).`,
-          })
+        throw new ConflictError(
+          `Object "${path}" already exists (CAS failed).`,
+          { actual: 1, expected: 0 }
         );
       }
-    });
+      return { size: copy.byteLength };
+    } catch (error) {
+      throw toStoreError(`SqlObjectStore.putIfAbsent("${path}")`, error);
+    }
   }
 
-  list(prefix: string): Effect.Effect<readonly string[], LogicError> {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`SqlObjectStore.list("${prefix}")`, error),
-      try: async () => {
-        await this.ensureTable();
-        if (prefix === "") {
-          const allRows = (await this.driver.query(
-            `SELECT path FROM ${this.tableName} ORDER BY path`
-          )) as readonly { readonly path: string }[];
-          return allRows.map((row) => row.path);
-        }
-        const upper = nextLexPrefixBound(prefix);
-        const rows = (await (upper === undefined
-          ? this.driver.query(
-              `SELECT path FROM ${this.tableName} WHERE path >= ? ORDER BY path`,
-              [prefix]
-            )
-          : this.driver.query(
-              `SELECT path FROM ${this.tableName} WHERE path >= ? AND path < ? ORDER BY path`,
-              [prefix, upper]
-            ))) as readonly { readonly path: string }[];
-        return rows.map((row) => row.path).filter((p) => p.startsWith(prefix));
-      },
-    });
+  async list(
+    prefix: string,
+    opts?: ObjectStoreOpOptions
+  ): Promise<readonly string[]> {
+    try {
+      opts?.signal?.throwIfAborted();
+      const normalized = normalizeObjectKey(prefix);
+      await this.ensureTable();
+      if (normalized === "") {
+        const allRows = (await this.driver.query(
+          `SELECT path FROM ${this.tableName} ORDER BY path`
+        )) as readonly { readonly path: string }[];
+        return allRows.map((row) => row.path);
+      }
+      const upper = nextLexPrefixBound(normalized);
+      const rows = (await (upper === undefined
+        ? this.driver.query(
+            `SELECT path FROM ${this.tableName} WHERE path >= ? ORDER BY path`,
+            [normalized]
+          )
+        : this.driver.query(
+            `SELECT path FROM ${this.tableName} WHERE path >= ? AND path < ? ORDER BY path`,
+            [normalized, upper]
+          ))) as readonly { readonly path: string }[];
+      return rows
+        .map((row) => row.path)
+        .filter((p) => p.startsWith(normalized));
+    } catch (error) {
+      throw toStoreError(`SqlObjectStore.list("${prefix}")`, error);
+    }
   }
 
-  delete(path: string): Effect.Effect<void, LogicError> {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`SqlObjectStore.delete("${path}")`, error),
-      try: async () => {
-        await this.ensureTable();
-        return await this.driver.execute(
-          `DELETE FROM ${this.tableName} WHERE path = ?`,
-          [path]
-        );
-      },
-    });
+  async delete(path: string, opts?: ObjectStoreOpOptions): Promise<void> {
+    try {
+      opts?.signal?.throwIfAborted();
+      const key = normalizeObjectKey(path);
+      await this.ensureTable();
+      await this.driver.execute(
+        `DELETE FROM ${this.tableName} WHERE path = ?`,
+        [key]
+      );
+    } catch (error) {
+      throw toStoreError(`SqlObjectStore.delete("${path}")`, error);
+    }
   }
 
-  stat(
-    path: string
-  ): Effect.Effect<
-    { readonly modifiedAtMs: number; readonly size: number } | undefined,
-    LogicError
-  > {
-    return Effect.tryPromise({
-      catch: (error: unknown) =>
-        toLogicError(`SqlObjectStore.stat("${path}")`, error),
-      try: async () => {
-        await this.ensureTable();
-        const rows = (await this.driver.query(
-          `SELECT length(data) AS sizeBytes, modified_at AS modifiedAt FROM ${this.tableName} WHERE path = ?`,
-          [path]
-        )) as readonly {
-          readonly modifiedAt: number;
-          readonly sizeBytes: number;
-        }[];
-        const row = rows[0];
-        if (row === undefined) {
-          return undefined;
-        }
-        const persisted = Number(row.modifiedAt ?? 0);
-        return {
-          modifiedAtMs: persisted > 0 ? persisted : Date.now(),
-          size: Number(row.sizeBytes ?? 0),
-        };
-      },
-    });
+  async stat(
+    path: string,
+    opts?: ObjectStoreOpOptions
+  ): Promise<ObjectStat | undefined> {
+    try {
+      opts?.signal?.throwIfAborted();
+      const key = normalizeObjectKey(path);
+      await this.ensureTable();
+      const rows = (await this.driver.query(
+        `SELECT length(data) AS sizeBytes, modified_at AS modifiedAt FROM ${this.tableName} WHERE path = ?`,
+        [key]
+      )) as readonly {
+        readonly modifiedAt: number;
+        readonly sizeBytes: number;
+      }[];
+      const row = rows[0];
+      if (row === undefined) {
+        return undefined;
+      }
+      const persisted = Number(row.modifiedAt ?? 0);
+      return {
+        modifiedAtMs: persisted > 0 ? persisted : Date.now(),
+        size: Number(row.sizeBytes ?? 0),
+      };
+    } catch (error) {
+      throw toStoreError(`SqlObjectStore.stat("${path}")`, error);
+    }
   }
 }

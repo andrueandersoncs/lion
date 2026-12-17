@@ -1,15 +1,54 @@
 [
-  "begin",
-  ["define","limits",["lambda",["deadline","inactivity"],
-    {"timeoutMs":"deadline",
-     "idleTimeoutMs":["cond",[["and",["=","deadline",null],["=","inactivity",null]],600000],["else","inactivity"]],
-     "inherited":["and",["=","deadline",null],["=","inactivity",null]]}]],
-  ["define","tick",["lambda",["deadline","inactivity","elapsed","quiet"],
-    ["cond",
-      [["and",["not",["=","deadline",null]],["number/greaterThanOrEqualTo","elapsed","deadline"]],"timeout"],
-      [["and",["not",["=","inactivity",null]],["number/greaterThanOrEqualTo","quiet","inactivity"]],"idle_timeout"],
-      [["=","deadline",null],["number/subtract","inactivity","quiet"]],
-      [["=","inactivity",null],["number/subtract","deadline","elapsed"]],
-      [["number/lessThan",["number/subtract","deadline","elapsed"],["number/subtract","inactivity","quiet"]],["number/subtract","deadline","elapsed"]],
-      ["else",["number/subtract","inactivity","quiet"]]]]]
+  "fn",
+  ["req"],
+  [
+    "let",
+    [
+      ["op", ["get", "req", ["quote", "op"]]],
+      ["deadline", ["get", "req", ["quote", "deadline"]]],
+      ["inactivity", ["get", "req", ["quote", "inactivity"]]]
+    ],
+    [
+      "if",
+      ["=", "op", ["quote", "limits"]],
+      {
+        "timeoutMs": "deadline",
+        "idleTimeoutMs": ["if",["if",["=","deadline",null],["=","inactivity",null],false],600000,"inactivity"],
+        "inherited": ["if", ["=", "deadline", null], ["=", "inactivity", null], false]
+      },
+      [
+        "let",
+        [
+          ["elapsed", ["get", "req", ["quote", "elapsed"]]],
+          ["quiet", ["get", "req", ["quote", "quiet"]]]
+        ],
+        [
+          "if",
+          ["if", ["not", ["=", "deadline", null]], [">=", "elapsed", "deadline"], false],
+          ["quote", "timeout"],
+          [
+            "if",
+            ["if", ["not", ["=", "inactivity", null]], [">=", "quiet", "inactivity"], false],
+            ["quote", "idle_timeout"],
+            [
+              "if",
+              ["=", "deadline", null],
+              ["-", "inactivity", "quiet"],
+              [
+                "if",
+                ["=", "inactivity", null],
+                ["-", "deadline", "elapsed"],
+                [
+                  "if",
+                  ["<", ["-", "deadline", "elapsed"], ["-", "inactivity", "quiet"]],
+                  ["-", "deadline", "elapsed"],
+                  ["-", "inactivity", "quiet"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ]
 ]

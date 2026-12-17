@@ -108,17 +108,17 @@ describe("@lionlang/repl @lionlang/ui formal verification", () => {
       stale: Schema.Boolean,
     },
     ({ activeDialog, evalStatus, stale }) =>
-      Effect.gen(function* () {
+      Effect.promise(async () => {
         const editor = makeSampleEditor(evalStatus, stale);
         const evalTree = buildEvaluationBodyUi(editor, 0);
-        const evalReport = yield* verifyUiTree(evalTree, {
+        const evalReport = await verifyUiTree(evalTree, {
           viewId: "repl-eval",
         });
         expect(evalReport.violations).toEqual([]);
         expect(evalReport.hardPassed).toBe(true);
 
         const islandTree = buildGraphIslandUi(stale);
-        const islandReport = yield* verifyUiTree(islandTree, {
+        const islandReport = await verifyUiTree(islandTree, {
           viewId: "repl-island",
         });
         expect(islandReport.unverifiedBoundaries.length).toBe(1);
@@ -126,7 +126,7 @@ describe("@lionlang/repl @lionlang/ui formal verification", () => {
 
         const diagTree = buildDiagnosticsUi(editor);
         if (diagTree) {
-          const diagReport = yield* verifyUiTree(diagTree, {
+          const diagReport = await verifyUiTree(diagTree, {
             viewId: "repl-diag",
           });
           expect(diagReport.hardPassed).toBe(true);
@@ -172,7 +172,7 @@ describe("@lionlang/repl @lionlang/ui formal verification", () => {
               answerQuestion: "Total qty",
               joinFrom: "",
               joinTo: "",
-              searchQuery: "vendor",
+              searchQuery: "supplier",
             },
             peerUrl: "",
           },
@@ -180,7 +180,7 @@ describe("@lionlang/repl @lionlang/ui formal verification", () => {
           unsavedOpen: activeDialog === "unsaved",
         });
 
-        const overlayReport = yield* verifyUiTree(overlaysTree, {
+        const overlayReport = await verifyUiTree(overlaysTree, {
           viewId: `repl-overlays-${activeDialog}`,
         });
         expect(overlayReport.violations).toEqual([]);

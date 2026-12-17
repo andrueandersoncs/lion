@@ -2,288 +2,53 @@
   "revision": "deployment-v1",
   "program": [
     "begin",
-    [
-      "relation",
-      "member",
-      [
-        "user",
-        "role"
-      ],
-      {
-        "key": [
-          "user"
-        ]
-      }
-    ],
-    [
-      "relation",
-      "inherits",
-      [
-        "role",
-        "parent"
-      ]
-    ],
-    [
-      "relation",
-      "grants",
-      [
-        "role",
-        "action"
-      ]
-    ],
-    [
-      "relation",
-      "suspended",
-      [
-        "user"
-      ]
-    ],
-    [
-      "relation",
-      "setting",
-      [
-        "k",
-        "v"
-      ],
-      {
-        "key": [
-          "k"
-        ]
-      }
-    ],
-    [
-      "relation",
-      "has-role",
-      [
-        "user",
-        "role"
-      ]
-    ],
-    [
-      "relation",
-      "can",
-      [
-        "user",
-        "action"
-      ]
-    ],
-    [
-      "fact",
-      [
-        "member",
-        "bo",
-        "lead"
-      ],
-      [
-        "inherits",
-        "lead",
-        "editor"
-      ],
-      [
-        "inherits",
-        "editor",
-        "viewer"
-      ],
-      [
-        "grants",
-        "editor",
-        "deploy"
-      ],
-      [
-        "suspended",
-        "bo"
-      ],
-      [
-        "setting",
-        "limit",
-        450
-      ]
-    ],
-    [
-      "rule",
-      [
-        "has-role",
-        "?u",
-        "?r"
-      ],
-      [
-        "member",
-        "?u",
-        "?r"
-      ]
-    ],
-    [
-      "rule",
-      [
-        "has-role",
-        "?u",
-        "?p"
-      ],
-      [
-        "has-role",
-        "?u",
-        "?r"
-      ],
-      [
-        "inherits",
-        "?r",
-        "?p"
-      ]
-    ],
-    [
-      "rule",
-      [
-        "can",
-        "?u",
-        "?a"
-      ],
-      [
-        "has-role",
-        "?u",
-        "?r"
-      ],
-      [
-        "grants",
-        "?r",
-        "?a"
-      ],
-      [
-        "not",
-        [
-          "suspended",
-          "?u"
-        ]
-      ]
-    ],
-    [
-      "fact",
-      [
-        "member",
-        "ana",
-        "editor"
-      ],
-      [
-        "grants",
-        "editor",
-        "publish"
-      ],
-      [
-        "grants",
-        "release",
-        "deploy"
-      ]
-    ]
+    ["rel", "$rel_key", ["quote", ["str", "any"]]],
+    ["rel", "member", ["quote", ["any", "any"]]],
+    ["rel", "inherits", ["quote", ["any", "any"]]],
+    ["rel", "grants", ["quote", ["any", "any"]]],
+    ["rel", "suspended", ["quote", ["any"]]],
+    ["rel", "setting", ["quote", ["any", "any"]]],
+    ["rel", "has-role", ["quote", ["any", "any"]]],
+    ["rel", "can", ["quote", ["any", "any"]]],
+    ["fact", "$rel_key", ["quote", "member"], ["quote", [0]]],
+    ["fact", "$rel_key", ["quote", "setting"], ["quote", [0]]],
+    ["fact", "member", ["quote", "bo"], ["quote", "lead"]],
+    ["fact", "inherits", ["quote", "lead"], ["quote", "editor"]],
+    ["fact", "inherits", ["quote", "editor"], ["quote", "viewer"]],
+    ["fact", "grants", ["quote", "editor"], ["quote", "deploy"]],
+    ["fact", "suspended", ["quote", "bo"]],
+    ["fact", "setting", ["quote", "limit"], 450],
+    ["fact", "member", ["quote", "ana"], ["quote", "editor"]],
+    ["fact", "grants", ["quote", "editor"], ["quote", "publish"]],
+    ["fact", "grants", ["quote", "release"], ["quote", "deploy"]],
+    ["rule", "r_has_role_base", ["has-role", "?u", "?r"], ["member", "?u", "?r"]],
+    ["rule", "r_has_role_step", ["has-role", "?u", "?p"], ["has-role", "?u", "?r"], ["inherits", "?r", "?p"]],
+    ["rule", "r_can", ["can", "?u", "?a"], ["has-role", "?u", "?r"], ["grants", "?r", "?a"], ["not", ["suspended", "?u"]]]
   ],
-  "goal": [
-    "can",
-    "bo",
-    "deploy"
-  ],
+  "goal": ["can", "bo", "deploy"],
   "preserve": [
-    {
-      "atom": [
-        "can",
-        "bo",
-        "publish"
-      ],
-      "holds": false
-    },
-    {
-      "atom": [
-        "can",
-        "ana",
-        "deploy"
-      ],
-      "holds": true
-    },
-    {
-      "atom": [
-        "can",
-        "ana",
-        "publish"
-      ],
-      "holds": true
-    }
+    { "atom": ["can", "bo", "publish"], "holds": false },
+    { "atom": ["can", "ana", "deploy"], "holds": true },
+    { "atom": ["can", "ana", "publish"], "holds": true }
   ],
   "actions": [
-    {
-      "id": "Lift suspension",
-      "cost": 1,
-      "edit": [
-        "retract",
-        [
-          "suspended",
-          "bo"
-        ]
-      ]
-    },
-    {
-      "id": "Assign release role",
-      "cost": 1,
-      "edit": [
-        "fact",
-        [
-          "member",
-          "bo",
-          "release"
-        ]
-      ]
-    },
-    {
-      "id": "Remove editor publishing",
-      "cost": 1,
-      "edit": [
-        "retract",
-        [
-          "grants",
-          "editor",
-          "publish"
-        ]
-      ]
-    }
+    { "id": "Lift suspension", "cost": 1, "edit": ["retract", ["suspended", "bo"]] },
+    { "id": "Assign release role", "cost": 1, "edit": ["fact", ["member", "bo", "release"]] },
+    { "id": "Remove editor publishing", "cost": 1, "edit": ["retract", ["grants", "editor", "publish"]] }
   ],
   "observe": [
-    [
-      "suspended",
-      "bo"
-    ],
-    [
-      "member",
-      "bo",
-      "release"
-    ],
-    [
-      "can",
-      "bo",
-      "deploy"
-    ],
-    [
-      "can",
-      "bo",
-      "publish"
-    ],
-    [
-      "can",
-      "ana",
-      "publish"
-    ],
-    [
-      "can",
-      "ana",
-      "deploy"
-    ]
+    ["suspended", "bo"],
+    ["member", "bo", "release"],
+    ["can", "bo", "deploy"],
+    ["can", "bo", "publish"],
+    ["can", "ana", "publish"],
+    ["can", "ana", "deploy"]
   ],
   "budget": 32,
   "protect": [
     {
       "relation": "can",
-      "except": [
-        [
-          "can",
-          "bo",
-          "deploy"
-        ]
-      ]
+      "except": [["can", "bo", "deploy"]]
     }
   ]
 }

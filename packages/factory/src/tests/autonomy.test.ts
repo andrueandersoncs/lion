@@ -3,7 +3,6 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { generateSigningKeyPair } from "@lionlang/core/logic";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
   buildSanitizedGitEnv,
@@ -19,6 +18,7 @@ import {
   openFactoryRuntime,
   parseAutomationSchedules,
 } from "../index.ts";
+import { generateSigningKeyPair } from "../lion-runtime.ts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../../..");
 const FACTORY_DIR = join(REPO_ROOT, "factory");
@@ -93,11 +93,13 @@ describe("Local-first autonomous factory: risk-tiered kernel, WAL crash recovery
 
       // Adding any protected path ALWAYS escalates to high risk
       expect(
-        classifyChangeRisk([...safePaths, "specs/core/eval.lion.json"], 100)
+        classifyChangeRisk(
+          [...safePaths, ".lion/proofs/kernel-v2/replay.mjs"],
+          100
+        )
       ).toBe("high");
-      expect(isProtectedPath("specs/factory/runtime-kernel.lion.json")).toBe(
-        true
-      );
+      expect(isProtectedPath("packages/core/src/index.ts")).toBe(true);
+      expect(isProtectedPath(".lion/proofs/kernel-v2/phase4.mjs")).toBe(true);
       expect(isProtectedPath("policy/invariants/foo.json")).toBe(true);
       expect(isProtectedPath("   ")).toBe(true);
       expect(isProtectedPath("packages/factory/src/tests/a.test.ts")).toBe(
@@ -219,11 +221,11 @@ describe("Local-first autonomous factory: risk-tiered kernel, WAL crash recovery
           await rt3.step(); // verify -> handoff
           await rt3.step(); // emit_handoff -> completed
 
-          const keyPair = await Effect.runPromise(generateSigningKeyPair());
+          const keyPair = await generateSigningKeyPair();
           const verified = await rt3.verifyRunTrace(keyPair);
           expect(verified.report.proved).toBe(true);
           expect(verified.report.kernelValid).toBe(true);
-          expect(verified.envelope?.payloadHash.length).toBeGreaterThan(10);
+          expect(verified.envelope?.digest.length).toBeGreaterThan(10);
         } finally {
           rmSync(storeDir, { force: true, recursive: true });
         }

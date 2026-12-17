@@ -1,8 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import type { QueryStatsReport } from "@lionlang/core/logic";
-import { Arbitrary, Effect, Schema } from "effect";
+import { Arbitrary, Schema } from "effect";
 import {
   formatCliOutput,
   parseCliFormat,
@@ -10,7 +9,7 @@ import {
 } from "../duckbox.ts";
 import {
   createMonotonicProgressTracker,
-  isQueryStatsEnvelope,
+  type QueryStatsReport,
   renderMonotonicProgressBar,
   renderQueryStatsTree,
 } from "../profiler-tree.ts";
@@ -18,61 +17,60 @@ import {
 const BIN = join(import.meta.dirname, "..", "bin.ts");
 
 const intBetween = (minimum: number, maximum: number) =>
-  Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
+  Arbitrary.schema(Schema.Int.check(Schema.isBetween({ maximum, minimum })));
 
 describe("DuckBox TTY Table Renderer and Visual Query-Stats Tree", () => {
   describe("Caveat Gate (dk-c-cli-tty-pipe-script-breakage) & Multi-Format DuckBox Output", () => {
-    it.effect.prop(
+    it.prop(
       "preserves unconditional raw JSON when stdout is non-TTY/piped even with ttyOptIn=true, and renders box/markdown/csv strictly on explicit --format",
       {
         count: intBetween(1, 18),
         maxRows: intBetween(2, 6),
         ttyOptIn: Arbitrary.schema(Schema.Boolean),
       },
-      ({ count, maxRows, ttyOptIn }) =>
-        Effect.gen(function* () {
-          const rows = Array.from({ length: count }, (_, i) => ({
-            amount: (i + 1) * 1500,
-            id: i + 1,
-            name: `item_${i + 1}`,
-          }));
+      ({ count, maxRows, ttyOptIn }) => {
+        const rows = Array.from({ length: count }, (_, i) => ({
+          amount: (i + 1) * 1500,
+          id: i + 1,
+          name: `item_${i + 1}`,
+        }));
 
-          const pipedOut = yield* formatCliOutput(rows, {
-            isTty: false,
-            maxRows,
-            ttyOptIn,
-          });
-          const parsedPiped = JSON.parse(pipedOut) as unknown[];
-          expect(parsedPiped).toHaveLength(count);
-          expect(pipedOut).not.toContain("┌");
-          expect(pipedOut).not.toContain("\u001b[");
+        const pipedOut = formatCliOutput(rows, {
+          isTty: false,
+          maxRows,
+          ttyOptIn,
+        });
+        const parsedPiped = JSON.parse(pipedOut) as unknown[];
+        expect(parsedPiped).toHaveLength(count);
+        expect(pipedOut).not.toContain("┌");
+        expect(pipedOut).not.toContain("\u001b[");
 
-          const boxOut = yield* formatCliOutput(rows, {
-            explicitFormat: "box",
-            isTty: false,
-            maxRows,
-          });
-          expect(boxOut).toContain("┌");
-          expect(boxOut).toContain("integer");
-          expect(boxOut).not.toContain("\u001b[");
-          if (count > maxRows) {
-            expect(boxOut).toContain("·");
-            expect(boxOut).toContain(`${count} rows (${maxRows} shown)`);
-          }
+        const boxOut = formatCliOutput(rows, {
+          explicitFormat: "box",
+          isTty: false,
+          maxRows,
+        });
+        expect(boxOut).toContain("┌");
+        expect(boxOut).toContain("integer");
+        expect(boxOut).not.toContain("\u001b[");
+        if (count > maxRows) {
+          expect(boxOut).toContain("·");
+          expect(boxOut).toContain(`${count} rows (${maxRows} shown)`);
+        }
 
-          const mdOut = yield* formatCliOutput(rows, {
-            explicitFormat: "markdown",
-            isTty: false,
-            maxRows,
-          });
-          expect(mdOut).toContain("| amount | id | name |");
+        const mdOut = formatCliOutput(rows, {
+          explicitFormat: "markdown",
+          isTty: false,
+          maxRows,
+        });
+        expect(mdOut).toContain("| amount | id | name |");
 
-          const csvOut = yield* formatCliOutput(rows, {
-            explicitFormat: "csv",
-            isTty: false,
-          });
-          expect(csvOut.split("\n")).toHaveLength(count + 1);
-        }),
+        const csvOut = formatCliOutput(rows, {
+          explicitFormat: "csv",
+          isTty: false,
+        });
+        expect(csvOut.split("\n")).toHaveLength(count + 1);
+      },
       { arbitrary: { runs: 25 } }
     );
 
@@ -92,7 +90,6 @@ describe("DuckBox TTY Table Renderer and Visual Query-Stats Tree", () => {
 
   describe("DuckBox CLI --format output and non-TTY pipe safety", () => {
     it("executes `lion --format box|markdown|csv` end-to-end via CLI binary while keeping piped stdout JSON by default", () => {
-      // Single-row large-number footer via `lion -e ... --format box`
       const bigNum = spawnSync(
         "bun",
         [
@@ -107,7 +104,6 @@ describe("DuckBox TTY Table Renderer and Visual Query-Stats Tree", () => {
       expect(bigNum.status).toBe(0);
       expect(bigNum.stdout).toContain("(2.50 million)");
 
-      // Piped `lion -e ... --tty-box` MUST STILL emit pure JSON (non-TTY pipe safety gate)
       const pipedWithTtyOptIn = spawnSync(
         "bun",
         [
@@ -139,7 +135,7 @@ describe("DuckBox TTY Table Renderer and Visual Query-Stats Tree", () => {
             {
               bindsIn: [],
               bindsOut: ["?x", "?y"],
-              clause: "(edge ?x ?y)",
+              clause: '["edge","?x","?y"]',
               expansion: 100,
               ms: hotMs,
               rowsIn: 1,
@@ -148,7 +144,7 @@ describe("DuckBox TTY Table Renderer and Visual Query-Stats Tree", () => {
             ...Array.from({ length: coldCount }, (_, i) => ({
               bindsIn: ["?x"],
               bindsOut: ["?x", `?v${i}`],
-              clause: `(meta_${i} ?x ?v${i})`,
+              clause: `["meta_${i}","?x","?v${i}"]`,
               expansion: 1,
               ms: 0.1,
               rowsIn: 100,
@@ -184,22 +180,19 @@ describe("DuckBox TTY Table Renderer and Visual Query-Stats Tree", () => {
       { arbitrary: { runs: 25 } }
     );
 
-    it("renders live `query(..., { stats: true })` output with `--profile-tree` and monotonic `--progress` via CLI binary", () => {
+    it("renders live query profile output with `--profile-tree` and monotonic `--progress` via CLI binary", () => {
       const prog = JSON.stringify([
         "begin",
-        ["relation", "edge", ["from", "to"]],
-        ["fact", ["edge", "a", "b"], ["edge", "b", "c"], ["edge", "c", "d"]],
-        [
-          "query",
-          ["and", ["edge", "?x", "?y"], ["edge", "?y", "?z"]],
-          { stats: true },
-        ],
+        ["rel", "edge", ["quote", ["str", "str"]]],
+        ["fact", "edge", ["quote", "a"], ["quote", "b"]],
+        ["fact", "edge", ["quote", "b"], ["quote", "c"]],
+        ["fact", "edge", ["quote", "c"], ["quote", "d"]],
+        ["query", ["edge", "?x", "?y"], ["edge", "?y", "?z"]],
       ]);
 
       const raw = spawnSync("bun", [BIN, "-e", prog], { encoding: "utf8" });
       expect(raw.status).toBe(0);
-      const env = JSON.parse(raw.stdout) as unknown;
-      expect(isQueryStatsEnvelope(env)).toBe(true);
+      expect(JSON.parse(raw.stdout) as unknown[]).toHaveLength(2);
 
       const profiled = spawnSync(
         "bun",

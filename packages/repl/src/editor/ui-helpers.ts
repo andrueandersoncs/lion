@@ -1,5 +1,5 @@
 /**
- * Shared declarative UiNode builder for @lionlang/repl panels.
+ * Shared declarative UiNode builder and canonical snapshot partition helpers for @lionlang/repl.
  */
 
 import type { UiChild, UiNode, UiProps } from "@lionlang/ui/types";
@@ -62,47 +62,21 @@ export const isActionPayload = (value: unknown): value is ReplActionPayload =>
 
 export interface ParsedDeclarations {
   readonly allNames: ReadonlySet<string>;
-  readonly defines: ReadonlySet<string>;
   readonly relations: ReadonlySet<string>;
-  readonly schemas: ReadonlySet<string>;
 }
 
 const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
-const collectSchemaNames = (
-  form: readonly unknown[],
-  out: Set<string>
-): void => {
-  for (let i = 1; i + 1 < form.length; i += 2) {
-    if (typeof form[i] === "string") {
-      out.add(form[i] as string);
-    }
-  }
-};
-
-/** Collects every top-level relation, schema (including alternating multi-schema pairs), and persisted define name declared inside a Lion program. */
+/** Collects every top-level `rel` declaration name inside a canonical 5-in-1 Lion program. */
 export const collectParsedDeclarations = (
   expr: unknown,
-  acc: {
-    readonly defines: Set<string>;
-    readonly relations: Set<string>;
-    readonly schemas: Set<string>;
-  } = { defines: new Set(), relations: new Set(), schemas: new Set() }
+  acc: { readonly relations: Set<string> } = { relations: new Set() }
 ): ParsedDeclarations => {
   if (Array.isArray(expr) && expr.length > 0) {
     const head = expr[0];
-    if (head === "relation" && typeof expr[1] === "string") {
+    if (head === "rel" && typeof expr[1] === "string") {
       acc.relations.add(expr[1]);
-    } else if (head === "schema") {
-      collectSchemaNames(expr, acc.schemas);
-    } else if (
-      head === "define" &&
-      typeof expr[1] === "string" &&
-      isPlainRecord(expr[3]) &&
-      expr[3].persist === true
-    ) {
-      acc.defines.add(expr[1]);
     } else if (head === "begin") {
       for (let i = 1; i < expr.length; i += 1) {
         collectParsedDeclarations(expr[i], acc);
@@ -110,10 +84,8 @@ export const collectParsedDeclarations = (
     }
   }
   return {
-    allNames: new Set([...acc.relations, ...acc.schemas, ...acc.defines]),
-    defines: acc.defines,
+    allNames: new Set(acc.relations),
     relations: acc.relations,
-    schemas: acc.schemas,
   };
 };
 
@@ -125,7 +97,7 @@ const exprReferencesAnyName = (
     return names.has(expr);
   }
   if (Array.isArray(expr)) {
-    if (expr[0] === "quote") {
+    if (expr[0] === "quote" || expr[0] === "rat") {
       return false;
     }
     return expr.some((item) => exprReferencesAnyName(item, names));
@@ -136,40 +108,29 @@ const exprReferencesAnyName = (
   return false;
 };
 
-const filterSchemaForm = (
-  form: readonly unknown[],
-  replacedSchemas: ReadonlySet<string>
-): readonly unknown[] | null => {
-  const kept: unknown[] = ["schema"];
-  for (let i = 1; i + 1 < form.length; i += 2) {
-    const name = form[i];
-    if (typeof name === "string" && replacedSchemas.has(name)) {
-      continue;
-    }
-    kept.push(name, form[i + 1]);
+const ruleHeadRelation = (form: readonly unknown[]): string | undefined => {
+  const head = form[2];
+  if (!Array.isArray(head) || head.length === 0) {
+    return undefined;
   }
-  return kept.length > 1 ? kept : null;
+  if (
+    head[0] === "exists" &&
+    Array.isArray(head[2]) &&
+    typeof head[2][0] === "string"
+  ) {
+    return head[2][0];
+  }
+  return typeof head[0] === "string" && head[0] !== "=" ? head[0] : undefined;
 };
 
 const definedNamesOfForm = (form: readonly unknown[]): readonly string[] => {
   const head = form[0];
-  if (
-    (head === "relation" || head === "define") &&
-    typeof form[1] === "string"
-  ) {
+  if (head === "rel" && typeof form[1] === "string") {
     return [form[1]];
   }
-  if (head === "schema") {
-    const names = new Set<string>();
-    collectSchemaNames(form, names);
-    return [...names];
-  }
-  if (
-    head === "rule" &&
-    Array.isArray(form[1]) &&
-    typeof form[1][0] === "string"
-  ) {
-    return [form[1][0]];
+  if (head === "rule") {
+    const target = ruleHeadRelation(form);
+    return target === undefined ? [] : [target];
   }
   return [];
 };
@@ -179,29 +140,15 @@ const isFormDroppedByReplacement = (
   replaced: ParsedDeclarations
 ): boolean => {
   const head = form[0];
-  if (head === "relation" && typeof form[1] === "string") {
+  if (head === "rel" && typeof form[1] === "string") {
     return replaced.relations.has(form[1]);
   }
-  if (head === "define" && typeof form[1] === "string") {
-    return replaced.defines.has(form[1]);
+  if (head === "fact" && typeof form[1] === "string") {
+    return replaced.relations.has(form[1]);
   }
   if (head === "rule") {
-    return definedNamesOfForm(form).some((n) => replaced.relations.has(n));
-  }
-  if (head === "invariant") {
-    return exprReferencesAnyName(form[1], replaced.relations);
-  }
-  return false;
-};
-
-const schemaShapesDependOn = (
-  form: readonly unknown[],
-  deferred: ReadonlySet<string>
-): boolean => {
-  for (let i = 2; i < form.length; i += 2) {
-    if (exprReferencesAnyName(form[i], deferred)) {
-      return true;
-    }
+    const target = ruleHeadRelation(form);
+    return target !== undefined && replaced.relations.has(target);
   }
   return false;
 };
@@ -211,25 +158,8 @@ const formDependsOnSet = (
   deferred: ReadonlySet<string>
 ): boolean => {
   const head = form[0];
-  if (head === "relation") {
-    const opts = form[3];
-    return (
-      isPlainRecord(opts) &&
-      isPlainRecord(opts.merge) &&
-      exprReferencesAnyName(opts.merge, deferred)
-    );
-  }
-  if (head === "define") {
-    return exprReferencesAnyName(form[2], deferred);
-  }
-  if (head === "schema") {
-    return schemaShapesDependOn(form, deferred);
-  }
   if (head === "rule") {
-    return exprReferencesAnyName(form.slice(1), deferred);
-  }
-  if (head === "invariant") {
-    return exprReferencesAnyName(form[1], deferred);
+    return exprReferencesAnyName(form.slice(2), deferred);
   }
   return false;
 };
@@ -258,7 +188,7 @@ const propagateDeferredNames = (
   }
 };
 
-/** Partitions a serialized database snapshot into `before` (untouched declarations, facts, and independent rules/invariants) and `after` (surviving forms transitively referencing replaced relations/schemas/defines to replay after `parsed`). */
+/** Partitions a serialized canonical database snapshot into `before` (untouched declarations, facts, and independent rules) and `after` (surviving forms transitively referencing replaced relations to replay after `parsed`). */
 export const partitionPreservedSnapshot = (
   snapshotProgram: unknown,
   replaced: ParsedDeclarations
@@ -276,13 +206,6 @@ export const partitionPreservedSnapshot = (
       surviving.push(form);
       continue;
     }
-    if (form[0] === "schema") {
-      const keptSchema = filterSchemaForm(form, replaced.schemas);
-      if (keptSchema !== null) {
-        surviving.push(keptSchema);
-      }
-      continue;
-    }
     if (isFormDroppedByReplacement(form, replaced)) {
       continue;
     }
@@ -297,28 +220,11 @@ export const partitionPreservedSnapshot = (
       before.push(form);
       continue;
     }
-    if (form[0] === "fact") {
-      const beforeFacts: unknown[] = [];
-      const afterFacts: unknown[] = [];
-      for (const item of form.slice(1)) {
-        const rel =
-          Array.isArray(item) && typeof item[0] === "string"
-            ? item[0]
-            : undefined;
-        if (rel !== undefined && replaced.relations.has(rel)) {
-          continue;
-        }
-        if (rel !== undefined && deferred.has(rel)) {
-          afterFacts.push(item);
-        } else {
-          beforeFacts.push(item);
-        }
-      }
-      if (beforeFacts.length > 0) {
-        before.push(["fact", ...beforeFacts]);
-      }
-      if (afterFacts.length > 0) {
-        after.push(["fact", ...afterFacts]);
+    if (form[0] === "fact" && typeof form[1] === "string") {
+      if (deferred.has(form[1])) {
+        after.push(form);
+      } else {
+        before.push(form);
       }
       continue;
     }

@@ -6,7 +6,7 @@ import { lowerUiToVNode } from "./lower-ui.ts";
 import { isUiNode, type UiNode } from "./types.ts";
 import { escapeHtml, escapeHtmlAttr, vnodeToHtml } from "./vdom.ts";
 
-export { makeUiBindings } from "./bindings.ts";
+export { makeUiBindings, makeUiKernelBindings } from "./bindings.ts";
 export { parseInlineProse } from "./render-rich.ts";
 export {
   isPropsRecord,

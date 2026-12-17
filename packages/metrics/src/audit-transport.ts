@@ -1,6 +1,5 @@
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { Schema } from "effect";
 import { requireCoverage } from "./coverage.ts";
 import {
   AUDIT_VERDICT_JSON_SCHEMA,
@@ -49,30 +48,52 @@ const schema = {
   required: [...AUDIT_VERDICT_JSON_SCHEMA.required, "receipt", "reviewed"],
 };
 const enums = schema.properties.findings.items.properties;
-export const isAuditVerdict = Schema.is(
-  Schema.Struct({
-    findings: Schema.Array(
-      Schema.Struct({
-        category: Schema.Literals(enums.category.enum),
-        decision_id: Schema.optional(Schema.String),
-        diff_excerpt: Schema.String,
-        explanation: Schema.String,
-        file: Schema.String,
-        severity: Schema.Literals(enums.severity.enum),
-        symbol_or_line: Schema.String,
-      })
-    ),
-    observed_in_diff: Schema.Array(
-      Schema.Struct({
-        choice_summary: Schema.String,
-        diff_excerpt: Schema.String,
-        file: Schema.String,
-        limitation_or_risk: Schema.String,
-      })
-    ),
-    summary: Schema.String,
-  })
-);
+const VALID_CATEGORIES = new Set<string>(enums.category.enum);
+const VALID_SEVERITIES = new Set<string>(enums.severity.enum);
+
+const isRecord = (x: unknown): x is Record<string, unknown> =>
+  typeof x === "object" && x !== null && !Array.isArray(x);
+
+export const isAuditVerdict = (x: unknown): x is RawAuditVerdict => {
+  if (!isRecord(x)) {
+    return false;
+  }
+  if (
+    typeof x.summary !== "string" ||
+    !Array.isArray(x.findings) ||
+    !Array.isArray(x.observed_in_diff)
+  ) {
+    return false;
+  }
+  for (const f of x.findings) {
+    if (
+      !isRecord(f) ||
+      typeof f.category !== "string" ||
+      !VALID_CATEGORIES.has(f.category) ||
+      (f.decision_id !== undefined && typeof f.decision_id !== "string") ||
+      typeof f.diff_excerpt !== "string" ||
+      typeof f.explanation !== "string" ||
+      typeof f.file !== "string" ||
+      typeof f.severity !== "string" ||
+      !VALID_SEVERITIES.has(f.severity) ||
+      typeof f.symbol_or_line !== "string"
+    ) {
+      return false;
+    }
+  }
+  for (const o of x.observed_in_diff) {
+    if (
+      !isRecord(o) ||
+      typeof o.choice_summary !== "string" ||
+      typeof o.diff_excerpt !== "string" ||
+      typeof o.file !== "string" ||
+      typeof o.limitation_or_risk !== "string"
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
 
 const footer = "End of input. Return exactly the following value in receipt";
 const flags = [

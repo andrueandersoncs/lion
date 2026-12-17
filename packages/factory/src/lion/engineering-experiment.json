@@ -1,16 +1,129 @@
 [
   "begin",
-  ["relation","batch",["id"],{"key":["id"]}],
-  ["relation","arm",["id","variant","model","cases","correct","false_credit","bytes","ms","tokens","completed"],{"key":["id","variant"]}],
-  ["relation","pair",["id","gain","unsafe","extra_bytes","extra_ms","extra_tokens"]],
-  ["relation","unknown_batch",["id"]],
-  ["relation","harms",["id"]],
-  ["relation","helps",["id"]],
-  ["relation","costlier",["id"]],
-  ["rule",["pair","?i",["number/subtract","?b","?a"],["number/subtract","?y","?x"],["number/subtract","?p","?q"],["number/subtract","?n","?m"],["number/subtract","?k","?j"]],["batch","?i"],["arm","?i","control","?model","?c","?a","?x","?q","?m","?j",true],["arm","?i","method","?model","?c","?b","?y","?p","?n","?k",true],["number/greaterThan","?c",0],["value/integer?","?j"],["value/integer?","?k"],["number/greaterThan","?j",0],["number/greaterThan","?k",0],["number/greaterThan","?p",0],["number/greaterThan","?q",0],["number/greaterThan","?n",0],["number/greaterThan","?m",0],["number/greaterThanOrEqualTo","?a",0],["number/greaterThanOrEqualTo","?b",0],["number/greaterThanOrEqualTo","?x",0],["number/greaterThanOrEqualTo","?y",0],["number/lessThanOrEqualTo",["number/add","?a","?x"],"?c"],["number/lessThanOrEqualTo",["number/add","?b","?y"],"?c"]],
-  ["rule",["unknown_batch","?i"],["batch","?i"],["not",["pair","?i","?_","?_","?_","?_","?_"]]],
-  ["rule",["harms","?i"],["pair","?i","?g","?u","?_","?_","?_"],["or",["number/lessThan","?g",0],["number/greaterThan","?u",0]]],
-  ["rule",["helps","?i"],["pair","?i","?g","?u","?_","?_","?_"],["or",["number/greaterThan","?g",0],["number/lessThan","?u",0]]],
-  ["rule",["costlier","?i"],["pair","?i","?_","?_","?bytes","?ms","?tokens"],["or",["number/greaterThan","?bytes",0],["number/greaterThan","?ms",0],["number/greaterThan","?tokens",0]]],
-  {"incomplete":["find","?id",["unknown_batch","?id"]],"pairs":["query",["pair","?id","?gain","?falseCredits","?promptBytes","?milliseconds","?tokens"]],"assessment":["cond",[["or",["not",["batch","?_"]],["unknown_batch","?_"]],"unknown"],[["harms","?_"],"investigate regression"],[["and",["helps","?_"],["costlier","?_"]],"weigh gain against cost"],[["helps","?_"],"replicate gain"],[["costlier","?_"],"prune overhead"],["else","no demonstrated gain"]]}
+  ["rel", "$rel_key", ["quote", ["str", "any"]]],
+  ["rel", "batch", ["quote", ["any"]]],
+  ["rel", "arm", ["quote", ["any", "any", "any", "any", "any", "any", "any", "any", "any", "any"]]],
+  ["rel", "pair", ["quote", ["any", "any", "any", "any", "any", "any"]]],
+  ["rel", "has_pair", ["quote", ["any"]]],
+  ["rel", "unknown_batch", ["quote", ["any"]]],
+  ["rel", "harms", ["quote", ["any"]]],
+  ["rel", "helps", ["quote", ["any"]]],
+  ["rel", "costlier", ["quote", ["any"]]],
+  ["fact", "$rel_key", ["quote", "batch"], ["quote", [0]]],
+  ["fact", "$rel_key", ["quote", "arm"], ["quote", [0, 1]]],
+  [
+    "rule",
+    "r_pair",
+    ["pair", "?i", "?gain", "?unsafe", "?extra_bytes", "?extra_ms", "?extra_tokens"],
+    ["batch", "?i"],
+    ["arm", "?i", ["quote", "control"], "?model", "?c", "?a", "?x", "?q", "?m", "?j", true],
+    ["arm", "?i", ["quote", "method"], "?model", "?c", "?b", "?y", "?p", "?n", "?k", true],
+    ["when", [">", "?c", 0]],
+    ["when", ["int?", "?j"]],
+    ["when", ["int?", "?k"]],
+    ["when", [">", "?j", 0]],
+    ["when", [">", "?k", 0]],
+    ["when", [">", "?p", 0]],
+    ["when", [">", "?q", 0]],
+    ["when", [">", "?n", 0]],
+    ["when", [">", "?m", 0]],
+    ["when", [">=", "?a", 0]],
+    ["when", [">=", "?b", 0]],
+    ["when", [">=", "?x", 0]],
+    ["when", [">=", "?y", 0]],
+    ["when", ["<=", ["+", "?a", "?x"], "?c"]],
+    ["when", ["<=", ["+", "?b", "?y"], "?c"]],
+    ["bind", "?gain", ["-", "?b", "?a"]],
+    ["bind", "?unsafe", ["-", "?y", "?x"]],
+    ["bind", "?extra_bytes", ["-", "?p", "?q"]],
+    ["bind", "?extra_ms", ["-", "?n", "?m"]],
+    ["bind", "?extra_tokens", ["-", "?k", "?j"]]
+  ],
+  ["rule", "r_has_pair", ["has_pair", "?i"], ["pair", "?i", "?_", "?_", "?_", "?_", "?_"]],
+  ["rule", "r_unknown_batch", ["unknown_batch", "?i"], ["batch", "?i"], ["not", ["has_pair", "?i"]]],
+  [
+    "rule",
+    "r_harms",
+    ["harms", "?i"],
+    ["pair", "?i", "?g", "?u", "?_", "?_", "?_"],
+    ["when", ["if", ["<", "?g", 0], true, [">", "?u", 0]]]
+  ],
+  [
+    "rule",
+    "r_helps",
+    ["helps", "?i"],
+    ["pair", "?i", "?g", "?u", "?_", "?_", "?_"],
+    ["when", ["if", [">", "?g", 0], true, ["<", "?u", 0]]]
+  ],
+  [
+    "rule",
+    "r_costlier",
+    ["costlier", "?i"],
+    ["pair", "?i", "?_", "?_", "?bytes", "?ms", "?tokens"],
+    ["when", ["if", [">", "?bytes", 0], true, ["if", [">", "?ms", 0], true, [">", "?tokens", 0]]]]
+  ],
+  [
+    "let",
+    [
+      ["batches", ["query", ["batch", "?id"]]],
+      ["unknownRows", ["query", ["unknown_batch", "?id"]]],
+      ["pairRows", ["query", ["pair", "?id", "?gain", "?falseCredits", "?promptBytes", "?milliseconds", "?tokens"]]],
+      ["harmRows", ["query", ["harms", "?id"]]],
+      ["helpRows", ["query", ["helps", "?id"]]],
+      ["costRows", ["query", ["costlier", "?id"]]],
+      [
+        "incomplete",
+        ["map", ["fn", ["r"], ["get", "r", ["quote", "?id"]]], "unknownRows"]
+      ],
+      [
+        "pairs",
+        [
+          "map",
+          [
+            "fn",
+            ["r"],
+            {
+              "id": ["get", "r", ["quote", "?id"]],
+              "gain": ["get", "r", ["quote", "?gain"]],
+              "falseCredits": ["get", "r", ["quote", "?falseCredits"]],
+              "promptBytes": ["get", "r", ["quote", "?promptBytes"]],
+              "milliseconds": ["get", "r", ["quote", "?milliseconds"]],
+              "tokens": ["get", "r", ["quote", "?tokens"]]
+            }
+          ],
+          "pairRows"
+        ]
+      ],
+      [
+        "assessment",
+        [
+          "if",
+          ["if", ["=", ["len", "batches"], 0], true, [">", ["len", "unknownRows"], 0]],
+          ["quote", "unknown"],
+          [
+            "if",
+            [">", ["len", "harmRows"], 0],
+            ["quote", "investigate regression"],
+            [
+              "if",
+              ["if", [">", ["len", "helpRows"], 0], [">", ["len", "costRows"], 0], false],
+              ["quote", "weigh gain against cost"],
+              [
+                "if",
+                [">", ["len", "helpRows"], 0],
+                ["quote", "replicate gain"],
+                [
+                  "if",
+                  [">", ["len", "costRows"], 0],
+                  ["quote", "prune overhead"],
+                  ["quote", "no demonstrated gain"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    { "incomplete": "incomplete", "pairs": "pairs", "assessment": "assessment" }
+  ]
 ]

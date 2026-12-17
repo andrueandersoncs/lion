@@ -36,7 +36,7 @@ export const programOf = (steps, versions) => [
   versions(
     watchedPaths(steps.flatMap((step) => (Array.isArray(step) ? step : [])))
   ),
-  "replayed",
+  ["quote", "replayed"],
 ];
 
 const replayTempNonce = () =>

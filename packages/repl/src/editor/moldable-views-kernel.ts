@@ -1,12 +1,5 @@
-// Generated from specs/repl/moldable-views-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified inversion-of-control contextual inspector predicate matching, priority ranking, and verdict tone classification kernel for @lionlang/repl.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] matchesMoldableRule requires row count, required keys, optional any-of keys, and numeric columns when demanded (proved: true, proof/valid?: true)
- * - [prove] computeViewMatchScore is always non-negative for non-negative inputs and respects priority dominance (proved: true, proof/valid?: true)
- * - [prove] selectPrimaryMoldableKind enforces strict specificity ordering down to raw fallback (proved: true, proof/valid?: true)
- * - [prove] classifyVerdictTone maps research and operational verdicts consistently (proved: true, proof/valid?: true)
+ * Inversion-of-control contextual inspector predicate matching, priority ranking, and verdict tone classification for @lionlang/repl.
  */
 
 export type MoldableViewKind = "custom_declared" | "caveat_audit" | "graph_edges" | "timeline" | "metric_bars" | "relational_table" | "key_value_card";

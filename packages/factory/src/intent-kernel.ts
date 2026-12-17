@@ -1,4 +1,3 @@
-// Generated from specs/factory/intent-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Formally verified pure kernel for user-intent polarity/scope classification, bounded monotonic confidence scoring (basis points), conflict/supersession decisions, and secret-bearing excerpt redaction.
  *

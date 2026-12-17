@@ -1,238 +1,326 @@
 [
-  "begin",
+  "let",
   [
-    "define",
-    "GENERATED_BANNER",
-    "<!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->"
-  ],
-  [
-    "define",
-    "prose-text",
     [
-      "lambda",
-      ["v"],
+      "GENERATED_BANNER",
       [
-        "cond",
-        [["value/array?", "v"], ["string/join", "v", "\n"]],
-        ["else", "v"]
+        "quote",
+        "<!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->"
       ]
-    ]
-  ],
-  [
-    "define",
-    "render-guideline-bullet",
-    [
-      "lambda",
-      ["g"],
-      [
-        "string/concat",
-        "- **[",
-        ["object/get", "g", "title"],
-        "](",
-        ["object/get", "g", "anchor"],
-        ")**: read it ",
-        ["object/get", "g", "read_before"],
-        ". ",
-        ["object/get", "g", "summary"]
-      ]
-    ]
-  ],
-  [
-    "define",
-    "guideline-rows",
-    [
-      "query",
-      [
-        "guideline",
-        "?id",
-        "?title",
-        "?filename",
-        "?anchor",
-        "?read_before",
-        "?summary",
-        "?body",
-        "?sort_order"
-      ],
-      { "order": "sort_order" }
-    ]
-  ],
-  [
-    "define",
-    "guidelines-list",
-    [
-      "string/join",
-      ["array/map", "guideline-rows", "render-guideline-bullet"],
-      "\n"
-    ]
-  ],
-  [
-    "define",
-    "core-spec-stat",
-    ["find", "?v", ["repo_stat", "core_spec_summary", "?v"]]
-  ],
-  [
-    "define",
-    "core-spec-summary",
-    [
-      "cond",
-      [
-        ["number/greaterThan", ["array/length", "core-spec-stat"], 0],
-        ["array/at", "core-spec-stat", 0]
-      ],
-      [
-        "else",
-        "its core modules are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a thin TypeScript host boundary"
-      ]
-    ]
-  ],
-  [
-    "define",
-    "legacy-before",
-    ["find", "?v", ["agents_config", "agents_before_guidelines", "?v"]]
-  ],
-  [
-    "define",
-    "overview-tail",
-    ["find", "?v", ["agents_config", "agents_overview_tail", "?v"]]
-  ],
-  [
-    "define",
-    "agents-before",
-    [
-      "cond",
-      [
-        ["number/greaterThan", ["array/length", "legacy-before"], 0],
-        ["prose-text", ["array/at", "legacy-before", 0]]
-      ],
-      [
-        "else",
-        [
-          "string/concat",
-          "# AGENTS.md - Developer Guidelines for Lion Project\n\nThis document gives the essential rules, commands, and guideline index for coding agents working on Lion.\n\n## Project Overview\n\nLion is a TypeScript monorepo. Its two main packages are:\n- **@lionlang/core**: Core library built with Effect v4 for functional programming; ",
-          "core-spec-summary",
-          " (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))\n",
-          ["prose-text", ["array/at", "overview-tail", 0]]
-        ]
-      ]
-    ]
-  ],
-  [
-    "define",
-    "agents-after",
+    ],
     [
       "prose-text",
       [
-        "array/at",
-        ["find", "?v", ["agents_config", "agents_after_guidelines", "?v"]],
-        0
-      ]
-    ]
-  ],
-  [
-    "define",
-    "instructions",
-    ["array/at", ["find", "?v", ["agents_config", "project_instructions", "?v"]], 0, ["quote", []]]
-  ],
-  [
-    "define",
-    "render-instruction",
-    ["lambda", ["row"], ["string/concat", "- ", ["object/get", "row", "id"], " ", ["object/get", "row", "statement"]]]
-  ],
-  [
-    "define",
-    "agents-shared-body",
-    [
-      "string/concat",
-      "agents-before",
-      "\n\n## Project instructions from factory/project.json\n\n",
-      ["string/join", ["array/map", "instructions", "render-instruction"], "\n"],
-      "\n\n## Guidelines\n\n> **IMPORTANT**: Read the matching guideline in [`guidelines/`](guidelines/) in full before starting that kind of work (generated from `docs-model/repo/guidelines.json`).\n\n",
-      "guidelines-list",
-      "\n\nKeep `AGENTS.md` and `CLAUDE.md` under 200 lines each; `CLAUDE.md` auto-replicates from this ontology on `bun run docs`.\n\n",
-      "agents-after",
-      "\n"
-    ]
-  ],
-  [
-    "define",
-    "agents-md",
-    ["string/concat", "GENERATED_BANNER", "\n\n", "agents-shared-body"]
-  ],
-  [
-    "define",
-    "claude-override",
-    ["find", "?v", ["agents_config", "claude_body", "?v"]]
-  ],
-  [
-    "define",
-    "claude-md",
-    [
-      "cond",
-      [
-        ["number/greaterThan", ["array/length", "claude-override"], 0],
+        "fn",
+        ["v"],
         [
-          "string/concat",
-          "GENERATED_BANNER",
-          "\n\n",
-          ["prose-text", ["array/at", "claude-override", 0]]
+          "if",
+          ["=", ["typeof", "v"], ["quote", "arr"]],
+          ["str/join", "v", ["quote", "\n"]],
+          "v"
         ]
-      ],
+      ]
+    ],
+    [
+      "insert-by",
       [
-        "else",
+        "fn",
+        ["k", "row", "sorted"],
         [
-          "string/concat",
+          "let",
+          [
+            [
+              "res",
+              [
+                "fold",
+                [
+                  "fn",
+                  ["st", "el"],
+                  [
+                    "let",
+                    [
+                      ["out", ["get", "st", ["quote", "out"]]],
+                      ["done", ["get", "st", ["quote", "done"]]]
+                    ],
+                    [
+                      "if",
+                      [
+                        "and",
+                        ["not", "done"],
+                        ["<", ["get", "row", "k"], ["get", "el", "k"]]
+                      ],
+                      {
+                        "done": true,
+                        "out": ["concat", "out", ["list", "row", "el"]]
+                      },
+                      {
+                        "done": "done",
+                        "out": ["concat", "out", ["list", "el"]]
+                      }
+                    ]
+                  ]
+                ],
+                { "done": false, "out": ["quote", []] },
+                "sorted"
+              ]
+            ]
+          ],
+          [
+            "if",
+            ["get", "res", ["quote", "done"]],
+            ["get", "res", ["quote", "out"]],
+            ["concat", ["get", "res", ["quote", "out"]], ["list", "row"]]
+          ]
+        ]
+      ]
+    ],
+    [
+      "sort-by",
+      [
+        "fn",
+        ["k", "rows"],
+        [
+          "fold",
+          ["fn", ["acc", "r"], ["insert-by", "k", "r", "acc"]],
+          ["quote", []],
+          "rows"
+        ]
+      ]
+    ],
+    [
+      "first-val",
+      [
+        "fn",
+        ["rows", "fallback"],
+        [
+          "if",
+          [">", ["len", "rows"], 0],
+          ["get", ["nth", "rows", 0], ["quote", "?v"]],
+          "fallback"
+        ]
+      ]
+    ],
+    [
+      "render-guideline-bullet",
+      [
+        "fn",
+        ["g"],
+        [
+          "concat",
+          ["quote", "- **["],
+          ["get", "g", ["quote", "?title"]],
+          ["quote", "]("],
+          ["get", "g", ["quote", "?anchor"]],
+          ["quote", ")**: read it "],
+          ["get", "g", ["quote", "?read_before"]],
+          ["quote", ". "],
+          ["get", "g", ["quote", "?summary"]]
+        ]
+      ]
+    ],
+    [
+      "guideline-rows",
+      [
+        "sort-by",
+        ["quote", "?sort_order"],
+        [
+          "query",
+          [
+            "guideline",
+            "?id",
+            "?title",
+            "?filename",
+            "?anchor",
+            "?read_before",
+            "?summary",
+            "?body",
+            "?sort_order"
+          ]
+        ]
+      ]
+    ],
+    [
+      "guidelines-list",
+      [
+        "str/join",
+        ["map", "render-guideline-bullet", "guideline-rows"],
+        ["quote", "\n"]
+      ]
+    ],
+    [
+      "core-summary-rows",
+      ["query", ["repo_stat", ["quote", "core_summary"], "?v"]]
+    ],
+    [
+      "core-summary",
+      [
+        "first-val",
+        "core-summary-rows",
+        [
+          "quote",
+          "Unified 5-in-1 TypeScript kernel (zero runtime dependencies, zero self-hosting) mapped 1:1 to the Lean 4.21.0 verified foundation in `.lion/proofs/kernel-v2/`"
+        ]
+      ]
+    ],
+    [
+      "legacy-before",
+      ["query", ["agents_config", ["quote", "agents_before_guidelines"], "?v"]]
+    ],
+    [
+      "overview-tail",
+      ["query", ["agents_config", ["quote", "agents_overview_tail"], "?v"]]
+    ],
+    [
+      "agents-before",
+      [
+        "if",
+        [">", ["len", "legacy-before"], 0],
+        ["prose-text", ["first-val", "legacy-before", ["quote", ""]]],
+        [
+          "concat",
+          [
+            "quote",
+            "# AGENTS.md - Developer Guidelines for Lion Project\n\nThis document gives the essential rules, commands, and guideline index for coding agents working on Lion.\n\n## Project Overview\n\nLion is a TypeScript monorepo. Its two main packages are:\n- **@lionlang/core**: "
+          ],
+          "core-summary",
+          ["quote", "\n"],
+          ["prose-text", ["first-val", "overview-tail", ["quote", ""]]]
+        ]
+      ]
+    ],
+    [
+      "agents-after",
+      [
+        "prose-text",
+        [
+          "first-val",
+          [
+            "query",
+            ["agents_config", ["quote", "agents_after_guidelines"], "?v"]
+          ],
+          ["quote", ""]
+        ]
+      ]
+    ],
+    [
+      "instructions",
+      [
+        "first-val",
+        [
+          "query",
+          ["agents_config", ["quote", "project_instructions"], "?v"]
+        ],
+        ["quote", []]
+      ]
+    ],
+    [
+      "render-instruction",
+      [
+        "fn",
+        ["row"],
+        [
+          "concat",
+          ["quote", "- "],
+          ["get", "row", ["quote", "id"]],
+          ["quote", " "],
+          ["get", "row", ["quote", "statement"]]
+        ]
+      ]
+    ],
+    [
+      "agents-shared-body",
+      [
+        "concat",
+        "agents-before",
+        ["quote", "\n\n## Project instructions from factory/project.json\n\n"],
+        [
+          "str/join",
+          ["map", "render-instruction", "instructions"],
+          ["quote", "\n"]
+        ],
+        [
+          "quote",
+          "\n\n## Guidelines\n\n> **IMPORTANT**: Read the matching guideline in [`guidelines/`](guidelines/) in full before starting that kind of work (generated from `docs-model/repo/guidelines.json`).\n\n"
+        ],
+        "guidelines-list",
+        [
+          "quote",
+          "\n\nKeep `AGENTS.md` and `CLAUDE.md` under 200 lines each; `CLAUDE.md` auto-replicates from this ontology on `bun run docs`.\n\n"
+        ],
+        "agents-after",
+        ["quote", "\n"]
+      ]
+    ],
+    [
+      "agents-md",
+      ["concat", "GENERATED_BANNER", ["quote", "\n\n"], "agents-shared-body"]
+    ],
+    [
+      "claude-override",
+      ["query", ["agents_config", ["quote", "claude_body"], "?v"]]
+    ],
+    [
+      "claude-md",
+      [
+        "if",
+        [">", ["len", "claude-override"], 0],
+        [
+          "concat",
           "GENERATED_BANNER",
-          "\n\n# CLAUDE.md\n\n",
+          ["quote", "\n\n"],
+          ["prose-text", ["first-val", "claude-override", ["quote", ""]]]
+        ],
+        [
+          "concat",
+          "GENERATED_BANNER",
+          ["quote", "\n\n# CLAUDE.md\n\n"],
           "agents-shared-body"
         ]
       ]
-    ]
-  ],
-  [
-    "define",
-    "readme-rows",
+    ],
     [
-      "query",
-      ["readme_section", "?seq", "?_title", "?body"],
-      { "order": "seq" }
-    ]
-  ],
-  [
-    "define",
-    "readme-md",
-    [
-      "string/concat",
-      "GENERATED_BANNER",
-      "\n\n",
+      "readme-rows",
       [
-        "string/join",
-        [
-          "array/map",
-          "readme-rows",
-          ["lambda", ["r"], ["prose-text", ["object/get", "r", "body"]]]
-        ],
-        "\n"
+        "sort-by",
+        ["quote", "?seq"],
+        ["query", ["readme_section", "?seq", "?_", "?body"]]
       ]
-    ]
-  ],
-  [
-    "define",
-    "guideline-files",
+    ],
     [
-      "array/map",
-      "guideline-rows",
+      "readme-md",
       [
-        "lambda",
-        ["g"],
-        {
-          "content": [
-            "string/concat",
-            "GENERATED_BANNER",
-            "\n\n",
-            ["prose-text", ["object/get", "g", "body"]]
+        "concat",
+        "GENERATED_BANNER",
+        ["quote", "\n\n"],
+        [
+          "str/join",
+          [
+            "map",
+            ["fn", ["r"], ["prose-text", ["get", "r", ["quote", "?body"]]]],
+            "readme-rows"
           ],
-          "path": ["object/get", "g", "anchor"]
-        }
+          ["quote", "\n"]
+        ]
+      ]
+    ],
+    [
+      "guideline-files",
+      [
+        "map",
+        [
+          "fn",
+          ["g"],
+          {
+            "content": [
+              "concat",
+              "GENERATED_BANNER",
+              ["quote", "\n\n"],
+              ["prose-text", ["get", "g", ["quote", "?body"]]]
+            ],
+            "path": ["get", "g", ["quote", "?anchor"]]
+          }
+        ],
+        "guideline-rows"
       ]
     ]
   ],

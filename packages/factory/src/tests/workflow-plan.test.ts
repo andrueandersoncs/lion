@@ -8,8 +8,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { evalLionSync } from "@lionlang/core";
 import { Effect, Schema } from "effect";
+import { evalLionSync } from "../lion-runtime.ts";
 import { planHole } from "../plan-domains.ts";
 import { planWorkflow, verifyWorkflow } from "../plan-workflow.ts";
 import { runLocalHealthScout } from "../scout.ts";
@@ -79,13 +79,9 @@ describe("repair contracts", () => {
     ({ negative }) => {
       const factor = negative ? -2 : 2;
       const expression = [
-        "lambda",
+        "fn",
         ["x"],
-        [
-          "number/add",
-          ["number/multiply", "x", ["func/hole", "factor", "number"]],
-          ["func/hole", "offset", "number"],
-        ],
+        ["+", ["*", "x", ["hole", "factor:number"]], ["hole", "offset:number"]],
       ];
       const cases = [
         { args: [0], expected: 3 },

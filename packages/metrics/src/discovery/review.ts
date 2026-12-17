@@ -46,19 +46,27 @@ const inspect = ({ path, text }: Source) => {
         if (!isArrayLiteralExpression(item)) {
           continue;
         }
-        const [head, arg] = item.elements;
+        const [head, arg, third] = item.elements;
         if (!(head && isStringLiteral(head) && arg)) {
           continue;
         }
-        if (head.text === "relation" && isStringLiteral(arg)) {
+        if (
+          (head.text === "relation" || head.text === "rel") &&
+          isStringLiteral(arg)
+        ) {
           relations.set(item.getStart(tree), {
             name: arg.text,
             end: item.end,
             header: arg.end,
           });
         }
-        if (head.text === "rule" && isArrayLiteralExpression(arg)) {
-          const name = arg.elements[0];
+        if (head.text === "rule") {
+          const ruleHead = isArrayLiteralExpression(arg)
+            ? arg
+            : isStringLiteral(arg) && third && isArrayLiteralExpression(third)
+              ? third
+              : undefined;
+          const name = ruleHead?.elements[0];
           if (name && isStringLiteral(name)) {
             rules.set(item.getStart(tree), name.text);
           }

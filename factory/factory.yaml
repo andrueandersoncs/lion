@@ -2,8 +2,9 @@ schemaVersion: "0.1"
 name: lion-software-factory
 description: >-
   Open Factory Spec v0.1 software factory for the Lion programming language,
-  powered by Lion verified-kernel specs, non-vacuous formal proofs, live
-  proof/trace conformance, and a continuously updated user-intent fact database.
+  powered by the unified 5-in-1 Lion mathematical kernel, non-vacuous formal
+  proofs, live proof/trace conformance, and a continuously updated user-intent
+  fact database.
 
 codeForges:
   - github
@@ -46,23 +47,24 @@ blueprint:
       worker: triage
       outputs: >-
         Scope classification, relevant Lion context output, matching active
-        intents from factory/project.json, and affected specs/packages.
+        intents from factory/project.json, and affected modules/packages.
       prompt:
         file: stages/triage.md
       to:
         - stage: spec
           x-lion-on: success
-          when: Scoped engineering work requiring verified-kernel specs, proofs, or code changes.
+          when: Scoped engineering work requiring Lion kernel models, proofs, or code changes.
         - stage: end
           x-lion-on: answered
           when: Out-of-scope request or pure informational question answered directly.
 
     spec:
       worker: architect
-      inputs: Triage context, affected specs, and active user intents.
+      inputs: Triage context, affected modules, and active user intents.
       outputs: >-
-        Declarative Lion spec plan (specs/**/*.lion.json), non-vacuous theorem
-        obligations, and property-test plan.
+        Declarative Lion architecture plan (canonical 5-in-1 JSON models and
+        strict TypeScript kernels), non-vacuous theorem obligations, and
+        property-test plan.
       prompt:
         file: stages/spec.md
       gates:
@@ -83,7 +85,7 @@ blueprint:
       worker: implementer
       inputs: Approved Lion spec plan, context summary, and any review findings.
       outputs: >-
-        Updated Lion specs, regenerated targets via bun run extract --changed,
+        Updated canonical Lion JSON models and strict TypeScript modules,
         property-based tests (it.prop/it.effect.prop), and local bun run verify output.
       prompt:
         file: stages/implement.md

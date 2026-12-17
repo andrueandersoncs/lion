@@ -2,688 +2,695 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "find-missing",
-      "how-to",
-      10,
-      "Find what is missing",
+      "quote",
+      "find-missing"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    10,
+    [
+      "quote",
+      "Find what is missing"
+    ],
+    [
+      "quote",
       "Ask for things that have no matching fact, such as customers without orders or tasks without an owner."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "find-missing",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "find-missing-section-1",
-          "program": [
-            "ui/prose",
-            [
-              "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "This guide shows how to use `not` to find what lacks something."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Keep only what has no match"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Start from a relation that lists every candidate, then rule out the ones that have a match. `?_` stands for any value:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
+      "quote",
+      "find-missing"
+    ],
+    1,
     [
-      "doc_block",
-      "find-missing",
-      2,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Not",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "customer",
-              [
-                "name"
-              ]
-            ],
-            [
-              "relation",
-              "order",
-              [
-                "id",
-                "customer"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "customer",
-                "ana"
-              ],
-              [
-                "customer",
-                "bo"
-              ],
-              [
-                "customer",
-                "cy"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "order",
-                1,
-                "ana"
-              ],
-              [
-                "order",
-                2,
-                "cy"
-              ]
-            ],
-            [
-              "query",
-              [
-                "and",
-                [
-                  "customer",
-                  "?name"
-                ],
-                [
-                  "not",
-                  [
-                    "order",
-                    "?_",
-                    "?name"
-                  ]
-                ]
-              ]
-            ]
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "find-missing-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"customer\", [\"name\"]],\n  [\"relation\", \"order\", [\"id\", \"customer\"]],\n  [\"fact\", [\"customer\", \"ana\"], [\"customer\", \"bo\"], [\"customer\", \"cy\"]],\n  [\"fact\", [\"order\", 1, \"ana\"], [\"order\", 2, \"cy\"]],\n  [\"query\", [\"and\", [\"customer\", \"?name\"], [\"not\", [\"order\", \"?_\", \"?name\"]]]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "find-missing",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "find-missing-section-3",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Name the result with a rule"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "To reuse the answer, derive it into a relation of its own:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "find-missing",
-      4,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Rule with not",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "task",
-              [
-                "id"
-              ]
-            ],
-            [
-              "relation",
-              "owner",
-              [
-                "task",
-                "person"
-              ]
-            ],
-            [
-              "relation",
-              "unowned",
-              [
-                "task"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "task",
-                1
-              ],
-              [
-                "task",
-                2
-              ],
-              [
-                "task",
-                3
-              ]
-            ],
-            [
-              "fact",
-              [
-                "owner",
-                2,
-                "ana"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "unowned",
-                "?t"
-              ],
-              [
-                "task",
-                "?t"
-              ],
-              [
-                "not",
-                [
-                  "owner",
-                  "?t",
-                  "?_"
-                ]
-              ]
-            ],
-            [
-              "query",
-              [
-                "unowned",
-                "?task"
-              ],
               {
-                "order": "task"
+                "text": [
+                  "This guide shows how to use `not` to find what lacks something."
+                ]
               }
             ]
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"task\", [\"id\"]],\n  [\"relation\", \"owner\", [\"task\", \"person\"]],\n  [\"relation\", \"unowned\", [\"task\"]],\n  [\"fact\", [\"task\", 1], [\"task\", 2], [\"task\", 3]],\n  [\"fact\", [\"owner\", 2, \"ana\"]],\n  [\"rule\", [\"unowned\", \"?t\"], [\"task\", \"?t\"], [\"not\", [\"owner\", \"?t\", \"?_\"]]],\n  [\"query\", [\"unowned\", \"?task\"], {\"order\": \"task\"}]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "find-missing",
-      5,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "find-missing-section-5",
-          "program": [
-            "ui/prose",
+          [
+            "ui/heading",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Rule out a combination"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "The goal under `not` is a question of its own, so it can join relations. A variable that appears nowhere else in the query, such as `?paper` here, belongs to the question: it is not part of the answer. This finds the authors none of whose papers is cited:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "find-missing",
-      6,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Not with a join",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "author",
-              [
-                "person",
-                "paper"
-              ]
-            ],
-            [
-              "relation",
-              "cites",
-              [
-                "paper",
-                "cited"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "author",
-                "ann",
-                "p1"
-              ],
-              [
-                "author",
-                "bob",
-                "p2"
-              ],
-              [
-                "author",
-                "cyd",
-                "p3"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "cites",
-                "p1",
-                "p3"
-              ],
-              [
-                "cites",
-                "p3",
-                "p1"
-              ]
-            ],
-            [
-              "query",
-              [
-                "and",
-                [
-                  "author",
-                  "?person",
-                  "?_"
-                ],
-                [
-                  "not",
-                  [
-                    "and",
-                    [
-                      "author",
-                      "?person",
-                      "?paper"
-                    ],
-                    [
-                      "cites",
-                      "?_",
-                      "?paper"
-                    ]
-                  ]
-                ]
-              ]
+              {
+                "level": 2,
+                "text": "Keep only what has no match"
+              }
             ]
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"author\", [\"person\", \"paper\"]],\n  [\"relation\", \"cites\", [\"paper\", \"cited\"]],\n  [\"fact\", [\"author\", \"ann\", \"p1\"], [\"author\", \"bob\", \"p2\"], [\"author\", \"cyd\", \"p3\"]],\n  [\"fact\", [\"cites\", \"p1\", \"p3\"], [\"cites\", \"p3\", \"p1\"]],\n  [\"query\",\n    [\"and\", [\"author\", \"?person\", \"?_\"],\n      [\"not\", [\"and\", [\"author\", \"?person\", \"?paper\"], [\"cites\", \"?_\", \"?paper\"]]]]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "find-missing",
-      7,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "find-missing-section-7",
-          "program": [
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Give a filter its variables"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "A relation goal can find values for a variable, but a filter cannot: it needs every variable it mentions. Here nothing binds `?amount`, so Lion refuses the query:"
-                  ]
-                }
-              ]
+              {
+                "text": [
+                  "Start from a relation that lists every candidate, project a helper relation with `?_` (\"any value\") for the matches, then use `not` to rule out every candidate that matches:"
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "find-missing",
-      8,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Unsafe not",
-          "expect": "error",
-          "program": [
-            "begin",
+      "quote",
+      "find-missing"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Not",
+        "program": [
+          "begin",
+          [
+            "relation",
+            "customer",
             [
-              "relation",
+              "name"
+            ]
+          ],
+          [
+            "relation",
+            "order",
+            [
+              "id",
+              "customer"
+            ]
+          ],
+          [
+            "relation",
+            "has_order",
+            [
+              "customer"
+            ]
+          ],
+          [
+            "fact",
+            [
+              "customer",
+              "ana"
+            ],
+            [
+              "customer",
+              "bo"
+            ],
+            [
+              "customer",
+              "cy"
+            ]
+          ],
+          [
+            "fact",
+            [
               "order",
-              [
-                "id",
-                "amount"
-              ]
+              1,
+              "ana"
             ],
             [
-              "query",
-              [
-                "and",
-                [
-                  "order",
-                  "?id",
-                  "?_"
-                ],
-                [
-                  "not",
-                  [
-                    "number/greaterThan",
-                    "?amount",
-                    100
-                  ]
-                ]
-              ]
+              "order",
+              2,
+              "cy"
             ]
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"amount\"]],\n  [\"query\", [\"and\", [\"order\", \"?id\", \"?_\"], [\"not\", [\"number/greaterThan\", \"?amount\", 100]]]]]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "find-missing",
-      9,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "find-missing-section-9",
-          "program": [
-            "ui/prose",
+          [
+            "rule",
             [
-              "quote",
-              {}
+              "has_order",
+              "?name"
             ],
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Recurse through negation with well-founded semantics"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "In plain Datalog rules, a pure `not` goal can recurse through its own relation. Lion evaluates such cycles under three-valued well-founded semantics (Van Gelder's alternating fixpoint): a positive atom matches definitely true rows, `not` matches definitely false rows, and cyclic rows that are neither true nor false stay undecided:"
-                  ]
-                }
-              ]
+              "order",
+              "?_",
+              "?name"
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "find-missing",
-      10,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Win-move game (well-founded semantics)",
-          "program": [
-            "begin",
+          ],
+          [
+            "query",
             [
-              "relation",
-              "move",
+              "and",
               [
-                "from",
-                "to"
-              ]
-            ],
-            [
-              "relation",
-              "pos",
-              [
-                "node"
-              ]
-            ],
-            [
-              "relation",
-              "win",
-              [
-                "node"
-              ]
-            ],
-            [
-              "fact",
-              [
-                "move",
-                "a",
-                "b"
-              ],
-              [
-                "move",
-                "b",
-                "a"
-              ],
-              [
-                "move",
-                "b",
-                "c"
-              ],
-              [
-                "move",
-                "c",
-                "d"
-              ],
-              [
-                "move",
-                "e",
-                "f"
-              ],
-              [
-                "move",
-                "f",
-                "g"
-              ],
-              [
-                "move",
-                "g",
-                "e"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "pos",
-                "?x"
-              ],
-              [
-                "move",
-                "?x",
-                "?_"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "pos",
-                "?y"
-              ],
-              [
-                "move",
-                "?_",
-                "?y"
-              ]
-            ],
-            [
-              "rule",
-              [
-                "win",
-                "?x"
-              ],
-              [
-                "move",
-                "?x",
-                "?y"
+                "customer",
+                "?name"
               ],
               [
                 "not",
                 [
-                  "win",
-                  "?y"
+                  "has_order",
+                  "?name"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"customer\",\n    [\n      \"quote\",\n      [\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"order\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"has_order\",\n    [\n      \"quote\",\n      [\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"customer\",\n    [\n      \"quote\",\n      \"ana\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"customer\",\n    [\n      \"quote\",\n      \"bo\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"customer\",\n    [\n      \"quote\",\n      \"cy\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    1,\n    [\n      \"quote\",\n      \"ana\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    2,\n    [\n      \"quote\",\n      \"cy\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-has-order\",\n    [\n      \"has_order\",\n      \"?name\"\n    ],\n    [\n      \"order\",\n      \"?_\",\n      \"?name\"\n    ]\n  ],\n  [\n    \"query\",\n    [\n      \"customer\",\n      \"?name\"\n    ],\n    [\n      \"not\",\n      [\n        \"has_order\",\n        \"?name\"\n      ]\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "find-missing"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "find-missing-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Name the result with a rule"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "To reuse the answer, derive it into a relation of its own:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "find-missing"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Rule with not",
+        "program": [
+          "begin",
+          [
+            "relation",
+            "task",
+            [
+              "id"
+            ]
+          ],
+          [
+            "relation",
+            "owner",
+            [
+              "task",
+              "person"
+            ]
+          ],
+          [
+            "relation",
+            "has_owner",
+            [
+              "task"
+            ]
+          ],
+          [
+            "relation",
+            "unowned",
+            [
+              "task"
+            ]
+          ],
+          [
+            "fact",
+            [
+              "task",
+              1
+            ],
+            [
+              "task",
+              2
+            ],
+            [
+              "task",
+              3
+            ]
+          ],
+          [
+            "fact",
+            [
+              "owner",
+              2,
+              "ana"
+            ]
+          ],
+          [
+            "rule",
+            [
+              "has_owner",
+              "?t"
+            ],
+            [
+              "owner",
+              "?t",
+              "?_"
+            ]
+          ],
+          [
+            "rule",
+            [
+              "unowned",
+              "?t"
+            ],
+            [
+              "task",
+              "?t"
+            ],
+            [
+              "not",
+              [
+                "has_owner",
+                "?t"
+              ]
+            ]
+          ],
+          [
+            "query",
+            [
+              "unowned",
+              "?task"
+            ],
+            {
+              "order": "task"
+            }
+          ]
+        ],
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"task\",\n    [\n      \"quote\",\n      [\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"owner\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"has_owner\",\n    [\n      \"quote\",\n      [\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"unowned\",\n    [\n      \"quote\",\n      [\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"task\",\n    1\n  ],\n  [\n    \"fact\",\n    \"task\",\n    2\n  ],\n  [\n    \"fact\",\n    \"task\",\n    3\n  ],\n  [\n    \"fact\",\n    \"owner\",\n    2,\n    [\n      \"quote\",\n      \"ana\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-has-owner\",\n    [\n      \"has_owner\",\n      \"?t\"\n    ],\n    [\n      \"owner\",\n      \"?t\",\n      \"?_\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-1\",\n    [\n      \"unowned\",\n      \"?t\"\n    ],\n    [\n      \"task\",\n      \"?t\"\n    ],\n    [\n      \"not\",\n      [\n        \"has_owner\",\n        \"?t\"\n      ]\n    ]\n  ],\n  [\n    \"query\",\n    [\n      \"unowned\",\n      \"?task\"\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "find-missing"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "find-missing-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Rule out a combination"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "The goal under `not` is a question of its own, so it can join relations. A variable that appears nowhere else in the query, such as `?paper` here, belongs to the question: it is not part of the answer. This finds the authors none of whose papers is cited:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "find-missing"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Not with a join",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"author\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"cites\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"cited\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"author\",\n    [\n      \"quote\",\n      \"ann\"\n    ],\n    [\n      \"quote\",\n      \"p1\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"author\",\n    [\n      \"quote\",\n      \"bo\"\n    ],\n    [\n      \"quote\",\n      \"p2\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"cites\",\n    [\n      \"quote\",\n      \"p2\"\n    ],\n    [\n      \"quote\",\n      \"p1\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-cited\",\n    [\n      \"cited\",\n      \"?p\"\n    ],\n    [\n      \"cites\",\n      \"?_\",\n      \"?p\"\n    ]\n  ],\n  [\n    \"query\",\n    [\n      \"author\",\n      \"?person\",\n      \"?paper\"\n    ],\n    [\n      \"not\",\n      [\n        \"cited\",\n        \"?paper\"\n      ]\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "find-missing"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "find-missing-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Give a filter its variables"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A relation goal can find values for a variable, but a filter cannot: it needs every variable it mentions. Here nothing binds `?amount`, so Lion refuses the query:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "find-missing"
+    ],
+    8,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Unsafe not",
+        "expect": "error",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"edge\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-bad-wildcard\",\n    [\n      \"edge\",\n      \"?_\",\n      [\n        \"quote\",\n        \"x\"\n      ]\n    ],\n    [\n      \"not\",\n      [\n        \"edge\",\n        [\n          \"quote\",\n          \"a\"\n        ],\n        \"?_\"\n      ]\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "find-missing"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "find-missing-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Recurse through negation with well-founded semantics"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "In plain Datalog rules, a pure `not` goal can recurse through its own relation. Lion evaluates such cycles under three-valued well-founded semantics (Van Gelder's alternating fixpoint): a positive atom matches definitely true rows, `not` matches definitely false rows, and cyclic rows that are neither true nor false stay undecided:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "find-missing"
+    ],
+    10,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Win-move game (well-founded semantics)",
+        "program": [
+          "begin",
+          [
+            "relation",
+            "move",
+            [
+              "from",
+              "to"
+            ]
+          ],
+          [
+            "relation",
+            "pos",
+            [
+              "node"
+            ]
+          ],
+          [
+            "relation",
+            "win",
+            [
+              "node"
+            ]
+          ],
+          [
+            "fact",
+            [
+              "move",
+              "a",
+              "b"
+            ],
+            [
+              "move",
+              "b",
+              "a"
+            ],
+            [
+              "move",
+              "b",
+              "c"
+            ],
+            [
+              "move",
+              "c",
+              "d"
+            ],
+            [
+              "move",
+              "e",
+              "f"
+            ],
+            [
+              "move",
+              "f",
+              "g"
+            ],
+            [
+              "move",
+              "g",
+              "e"
+            ]
+          ],
+          [
+            "rule",
+            [
+              "pos",
+              "?x"
+            ],
+            [
+              "move",
+              "?x",
+              "?_"
+            ]
+          ],
+          [
+            "rule",
+            [
+              "pos",
+              "?y"
+            ],
+            [
+              "move",
+              "?_",
+              "?y"
+            ]
+          ],
+          [
+            "rule",
+            [
+              "win",
+              "?x"
+            ],
+            [
+              "move",
+              "?x",
+              "?y"
+            ],
+            [
+              "not",
+              [
+                "win",
+                "?y"
+              ]
+            ]
+          ],
+          {
+            "won": [
+              "find",
+              "?x",
+              [
+                "win",
+                "?x"
+              ]
+            ],
+            "lost": [
+              "find",
+              "?x",
+              [
+                "and",
+                [
+                  "pos",
+                  "?x"
+                ],
+                [
+                  "not",
+                  [
+                    "win",
+                    "?x"
+                  ]
                 ]
               ]
             ],
-            {
-              "won": [
-                "find",
-                "?x",
+            "drawn": [
+              "find",
+              "?x",
+              [
+                "and",
                 [
-                  "win",
+                  "pos",
                   "?x"
-                ]
-              ],
-              "lost": [
-                "find",
-                "?x",
+                ],
                 [
-                  "and",
+                  "boolean/not",
                   [
-                    "pos",
+                    "win",
                     "?x"
-                  ],
+                  ]
+                ],
+                [
+                  "boolean/not",
                   [
                     "not",
                     [
@@ -692,95 +699,71 @@
                     ]
                   ]
                 ]
-              ],
-              "drawn": [
-                "find",
-                "?x",
-                [
-                  "and",
-                  [
-                    "pos",
-                    "?x"
-                  ],
-                  [
-                    "boolean/not",
-                    [
-                      "win",
-                      "?x"
-                    ]
-                  ],
-                  [
-                    "boolean/not",
-                    [
-                      "not",
-                      [
-                        "win",
-                        "?x"
-                      ]
-                    ]
-                  ]
-                ]
               ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"move\", [\"from\", \"to\"]],\n  [\"relation\", \"pos\", [\"node\"]],\n  [\"relation\", \"win\", [\"node\"]],\n  [\"fact\",\n    [\"move\", \"a\", \"b\"], [\"move\", \"b\", \"a\"], [\"move\", \"b\", \"c\"],\n    [\"move\", \"c\", \"d\"], [\"move\", \"e\", \"f\"], [\"move\", \"f\", \"g\"], [\"move\", \"g\", \"e\"]],\n  [\"rule\", [\"pos\", \"?x\"], [\"move\", \"?x\", \"?_\"]],\n  [\"rule\", [\"pos\", \"?y\"], [\"move\", \"?_\", \"?y\"]],\n  [\"rule\", [\"win\", \"?x\"], [\"move\", \"?x\", \"?y\"], [\"not\", [\"win\", \"?y\"]]],\n  {\"won\": [\"find\", \"?x\", [\"win\", \"?x\"]],\n   \"lost\": [\"find\", \"?x\", [\"and\", [\"pos\", \"?x\"], [\"not\", [\"win\", \"?x\"]]]],\n   \"drawn\": [\"find\", \"?x\", [\"and\", [\"pos\", \"?x\"], [\"boolean/not\", [\"win\", \"?x\"]], [\"boolean/not\", [\"not\", [\"win\", \"?x\"]]]]]}]"
-        }
-      ]
+            ]
+          }
+        ],
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"move\",\n    [\n      \"quote\",\n      [\n        \"any\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"pos\",\n    [\n      \"quote\",\n      [\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"win\",\n    [\n      \"quote\",\n      [\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"move\",\n    [\n      \"quote\",\n      \"a\"\n    ],\n    [\n      \"quote\",\n      \"b\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"move\",\n    [\n      \"quote\",\n      \"b\"\n    ],\n    [\n      \"quote\",\n      \"a\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"move\",\n    [\n      \"quote\",\n      \"b\"\n    ],\n    [\n      \"quote\",\n      \"c\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"move\",\n    [\n      \"quote\",\n      \"c\"\n    ],\n    [\n      \"quote\",\n      \"d\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"move\",\n    [\n      \"quote\",\n      \"e\"\n    ],\n    [\n      \"quote\",\n      \"f\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"move\",\n    [\n      \"quote\",\n      \"f\"\n    ],\n    [\n      \"quote\",\n      \"g\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"move\",\n    [\n      \"quote\",\n      \"g\"\n    ],\n    [\n      \"quote\",\n      \"e\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-1\",\n    [\n      \"pos\",\n      \"?x\"\n    ],\n    [\n      \"move\",\n      \"?x\",\n      \"?_\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-2\",\n    [\n      \"pos\",\n      \"?y\"\n    ],\n    [\n      \"move\",\n      \"?_\",\n      \"?y\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-3\",\n    [\n      \"win\",\n      \"?x\"\n    ],\n    [\n      \"move\",\n      \"?x\",\n      \"?y\"\n    ],\n    [\n      \"not\",\n      [\n        \"win\",\n        \"?y\"\n      ]\n    ]\n  ],\n  {\n    \"won\": [\n      \"map\",\n      [\n        \"fn\",\n        [\n          \"__r\"\n        ],\n        [\n          \"get\",\n          \"__r\",\n          [\n            \"quote\",\n            \"?x\"\n          ]\n        ]\n      ],\n      [\n        \"query\",\n        [\n          \"win\",\n          \"?x\"\n        ]\n      ]\n    ],\n    \"lost\": [\n      \"map\",\n      [\n        \"fn\",\n        [\n          \"__r\"\n        ],\n        [\n          \"get\",\n          \"__r\",\n          [\n            \"quote\",\n            \"?x\"\n          ]\n        ]\n      ],\n      [\n        \"query\",\n        [\n          \"pos\",\n          \"?x\"\n        ],\n        [\n          \"not\",\n          [\n            \"win\",\n            \"?x\"\n          ]\n        ]\n      ]\n    ],\n    \"drawn\": [\n      \"map\",\n      [\n        \"fn\",\n        [\n          \"__r\"\n        ],\n        [\n          \"get\",\n          \"__r\",\n          [\n            \"quote\",\n            \"?x\"\n          ]\n        ]\n      ],\n      [\n        \"query\",\n        [\n          \"pos\",\n          \"?x\"\n        ],\n        [\n          \"when\",\n          [\n            \"not\",\n            [\n              [\n                \"quote\",\n                \"win\"\n              ],\n              \"?x\"\n            ]\n          ]\n        ],\n        [\n          \"when\",\n          [\n            \"not\",\n            [\n              \"not\",\n              [\n                [\n                  \"quote\",\n                  \"win\"\n                ],\n                \"?x\"\n              ]\n            ]\n          ]\n        ]\n      ]\n    ]\n  }\n]"
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "find-missing",
-      11,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "find-missing-section-11",
-          "program": [
+      "quote",
+      "find-missing"
+    ],
+    11,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "find-missing-section-11",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "text": [
+                  "Other questions (`find`, `why`, `assuming`, goals used as values, or negation mixed with aggregation or existential rules) still cannot go through recursion. See [Logic database guarantees](#logic-guarantees)."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Other questions (`find`, `why`, `assuming`, goals used as values, or negation mixed with aggregation or existential rules) still cannot go through recursion. See [Logic database guarantees](#logic-guarantees)."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "text": "Related"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Related"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "[`not`](#form-not) in the reference.",
-                    "[Use answers as values](#ask-questions) shows the other ways to ask a question."
-                  ]
-                }
-              ]
+              "quote",
+              {
+                "items": [
+                  "[`not`](#form-not) in the reference.",
+                  "[Use answers as values](#ask-questions) shows the other ways to ask a question."
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ]
 ]

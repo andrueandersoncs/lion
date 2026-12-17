@@ -87,7 +87,11 @@ const buildConnectTab = (liveServer: LiveServerStateSnapshot): UiNode => {
           { label: "Revision", mono: true, value: `r${snap.revision}` },
           { label: "Facts", mono: true, value: String(snap.totalFacts) },
           { label: "Rules", mono: true, value: String(snap.rules) },
-          { label: "Invariants", mono: true, value: String(snap.invariants) },
+          {
+            label: "CALM Status",
+            mono: true,
+            value: snap.calm.coordinationFree ? "Monotone" : "Coordinated",
+          },
           {
             label: "Merkle Root",
             mono: true,
@@ -124,14 +128,14 @@ const buildConnectTab = (liveServer: LiveServerStateSnapshot): UiNode => {
         id: "ls-calm-kv",
         items: [
           {
-            label: "Confluent (CALM)",
+            label: "Monotone Rules (CALM)",
             mono: true,
-            value: snap.calm.confluentRelations.join(", ") || "—",
+            value: snap.calm.monotoneRules.join(", ") || "—",
           },
           {
-            label: "Coordinated",
+            label: "Non-Monotone Rules",
             mono: true,
-            value: snap.calm.coordinatedRelations.join(", ") || "—",
+            value: snap.calm.nonMonotoneRules.join(", ") || "—",
           },
         ],
         title: "CALM Coordination Analysis",
@@ -243,7 +247,7 @@ const buildBranchesTab = (
       ? ui(
           "alert",
           { id: "ls-prolly-sync", title: "Peer sync complete", tone: "ok" },
-          `Merged ${liveServer.prollySyncSummary.mergedFacts} facts in ${liveServer.prollySyncSummary.roundTrips} round-trips (r${liveServer.prollySyncSummary.revision}).`
+          `Merged ${liveServer.prollySyncSummary.mergedFacts} facts from ${liveServer.prollySyncSummary.peerUrl} (r${liveServer.prollySyncSummary.revision}).`
         )
       : null
   );
@@ -324,16 +328,16 @@ const buildSchemaTab = (liveServer: LiveServerStateSnapshot): UiNode =>
         label: "Query Schema",
       }),
       ui("button", {
-        action: { mode: "fact", type: "server-fetch-schema" },
+        action: { mode: "mutation", type: "server-fetch-schema" },
         disabled: liveServer.busy,
         id: "ls-schema-fact",
-        label: "Fact Schema",
+        label: "Mutation Schema",
       }),
       ui("button", {
-        action: { mode: "program", type: "server-fetch-schema" },
+        action: { mode: "full", type: "server-fetch-schema" },
         disabled: liveServer.busy,
         id: "ls-schema-program",
-        label: "Program Schema",
+        label: "Full Schema",
       })
     ),
     liveServer.schemaText

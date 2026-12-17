@@ -9,8 +9,13 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { evalLion, evalLionSync } from "../../../packages/core/src/index.ts";
+import {
+  createKernel,
+  isDataVal,
+  valToJson,
+} from "../../../packages/core/src/index.ts";
 import { openProjectDatabase } from "../../../packages/factory/src/index.ts";
+import { evalLion } from "../../../packages/factory/src/lion-runtime.ts";
 
 const base = ".lion/proofs/kernel-v2";
 const env = {
@@ -43,12 +48,22 @@ const checked = {};
 try {
   for (const file of leanSources) {
     const name = basename(file, ".lean");
-    const out = run("lean", ["-o", join(directory, `${name}.olean`), file], leanEnv).trim();
+    const out = run(
+      "lean",
+      ["-o", join(directory, `${name}.olean`), file],
+      leanEnv
+    ).trim();
     const lines = out ? out.split("\n") : [];
     for (const line of lines) {
       ok(!line.includes("sorryAx"), `Unexpected sorryAx in ${file}: ${line}`);
-      ok(!line.includes("Lean.ofReduceBool"), `Unexpected ofReduceBool in ${file}: ${line}`);
-      ok(!line.includes("Lean.trustCompiler"), `Unexpected trustCompiler in ${file}: ${line}`);
+      ok(
+        !line.includes("Lean.ofReduceBool"),
+        `Unexpected ofReduceBool in ${file}: ${line}`
+      );
+      ok(
+        !line.includes("Lean.trustCompiler"),
+        `Unexpected trustCompiler in ${file}: ${line}`
+      );
     }
     if (file.startsWith(base)) {
       checked[name] = lines;
@@ -64,9 +79,16 @@ try {
       env: leanEnv,
       encoding: "utf8",
     });
-    equal(r.status, 1, `Expected Lean to reject mutation ${label}, got status ${r.status}`);
+    equal(
+      r.status,
+      1,
+      `Expected Lean to reject mutation ${label}, got status ${r.status}`
+    );
     const diag = `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
-    ok(!diag.includes("unexpected token"), `Mutation ${label} caused syntax error instead of proof failure`);
+    ok(
+      !diag.includes("unexpected token"),
+      `Mutation ${label} caused syntax error instead of proof failure`
+    );
     return { label, file, rejected: true };
   }
 
@@ -106,7 +128,17 @@ try {
 
   // Executable Lion witness proof.
   const witnessPath = `${base}/evidence.lion.json`;
-  const answer = evalLionSync(JSON.parse(read(witnessPath)));
+  const runWitness = (expr) => {
+    const out = createKernel().eval(expr);
+    equal(
+      out.tag,
+      "ok",
+      out.tag === "err" ? out.error : `Witness halted (${out.tag})`
+    );
+    ok(isDataVal(out.value), "Witness must return canonical data value");
+    return valToJson(out.value);
+  };
+  const answer = runWitness(JSON.parse(read(witnessPath)));
   equal(answer, {
     verified: true,
     vacuous: false,
@@ -120,7 +152,9 @@ try {
   const results = {
     leanZeroSorry:
       Object.keys(checked).length === 5 &&
-      Object.values(checked).every((ls) => ls.length > 0 && ls.every((l) => !l.includes("sorryAx"))),
+      Object.values(checked).every(
+        (ls) => ls.length > 0 && ls.every((l) => !l.includes("sorryAx"))
+      ),
     fiberCategoryLaws:
       checked.Fiber.some((l) => l.includes("Morphism.interfaces")) &&
       checked.Fiber.some((l) => l.includes("Morphism.must_map")) &&
@@ -144,15 +178,20 @@ try {
       checked.Bilattice.some((l) => l.includes("Controls.holeFalseCertainty")),
     evidenceDeBruijnSound:
       checked.Evidence.some((l) => l.includes("Canonical.checkCert_sound")) &&
-      checked.Evidence.some((l) => l.includes("Canonical.Controls.vacuous_rejected")) &&
-      checked.Evidence.some((l) => l.includes("Canonical.Controls.stale_world_rejected")),
+      checked.Evidence.some((l) =>
+        l.includes("Canonical.Controls.vacuous_rejected")
+      ) &&
+      checked.Evidence.some((l) =>
+        l.includes("Canonical.Controls.stale_world_rejected")
+      ),
     islandsReunified: [
       "island1_core_conservative",
       "island2_signed_wfs_consistent",
       "island3_authority_greatest",
       "island4_scoped_under_embed",
       "island5_behavior_linear_embed",
-    ].filter((sym) => checked.BridgeIslands.some((l) => l.includes(sym))).length,
+    ].filter((sym) => checked.BridgeIslands.some((l) => l.includes(sym)))
+      .length,
     mutationsRejected: mutations.filter((m) => m.rejected).length,
     lionWitnessValid:
       answer.verified === true &&
@@ -161,30 +200,73 @@ try {
       answer.violations.length === 0,
   };
 
-  const trackedPaths = [
-    ...leanSources,
-    witnessPath,
-    `${base}/replay.mjs`,
-  ];
+  const trackedPaths = [...leanSources, witnessPath, `${base}/replay.mjs`];
   const inputs = Object.fromEntries(
-    trackedPaths.map((p) => [p, createHash("sha256").update(read(p)).digest("hex")])
+    trackedPaths.map((p) => [
+      p,
+      createHash("sha256").update(read(p)).digest("hex"),
+    ])
   );
-  const receipt = { study: "KERNEL.P1", inputs, results, mutations, answer, checked };
+  const receipt = {
+    study: "KERNEL.P1",
+    inputs,
+    results,
+    mutations,
+    answer,
+    checked,
+  };
   const log = `${JSON.stringify(receipt)}\n`;
 
   if (process.argv.includes("--emit")) {
     process.stdout.write(log);
   } else {
-    equal(log, read(`${base}/transcript.jsonl`), "Receipt mismatch vs transcript.jsonl");
+    equal(
+      log,
+      read(`${base}/transcript.jsonl`),
+      "Receipt mismatch vs transcript.jsonl"
+    );
     const database = await openProjectDatabase("factory/project.json");
     const audit = await evalLion(
       {
         missing: ["query", ["project_undefined", "?id"]],
-        forecasts: ["query", ["predicts", "KERNEL.P1", "?q", "?value"]],
-        answers: ["query", ["answer", "?q", "?value", "kernel_p1_result"]],
-        claim: ["query", ["claim", "kernel_p1_result", "kernel_p1_report", "?quote", "?facts"]],
-        review: ["query", ["research_review", "KERNEL.P1", "kernel_p1_result", "?learned", "?next"]],
-        goal: ["query", ["project_link", ["quote", "goal"], "KERNEL.V2", ["quote", "research"], "KERNEL.P1.result"]],
+        forecasts: [
+          "query",
+          ["predicts", ["quote", "KERNEL.P1"], "?q", "?value"],
+        ],
+        answers: [
+          "query",
+          ["answer", "?q", "?value", ["quote", "kernel_p1_result"]],
+        ],
+        claim: [
+          "query",
+          [
+            "claim",
+            ["quote", "kernel_p1_result"],
+            ["quote", "kernel_p1_report"],
+            "?quote",
+            "?facts",
+          ],
+        ],
+        review: [
+          "query",
+          [
+            "research_review",
+            ["quote", "KERNEL.P1"],
+            ["quote", "kernel_p1_result"],
+            "?learned",
+            "?next",
+          ],
+        ],
+        goal: [
+          "query",
+          [
+            "project_link",
+            ["quote", "goal"],
+            ["quote", "KERNEL.V2"],
+            ["quote", "research"],
+            ["quote", "KERNEL.P1.result"],
+          ],
+        ],
       },
       { database }
     );
@@ -192,17 +274,26 @@ try {
     equal(audit.review.length, 1);
     equal(audit.goal, [{}]);
     equal(audit.claim.length, 1);
-    equal(audit.claim[0].facts, results);
-    ok(read(".lion/research/kernel-v2/phase1.md").includes(audit.claim[0].quote));
+    equal(audit.claim[0]["?facts"], results);
+    ok(
+      read(".lion/research/kernel-v2/phase1.md").includes(
+        audit.claim[0]["?quote"]
+      )
+    );
     const expected = Object.entries(results).map(([metric, value]) => ({
-      q: { experiment: "KERNEL.P1", metric },
-      value,
+      "?q": { experiment: "KERNEL.P1", metric },
+      "?value": value,
     }));
     equal(audit.forecasts.length, expected.length);
     equal(audit.answers.length, expected.length);
     equal(new Set(audit.forecasts), new Set(expected));
     equal(new Set(audit.answers), new Set(expected));
-    console.log({ study: "KERNEL.P1", forecasts: expected.length, missed: {}, results });
+    console.log({
+      study: "KERNEL.P1",
+      forecasts: expected.length,
+      missed: {},
+      results,
+    });
   }
 } finally {
   rmSync(directory, { recursive: true, force: true });

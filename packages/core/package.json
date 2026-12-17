@@ -1,10 +1,10 @@
 {
   "name": "@lionlang/core",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "type": "module",
-  "description": "Lion is a JSON-based Lisp.",
+  "description": "First-principles 5-in-1 TypeScript kernel for Lion (Lisp, WFS Datalog+-, De Bruijn Proof Kernel, TLA+/Fairness State Machines, and SMT Solvers) derived directly from the Lean 4.21.0 KERNEL.V2 mathematical model.",
   "license": "MIT",
-  "author": "Andrue Anderson <andrue.anderson.cs@gmail.com>",
+  "author": "Andrue Anderson <andrueanderson.cs@gmail.com>",
   "homepage": "https://lionlang.dev",
   "repository": {
     "type": "git",
@@ -16,35 +16,22 @@
   },
   "exports": {
     ".": "./dist/index.mjs",
-    "./analysis": "./dist/analysis/index.mjs",
-    "./dsl": "./dist/dsl.mjs",
-    "./effect": "./dist/effect.mjs",
-    "./errors": "./dist/errors/index.mjs",
-    "./evaluation": "./dist/evaluation/index.mjs",
-    "./logic": "./dist/logic/index.mjs",
-    "./modules": "./dist/modules/index.mjs",
-    "./numbers": "./dist/numbers/index.mjs",
-    "./schemas": "./dist/schemas/index.mjs",
     "./package.json": "./package.json"
   },
   "files": [
     "dist"
   ],
   "scripts": {
-    "test": "vitest run",
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "build": "tsdown"
+    "test": "vitest run"
   },
+  "dependencies": {},
   "devDependencies": {
     "@effect/vitest": "4.1.2",
-    "@types/bun": "latest",
+    "@types/node": "latest",
+    "effect": "catalog:",
     "tsdown": "^0.21.10",
     "vitest": "^5.0.1"
-  },
-  "peerDependencies": {
-    "typescript": "catalog:"
-  },
-  "dependencies": {
-    "effect": "catalog:"
   }
 }

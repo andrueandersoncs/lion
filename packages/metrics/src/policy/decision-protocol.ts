@@ -87,7 +87,7 @@ const verifyDecisionResearchRefs = (
 // its rules, attest its own aliases, or attempt to whitelist new ordinary words.
 // This digest pins the reviewed meanings and scoped notation, not the database.
 const reviewedVocabulary =
-  "77eb81b119d3280973fc00658e9a1c2a7d71fa209dbb3b35fe66d5634074a3a8";
+  "4cecde38faff2f0bdc26b0dcff34d432e83090dc02dc241ad2b170b100b6fa00";
 const digestText = (text: string) =>
   createHash("sha256").update(text).digest("hex");
 const digest = (fields: readonly unknown[]) =>

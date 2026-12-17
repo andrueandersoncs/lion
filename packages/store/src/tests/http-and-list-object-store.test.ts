@@ -4,15 +4,11 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation";
-import {
-  LogicDatabase,
-  openDistributedStore,
-  sliceByteRange,
-} from "@lionlang/core/logic";
-import { safeStdlib } from "@lionlang/core/modules";
-import { Arbitrary, Effect, Exit, Schema } from "effect";
+import { encodeWire, vStr } from "@lionlang/core";
+import { Arbitrary, Effect, Schema } from "effect";
+import { openDistributedStore } from "../distributed-store.ts";
 import { HttpObjectStore } from "../http-object-store.ts";
+import { ConflictError, sliceByteRange } from "../object-store.ts";
 import { FsObjectStore, SqliteObjectStore } from "../storage.ts";
 
 const intBetween = (minimum: number, maximum: number) =>
@@ -138,9 +134,7 @@ describe("Prefix-scoped FsObjectStore/SqlObjectStore listing and HttpObjectStore
     ({ names, ns }) =>
       Effect.promise(async () => {
         const dir = await mkdtemp(join(tmpdir(), "lion-list-prefix-"));
-        const sqlStore = await Effect.runPromise(
-          SqliteObjectStore.open(":memory:")
-        );
+        const sqlStore = await SqliteObjectStore.open(":memory:");
         try {
           const fsStore = new FsObjectStore(dir);
           const allKeys = new Set<string>();
@@ -151,8 +145,8 @@ describe("Prefix-scoped FsObjectStore/SqlObjectStore listing and HttpObjectStore
             for (const k of [k1, k2, k3]) {
               allKeys.add(k);
               const bytes = new TextEncoder().encode(k);
-              await Effect.runPromise(fsStore.put(k, bytes));
-              await Effect.runPromise(sqlStore.put(k, bytes));
+              await fsStore.put(k, bytes);
+              await sqlStore.put(k, bytes);
             }
           }
           const prefixes = [
@@ -167,23 +161,15 @@ describe("Prefix-scoped FsObjectStore/SqlObjectStore listing and HttpObjectStore
             const expected = [...allKeys]
               .filter((k) => k.startsWith(prefix))
               .sort();
-            const fsListed = await Effect.runPromise(fsStore.list(prefix));
-            const sqlListed = await Effect.runPromise(sqlStore.list(prefix));
+            const fsListed = await fsStore.list(prefix);
+            const sqlListed = await sqlStore.list(prefix);
             expect(fsListed).toEqual(expected);
             expect(sqlListed).toEqual(expected);
           }
-          await Effect.runPromise(
-            sqlStore.put("🎉/a.json", new TextEncoder().encode("1"))
-          );
-          await Effect.runPromise(
-            sqlStore.put("\uD7FF/b.json", new TextEncoder().encode("2"))
-          );
-          expect(await Effect.runPromise(sqlStore.list("🎉/"))).toEqual([
-            "🎉/a.json",
-          ]);
-          expect(await Effect.runPromise(sqlStore.list("\uD7FF/"))).toEqual([
-            "\uD7FF/b.json",
-          ]);
+          await sqlStore.put("🎉/a.json", new TextEncoder().encode("1"));
+          await sqlStore.put("\uD7FF/b.json", new TextEncoder().encode("2"));
+          expect(await sqlStore.list("🎉/")).toEqual(["🎉/a.json"]);
+          expect(await sqlStore.list("\uD7FF/")).toEqual(["\uD7FF/b.json"]);
         } finally {
           sqlStore.close();
           await rm(dir, { force: true, recursive: true });
@@ -193,14 +179,14 @@ describe("Prefix-scoped FsObjectStore/SqlObjectStore listing and HttpObjectStore
   );
 
   it.effect.prop(
-    "HttpObjectStore supports byte-range reads, CAS putIfNotExists, stat, list, delete, and end-to-end DistributedStore",
+    "HttpObjectStore supports byte-range reads, CAS putIfAbsent, stat, list, delete, and end-to-end DistributedStore",
     {
       payload: Arbitrary.array(intBetween(0, 255), {
         maxLength: 120,
         minLength: 10,
       }),
-      rangeStart: intBetween(0, 40),
       rangeLen: intBetween(1, 30),
+      rangeStart: intBetween(0, 40),
       val: intBetween(1, 500),
     },
     ({ payload, rangeLen, rangeStart, val }) =>
@@ -210,74 +196,58 @@ describe("Prefix-scoped FsObjectStore/SqlObjectStore listing and HttpObjectStore
           const httpStore = new HttpObjectStore({ baseUrl: bucket.baseUrl });
           const bytes = new Uint8Array(payload);
 
-          // putIfNotExists CAS: first succeeds, duplicate fails with ConflictError.
-          await Effect.runPromise(
-            httpStore.putIfNotExists("cas/obj.bin", bytes)
-          );
-          const dup = await Effect.runPromiseExit(
-            httpStore.putIfNotExists("cas/obj.bin", bytes)
-          );
-          expect(Exit.isFailure(dup)).toBe(true);
+          // putIfAbsent CAS: first succeeds, duplicate fails with ConflictError.
+          await httpStore.putIfAbsent("cas/obj.bin", bytes);
+          await expect(
+            httpStore.putIfAbsent("cas/obj.bin", bytes)
+          ).rejects.toThrow(ConflictError);
 
           // get + getRange match sliceByteRange byte-for-byte (including empty start===end range).
-          expect(await Effect.runPromise(httpStore.get("cas/obj.bin"))).toEqual(
-            bytes
-          );
+          expect(await httpStore.get("cas/obj.bin")).toEqual(bytes);
           const start = rangeStart % bytes.byteLength;
           const end = Math.min(bytes.byteLength, start + rangeLen);
-          const expectedSlice = await Effect.runPromise(
-            sliceByteRange(bytes, start, end)
+          const expectedSlice = sliceByteRange(bytes, start, end);
+          expect(await httpStore.getRange("cas/obj.bin", start, end)).toEqual(
+            expectedSlice
+          );
+          expect(await httpStore.getRange("cas/obj.bin", start, start)).toEqual(
+            new Uint8Array(0)
           );
           expect(
-            await Effect.runPromise(
-              httpStore.getRange("cas/obj.bin", start, end)
-            )
-          ).toEqual(expectedSlice);
-          expect(
-            await Effect.runPromise(
-              httpStore.getRange("cas/obj.bin", start, start)
-            )
+            await httpStore.getRange("cas/obj.bin", bytes.byteLength + 5)
           ).toEqual(new Uint8Array(0));
-          expect(
-            await Effect.runPromise(
-              httpStore.getRange("cas/obj.bin", bytes.byteLength + 5)
-            )
-          ).toEqual(new Uint8Array(0));
-          expect(
-            await Effect.runPromise(httpStore.getRange("cas/obj.bin", -0.5))
-          ).toEqual(new Uint8Array(0));
+          expect(await httpStore.getRange("cas/obj.bin", -0.5)).toEqual(
+            new Uint8Array(0)
+          );
 
           // stat + list + delete.
-          const st = await Effect.runPromise(httpStore.stat("cas/obj.bin"));
+          const st = await httpStore.stat("cas/obj.bin");
           expect(st?.size).toBe(bytes.byteLength);
-          expect(await Effect.runPromise(httpStore.list("cas/"))).toEqual([
-            "cas/obj.bin",
-          ]);
-          await Effect.runPromise(httpStore.delete("cas/obj.bin"));
-          expect(
-            await Effect.runPromise(httpStore.get("cas/obj.bin"))
-          ).toBeUndefined();
+          expect(await httpStore.list("cas/")).toEqual(["cas/obj.bin"]);
+          await httpStore.delete("cas/obj.bin");
+          expect(await httpStore.get("cas/obj.bin")).toBeUndefined();
 
-          // Full DistributedStore commits + O(1) lazy snapshot query directly over HttpObjectStore!
+          // Full DistributedStore commits + snapshot query directly over HttpObjectStore!
           const dis = openDistributedStore(httpStore);
-          const db = new LogicDatabase();
-          await Effect.runPromise(
-            run(
-              [
-                "begin",
-                ["relation", "sensor", ["id", "reading"], { key: ["id"] }],
-                ["fact", ["sensor", "s1", val]],
-              ],
-              safeStdlib,
-              { database: db }
-            )
-          );
-          await Effect.runPromise(dis.commit(db, { branch: "main" }));
-          const snap = await Effect.runPromise(dis.openSnapshot("main"));
-          const rows = await Effect.runPromise(
-            snap.query(["sensor", "?id", "?r"])
-          );
-          expect(rows).toEqual([{ id: "s1", r: val }]);
+          await dis.commit("main", [
+            "begin",
+            ["rel", "sensor", ["quote", ["str", "int"]]],
+            ["fact", "sensor", ["quote", "s1"], val],
+          ]);
+          const snap = await dis.loadSnapshot("main");
+          const rows = snap.query({
+            args: [
+              { name: "?id", tag: "var" },
+              { name: "?r", tag: "var" },
+            ],
+            rel: "sensor",
+          });
+          expect(
+            rows.map((r) => ({
+              id: encodeWire(r.get("?id") ?? vStr("")),
+              r: encodeWire(r.get("?r") ?? vStr("")),
+            }))
+          ).toEqual([{ id: "s1", r: val }]);
         } finally {
           await bucket.close();
         }

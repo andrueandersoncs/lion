@@ -17,7 +17,6 @@
     "@lionlang/store": "workspace:*",
     "@lionlang/typesafe-ai": "workspace:*",
     "@lionlang/ui": "workspace:*",
-    "effect": "catalog:",
     "elkjs": "^0.12.0",
     "jsonc-parser": "^3.3.1"
   },
@@ -27,6 +26,7 @@
     "@playwright/test": "^1.63.0",
     "@types/bun": "latest",
     "@types/node": "^22.20.3",
+    "effect": "catalog:",
     "jsdom": "^27.4.0",
     "typescript": "catalog:",
     "vite": "^7.3.6",

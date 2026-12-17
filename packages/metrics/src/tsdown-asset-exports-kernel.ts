@@ -1,11 +1,6 @@
-// Generated from specs/metrics/tsdown-asset-exports-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified decision kernel identifying non-TS asset subpath exports that tsdown exports auto-generation would strip unless preserved via customExports.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] ./package.json is never flagged as a custom asset subpath while .css and data .json are (proved: true, proof/valid?: true)
- * - [prove] tsdown auto-exports without customExports always fails preservation check (proved: true, proof/valid?: true)
- * - [prove] disabling tsdown auto-exports or configuring customExports always preserves the asset (proved: true, proof/valid?: true)
+ * Decision kernel identifying non-TS asset subpath exports that tsdown exports
+ * auto-generation would strip unless preserved via customExports.
  */
 
 /** Returns true iff a package.json export subpath points to a non-TS static asset (.css, .json other than ./package.json, .svg, .wasm, .txt, .html). */

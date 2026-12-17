@@ -1,5 +1,9 @@
-import { run } from "@lionlang/core/evaluation";
-import { stdlib } from "@lionlang/core/modules";
+import {
+  createKernel,
+  isDataVal,
+  type JsonExpr,
+  valToJson,
+} from "@lionlang/core";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
 import { describe, expect, it } from "vitest";
@@ -24,6 +28,14 @@ const intBetween = (minimum: number, maximum: number) =>
 
 const pick = <A>(items: readonly A[]): Arbitrary.Arbitrary<A> =>
   Arbitrary.map(intBetween(0, items.length - 1), (index) => items[index] as A);
+
+const evalCore = (expr: JsonExpr): unknown => {
+  const outcome = createKernel().eval(expr);
+  if (outcome.tag !== "ok" || !isDataVal(outcome.value)) {
+    throw new Error(`Core eval failed: ${JSON.stringify(outcome)}`);
+  }
+  return valToJson(outcome.value);
+};
 
 const makeEditorWithResult = (result: unknown): EditorStateSnapshot => {
   const projection = analyzeSource(STARTER_SOURCE, 1);
@@ -264,20 +276,16 @@ describe("moldable contextual inspector views", () => {
       const editor = makeEditorWithResult(value);
       for (const matched of inspection.matchedViews) {
         const directTree = buildMoldableResultUi(inspection, raw, matched.id);
-        const directReport = await Effect.runPromise(
-          verifyUiTree(directTree, {
-            viewId: `moldable-${kind}-${matched.id}`,
-          })
-        );
+        const directReport = await verifyUiTree(directTree, {
+          viewId: `moldable-${kind}-${matched.id}`,
+        });
         expect(directReport.violations).toEqual([]);
         expect(directReport.hardPassed).toBe(true);
 
         const bodyTree = buildEvaluationBodyUi(editor, 0, matched.id);
-        const bodyReport = await Effect.runPromise(
-          verifyUiTree(bodyTree, {
-            viewId: `eval-body-${kind}-${matched.id}`,
-          })
-        );
+        const bodyReport = await verifyUiTree(bodyTree, {
+          viewId: `eval-body-${kind}-${matched.id}`,
+        });
         expect(bodyReport.violations).toEqual([]);
         expect(bodyReport.hardPassed).toBe(true);
       }
@@ -293,9 +301,7 @@ describe("moldable contextual inspector views", () => {
     };
 
     for (const preset of MOLDABLE_DEMO_PRESETS) {
-      const evaluated = await Effect.runPromise(
-        run(JSON.parse(preset.source), stdlib)
-      );
+      const evaluated = evalCore(JSON.parse(preset.source) as JsonExpr);
       const inspection = extractMoldableInspection(evaluated);
       expect(inspection).not.toBeNull();
       expect(inspection?.primaryKind).toBe(expectedPrimary[preset.id]);
@@ -305,9 +311,9 @@ describe("moldable contextual inspector views", () => {
         inspection as NonNullable<typeof inspection>,
         JSON.stringify(evaluated, null, 2)
       );
-      const report = await Effect.runPromise(
-        verifyUiTree(tree, { viewId: `preset-${preset.id}` })
-      );
+      const report = await verifyUiTree(tree, {
+        viewId: `preset-${preset.id}`,
+      });
       expect(report.violations).toEqual([]);
       expect(report.hardPassed).toBe(true);
     }

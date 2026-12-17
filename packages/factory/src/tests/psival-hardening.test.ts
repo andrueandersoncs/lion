@@ -550,7 +550,7 @@ describe("PSIVal-derived software factory hardening: fail-closed review, budgets
 
       const k1 = await loadOrCreateFactorySigningKey(rtDir);
       const k2 = await loadOrCreateFactorySigningKey(rtDir);
-      expect(k1.publicKeyJwk).toEqual(k2.publicKeyJwk);
+      expect(k1.publicKey).toEqual(k2.publicKey);
 
       const dedupePath = join(rtDir, "deliveries.json");
       const s1 = createPersistentDeliveryStore(dedupePath, 2);

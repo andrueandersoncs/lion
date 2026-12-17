@@ -17,7 +17,7 @@ export const plainCopy = <T>(input: T): T => {
   requireCondition(isDeepStrictEqual(input, value), "Expected JSON data");
   return value;
 };
-export const strict = (x: object, keys: string[]) =>
+export const strict = (x: unknown, keys: string[]) =>
   requireCondition(
     x !== null &&
       typeof x === "object" &&

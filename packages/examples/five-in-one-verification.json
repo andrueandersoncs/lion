@@ -1,0 +1,268 @@
+[
+  "begin",
+  ["rel", "grant", ["quote", ["str", "str"]]],
+  ["rel", "can_access", ["quote", ["str", "str"]]],
+  ["fact", "grant", ["quote", "ops"], ["quote", "staging"]],
+  ["fact", "grant", ["quote", "staging"], ["quote", "metrics"]],
+  ["rule", "r-base", ["can_access", "?a", "?b"], ["grant", "?a", "?b"]],
+  [
+    "rule",
+    "r-trans",
+    ["can_access", "?a", "?c"],
+    ["can_access", "?a", "?b"],
+    ["grant", "?b", "?c"]
+  ],
+  [
+    "let",
+    [
+      [
+        "wfsProof",
+        [
+          "prove",
+          {
+            "kind": ["quote", "wfs"],
+            "rel": ["quote", "can_access"],
+            "args": ["quote", ["ops", "metrics"]]
+          }
+        ]
+      ],
+      [
+        "satProof",
+        [
+          "prove",
+          {
+            "kind": ["quote", "sat"],
+            "cnf": ["quote", [[1, 2], [-1, 3], [-2, 3], [-3]]]
+          }
+        ]
+      ],
+      [
+        "lraProof",
+        [
+          "prove",
+          {
+            "kind": ["quote", "lra"],
+            "sys": [
+              "quote",
+              [
+                { "coeffs": [1, 1], "rhs": 10 },
+                { "coeffs": [-1, -1], "rhs": -12 }
+              ]
+            ]
+          }
+        ]
+      ],
+      [
+        "liaProof",
+        [
+          "prove",
+          {
+            "kind": ["quote", "lia"],
+            "sys": [
+              "quote",
+              [
+                { "coeffs": [2], "rhs": 3 },
+                { "coeffs": [-2], "rhs": -3 }
+              ]
+            ]
+          }
+        ]
+      ],
+      [
+        "sosProof",
+        [
+          "prove",
+          {
+            "kind": ["quote", "sos"],
+            "poly": { "x:2": 1, "x:1": -6, "": 10 }
+          }
+        ]
+      ],
+      [
+        "walConc",
+        [
+          "quote",
+          {
+            "states": ["c0_b0", "c0_b1", "c1_b0", "c1_b1", "c2_b0"],
+            "init": ["c0_b0"],
+            "step": {
+              "c0_b0": ["c0_b0", "c0_b1"],
+              "c0_b1": ["c0_b1", "c1_b0"],
+              "c1_b0": ["c1_b0", "c1_b1"],
+              "c1_b1": ["c1_b1", "c2_b0"],
+              "c2_b0": ["c2_b0"]
+            }
+          }
+        ]
+      ],
+      [
+        "walAbs",
+        [
+          "quote",
+          {
+            "states": ["a0", "a1", "a2"],
+            "init": ["a0"],
+            "step": {
+              "a0": ["a0", "a1"],
+              "a1": ["a1", "a2"],
+              "a2": ["a2"]
+            }
+          }
+        ]
+      ],
+      [
+        "safety",
+        [
+          "check-system",
+          {
+            "kind": ["quote", "safety"],
+            "sys": "walConc",
+            "prop": ["quote", ["c0_b0", "c0_b1", "c1_b0", "c1_b1", "c2_b0"]]
+          }
+        ]
+      ],
+      [
+        "livenessWf",
+        [
+          "check-system",
+          {
+            "kind": ["quote", "liveness"],
+            "sys": "walConc",
+            "goal": ["quote", ["c2_b0"]],
+            "fairness": [
+              "quote",
+              [
+                {
+                  "name": "flush_pipeline",
+                  "kind": "WF",
+                  "act": {
+                    "c0_b0": ["c0_b1"],
+                    "c0_b1": ["c1_b0"],
+                    "c1_b0": ["c1_b1"],
+                    "c1_b1": ["c2_b0"]
+                  }
+                }
+              ]
+            ]
+          }
+        ]
+      ],
+      [
+        "refinement",
+        [
+          "check-system",
+          {
+            "kind": ["quote", "refinement"],
+            "conc": "walConc",
+            "abs": "walAbs",
+            "map": [
+              "quote",
+              {
+                "c0_b0": "a0",
+                "c0_b1": "a0",
+                "c1_b0": "a1",
+                "c1_b1": "a1",
+                "c2_b0": "a2"
+              }
+            ]
+          }
+        ]
+      ],
+      [
+        "symmetrySafety",
+        [
+          "check-system",
+          {
+            "kind": ["quote", "symmetry"],
+            "mode": ["quote", "safety"],
+            "sys": [
+              "quote",
+              {
+                "states": ["p0", "p1", "done"],
+                "init": ["p0"],
+                "step": { "p0": ["p1", "done"], "p1": ["p0"], "done": ["done"] }
+              }
+            ],
+            "canon": ["quote", { "p0": "peer", "p1": "peer", "done": "done" }],
+            "prop": ["quote", ["p0", "p1", "done"]]
+          }
+        ]
+      ],
+      [
+        "symmetryRejectsLiveness",
+        [
+          "check-system",
+          {
+            "kind": ["quote", "symmetry"],
+            "mode": ["quote", "liveness"],
+            "sys": [
+              "quote",
+              {
+                "states": ["p0", "p1", "done"],
+                "init": ["p0"],
+                "step": { "p0": ["p1", "done"], "p1": ["p0"], "done": ["done"] }
+              }
+            ],
+            "canon": ["quote", { "p0": "peer", "p1": "peer", "done": "done" }]
+          }
+        ]
+      ],
+      [
+        "probeStep1",
+        [
+          "disambiguate",
+          {
+            "hypotheses": [
+              "quote",
+              {
+                "h_strict": { "test_public": "ok", "test_edge": "reject", "test_admin": "allow" },
+                "h_open": { "test_public": "ok", "test_edge": "allow", "test_admin": "allow" },
+                "h_locked": { "test_public": "ok", "test_edge": "reject", "test_admin": "reject" }
+              }
+            ],
+            "probes": ["quote", ["test_public", "test_edge", "test_admin"]],
+            "observations": ["quote", []]
+          }
+        ]
+      ],
+      [
+        "probeStep2",
+        [
+          "disambiguate",
+          {
+            "hypotheses": [
+              "quote",
+              {
+                "h_strict": { "test_public": "ok", "test_edge": "reject", "test_admin": "allow" },
+                "h_open": { "test_public": "ok", "test_edge": "allow", "test_admin": "allow" },
+                "h_locked": { "test_public": "ok", "test_edge": "reject", "test_admin": "reject" }
+              }
+            ],
+            "probes": ["quote", ["test_public", "test_edge", "test_admin"]],
+            "observations": [
+              "quote",
+              [
+                { "probe": "test_edge", "outcome": "reject" },
+                { "probe": "test_admin", "outcome": "allow" }
+              ]
+            ]
+          }
+        ]
+      ]
+    ],
+    {
+      "wfsVerified": ["get", ["verify", ["get", "wfsProof", ["quote", "certId"]]], ["quote", "ok"]],
+      "satVerified": ["get", ["verify", ["get", "satProof", ["quote", "certId"]]], ["quote", "ok"]],
+      "lraVerified": ["get", ["verify", ["get", "lraProof", ["quote", "certId"]]], ["quote", "ok"]],
+      "liaVerified": ["get", ["verify", ["get", "liaProof", ["quote", "certId"]]], ["quote", "ok"]],
+      "sosVerified": ["get", ["verify", ["get", "sosProof", ["quote", "certId"]]], ["quote", "ok"]],
+      "safetyVerified": ["get", ["verify", ["get", "safety", ["quote", "certId"]]], ["quote", "ok"]],
+      "livenessVerified": ["get", ["verify", ["get", "livenessWf", ["quote", "certId"]]], ["quote", "ok"]],
+      "refinementVerified": ["get", ["verify", ["get", "refinement", ["quote", "certId"]]], ["quote", "ok"]],
+      "symmetrySafe": ["=", ["get", "symmetrySafety", ["quote", "status"]], ["quote", "safe"]],
+      "symmetryLivenessRejected": ["=", ["get", "symmetryRejectsLiveness", ["quote", "status"]], ["quote", "rejected"]],
+      "firstProbe": ["get", "probeStep1", ["quote", "probe"]],
+      "resolvedWinner": ["get", "probeStep2", ["quote", "winner"]]
+    }
+  ]
+]

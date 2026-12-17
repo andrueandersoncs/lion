@@ -589,30 +589,37 @@ lion-semantic-graph.lion-ui-island,
 .graph-node[data-color="call"] {
   --node-accent: var(--node-call);
 }
-.graph-node[data-color="cond"] {
+.graph-node[data-color="if"] {
   --node-accent: var(--node-cond);
 }
-.graph-node[data-color="define"],
-.graph-node[data-color="set!"] {
+.graph-node[data-color="let"] {
   --node-accent: var(--node-define);
 }
 .graph-node[data-color="delay"],
-.graph-node[data-color="lambda"] {
+.graph-node[data-color="force"],
+.graph-node[data-color="fn"] {
   --node-accent: var(--node-lambda);
 }
-.graph-node[data-color="eval"] {
+.graph-node[data-color="eval"],
+.graph-node[data-color="perform"],
+.graph-node[data-color="handle"],
+.graph-node[data-color="raise"],
+.graph-node[data-color="catch"] {
   --node-accent: var(--node-eval);
 }
+.graph-node[data-color="hole"],
 .graph-node[data-color="invalid"] {
   --node-accent: var(--destructive);
 }
-.graph-node[data-color="match"] {
+.graph-node[data-color="match"],
+.graph-node[data-color="adt"] {
   --node-accent: var(--node-match);
 }
 .graph-node[data-color="null"] {
   --node-accent: var(--node-null);
 }
-.graph-node[data-color="number"] {
+.graph-node[data-color="number"],
+.graph-node[data-color="rat"] {
   --node-accent: var(--node-number);
 }
 .graph-node[data-color="quote"] {
@@ -631,25 +638,18 @@ lion-semantic-graph.lion-ui-island,
   --node-accent: var(--node-syntax);
 }
 .graph-node[data-color="variable"],
-.graph-node[data-color="relation"],
+.graph-node[data-color="rel"],
 .graph-node[data-color="rule"],
 .graph-node[data-color="fact"],
 .graph-node[data-color="retract"],
 .graph-node[data-color="query"],
-.graph-node[data-color="find"],
-.graph-node[data-color="assuming"],
-.graph-node[data-color="exists"],
-.graph-node[data-color="some"],
+.graph-node[data-color="truth"],
 .graph-node[data-color="why"],
-.graph-node[data-color="not"],
-.graph-node[data-color="and"],
-.graph-node[data-color="or"],
-.graph-node[data-color="="],
-.graph-node[data-color="in"],
-.graph-node[data-color="snapshot"],
-.graph-node[data-color="invariant"],
-.graph-node[data-color="was"],
-.graph-node[data-color="schema"] {
+.graph-node[data-color="assuming"],
+.graph-node[data-color="prove"],
+.graph-node[data-color="verify"],
+.graph-node[data-color="check-system"],
+.graph-node[data-color="disambiguate"] {
   --node-accent: var(--node-logic);
 }
 

@@ -2,11 +2,16 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { evalLionSync } from "@lionlang/core";
-import { Schema } from "effect";
 import type { AcpSettings } from "./acp-client.ts";
 import type { LiveFactoryTask } from "./factory-types.ts";
-import { DEFAULT_FACTORY_LIMITS, quoteFactTuple } from "./ofs-loader.ts";
+import {
+  evalLionSync,
+  loadFactoryDb,
+  queryDb,
+  quoteFactExpr,
+} from "./lion-runtime.ts";
+import { DEFAULT_FACTORY_LIMITS } from "./ofs-loader.ts";
+import { requireCondition, strict } from "./plan-world.ts";
 
 const program = (name: string) =>
   JSON.parse(
@@ -79,45 +84,197 @@ export interface Judgment {
   valid: boolean;
 }
 
-const digest = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/));
-const natural = Schema.Int.check(Schema.isGreaterThan(0));
-const arm = Schema.Struct({
-  candidate: Schema.String.check(Schema.isPattern(/^[0-9a-f]{40}$/)),
-  prompt: digest,
-  passed: Schema.Boolean,
-  completed: Schema.Boolean,
-  tokens: Schema.NullOr(natural),
-  ms: natural,
-  bytes: natural,
-});
-const experiment = Schema.Struct({
-  epoch: digest,
-  basis: Schema.Struct({
-    policy: digest,
-    intent: Schema.String,
-    stage: Schema.String,
-    model: Schema.NullOr(Schema.String),
-    provider: Schema.optionalKey(Schema.Literals(["antigravity", "codex"])),
-    reasoningLevel: Schema.optionalKey(Schema.String),
-    controller: Schema.String,
-    feedback: digest,
-  }),
-  subject: digest,
-  test: digest,
-  id: Schema.String,
-  features: Schema.Array(Schema.String),
-  mandatory: Schema.Boolean,
-  predicted: Schema.Boolean,
-  base: Schema.String.check(Schema.isPattern(/^[0-9a-f]{40}$/)),
-  split: Schema.Literals(["train", "holdout"]),
-  first: Schema.Literals(["control", "method"]),
-  control: arm,
-  method: arm,
-});
-export type Experiment = typeof experiment.Type;
-const parse = Schema.decodeUnknownSync(experiment, {
-  onExcessProperty: "error",
-});
+const DIGEST_RE = /^[0-9a-f]{64}$/;
+const SHA_RE = /^[0-9a-f]{40}$/;
+
+export interface ExperimentArm {
+  readonly bytes: number;
+  readonly candidate: string;
+  readonly completed: boolean;
+  readonly ms: number;
+  readonly passed: boolean;
+  readonly prompt: string;
+  readonly tokens: number | null;
+}
+
+export interface Experiment {
+  readonly base: string;
+  readonly basis: {
+    readonly controller: string;
+    readonly feedback: string;
+    readonly intent: string;
+    readonly model: string | null;
+    readonly policy: string;
+    readonly provider?: "antigravity" | "codex";
+    readonly reasoningLevel?: string;
+    readonly stage: string;
+  };
+  readonly control: ExperimentArm;
+  readonly epoch: string;
+  readonly features: readonly string[];
+  readonly first: "control" | "method";
+  readonly id: string;
+  readonly mandatory: boolean;
+  readonly method: ExperimentArm;
+  readonly predicted: boolean;
+  readonly split: "train" | "holdout";
+  readonly subject: string;
+  readonly test: string;
+}
+
+const reqNatural = (v: unknown, label: string): number => {
+  requireCondition(
+    typeof v === "number" && Number.isSafeInteger(v) && v > 0,
+    `Invalid ${label}`
+  );
+  return v;
+};
+
+const reqDigest = (v: unknown, label: string): string => {
+  requireCondition(
+    typeof v === "string" && DIGEST_RE.test(v),
+    `Invalid ${label}`
+  );
+  return v;
+};
+
+const reqSha = (v: unknown, label: string): string => {
+  requireCondition(typeof v === "string" && SHA_RE.test(v), `Invalid ${label}`);
+  return v;
+};
+
+const reqStr = (v: unknown, label: string): string => {
+  requireCondition(typeof v === "string", `Invalid ${label}`);
+  return v;
+};
+
+const reqBool = (v: unknown, label: string): boolean => {
+  requireCondition(typeof v === "boolean", `Invalid ${label}`);
+  return v;
+};
+
+const decodeArm = (raw: unknown, label: string): ExperimentArm => {
+  strict(raw, [
+    "candidate",
+    "prompt",
+    "passed",
+    "completed",
+    "tokens",
+    "ms",
+    "bytes",
+  ]);
+  const r = raw as Record<string, unknown>;
+  const tokens =
+    r.tokens === null ? null : reqNatural(r.tokens, `${label}.tokens`);
+  return {
+    bytes: reqNatural(r.bytes, `${label}.bytes`),
+    candidate: reqSha(r.candidate, `${label}.candidate`),
+    completed: reqBool(r.completed, `${label}.completed`),
+    ms: reqNatural(r.ms, `${label}.ms`),
+    passed: reqBool(r.passed, `${label}.passed`),
+    prompt: reqDigest(r.prompt, `${label}.prompt`),
+    tokens,
+  };
+};
+
+const BASIS_ALLOWED = new Set([
+  "policy",
+  "intent",
+  "stage",
+  "model",
+  "provider",
+  "reasoningLevel",
+  "controller",
+  "feedback",
+]);
+
+const decodeBasis = (raw: unknown): Experiment["basis"] => {
+  requireCondition(
+    typeof raw === "object" && raw !== null && !Array.isArray(raw),
+    "Invalid basis"
+  );
+  const r = raw as Record<string, unknown>;
+  for (const k of Object.keys(r)) {
+    requireCondition(BASIS_ALLOWED.has(k), `Unexpected basis key ${k}`);
+  }
+  requireCondition(
+    r.model === null || typeof r.model === "string",
+    "Invalid basis.model"
+  );
+  if (r.provider !== undefined) {
+    requireCondition(
+      r.provider === "antigravity" || r.provider === "codex",
+      "Invalid basis.provider"
+    );
+  }
+  if (r.reasoningLevel !== undefined) {
+    requireCondition(
+      typeof r.reasoningLevel === "string",
+      "Invalid basis.reasoningLevel"
+    );
+  }
+  return {
+    policy: reqDigest(r.policy, "basis.policy"),
+    intent: reqStr(r.intent, "basis.intent"),
+    stage: reqStr(r.stage, "basis.stage"),
+    model: r.model as string | null,
+    ...(r.provider === undefined
+      ? {}
+      : { provider: r.provider as "antigravity" | "codex" }),
+    ...(r.reasoningLevel === undefined
+      ? {}
+      : { reasoningLevel: r.reasoningLevel as string }),
+    controller: reqStr(r.controller, "basis.controller"),
+    feedback: reqDigest(r.feedback, "basis.feedback"),
+  };
+};
+
+const parse = (raw: unknown): Experiment => {
+  strict(raw, [
+    "epoch",
+    "basis",
+    "subject",
+    "test",
+    "id",
+    "features",
+    "mandatory",
+    "predicted",
+    "base",
+    "split",
+    "first",
+    "control",
+    "method",
+  ]);
+  const r = raw as Record<string, unknown>;
+  requireCondition(
+    Array.isArray(r.features) && r.features.every((f) => typeof f === "string"),
+    "Invalid features"
+  );
+  requireCondition(
+    r.split === "train" || r.split === "holdout",
+    "Invalid split"
+  );
+  requireCondition(
+    r.first === "control" || r.first === "method",
+    "Invalid first"
+  );
+  return {
+    base: reqSha(r.base, "base"),
+    basis: decodeBasis(r.basis),
+    control: decodeArm(r.control, "control"),
+    epoch: reqDigest(r.epoch, "epoch"),
+    features: r.features as string[],
+    first: r.first,
+    id: reqStr(r.id, "id"),
+    mandatory: reqBool(r.mandatory, "mandatory"),
+    method: decodeArm(r.method, "method"),
+    predicted: reqBool(r.predicted, "predicted"),
+    split: r.split,
+    subject: reqDigest(r.subject, "subject"),
+    test: reqDigest(r.test, "test"),
+  };
+};
+
 const decode = (raw: unknown) => {
   const row = parse(raw);
   if (row.epoch !== hash(row.basis)) {
@@ -232,7 +389,7 @@ export const allocate = (
     [
       ...policy,
       ...rules.slice(1),
-      ["fact", ...[...facts, ...sources].map(quoteFactTuple)],
+      ...[...facts, ...sources].map(quoteFactExpr),
       ...planner.slice(1),
     ],
     { limits: DEFAULT_FACTORY_LIMITS }
@@ -267,29 +424,24 @@ export const predictionChecks = (directory: string, program: unknown[]) => {
     verdict: string;
   }[] = [];
   if (experiments.length) {
-    const rows = [
+    const rows = experiments.map((pair) => [
       "fact",
-      ...experiments.map((pair) => ["experiment", hash(pair), ["quote", pair]]),
-    ];
-    program.push(rows);
-    const result = evalLionSync(
-      [
-        ...policy,
-        rows,
-        [
-          "query",
-          [
-            "prediction_check",
-            "?digest",
-            "?id",
-            "?split",
-            "?effect",
-            "?verdict",
-          ],
-        ],
-      ],
-      { limits: DEFAULT_FACTORY_LIMITS }
-    ) as typeof predictions;
+      "experiment",
+      ["quote", hash(pair)],
+      ["quote", pair],
+    ]);
+    program.push(...rows);
+    const db = loadFactoryDb([...policy, ...rows], {
+      limits: DEFAULT_FACTORY_LIMITS,
+    });
+    const result = queryDb(db, [
+      "prediction_check",
+      "?digest",
+      "?id",
+      "?split",
+      "?effect",
+      "?verdict",
+    ]) as typeof predictions;
     predictions.push(...result);
   }
   return predictions;

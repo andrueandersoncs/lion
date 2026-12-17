@@ -1,13 +1,20 @@
 import { readFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
-import type { Atom, Goal, MakeTrueProblem } from "@lionlang/core";
 import {
+  type Atom,
   approveChange,
   type ChangeProposal,
-  evalLionSync,
+  type Goal,
+  type MakeTrueProblem,
   makeTrue,
-} from "@lionlang/core";
+} from "./lion-planner.ts";
+import {
+  evalLionSync,
+  loadFactoryDb,
+  quoteFactTuple,
+  whyDb,
+} from "./lion-runtime.ts";
 import { planWorkflow } from "./plan-workflow.ts";
 import { requireCondition } from "./plan-world.ts";
 import { sendJson } from "./studio-http.ts";
@@ -114,12 +121,17 @@ details{margin-top:15px;border-top:1px solid #e6e7e0;padding-top:12px}summary{cu
 `;
 const results = (q: ChangeProposal, p: MakeTrueProblem) => {
   const w = q.witness;
-  const title = evalLionSync([headline, q.status, !!w, q.cost]) as string;
+  const title = evalLionSync([
+    headline,
+    ["quote", q.status],
+    Boolean(w),
+    q.cost,
+  ]) as string;
   const blocked = q.visits
     .filter((v) => v.state === "blocked")
     .map(
       (v) =>
-        `${v.path.map((i) => p.actions[i]?.id).join(" → ")} violates “${v.rejection ?? (v.conflict ? JSON.stringify(v.conflict) : guards(p)[v.failed])}”`
+        `${v.path.map((i) => p.actions[i]?.id).join(" → ")} violates “${v.rejection ?? (v.conflict ? JSON.stringify(v.conflict) : v.failed === undefined ? "constraint" : guards(p)[v.failed])}”`
     );
   return `<div class="line"><small>Plan / ${q.status}</small>${q.cost === null ? "" : `<span class="badge">Cost ${q.cost}</span>`}</div>
  <h2>${htmlEscape(title)}</h2>
@@ -164,7 +176,7 @@ const page = ({
   keep,
   atom,
 }: ReturnType<typeof configure>) => {
-  const why = evalLionSync([...p.program, ["why", atom]]);
+  const why = whyDb(loadFactoryDb(p.program), quoteFactTuple(atom));
   const q = makeTrue(p);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Make this true · Lion Factory</title><style>${style}</style></head>
  <body><main><nav><strong><span class="marker"></span>Lion / Software Factory</strong><a href="/plan/workflow/">Live workflow</a><a href="/">← Back to Studio</a></nav>
@@ -214,7 +226,7 @@ const workflow = async (
  <nav><strong>Lion / Software Factory</strong><a href="/plan/">Deployment policy</a><a href="/inspect/">Inspector</a></nav>
  <header><small>Live workflow / factory.yaml</small><h1>Keep required gates<span>.</span></h1>
  <p>Every route to a protected stage must pass its required gates. Preserve every stage and a path to completion. Worker assignments stay fixed in Studio. Only conditional branches with alternatives can be removed. Each removal costs one.</p></header>
- <div class="grid"><section><small>Workflow synthesis / ${q.status}</small><h2>${htmlEscape(evalLionSync([headline, q.status, !!q.witness, q.cost]) as string)}</h2>
+ <div class="grid"><section><small>Workflow synthesis / ${q.status}</small><h2>${htmlEscape(evalLionSync([headline, ["quote", q.status], Boolean(q.witness), q.cost]) as string)}</h2>
  <p>${q.visits.length + q.refinement.previous.reduce((n, r) => n + r.proposal.visits.length, 0)} prefixes checked · ${q.refinement.previous.length} rejected proposals · ${report.permitted} permitted edits · Cost ${q.cost ?? "unknown"}</p>
  ${q.coverage?.cuts ? `<p>Verified family certificate · ${q.coverage.cuts.nodes.length} decision nodes · ${q.coverage.obligations} checks</p>` : ""}
  <p>${report.verified ? "Factory verification passed" : "No independently verified repair"}</p>

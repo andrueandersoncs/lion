@@ -1,11 +1,5 @@
-// Generated from specs/repl/parse-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified JSON pointer node-ID formatting, diagnostic range bounds, and search-match tier ranking for @lionlang/repl.
- *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] formatNodeIdFromPointer maps empty root pointer to $ and preserves non-empty pointers (proved: true, proof/valid?: true)
- * - [prove] diagnosticRangeEnd is always strictly greater than offset for any error length (proved: true, proof/valid?: true)
- * - [prove] searchMatchScore strictly orders exact > prefix > substring > none (proved: true, proof/valid?: true)
+ * Pure JSON pointer node-ID formatting, diagnostic range bounds, and search-match tier ranking for @lionlang/repl.
  */
 
 /** Maps a semantic node pointer to its canonical editor node ID ('$' for root empty pointer, otherwise the pointer). */

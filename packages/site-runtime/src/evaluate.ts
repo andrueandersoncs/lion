@@ -1,22 +1,27 @@
-import { writeJson } from "@lionlang/core";
 import {
-  type IncompleteEvalOptions,
+  createKernel,
+  type DatalogEngine,
+  type Env,
+  encodeWire,
   type IncompleteEvalReport,
-  readJson,
-  run,
+  isDataVal,
+  type JsonExpr,
+  KernelState,
+  type Outcome,
+  type RuntimeVal,
+  runEval,
   runIncomplete,
-} from "@lionlang/core/evaluation";
-import { LogicDatabase } from "@lionlang/core/logic";
-import { stdlib } from "@lionlang/core/modules";
-import { NotJson } from "@lionlang/core/numbers";
+  valToJson,
+} from "@lionlang/core";
+import { makeUiKernelBindings } from "@lionlang/ui/bindings";
 import { renderUiToHtml } from "@lionlang/ui/ssr";
 import {
   explainEvaluation,
   planSnapshot,
   whyAnswerNodes,
+  writeJsonExact,
 } from "@lionlang/ui/why-answers";
 import { formatLionValue } from "@lionlang/ui/worker-rpc";
-import { Cause, Console, Effect, Exit, Scheduler } from "effect";
 import { overflowCharCount, shouldTruncateOutput } from "./evaluate-kernel.ts";
 
 export interface EvaluateRequest {
@@ -49,33 +54,14 @@ export type EvaluateResponse =
 
 const MAX_OUTPUT_LENGTH = 4000;
 
-const MAX_LOG_LINES = 50;
-
 const COMPACT_LENGTH = 60;
 
 const INLINE_WIDTH = 64;
 
-const FUNCTION_MARKER = "\u0000function\u0000";
-
-const truncate = (text: string) =>
+const truncate = (text: string): string =>
   shouldTruncateOutput(text.length, MAX_OUTPUT_LENGTH)
     ? `${text.slice(0, MAX_OUTPUT_LENGTH)}\n… (${overflowCharCount(text.length, MAX_OUTPUT_LENGTH)} more characters)`
     : text;
-
-const replacer = (_key: string, value: unknown) => {
-  if (typeof value === "function") {
-    return FUNCTION_MARKER;
-  }
-  return value === undefined ? null : value;
-};
-
-const showFunctions = (json: string) =>
-  json.replaceAll(JSON.stringify(FUNCTION_MARKER), "<function>");
-
-const stringify = (value: unknown) => {
-  const json = JSON.stringify(value, replacer);
-  return json === undefined ? undefined : showFunctions(json);
-};
 
 export const formatValue = (value: unknown): string => {
   try {
@@ -84,83 +70,230 @@ export const formatValue = (value: unknown): string => {
       inlineWidth: INLINE_WIDTH,
       maxLength: MAX_OUTPUT_LENGTH,
     });
-  } catch (error) {
-    if (error instanceof NotJson) {
-      throw error;
-    }
+  } catch {
     return truncate(String(value));
   }
 };
 
-const hasTag = (
-  error: unknown,
-  tag: string
-): error is Record<string, unknown> =>
-  typeof error === "object" &&
-  error !== null &&
-  "_tag" in error &&
-  error._tag === tag;
-
 export const describeError = (error: unknown): string => {
-  if (hasTag(error, "InvalidFunctionCallError")) {
-    return `InvalidFunctionCallError: ${stringify(error.expression)} is not a valid call. The first element must be a special form or evaluate to a function.`;
-  }
   if (error instanceof Error) {
-    const name = hasTag(error, "SchemaError") ? "SchemaError" : error.name;
-    return `${name}: ${error.message}`;
+    return `${error.name}: ${error.message}`;
   }
   return String(error);
 };
 
-const makeConsole = (logs: string[]): Console.Console => {
-  const write = (...args: readonly unknown[]) => {
-    if (logs.length < MAX_LOG_LINES) {
-      logs.push(
-        args
-          .map((arg) => (typeof arg === "string" ? arg : formatValue(arg)))
-          .join(" ")
-      );
+const describeOutcomeError = (
+  outcome: Exclude<Outcome<RuntimeVal, string>, { readonly tag: "ok" }>
+): string => {
+  switch (outcome.tag) {
+    case "err":
+      return outcome.error;
+    case "outOfFuel":
+      return "Evaluation exceeded its fuel budget.";
+    case "wait":
+      return `Evaluation suspended: ${outcome.reason}`;
+    case "blocked":
+      return `Evaluation blocked on capability ${outcome.capability}`;
+    default: {
+      const _exhaustive: never = outcome;
+      return String(_exhaustive);
     }
-  };
-  const ignore = () => undefined;
-  return {
-    assert: (condition, args) => {
-      if (!condition) {
-        write(...args);
-      }
-    },
-    clear: ignore,
-    count: ignore,
-    countReset: ignore,
-    debug: write,
-    dir: write,
-    dirxml: write,
-    error: write,
-    group: write,
-    groupCollapsed: write,
-    groupEnd: ignore,
-    info: write,
-    log: write,
-    table: write,
-    time: ignore,
-    timeEnd: ignore,
-    timeLog: ignore,
-    trace: write,
-    warn: write,
-  };
+  }
 };
 
-const explain = async (
-  program: unknown,
+const runtimeValToDisplay = (value: RuntimeVal): unknown => {
+  if (isDataVal(value)) {
+    return valToJson(value);
+  }
+  if (
+    value.tag === "closure" ||
+    value.tag === "prim" ||
+    value.tag === "host" ||
+    value.tag === "resume"
+  ) {
+    return () => undefined;
+  }
+  return `<${value.tag}>`;
+};
+
+const literalExpr = (val: unknown): JsonExpr =>
+  val === null || typeof val === "number" || typeof val === "boolean"
+    ? val
+    : ["quote", val as JsonExpr];
+
+const substituteScopeInExpr = (
+  expr: JsonExpr,
+  scope: Readonly<Record<string, unknown>>
+): JsonExpr => {
+  if (typeof expr === "string") {
+    if (!expr.startsWith("?") && Object.hasOwn(scope, expr)) {
+      return literalExpr(scope[expr]);
+    }
+    return expr;
+  }
+  if (Array.isArray(expr)) {
+    if (expr.length === 0 || expr[0] === "quote") {
+      return expr;
+    }
+    if (expr[0] === "let" && Array.isArray(expr[1]) && expr.length === 3) {
+      const nextScope = { ...scope };
+      const bindings = (expr[1] as readonly unknown[]).map((pair) => {
+        if (
+          Array.isArray(pair) &&
+          pair.length === 2 &&
+          typeof pair[0] === "string"
+        ) {
+          const rhs = substituteScopeInExpr(pair[1] as JsonExpr, nextScope);
+          delete nextScope[pair[0]];
+          return [pair[0], rhs];
+        }
+        return pair;
+      });
+      return [
+        "let",
+        bindings as JsonExpr,
+        substituteScopeInExpr(expr[2] as JsonExpr, nextScope),
+      ];
+    }
+    if (expr[0] === "fn" && Array.isArray(expr[1]) && expr.length === 3) {
+      const nextScope = { ...scope };
+      for (const p of expr[1]) {
+        if (typeof p === "string") {
+          delete nextScope[p];
+        }
+      }
+      return [
+        "fn",
+        expr[1],
+        substituteScopeInExpr(expr[2] as JsonExpr, nextScope),
+      ];
+    }
+    return [
+      expr[0],
+      ...expr
+        .slice(1)
+        .map((arg) => substituteScopeInExpr(arg as JsonExpr, scope)),
+    ];
+  }
+  if (typeof expr === "object" && expr !== null) {
+    const out: Record<string, JsonExpr> = {};
+    for (const [k, v] of Object.entries(expr)) {
+      out[k] = substituteScopeInExpr(v as JsonExpr, scope);
+    }
+    return out;
+  }
+  return expr;
+};
+
+const substituteScopeInGoal = (
+  goal: JsonExpr,
+  scope: Readonly<Record<string, unknown>>
+): JsonExpr => {
+  if (
+    !Array.isArray(goal) ||
+    goal.length === 0 ||
+    typeof goal[0] !== "string"
+  ) {
+    return goal;
+  }
+  const head = goal[0];
+  if (head === "not" && goal.length === 2) {
+    return ["not", substituteScopeInGoal(goal[1] as JsonExpr, scope)];
+  }
+  if (head === "exists") {
+    return [
+      "exists",
+      ...goal
+        .slice(1)
+        .map((sub) => substituteScopeInGoal(sub as JsonExpr, scope)),
+    ];
+  }
+  if (head === "bind" && goal.length === 3) {
+    return ["bind", goal[1], substituteScopeInExpr(goal[2] as JsonExpr, scope)];
+  }
+  return [
+    head,
+    ...goal
+      .slice(1)
+      .map((arg) => substituteScopeInExpr(arg as JsonExpr, scope)),
+  ];
+};
+
+const extractTailQueryWithScope = (
+  program: JsonExpr,
+  baseEnv: Env,
+  database: DatalogEngine
+): {
+  readonly scope: Record<string, unknown>;
+  readonly tailProgram: JsonExpr;
+} => {
+  const scope: Record<string, unknown> = {};
+  const curEnv = new Map(baseEnv);
+  const specDb = database.clone();
+  let node: JsonExpr = program;
+
+  while (Array.isArray(node) && node.length > 1) {
+    if (node[0] === "begin") {
+      node = node.at(-1) as JsonExpr;
+      continue;
+    }
+    if (node[0] === "let" && Array.isArray(node[1]) && node.length === 3) {
+      const bindings = node[1] as readonly unknown[];
+      for (const pair of bindings) {
+        if (
+          Array.isArray(pair) &&
+          pair.length === 2 &&
+          typeof pair[0] === "string"
+        ) {
+          const res = runEval(
+            pair[1] as JsonExpr,
+            curEnv,
+            new KernelState({ db: specDb })
+          );
+          if (res.tag === "ok") {
+            curEnv.set(pair[0], res.value);
+            if (isDataVal(res.value)) {
+              scope[pair[0]] = encodeWire(res.value);
+            }
+          }
+        }
+      }
+      node = node[2] as JsonExpr;
+      continue;
+    }
+    break;
+  }
+
+  const tailProgram: JsonExpr =
+    Object.keys(scope).length > 0 &&
+    Array.isArray(node) &&
+    node.length > 1 &&
+    (node[0] === "query" || node[0] === "why")
+      ? [
+          node[0],
+          ...node
+            .slice(1)
+            .map((goal) => substituteScopeInGoal(goal as JsonExpr, scope)),
+        ]
+      : node;
+
+  return { scope, tailProgram };
+};
+
+const explain = (
+  program: JsonExpr,
   result: unknown,
-  database: LogicDatabase,
-  scope: Record<string, unknown>,
+  database: DatalogEngine,
+  baseEnv: Env,
   skip?: string
 ) => {
-  const answers = await Effect.runPromise(
-    explainEvaluation(program, result, database, scope, skip)
+  const { scope, tailProgram } = extractTailQueryWithScope(
+    program,
+    baseEnv,
+    database
   );
-  if (!answers.length) {
+  const answers = explainEvaluation(tailProgram, result, database, scope, skip);
+  if (answers.length === 0) {
     return {};
   }
   const derivationsHtml = whyAnswerNodes(answers)
@@ -172,80 +305,77 @@ const explain = async (
   try {
     return {
       derivationsHtml,
-      planProgram: Effect.runSync(writeJson(planSnapshot(database))),
+      planProgram: writeJsonExact(planSnapshot(database)),
     };
-  } catch (e) {
-    return { derivationsHtml, planError: String(e) };
+  } catch (error) {
+    return { derivationsHtml, planError: String(error) };
   }
 };
 
-export const evaluateSource = async (
-  __p0: EvaluateRequest
-): Promise<EvaluateResponse> => {
-  const id = __p0.id;
-  const source = __p0.source;
-  const logs = [] as string[];
-  const started = performance.now();
-  const read = await Effect.runPromiseExit(readJson(source));
-  if (Exit.isFailure(read)) {
+export const evaluateSourceSync = (
+  request: EvaluateRequest
+): EvaluateResponse => {
+  const { id, incomplete, source } = request;
+  const logs: string[] = [];
+  let program: JsonExpr;
+  try {
+    program = JSON.parse(source) as JsonExpr;
+  } catch (error) {
     return {
       id,
       ok: false,
-      error: describeError(Cause.squash(read.cause)),
+      error: describeError(error),
       logs,
     };
   }
-  const program = read.value;
-  const database = new LogicDatabase();
-  let scope: Record<string, unknown> = stdlib;
-  const onTopEnvironment: NonNullable<
-    IncompleteEvalOptions["onTopEnvironment"]
-  > = (top) => {
-    scope = Object.fromEntries(top.bindings);
-  };
-  const capture = { database, onTopEnvironment };
-  if (__p0.incomplete === true) {
-    const incReport = await Effect.runPromise(
-      runIncomplete(program, stdlib, capture).pipe(
-        Effect.provideService(Console.Console, makeConsole(logs)),
-        Effect.provideService(Scheduler.PreventSchedulerYield, true)
-      )
-    );
+
+  const started = performance.now();
+  const kernel = createKernel({ bindings: makeUiKernelBindings() });
+
+  if (incomplete === true) {
+    const incReport = runIncomplete(program, kernel.env, kernel.state);
     const incMs = performance.now() - started;
+    if (incReport.outcome.tag === "ok") {
+      const displayVal = runtimeValToDisplay(incReport.outcome.value);
+      return {
+        holeReport: incReport,
+        ...explain(
+          program,
+          displayVal,
+          kernel.state.db,
+          kernel.env,
+          incReport.complete
+            ? undefined
+            : "Complete the holes before requesting an explanation."
+        ),
+        id,
+        logs,
+        ms: incMs,
+        ok: true,
+        value: formatValue(displayVal),
+      };
+    }
     return {
-      holeReport: incReport,
-      ...(await explain(
-        program,
-        incReport.partialResult,
-        database,
-        scope,
-        incReport.complete
-          ? undefined
-          : "Complete the holes before requesting an explanation."
-      )),
       id,
+      ok: false,
+      error: describeOutcomeError(incReport.outcome),
       logs,
       ms: incMs,
-      ok: true,
-      value: formatValue(incReport.partialResult),
     };
   }
-  const exit = await Effect.runPromiseExit(
-    run(program, stdlib, capture).pipe(
-      Effect.provideService(Console.Console, makeConsole(logs)),
-      Effect.provideService(Scheduler.PreventSchedulerYield, true)
-    )
-  );
+
+  const outcome = kernel.eval(program);
   const ms = performance.now() - started;
-  if (Exit.isSuccess(exit)) {
+  if (outcome.tag === "ok") {
     try {
+      const displayVal = runtimeValToDisplay(outcome.value);
       return {
         id,
         ok: true,
-        value: formatValue(exit.value),
+        value: formatValue(displayVal),
         logs,
         ms,
-        ...(await explain(program, exit.value, database, scope)),
+        ...explain(program, displayVal, kernel.state.db, kernel.env),
       };
     } catch (error) {
       return { id, ok: false, error: describeError(error), logs, ms };
@@ -254,8 +384,12 @@ export const evaluateSource = async (
   return {
     id,
     ok: false,
-    error: describeError(Cause.squash(exit.cause)),
+    error: describeOutcomeError(outcome),
     logs,
     ms,
   };
 };
+
+export const evaluateSource = (
+  request: EvaluateRequest
+): Promise<EvaluateResponse> => Promise.resolve(evaluateSourceSync(request));

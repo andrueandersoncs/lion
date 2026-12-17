@@ -43,10 +43,7 @@ const controls = new Map([
       "result.ready.filter(x=>x!==id)).toContain(id)",
     ],
   ],
-  [
-    "AG.7",
-    ["await query(db, decisions)", "(await query(db, decisions)).slice(1)"],
-  ],
+  ["AG.7", ["queryDb(db, decisions)", "queryDb(db, decisions).slice(1)"]],
   ["AG.9", ["workerBrief(line).intentBrief", "'accepted'"]],
   ["AG.10", ["check(t).compared", "[...check(t).compared,1]"]],
   ["AG.11", ["evalLionSync(proofs, { database })"]],
@@ -176,13 +173,21 @@ function inject(root, checks) {
         "packages/factory/src/lion/application.json"
       );
       const program = JSON.parse(readFileSync(policyPath, "utf8"));
-      const rules = program.filter((x) => x[0] === "rule" && x[2][2] === id);
+      const rules = program.filter(
+        (x) =>
+          Array.isArray(x) &&
+          x[0] === "rule" &&
+          Array.isArray(x[3]) &&
+          Array.isArray(x[3][2]) &&
+          x[3][2][1] === id
+      );
       equal(rules.length, 1, id);
       const goal = rules[0];
+      const whenClause = goal.at(-1);
+      same(whenClause[0], "when");
       goal[goal.length - 1] = [
-        "or",
-        goal.at(-1),
-        ["=", ["object/get", "?x", "agentHours"], 0],
+        "when",
+        ["or", whenClause[1], ["=", ["get", "?x", ["quote", "agentHours"]], 0]],
       ];
       writeFileSync(policyPath, JSON.stringify(program));
     }
@@ -192,8 +197,9 @@ function inject(root, checks) {
         "packages/factory/src/lion/engineering-proofs.json"
       );
       const program = JSON.parse(readFileSync(proof, "utf8"));
-      const result = program.at(-1);
-      same(result.vacuous, ["object/get", "coverage", "vacuous", false]);
+      const letForm = program.at(-1);
+      const result = letForm[2];
+      same(result.vacuous, "covVacuous");
       result.vacuous = true;
       writeFileSync(proof, JSON.stringify(program));
     }

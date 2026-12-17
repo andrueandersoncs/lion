@@ -2,422 +2,259 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "verify-ui-ux",
-      "how-to",
-      28,
-      "Formally verify UI/UX and proof-gate React and HTML compilation",
+      "quote",
+      "verify-ui-ux"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    28,
+    [
+      "quote",
+      "Formally verify UI/UX and proof-gate React and HTML compilation"
+    ],
+    [
+      "quote",
       "Verify accessibility, WCAG contrast, responsive geometry over [320, 2560], and interaction state-machine safety and liveness in Lion, compose and calibrate UI/UX skills, proof-gate React TSX+CSS and HTML codegen, and drive a generic browser physics oracle with zero manual Playwright tests."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "verify-ui-ux",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "verify-ui-ux-section-1",
-          "program": [
+      "quote",
+      "verify-ui-ux"
+    ],
+    1,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "verify-ui-ux-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "`@lionlang/ui` is **interpreted directly by Lion** — you do not need a compile step to run or verify a Lion UI. Every rendered `UiNode` tree, live `createUiSession()`, and generated public artifact in `docs/artifacts/*.html` inherits the unified craft stylesheet (`@lionlang/ui/styles.css`, enforcing universal zero-specificity containment on `:where([class*=\"lion-ui-\"])`, responsive `auto-fit` minimum-track grids on `ui/grid` and `ui/kv`, wrapping flex headers, and container-query fluid metric sizing) and can be verified directly inside Lion's Datalog proof kernel, while optional `UiUxSpec` files and compilers support pre-code unbounded SMT/TLA+ proofs and external React/static export:"
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "`@lionlang/ui`, `@lionlang/ui/vdom` & `@lionlang/ui/verify`: lowers all 45 `ui/*` kinds — including native `<dialog>.showModal()` with automatic focus restoration, native Popover API overlays (`popover`, `menu`, `tooltip`, `palette`, `toast`), and verified opaque `ui/island` host-owned child preservation (`shouldPatchChildren`) — purely into `DomVNode` trees reconciled by one generic `patchDom` kernel backed by a formally proved Lion spec (`specs/ui-vdom-kernel.lion.json`, `proof/valid? = true`) and shared with XSS-safe `vnodeToHtml` SSR. `@lionlang/ui/browser-runtime` adds Elm-style typed async browser host ports (`createBrowserHostBridge`) and cross-platform declarative global keyboard shortcuts (`bindKeyboardShortcuts`, `matchesKeyboardShortcut`). Verifies interpreted `UiNode` trees, concrete lowered HTML/ARIA `DomVNode` trees, and CSS stylesheets directly (`verifyUiTree`, `verifyUiProgram`, `verifyDomVNode`, `verifyUiStylesheet`, and automatic `createUiSession({ verify: \"report\" | \"strict\" })`) using Lion Datalog rules for WCAG 2.1 contrast, accessible names, heading hierarchy, token discipline, emitted HTML/ARIA invariants, universal CSS containment & non-rigid grid proofs, automatic grid-cell text-fit proofs (`layout/grid-cell-text-overflow` across both `cols` and `columns`, plus unbounded SMT cell-fit checking via `verifyGridCellFitSmt`), and unified design-craft rules (with `why` provenance). For abstract pre-code specs (`UiUxSpec`), also proves responsive geometry across every viewport width via `proof/prove`, synthesizes optimal breakpoints via `proof/optimize`, proves modal/flow safety and liveness via `proof/prove` (`invariant`/`bmc` specs) and `proof/liveness`, reports explicit `ui/island` unverified boundaries, and seals verdicts in Ed25519 `ProofEnvelope`s. Soft rubrics run in a separate empirical layer via `@lionlang/typesafe-ai` with `proof/sensitivity`.",
-                    "`@lionlang/ui/skills`: composes reusable skill packs — including unified encodings of **Anthropic frontend-design** (`anthropic-frontend-design`), **Emil Kowalski design engineering & motion** (`emil-design-eng`), **UI/UX Pro Max** (`ui-ux-pro-max`), **Impeccable** (`impeccable`), and the SMT-consistent super-skill `unified-craft` alongside `wcag-aa`, `wcag-aaa`, `nielsen-heuristics`, and `responsive-layout` — formally proves multi-skill satisfiability via `proof/prove`, detects stale rule waivers via stratified Datalog negation, and calibrates against labeled good and bad UI examples.",
-                    "`@lionlang/ui/compile` (optional export): proof-gated compilers for shipping a verified `UiUxSpec` outside Lion as zero-runtime React TSX + CSS (`compileToReact`) or standalone static/runtime HTML (`compileToHtml`).",
-                    "`@lionlang/ui/oracle`: Lion-driven boundary viewport, i18n/RTL stress string, and flow trace generator paired with a single generic browser physics collector that universally sweeps every visible element and painted text glyph (`TreeWalker(SHOW_TEXT)` + `Range.getClientRects()`) verified via Lion Datalog (including child-in-container overflow detection via `browser/element-overflows-container`, cross-render DOM-instance identity, and focus continuity) and `proof/prove` trace checks — gated automatically across all live apps in Studio 3-pane split, mobile, and desktop without hand-written Playwright assertions."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "text": "Live symbolic responsive layout & optimal breakpoint proof"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "This Lion program proves with `proof/prove` that a 2-column responsive grid (padding 16px, gap 16px, min column 240px, breakpoint 540px) has zero overflow for *every* viewport width `w` in `[320, 2560]`, and synthesizes the mathematically smallest valid breakpoint with `proof/optimize`:"
-                  ]
-                }
-              ]
-            ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-ui-ux",
-      2,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Symbolic responsive layout SMT proof and optimal breakpoint synthesis",
-          "program": [
-            "begin",
-            [
-              "define",
-              "smt_res",
-              [
-                "proof/prove",
-                {
-                  "formula": [
-                    "quote",
-                    [
-                      "and",
-                      [
-                        ">=",
-                        "w",
-                        320
-                      ],
-                      [
-                        "<=",
-                        "w",
-                        2560
-                      ],
-                      [
-                        "or",
-                        [
-                          "and",
-                          [
-                            ">=",
-                            "w",
-                            320
-                          ],
-                          [
-                            "<=",
-                            "w",
-                            540
-                          ],
-                          [
-                            "<",
-                            [
-                              "-",
-                              "w",
-                              32
-                            ],
-                            240
-                          ]
-                        ],
-                        [
-                          "and",
-                          [
-                            ">=",
-                            "w",
-                            540
-                          ],
-                          [
-                            "<=",
-                            "w",
-                            2560
-                          ],
-                          [
-                            "<",
-                            [
-                              "-",
-                              [
-                                "-",
-                                "w",
-                                32
-                              ],
-                              16
-                            ],
-                            480
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  "vars": [
-                    "quote",
-                    {
-                      "w": "real"
-                    }
-                  ]
-                }
-              ]
-            ],
-            [
-              "define",
-              "opt_bp",
-              [
-                "proof/optimize",
-                "min",
-                "?bp",
-                [
-                  "and",
-                  [
-                    "schema/fits?",
-                    "?bp",
-                    "value/integer?"
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    "?bp",
-                    320
-                  ],
-                  [
-                    "number/lessThanOrEqualTo",
-                    "?bp",
-                    2560
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    "?bp",
-                    528
-                  ]
-                ]
-              ]
-            ],
-            {
-              "layoutSafeForAllWidths": [
-                "boolean/equals?",
-                [
-                  "object/get",
-                  "smt_res",
-                  "satisfiable"
-                ],
-                false
-              ],
-              "optimalBreakpoint": [
-                "object/get",
-                "opt_bp",
-                "optimal"
-              ],
-              "optKernelValid": [
-                "proof/valid?",
-                "opt_bp"
-              ],
-              "smtKernelValid": [
-                "proof/valid?",
-                [
-                  "object/get",
-                  "smt_res",
-                  "proof"
-                ]
-              ]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"smt_res\", [\"proof/prove\", {\n    \"formula\": [\"quote\", [\"and\", [\">=\", \"w\", 320], [\"<=\", \"w\", 2560],\n      [\"or\",\n        [\"and\", [\">=\", \"w\", 320], [\"<=\", \"w\", 540], [\"<\", [\"-\", \"w\", 32], 240]],\n        [\"and\", [\">=\", \"w\", 540], [\"<=\", \"w\", 2560], [\"<\", [\"-\", [\"-\", \"w\", 32], 16], 480]]]]],\n    \"vars\": [\"quote\", {\"w\": \"real\"}]\n  }]],\n  [\"define\", \"opt_bp\", [\"proof/optimize\", \"min\", \"?bp\",\n    [\"and\", [\"schema/fits?\", \"?bp\", \"value/integer?\"],\n      [\"number/greaterThanOrEqualTo\", \"?bp\", 320],\n      [\"number/lessThanOrEqualTo\", \"?bp\", 2560],\n      [\"number/greaterThanOrEqualTo\", \"?bp\", 528]]]],\n  {\"layoutSafeForAllWidths\": [\"boolean/equals?\", [\"object/get\", \"smt_res\", \"satisfiable\"], false],\n   \"smtKernelValid\": [\"proof/valid?\", [\"object/get\", \"smt_res\", \"proof\"]],\n   \"optimalBreakpoint\": [\"object/get\", \"opt_bp\", \"optimal\"],\n   \"optKernelValid\": [\"proof/valid?\", \"opt_bp\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-ui-ux",
-      3,
-      "ui",
-      [
-        "quote",
-        {
-          "caption": "Live @lionlang/ui proof widget computed during `bun run docs` showing a verified modal-exclusivity invariant (`atMostOneModal`).",
-          "program": [
-            "begin",
-            [
-              "define",
-              "modal_proof",
-              [
-                "proof/prove",
-                {
-                  "actions": {
-                    "closeModal": [
-                      "lambda",
-                      [
-                        "s",
-                        "s2"
-                      ],
-                      [
-                        "and",
-                        [
-                          "=",
-                          [
-                            "object/get",
-                            "s",
-                            "modalOpen"
-                          ],
-                          1
-                        ],
-                        [
-                          "=",
-                          [
-                            "object/get",
-                            "s2",
-                            "modalOpen"
-                          ],
-                          0
-                        ]
-                      ]
-                    ],
-                    "openConfirm": [
-                      "lambda",
-                      [
-                        "s",
-                        "s2"
-                      ],
-                      [
-                        "and",
-                        [
-                          "=",
-                          [
-                            "object/get",
-                            "s",
-                            "modalOpen"
-                          ],
-                          0
-                        ],
-                        [
-                          "=",
-                          [
-                            "object/get",
-                            "s2",
-                            "modalOpen"
-                          ],
-                          1
-                        ]
-                      ]
-                    ]
-                  },
-                  "init": [
-                    "lambda",
-                    [
-                      "s"
-                    ],
-                    [
-                      "=",
-                      [
-                        "object/get",
-                        "s",
-                        "modalOpen"
-                      ],
-                      0
-                    ]
-                  ],
-                  "invariant": {
-                    "atMostOneModal": [
-                      "lambda",
-                      [
-                        "s"
-                      ],
-                      [
-                        "and",
-                        [
-                          "number/greaterThanOrEqualTo",
-                          [
-                            "object/get",
-                            "s",
-                            "modalOpen"
-                          ],
-                          0
-                        ],
-                        [
-                          "number/lessThanOrEqualTo",
-                          [
-                            "object/get",
-                            "s",
-                            "modalOpen"
-                          ],
-                          1
-                        ]
-                      ]
-                    ]
-                  },
-                  "vars": {
-                    "modalOpen": "value/integer?"
-                  }
-                }
-              ]
-            ],
-            [
-              "ui/proof",
               {
-                "title": "Modal Exclusivity Inductive Proof (atMostOneModal)"
-              },
-              "modal_proof"
+                "text": [
+                  "`@lionlang/ui` is **interpreted directly by Lion** — you do not need a compile step to run or verify a Lion UI. Every rendered `UiNode` tree, live `createUiSession()`, and generated public artifact in `docs/artifacts/*.html` inherits the unified craft stylesheet (`@lionlang/ui/styles.css`, enforcing universal zero-specificity containment on `:where([class*=\"lion-ui-\"])`, responsive `auto-fit` minimum-track grids on `ui/grid` and `ui/kv`, wrapping flex headers, and container-query fluid metric sizing) and can be verified directly inside Lion's Datalog proof kernel, while optional `UiUxSpec` files and compilers support pre-code unbounded SMT/TLA+ proofs and external React/static export:"
+                ]
+              }
             ]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "verify-ui-ux",
-      4,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "verify-ui-ux-section-4",
-          "program": [
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "`@lionlang/ui`, `@lionlang/ui/vdom` & `@lionlang/ui/verify`: lowers all 45 `ui/*` kinds — including native `<dialog>.showModal()` with automatic focus restoration, native Popover API overlays (`popover`, `menu`, `tooltip`, `palette`, `toast`), and verified opaque `ui/island` host-owned child preservation (`shouldPatchChildren`) — purely into `DomVNode` trees reconciled by one generic `patchDom` kernel implemented directly in TypeScript (`packages/ui/src/vdom-kernel.ts`) with property-based verification and shared with XSS-safe `vnodeToHtml` SSR. `@lionlang/ui/browser-runtime` adds Elm-style typed async browser host ports (`createBrowserHostBridge`) and cross-platform declarative global keyboard shortcuts (`bindKeyboardShortcuts`, `matchesKeyboardShortcut`). Verifies interpreted `UiNode` trees, concrete lowered HTML/ARIA `DomVNode` trees, and CSS stylesheets directly (`verifyUiTree`, `verifyUiProgram`, `verifyDomVNode`, `verifyUiStylesheet`, and automatic `createUiSession({ verify: \"report\" | \"strict\" })`) using Lion Datalog rules for WCAG 2.1 contrast, accessible names, heading hierarchy, token discipline, emitted HTML/ARIA invariants, universal CSS containment & non-rigid grid proofs, automatic grid-cell text-fit proofs (`layout/grid-cell-text-overflow` across both `cols` and `columns`, plus unbounded SMT cell-fit checking via `verifyGridCellFitSmt`), and unified design-craft rules (with `why` provenance). For abstract pre-code specs (`UiUxSpec`), also proves responsive geometry across every viewport width via `proof/prove`, synthesizes optimal breakpoints via `proof/optimize`, proves modal/flow safety and liveness via `proof/prove` (`invariant`/`bmc` specs) and `proof/liveness`, reports explicit `ui/island` unverified boundaries, and seals verdicts in Ed25519 `ProofEnvelope`s. Soft rubrics run in a separate empirical layer via `@lionlang/typesafe-ai` with `proof/sensitivity`.",
+                  "`@lionlang/ui/skills`: composes reusable skill packs — including unified encodings of **Anthropic frontend-design** (`anthropic-frontend-design`), **Emil Kowalski design engineering & motion** (`emil-design-eng`), **UI/UX Pro Max** (`ui-ux-pro-max`), **Impeccable** (`impeccable`), and the SMT-consistent super-skill `unified-craft` alongside `wcag-aa`, `wcag-aaa`, `nielsen-heuristics`, and `responsive-layout` — formally proves multi-skill satisfiability via `proof/prove`, detects stale rule waivers via stratified Datalog negation, and calibrates against labeled good and bad UI examples.",
+                  "`@lionlang/ui/compile` (optional export): proof-gated compilers for shipping a verified `UiUxSpec` outside Lion as zero-runtime React TSX + CSS (`compileToReact`) or standalone static/runtime HTML (`compileToHtml`).",
+                  "`@lionlang/ui/oracle`: Lion-driven boundary viewport, i18n/RTL stress string, and flow trace generator paired with a single generic browser physics collector that universally sweeps every visible element and painted text glyph (`TreeWalker(SHOW_TEXT)` + `Range.getClientRects()`) verified via Lion Datalog (including child-in-container overflow detection via `browser/element-overflows-container`, cross-render DOM-instance identity, and focus continuity) and `proof/prove` trace checks — gated automatically across all live apps in Studio 3-pane split, mobile, and desktop without hand-written Playwright assertions."
+                ]
+              }
+            ]
+          ],
+          [
             "ui/heading",
             [
               "quote",
               {
                 "level": 2,
-                "text": "Verify, calibrate, and compile from the CLI"
+                "text": "Live symbolic responsive layout & optimal breakpoint proof"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "This Lion program proves with `proof/prove` that a 2-column responsive grid (padding 16px, gap 16px, min column 240px, breakpoint 540px) has zero overflow for *every* viewport width `w` in `[320, 2560]`, and synthesizes the mathematically smallest valid breakpoint with `proof/optimize`:"
+                ]
               }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "verify-ui-ux",
-      5,
-      "code",
-      [
-        "quote",
-        {
-          "code": "# Directly verify ANY interpreted Lion UI program (no separate UiUxSpec or compile step)\nlion ui verify packages/examples/verified-ui-ux-studio.json\n\n# Formally verify an abstract UiUxSpec with built-in unified craft skills and sign an Ed25519 envelope\nlion ui verify spec.json --skill unified-craft --sign\n\n# Optional export: proof-gate compile a UiUxSpec into zero-Lion-runtime React TSX + CSS or standalone HTML\nlion ui compile spec.json --target react --out-dir ./generated --skill unified-craft\nlion ui compile spec.json --target html --out-dir ./dist --skill unified-craft\n\n# Check SMT consistency of composed skills and calibrate against labeled good & bad UI examples\nlion ui calibrate calibration-suite.json",
-          "lang": "shell"
-        }
-      ]
+      "quote",
+      "verify-ui-ux"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Symbolic responsive layout SMT proof and optimal breakpoint synthesis",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"layout\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"lra\"\n          ],\n          \"sys\": [\n            \"quote\",\n            [\n              {\n                \"coeffs\": [\n                  -1\n                ],\n                \"rhs\": -320\n              },\n              {\n                \"coeffs\": [\n                  1\n                ],\n                \"rhs\": 300\n              }\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"status\": [\n      \"get\",\n      \"layout\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"verified\": [\n      \"verify\",\n      [\n        \"get\",\n        \"layout\",\n        [\n          \"quote\",\n          \"certId\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-ui-ux"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "caption": "Live @lionlang/ui proof widget computed during `bun run docs` showing a verified modal-exclusivity invariant (`atMostOneModal`).",
+        "program": [
+          "let",
+          [
+            [
+              "modal_proof",
+              [
+                "check-system",
+                {
+                  "kind": [
+                    "quote",
+                    "safety"
+                  ],
+                  "sys": [
+                    "quote",
+                    {
+                      "states": [
+                        "closed",
+                        "open_confirm"
+                      ],
+                      "init": [
+                        "closed"
+                      ],
+                      "step": {
+                        "closed": [
+                          "open_confirm"
+                        ],
+                        "open_confirm": [
+                          "closed"
+                        ]
+                      }
+                    }
+                  ],
+                  "prop": [
+                    "quote",
+                    [
+                      "closed",
+                      "open_confirm"
+                    ]
+                  ]
+                }
+              ]
+            ],
+            [
+              "valid",
+              [
+                "get",
+                [
+                  "verify",
+                  [
+                    "get",
+                    "modal_proof",
+                    [
+                      "quote",
+                      "certId"
+                    ]
+                  ]
+                ],
+                [
+                  "quote",
+                  "ok"
+                ]
+              ]
+            ]
+          ],
+          [
+            "ui/proof",
+            {
+              "title": [
+                "quote",
+                "Modal Exclusivity Safety Proof (atMostOneModal)"
+              ],
+              "valid": "valid"
+            },
+            "modal_proof"
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-ui-ux"
+    ],
+    4,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "verify-ui-ux-section-4",
+        "program": [
+          "ui/heading",
+          [
+            "quote",
+            {
+              "level": 2,
+              "text": "Verify, calibrate, and compile from the CLI"
+            }
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "verify-ui-ux"
+    ],
+    5,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "# Directly verify ANY interpreted Lion UI program (no separate UiUxSpec or compile step)\nlion ui verify packages/examples/verified-ui-ux-studio.json\n\n# Formally verify an abstract UiUxSpec with built-in unified craft skills and sign an Ed25519 envelope\nlion ui verify spec.json --skill unified-craft --sign\n\n# Optional export: proof-gate compile a UiUxSpec into zero-Lion-runtime React TSX + CSS or standalone HTML\nlion ui compile spec.json --target react --out-dir ./generated --skill unified-craft\nlion ui compile spec.json --target html --out-dir ./dist --skill unified-craft\n\n# Check SMT consistency of composed skills and calibrate against labeled good & bad UI examples\nlion ui calibrate calibration-suite.json",
+        "lang": "shell"
+      }
     ]
   ]
 ]

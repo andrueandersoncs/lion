@@ -13,11 +13,7 @@ describe("REPL searchProjection BM25 + fuzzy ranking", () => {
       sym: identArb,
     },
     ({ sym }) => {
-      const src = JSON.stringify([
-        "begin",
-        ["define", sym, 42],
-        ["number/add", sym, 1],
-      ]);
+      const src = JSON.stringify(["let", [[sym, 42]], ["+", sym, 1]]);
       const proj = analyzeSource(src, 1);
       expect(proj.status).toBe("valid");
 

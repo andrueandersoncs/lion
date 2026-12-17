@@ -1,230 +1,211 @@
 [
   "begin",
-  ["relation", "field", ["k", "v"], { "key": ["k"] }],
   [
-    "fact",
-    ["field", "guests", 2],
-    ["field", "nights", 3],
-    ["field", "promo", "WEEKEND"]
+    "store/commit",
+    ["store/rev"],
+    { "guests": 2, "nights": 3, "promo": ["quote", "WEEKEND"] }
   ],
   [
-    "define",
-    "get-field",
-    ["lambda", ["k"], ["array/head", ["find", "?v", ["field", "k", "?v"]]]],
-    { "persist": true }
-  ],
-  [
-    "define",
-    "view",
+    "fn",
+    [],
     [
-      "lambda",
-      [],
+      "let",
       [
-        "begin",
-        ["define", "g", ["get-field", "guests"]],
-        ["define", "n", ["get-field", "nights"]],
-        ["define", "raw-promo", ["get-field", "promo"]],
+        ["g", ["store/get", ["quote", "guests"]]],
+        ["n", ["store/get", ["quote", "nights"]]],
+        ["rawPromo", ["store/get", ["quote", "promo"]]],
+        ["code", ["str/lower", ["str/trim", "rawPromo"]]],
+        ["isWeekend", ["=", "code", ["quote", "weekend"]]],
+        ["weekendErr", ["and", "isWeekend", ["<", "n", 2]]],
+        ["base", ["*", "n", 120]],
+        ["extraGuests", ["if", [">", "g", 2], ["-", "g", 2], 0]],
+        ["extra", ["*", "extraGuests", ["*", "n", 25]]],
+        ["subtotal", ["+", "base", "extra"]],
         [
-          "define",
-          "code",
-          ["string/toUpperCase", ["string/trim", "raw-promo"]]
-        ],
-        ["define", "is-weekend", ["string/equals?", "code", "WEEKEND"]],
-        [
-          "define",
-          "weekend-err",
-          ["and", "is-weekend", ["number/lessThan", "n", 2]]
-        ],
-        ["define", "base", ["number/multiply", "n", 120]],
-        [
-          "define",
-          "extra",
-          [
-            "number/multiply",
-            ["number/max", 0, ["number/subtract", "g", 2]],
-            ["number/multiply", "n", 25]
-          ]
-        ],
-        ["define", "subtotal", ["number/add", "base", "extra"]],
-        [
-          "define",
           "discount",
           [
-            "cond",
-            [
-              ["and", "is-weekend", ["not", "weekend-err"]],
-              ["number/multiply", "subtotal", 0.15]
-            ],
-            ["else", 0]
+            "if",
+            ["and", "isWeekend", ["not", "weekendErr"]],
+            ["*", "subtotal", ["rat", "3/20"]],
+            0
           ]
         ],
-        ["define", "total", ["number/subtract", "subtotal", "discount"]],
+        ["total", ["-", "subtotal", "discount"]]
+      ],
+      [
+        "ui/stack",
+        { "gap": ["quote", "lg"] },
         [
-          "ui/stack",
-          { "gap": "lg" },
+          "ui/hero",
+          {
+            "eyebrow": ["quote", "Building Block · Dynamic Forms & Pricing"],
+            "title": [
+              "quote",
+              "Serializable validation lambdas and exact pricing in JSON"
+            ],
+            "subtitle": [
+              "quote",
+              "Drag Nights to 1 with promo code WEEKEND to trigger a live cross-field validation rule."
+            ]
+          }
+        ],
+        [
+          "ui/grid",
+          { "columns": 2, "gap": ["quote", "lg"] },
           [
-            "ui/hero",
+            "ui/card",
             {
-              "eyebrow": "Building Block · Dynamic Forms & Pricing",
-              "title": "Serializable validation lambdas and exact pricing in JSON",
-              "subtitle": "Drag Nights to 1 with promo code WEEKEND to trigger a live cross-field validation rule."
-            }
+              "title": ["quote", "Booking inputs"],
+              "subtitle": ["quote", "Stored in OCC versioned Lion store"]
+            },
+            [
+              "ui/stack",
+              { "gap": ["quote", "md"] },
+              [
+                "ui/slider",
+                {
+                  "id": ["quote", "nights"],
+                  "label": ["quote", "Nights"],
+                  "min": 1,
+                  "max": 7,
+                  "value": "n",
+                  "onChange": [
+                    "quote",
+                    ["store/commit", ["store/rev"], { "nights": "value" }]
+                  ]
+                }
+              ],
+              [
+                "ui/slider",
+                {
+                  "id": ["quote", "guests"],
+                  "label": ["quote", "Guests"],
+                  "min": 1,
+                  "max": 6,
+                  "value": "g",
+                  "onChange": [
+                    "quote",
+                    ["store/commit", ["store/rev"], { "guests": "value" }]
+                  ]
+                }
+              ],
+              [
+                "ui/input",
+                {
+                  "id": ["quote", "promo"],
+                  "label": ["quote", "Promo code"],
+                  "value": "rawPromo",
+                  "placeholder": ["quote", "Try WEEKEND"],
+                  "onChange": [
+                    "quote",
+                    ["store/commit", ["store/rev"], { "promo": "value" }]
+                  ]
+                }
+              ]
+            ]
           ],
           [
-            "ui/grid",
-            { "columns": 2, "gap": "lg" },
+            "ui/card",
+            {
+              "title": ["quote", "Live validation & receipt"],
+              "subtitle": ["quote", "Computed by exact-Q Lion lambdas"]
+            },
             [
-              "ui/card",
-              {
-                "title": "Booking inputs",
-                "subtitle": "Stored as keyed facts in Lion"
-              },
+              "ui/stack",
+              { "gap": ["quote", "md"] },
               [
-                "ui/stack",
-                { "gap": "md" },
+                "ui/row",
+                { "gap": ["quote", "md"] },
                 [
-                  "ui/slider",
+                  "ui/metric",
                   {
-                    "id": "nights",
-                    "label": "Nights",
-                    "min": 1,
-                    "max": 7,
-                    "value": "n",
-                    "onChange": [
-                      "quote",
-                      ["fact", ["field", "nights", "value"]]
+                    "label": ["quote", "Total"],
+                    "value": [
+                      "if",
+                      "weekendErr",
+                      ["quote", "Blocked"],
+                      ["concat", ["quote", "$"], ["json/encode", "total"]]
+                    ],
+                    "tone": [
+                      "if",
+                      "weekendErr",
+                      ["quote", "error"],
+                      ["quote", "ok"]
                     ]
                   }
                 ],
                 [
-                  "ui/slider",
+                  "ui/metric",
                   {
-                    "id": "guests",
-                    "label": "Guests",
-                    "min": 1,
-                    "max": 6,
-                    "value": "g",
-                    "onChange": [
-                      "quote",
-                      ["fact", ["field", "guests", "value"]]
-                    ]
-                  }
-                ],
-                [
-                  "ui/input",
-                  {
-                    "id": "promo",
-                    "label": "Promo code",
-                    "value": "raw-promo",
-                    "placeholder": "Try WEEKEND",
-                    "onChange": ["quote", ["fact", ["field", "promo", "value"]]]
-                  }
-                ]
-              ]
-            ],
-            [
-              "ui/card",
-              {
-                "title": "Live validation & receipt",
-                "subtitle": "Computed by Lion lambdas"
-              },
-              [
-                "ui/stack",
-                { "gap": "md" },
-                [
-                  "ui/row",
-                  { "gap": "md" },
-                  [
-                    "ui/metric",
-                    {
-                      "label": "Total",
-                      "value": [
-                        "cond",
-                        ["weekend-err", "—"],
-                        [
-                          "else",
-                          ["string/concat", "$", ["number/toString", "total"]]
-                        ]
-                      ],
-                      "tone": ["cond", ["weekend-err", "error"], ["else", "ok"]]
-                    }
-                  ],
-                  [
-                    "ui/metric",
-                    {
-                      "label": "Discount",
-                      "value": [
-                        "string/concat",
-                        "-$",
-                        ["number/toString", "discount"]
-                      ],
-                      "delta": [
-                        "cond",
-                        [
-                          ["and", "is-weekend", ["not", "weekend-err"]],
-                          "15% WEEKEND"
-                        ],
-                        ["else", "none"]
-                      ]
-                    }
-                  ]
-                ],
-                [
-                  "cond",
-                  [
-                    "weekend-err",
-                    [
-                      "ui/alert",
-                      { "tone": "error", "title": "Rule rejected" },
-                      "Promo code WEEKEND requires at least 2 nights."
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "ui/alert",
-                      { "tone": "ok", "title": "Booking valid" },
-                      [
-                        "string/concat",
-                        ["number/toString", "g"],
-                        " guests · ",
-                        ["number/toString", "n"],
-                        " nights"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "ui/table",
-                  {
-                    "columns": ["quote", ["Line item", "Amount"]],
-                    "rows": [
-                      "array/make",
-                      [
-                        "array/make",
-                        "Base stay ($120/night)",
-                        ["string/concat", "$", ["number/toString", "base"]]
-                      ],
-                      [
-                        "array/make",
-                        "Extra guests ($25/night)",
-                        ["string/concat", "$", ["number/toString", "extra"]]
-                      ],
-                      [
-                        "array/make",
-                        "Promo discount",
-                        ["string/concat", "-$", ["number/toString", "discount"]]
-                      ]
+                    "label": ["quote", "Discount"],
+                    "value": [
+                      "concat",
+                      ["quote", "-$"],
+                      ["json/encode", "discount"]
+                    ],
+                    "delta": [
+                      "if",
+                      ["and", "isWeekend", ["not", "weekendErr"]],
+                      ["quote", "15% WEEKEND"],
+                      ["quote", "none"]
                     ]
                   }
                 ]
+              ],
+              [
+                "if",
+                "weekendErr",
+                [
+                  "ui/alert",
+                  {
+                    "tone": ["quote", "error"],
+                    "title": ["quote", "Rule rejected"]
+                  },
+                  ["quote", "Promo code WEEKEND requires at least 2 nights."]
+                ],
+                [
+                  "ui/alert",
+                  {
+                    "tone": ["quote", "ok"],
+                    "title": ["quote", "Booking valid"]
+                  },
+                  [
+                    "concat",
+                    ["json/encode", "g"],
+                    ["quote", " guests · "],
+                    ["json/encode", "n"],
+                    ["quote", " nights"]
+                  ]
+                ]
+              ],
+              [
+                "ui/table",
+                {
+                  "columns": ["quote", ["Line item", "Amount"]],
+                  "rows": [
+                    "list",
+                    [
+                      "list",
+                      ["quote", "Base stay ($120/night)"],
+                      ["concat", ["quote", "$"], ["json/encode", "base"]]
+                    ],
+                    [
+                      "list",
+                      ["quote", "Extra guests ($25/night)"],
+                      ["concat", ["quote", "$"], ["json/encode", "extra"]]
+                    ],
+                    [
+                      "list",
+                      ["quote", "Promo discount"],
+                      ["concat", ["quote", "-$"], ["json/encode", "discount"]]
+                    ]
+                  ]
+                }
               ]
             ]
           ]
         ]
       ]
-    ],
-    { "persist": true }
-  ],
-  ["view"]
+    ]
+  ]
 ]

@@ -2,42 +2,52 @@
   "begin",
   [
     "fact",
+    "blog_post",
     [
-      "blog_post",
-      "make-this-true",
-      "2026-12-12",
-      "Make this true, one safe change at a time",
-      "Lion finds the least costly safe sequence of allowed edits. Change the budget to see when a candidate still lacks a proof of minimality.",
+      "quote",
+      "make-this-true"
+    ],
+    [
+      "quote",
+      "2026-12-12"
+    ],
+    [
+      "quote",
+      "Make this true, one safe change at a time"
+    ],
+    [
+      "quote",
+      "Lion finds the least costly safe sequence of allowed edits. Change the budget to see when a candidate still lacks a proof of minimality."
+    ],
+    [
+      "quote",
       [
-        "quote",
-        [
-          "factory",
-          "testing",
-          "proofs"
-        ]
-      ],
+        "factory",
+        "testing",
+        "proofs"
+      ]
+    ],
+    [
+      "quote",
       [
-        "quote",
-        [
-          {
-            "kind": "prose",
-            "text": [
-              "Bo needs to deploy. Lifting the suspension immediately also grants publishing access. Factory Studio’s Make this true example finds a different order. Assign the release role first. Then lift the suspension. Ana keeps both permissions throughout."
-            ]
-          },
-          {
-            "kind": "heading",
-            "level": 2,
-            "text": "Try stopping one check early"
-          },
-          {
-            "kind": "prose",
-            "text": [
-              "After building the workspace, run `bun packages/examples/make-true.ts`. The first search checks five prefixes, including the starting state, and proves a minimum cost of two. With a budget of four, Lion finds the same candidate but cannot certify minimality. Restrict the choices to lifting the suspension and the search proves there is no safe solution within those choices.",
-              "Open `/plan/` in Factory Studio to inspect the rejected orders and replay the optimum into an isolated snapshot. The same search now selects a repair from eligible Factory findings. Existing dispatch rules and a separate capacity check can still reject a selection. A plan for a repair says nothing about whether its implementation works. The worker must still pass the acceptance checks."
-            ]
-          }
-        ]
+        {
+          "kind": "prose",
+          "text": [
+            "Bo needs to deploy. Lifting the suspension immediately also grants publishing access. Factory Studio’s Make this true example finds a different order. Assign the release role first. Then lift the suspension. Ana keeps both permissions throughout."
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "Try stopping one check early"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "After building the workspace, run `bun packages/examples/make-true.ts`. The first search checks five prefixes, including the starting state, and proves a minimum cost of two. With a budget of four, Lion finds the same candidate but cannot certify minimality. Restrict the choices to lifting the suspension and the search proves there is no safe solution within those choices.",
+            "Open `/plan/` in Factory Studio to inspect the rejected orders and replay the optimum into an isolated snapshot. The same search now selects a repair from eligible Factory findings. Existing dispatch rules and a separate capacity check can still reject a selection. A plan for a repair says nothing about whether its implementation works. The worker must still pass the acceptance checks."
+          ]
+        }
       ]
     ]
   ]

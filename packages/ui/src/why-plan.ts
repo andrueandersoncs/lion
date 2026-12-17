@@ -1,19 +1,23 @@
 /** The host supplies a fresh, isolated view on each read, including at approval. */
 import {
-  createSession,
+  createKernel,
+  isPlainObject,
+  type JsonExpr,
+  saveDatabase,
+} from "@lionlang/core";
+import { h } from "./vdom.ts";
+import {
   type MakeTrueProblem,
   type PlanRequest,
-  readJson,
-  writeJson,
-} from "@lionlang/core";
-import { isPlainObject } from "@lionlang/core/logic";
-import { Effect } from "effect";
-import { h } from "./vdom.ts";
-import { type Proposal, solvePlan } from "./why-answers.ts";
+  type Proposal,
+  parseJsonExact,
+  solvePlan,
+  writeJsonExact,
+} from "./why-answers.ts";
 
-const read = <T = unknown>(text: string) => Effect.runSync(readJson(text)) as T;
-const write = (value: unknown, space?: number) =>
-  Effect.runSync(writeJson(value, space));
+const read = <T = unknown>(text: string): T => parseJsonExact<T>(text);
+const write = (value: unknown, space?: number): string =>
+  writeJsonExact(value, space);
 type Basis = Pick<MakeTrueProblem, "program" | "revision">;
 type ReadView = () => Basis | Promise<Basis>;
 type StartWorker = () => Worker;
@@ -23,24 +27,24 @@ const sources = new WeakMap<
 >();
 export const bindPlanSource = (
   host: Element,
-  read: ReadView,
+  readFn: ReadView,
   start?: StartWorker
 ) => {
-  sources.set(host, { read, start });
+  sources.set(host, { read: readFn, start });
 };
 export const planSource = (text: string, revision: number): Basis => {
-  const session = createSession({
-    limits: {
-      maxSteps: 250_000,
-      maxFacts: 50_000,
-      maxSlots: 250_000,
-      maxDurationMs: 1500,
-    },
-  });
-  session.evalSync(read(text));
+  const kernel = createKernel({ fuelBudget: 250_000 });
+  const outcome = kernel.eval(read<JsonExpr>(text));
+  if (outcome.tag !== "ok") {
+    throw new Error(
+      outcome.tag === "err"
+        ? outcome.error
+        : `Plan source evaluation stopped (${outcome.tag})`
+    );
+  }
   return {
+    program: saveDatabase(kernel.state.db),
     revision: String(revision),
-    program: session.snapshot({ preserveHistory: true }) as readonly unknown[],
   };
 };
 const sourceOf = (button: Element) => {
@@ -76,7 +80,7 @@ const style = `
 `;
 const json = (data: unknown) => write(data, 2);
 export const planFromSnapshot = (encoded: string, revision: number): Basis => ({
-  program: read<readonly unknown[]>(encoded),
+  program: read<JsonExpr>(encoded),
   revision: String(revision),
 });
 const goalOf = (tree: unknown): unknown =>
@@ -209,18 +213,27 @@ export function openPlanner(
     const { program, revision } = captured;
     const rows = new Map<string, unknown[]>();
     const names = new Map<string, string[]>();
-    for (const form of program) {
+    const forms = Array.isArray(program) ? program : [];
+    for (const form of forms) {
       if (!Array.isArray(form)) {
         continue;
       }
-      if (form[0] === "relation") {
-        names.set(form[1], form[2]);
+      if (form[0] === "rel" && typeof form[1] === "string") {
+        const cols = unwrap(form[2]);
+        if (Array.isArray(cols)) {
+          names.set(
+            form[1],
+            cols.map((col, idx) =>
+              typeof col === "string" ? `${col}${idx}` : `col${idx}`
+            )
+          );
+        }
       }
-      if (form[0] !== "fact" && form[0] !== "retract") {
-        continue;
-      }
-      for (const f of form.slice(1)) {
-        const row = f.map(unwrap);
+      if (
+        (form[0] === "fact" || form[0] === "retract") &&
+        typeof form[1] === "string"
+      ) {
+        const row = [form[1], ...form.slice(2).map(unwrap)];
         if (form[0] === "fact") {
           rows.set(write(row), row);
         } else {

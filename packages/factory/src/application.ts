@@ -2,8 +2,8 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { evalLionSync } from "@lionlang/core";
 import { hash } from "./judgment.ts";
+import { loadFactoryDb, queryDb } from "./lion-runtime.ts";
 
 const program = JSON.parse(
   readFileSync(join(import.meta.dirname, "lion/application.json"), "utf8")
@@ -139,16 +139,16 @@ export function judge(c: Challenge, cases: readonly Scenario[]) {
     ) {
       return [];
     }
-    return [["scenario", i, ["quote", rule], ["quote", data]]];
+    return [["fact", "scenario", i, ["quote", rule], ["quote", data]]];
   });
   if (!complete.length) {
     return cases.map(() => undefined);
   }
-  const results = evalLionSync([
-    ...program,
-    ["fact", ...complete],
-    ["query", ["result", "?i", "?value"]],
-  ]) as { i: number; value: string }[];
+  const db = loadFactoryDb([...program, ...complete]);
+  const results = queryDb(db, ["result", "?i", "?value"]) as readonly {
+    i: number;
+    value: string;
+  }[];
   return cases.map((_, i) => {
     const hits = results.filter((r) => r.i === i);
     return hits.length === 1 ? hits[0]?.value : undefined;

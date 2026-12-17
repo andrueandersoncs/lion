@@ -1,6 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation";
-import { stdlib } from "@lionlang/core/modules";
+import {
+  checkRefinement,
+  type FinSys,
+  type ProofClaim,
+  verifyProof,
+} from "@lionlang/core";
 import { Arbitrary, Effect, Schema } from "effect";
 import { compileToHtml, compileToReact } from "../compile.ts";
 import { layoutGraph, layoutViewerGraph } from "../geometry-scene.ts";
@@ -31,7 +35,9 @@ import {
   DEFAULT_LION_UI_DESIGN,
   DEFAULT_LION_UI_MOTION,
   DEFAULT_LION_UI_TOKENS,
+  type InteractionFlowSpec,
 } from "../verify.ts";
+import { verifyInteractionFlow } from "../verify-formal.ts";
 import { createViewportController } from "../viewport-controller.ts";
 import {
   clampZoom,
@@ -220,303 +226,230 @@ describe("@lionlang/ui/viewport-kernel & viewport-controller properties and TLA+
     { arbitrary: { runs: 40 } }
   );
 
-  it.effect.prop(
-    "TLA+ behavioral model of viewport pan/zoom/drag protocol passes proof/invariant, catches injected zoom-overflow bug via proof/bmc, passes proof/liveness under wf, and proves proof/refines",
+  it.prop(
+    "TLA+ behavioral model of viewport pan/zoom/drag protocol passes inductive invariant, catches injected zoom-overflow bug via BMC, passes fair liveness under WF, and proves stuttering refinement",
     { maxZoomTicks: intBetween(4, 7), minZoomTicks: intBetween(1, 2) },
-    ({ maxZoomTicks, minZoomTicks }) =>
-      Effect.gen(function* () {
-        const program = [
-          "begin",
-          [
-            "define",
-            "safetyInv",
+    ({ maxZoomTicks, minZoomTicks }) => {
+      const safetyInv = [
+        "fn",
+        ["s"],
+        [
+          "and",
+          [">=", ["get", "s", ["quote", "dragging"]], 0],
+          ["<=", ["get", "s", ["quote", "dragging"]], 1],
+          [">=", ["get", "s", ["quote", "zoom"]], minZoomTicks],
+          ["<=", ["get", "s", ["quote", "zoom"]], maxZoomTicks],
+        ],
+      ];
+
+      const safeFlow: InteractionFlowSpec = {
+        actions: {
+          endDrag: [
+            "fn",
+            ["s", "n"],
             [
-              "lambda",
-              ["s"],
+              "and",
+              ["=", ["get", "s", ["quote", "dragging"]], 1],
+              ["=", ["get", "n", ["quote", "dragging"]], 0],
               [
-                "and",
-                [
-                  "number/greaterThanOrEqualTo",
-                  ["object/get", "s", "dragging"],
-                  0,
-                ],
-                [
-                  "number/lessThanOrEqualTo",
-                  ["object/get", "s", "dragging"],
-                  1,
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  ["object/get", "s", "zoom"],
-                  minZoomTicks,
-                ],
-                [
-                  "number/lessThanOrEqualTo",
-                  ["object/get", "s", "zoom"],
-                  maxZoomTicks,
-                ],
+                "=",
+                ["get", "n", ["quote", "zoom"]],
+                ["get", "s", ["quote", "zoom"]],
               ],
             ],
           ],
-          [
-            "define",
-            "invRes",
+          reset: [
+            "fn",
+            ["s", "n"],
             [
-              "proof/prove",
-              {
-                init: [
-                  "lambda",
-                  ["s"],
-                  [
-                    "and",
-                    ["=", ["object/get", "s", "dragging"], 0],
-                    ["=", ["object/get", "s", "zoom"], minZoomTicks],
-                  ],
-                ],
-                invariant: "safetyInv",
-                next: [
-                  "lambda",
-                  ["s", "n"],
-                  [
-                    "or",
-                    // StartDrag
-                    [
-                      "and",
-                      ["=", ["object/get", "s", "dragging"], 0],
-                      ["=", ["object/get", "n", "dragging"], 1],
-                      [
-                        "=",
-                        ["object/get", "n", "zoom"],
-                        ["object/get", "s", "zoom"],
-                      ],
-                    ],
-                    // EndDrag
-                    [
-                      "and",
-                      ["=", ["object/get", "s", "dragging"], 1],
-                      ["=", ["object/get", "n", "dragging"], 0],
-                      [
-                        "=",
-                        ["object/get", "n", "zoom"],
-                        ["object/get", "s", "zoom"],
-                      ],
-                    ],
-                    // Clamped ZoomIn
-                    [
-                      "and",
-                      [
-                        "number/lessThan",
-                        ["object/get", "s", "zoom"],
-                        maxZoomTicks,
-                      ],
-                      [
-                        "=",
-                        ["object/get", "n", "dragging"],
-                        ["object/get", "s", "dragging"],
-                      ],
-                      [
-                        "=",
-                        ["object/get", "n", "zoom"],
-                        ["number/add", ["object/get", "s", "zoom"], 1],
-                      ],
-                    ],
-                    // Clamped ZoomOut
-                    [
-                      "and",
-                      [
-                        "number/greaterThan",
-                        ["object/get", "s", "zoom"],
-                        minZoomTicks,
-                      ],
-                      [
-                        "=",
-                        ["object/get", "n", "dragging"],
-                        ["object/get", "s", "dragging"],
-                      ],
-                      [
-                        "=",
-                        ["object/get", "n", "zoom"],
-                        ["number/subtract", ["object/get", "s", "zoom"], 1],
-                      ],
-                    ],
-                    // Reset
-                    [
-                      "and",
-                      ["=", ["object/get", "n", "dragging"], 0],
-                      ["=", ["object/get", "n", "zoom"], minZoomTicks],
-                    ],
-                  ],
-                ],
-                vars: { dragging: "value/integer?", zoom: "value/integer?" },
-              },
+              "and",
+              ["=", ["get", "n", ["quote", "dragging"]], 0],
+              ["=", ["get", "n", ["quote", "zoom"]], minZoomTicks],
             ],
           ],
-          ["define", "invValid", ["proof/valid?", "invRes"]],
-          // Injected bug: ZoomInBuggy omits upper-bound clamp so proof/bmc synthesizes a concrete counterexample
-          [
-            "define",
-            "bmcBugRes",
+          startDrag: [
+            "fn",
+            ["s", "n"],
             [
-              "proof/prove",
-              {
-                depth: 2,
-                init: [
-                  "lambda",
-                  ["s"],
-                  [
-                    "and",
-                    ["=", ["object/get", "s", "dragging"], 0],
-                    ["=", ["object/get", "s", "zoom"], maxZoomTicks],
-                  ],
-                ],
-                next: [
-                  "lambda",
-                  ["s", "n"],
-                  [
-                    "and",
-                    [
-                      "=",
-                      ["object/get", "n", "dragging"],
-                      ["object/get", "s", "dragging"],
-                    ],
-                    [
-                      "=",
-                      ["object/get", "n", "zoom"],
-                      ["number/add", ["object/get", "s", "zoom"], 2],
-                    ],
-                  ],
-                ],
-                property: "safetyInv",
-                vars: { dragging: "value/integer?", zoom: "value/integer?" },
-              },
+              "and",
+              ["=", ["get", "s", ["quote", "dragging"]], 0],
+              ["=", ["get", "n", ["quote", "dragging"]], 1],
+              [
+                "=",
+                ["get", "n", ["quote", "zoom"]],
+                ["get", "s", ["quote", "zoom"]],
+              ],
             ],
           ],
-          // Liveness: under Weak Fairness (wf) on EndDrag, dragging (1) always leads back to idle (0)
-          [
-            "define",
-            "dragStep",
+          zoomIn: [
+            "fn",
+            ["s", "n"],
             [
-              "lambda",
+              "and",
+              ["<", ["get", "s", ["quote", "zoom"]], maxZoomTicks],
+              [
+                "=",
+                ["get", "n", ["quote", "dragging"]],
+                ["get", "s", ["quote", "dragging"]],
+              ],
+              [
+                "=",
+                ["get", "n", ["quote", "zoom"]],
+                ["+", ["get", "s", ["quote", "zoom"]], 1],
+              ],
+            ],
+          ],
+          zoomOut: [
+            "fn",
+            ["s", "n"],
+            [
+              "and",
+              [">", ["get", "s", ["quote", "zoom"]], minZoomTicks],
+              [
+                "=",
+                ["get", "n", ["quote", "dragging"]],
+                ["get", "s", ["quote", "dragging"]],
+              ],
+              [
+                "=",
+                ["get", "n", ["quote", "zoom"]],
+                ["-", ["get", "s", ["quote", "zoom"]], 1],
+              ],
+            ],
+          ],
+        },
+        init: [
+          "fn",
+          ["s"],
+          [
+            "and",
+            ["=", ["get", "s", ["quote", "dragging"]], 0],
+            ["=", ["get", "s", ["quote", "zoom"]], minZoomTicks],
+          ],
+        ],
+        invariants: { safetyInv },
+        liveness: [
+          {
+            actions: ["stutter", "startDrag", "endDrag"],
+            init: ["quote", [1]],
+            name: "dragEventuallyEnds",
+            p: 1,
+            q: 0,
+            step: [
+              "fn",
               ["s", "act"],
               [
-                "cond",
-                [["=", "act", "stutter"], "s"],
-                [["and", ["=", "act", "endDrag"], ["=", "s", 1]], 0],
-                [["and", ["=", "act", "startDrag"], ["=", "s", 0]], 1],
-                ["else", "s"],
+                "if",
+                ["=", "act", ["quote", "stutter"]],
+                "s",
+                [
+                  "if",
+                  ["and", ["=", "act", ["quote", "endDrag"]], ["=", "s", 1]],
+                  0,
+                  [
+                    "if",
+                    [
+                      "and",
+                      ["=", "act", ["quote", "startDrag"]],
+                      ["=", "s", 0],
+                    ],
+                    1,
+                    "s",
+                  ],
+                ],
+              ],
+            ],
+            wf: ["endDrag"],
+          },
+        ],
+        vars: ["dragging", "zoom"],
+      };
+
+      const safeRes = verifyInteractionFlow(safeFlow);
+      expect(safeRes.invariant?.proved).toBe(true);
+      expect(safeRes.invariant?.kernelValid).toBe(true);
+      expect(safeRes.liveness[0]?.proved).toBe(true);
+      expect(safeRes.liveness[0]?.kernelValid).toBe(true);
+
+      // Injected bug: ZoomInBuggy omits upper-bound clamp so BMC synthesizes a counterexample
+      const buggyFlow: InteractionFlowSpec = {
+        actions: {
+          zoomInBuggy: [
+            "fn",
+            ["s", "n"],
+            [
+              "and",
+              [
+                "=",
+                ["get", "n", ["quote", "dragging"]],
+                ["get", "s", ["quote", "dragging"]],
+              ],
+              [
+                "=",
+                ["get", "n", ["quote", "zoom"]],
+                ["+", ["get", "s", ["quote", "zoom"]], 2],
               ],
             ],
           ],
+        },
+        bmcDepth: 2,
+        bmcProperty: safetyInv,
+        init: [
+          "fn",
+          ["s"],
           [
-            "define",
-            "liveRes",
-            [
-              "proof/liveness",
-              {
-                actions: ["array/make", "stutter", "startDrag", "endDrag"],
-                init: ["array/make", 1],
-                p: 1,
-                q: 0,
-                step: "dragStep",
-                wf: ["array/make", "endDrag"],
-              },
-            ],
+            "and",
+            ["=", ["get", "s", ["quote", "dragging"]], 0],
+            ["=", ["get", "s", ["quote", "zoom"]], maxZoomTicks],
           ],
-          ["define", "liveValid", ["proof/valid?", "liveRes"]],
-          // Stuttering-invariant refinement from concrete { dragging, zoom } to abstract dragging phase
-          [
-            "define",
-            "refRes",
-            [
-              "proof/prove",
-              {
-                abstract: {
-                  actions: ["quote", ["startDrag", "endDrag"]],
-                  init: ["quote", [0]],
-                  step: [
-                    "lambda",
-                    ["s", "a"],
-                    [
-                      "cond",
-                      [["and", ["=", "a", "startDrag"], ["=", "s", 0]], 1],
-                      [["and", ["=", "a", "endDrag"], ["=", "s", 1]], 0],
-                      ["else", "s"],
-                    ],
-                  ],
-                },
-                concrete: {
-                  actions: ["quote", ["startDrag", "endDrag", "zoomTick"]],
-                  init: ["array/make", { dragging: 0, zoom: minZoomTicks }],
-                  step: [
-                    "lambda",
-                    ["s", "a"],
-                    [
-                      "cond",
-                      [
-                        [
-                          "and",
-                          ["=", "a", "startDrag"],
-                          ["=", ["object/get", "s", "dragging"], 0],
-                        ],
-                        { dragging: 1, zoom: ["object/get", "s", "zoom"] },
-                      ],
-                      [
-                        [
-                          "and",
-                          ["=", "a", "endDrag"],
-                          ["=", ["object/get", "s", "dragging"], 1],
-                        ],
-                        { dragging: 0, zoom: ["object/get", "s", "zoom"] },
-                      ],
-                      [
-                        ["=", "a", "zoomTick"],
-                        {
-                          dragging: ["object/get", "s", "dragging"],
-                          zoom: [
-                            "cond",
-                            [
-                              [
-                                "number/lessThan",
-                                ["object/get", "s", "zoom"],
-                                maxZoomTicks,
-                              ],
-                              ["number/add", ["object/get", "s", "zoom"], 1],
-                            ],
-                            ["else", ["object/get", "s", "zoom"]],
-                          ],
-                        },
-                      ],
-                      ["else", "s"],
-                    ],
-                  ],
-                },
-                map: ["lambda", ["s"], ["object/get", "s", "dragging"]],
-              },
-            ],
-          ],
-          ["define", "refValid", ["proof/valid?", "refRes"]],
-          {
-            bmcCaughtBug: ["=", ["object/get", "bmcBugRes", "proved"], false],
-            invProved: ["object/get", "invRes", "proved"],
-            invValid: "invValid",
-            liveHolds: ["object/get", "liveRes", "holds"],
-            liveValid: "liveValid",
-            refProved: ["object/get", "refRes", "refines"],
-            refValid: "refValid",
-          },
-        ];
-        const res = (yield* run(program as never, stdlib)) as Record<
-          string,
-          boolean
-        >;
-        expect(res.invProved).toBe(true);
-        expect(res.invValid).toBe(true);
-        expect(res.bmcCaughtBug).toBe(true);
-        expect(res.liveHolds).toBe(true);
-        expect(res.liveValid).toBe(true);
-        expect(res.refProved).toBe(true);
-        expect(res.refValid).toBe(true);
-      }),
+        ],
+        invariants: { safetyInv },
+        vars: ["dragging", "zoom"],
+      };
+      const buggyRes = verifyInteractionFlow(buggyFlow);
+      expect(buggyRes.bmc?.proved).toBe(false);
+
+      // Stuttering-invariant refinement from concrete (dragging, zoom) to abstract dragging phase
+      const concStates: string[] = [];
+      const concStep = new Map<string, Set<string>>();
+      const refMap = new Map<string, string>();
+      for (const d of [0, 1]) {
+        for (let z = minZoomTicks; z <= maxZoomTicks; z += 1) {
+          const s = `${d}:${z}`;
+          concStates.push(s);
+          refMap.set(s, String(d));
+          const nexts = new Set<string>([s]);
+          nexts.add(`${d === 0 ? 1 : 0}:${z}`);
+          if (z < maxZoomTicks) {
+            nexts.add(`${d}:${z + 1}`);
+          }
+          concStep.set(s, nexts);
+        }
+      }
+      const concSys: FinSys = {
+        init: new Set([`0:${minZoomTicks}`]),
+        states: concStates,
+        step: concStep,
+      };
+      const absSys: FinSys = {
+        init: new Set(["0"]),
+        states: ["0", "1"],
+        step: new Map([
+          ["0", new Set(["0", "1"])],
+          ["1", new Set(["1", "0"])],
+        ]),
+      };
+      const refRes = checkRefinement(concSys, absSys, refMap);
+      expect(refRes.status).toBe("refines");
+      if (refRes.status === "refines") {
+        const refClaim: ProofClaim = {
+          abs: absSys,
+          conc: concSys,
+          tag: "refines",
+        };
+        expect(verifyProof(refRes.cert, refClaim).ok).toBe(true);
+      }
+    },
     { arbitrary: { runs: 6 } }
   );
 });
@@ -651,8 +584,8 @@ describe("Unified layoutGraph and VDOM-backed compileToHtml / compileToReact acr
             },
           ],
         };
-        const htmlOut = yield* compileToHtml(spec);
-        const reactOut = yield* compileToReact(spec);
+        const htmlOut = yield* Effect.promise(() => compileToHtml(spec));
+        const reactOut = yield* Effect.promise(() => compileToReact(spec));
         expect(htmlOut.html).toContain(`data-ui-kind="${richKind}"`);
         expect(reactOut.tsx).toContain(`data-ui-kind="${richKind}"`);
       }),

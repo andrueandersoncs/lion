@@ -4,11 +4,20 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { evalLion } from "@lionlang/core";
 import { recordEngineering } from "./engineering.ts";
 import { observeTaskRevision, runGitSync } from "./factory-exec.ts";
 import type { FactoryOrchestrator, LiveFactoryTask } from "./factory-types.ts";
 import { buildWorkerEnv } from "./harness.ts";
+import {
+  assumeOnDb,
+  evalLion,
+  extractWhyBaseFacts,
+  isWhyTreeDerived,
+  loadFactoryDb,
+  queryDb,
+  quoteFactExpr,
+  whyDb,
+} from "./lion-runtime.ts";
 import { checkDispatch, planDispatch } from "./plan-dispatch.ts";
 import {
   activeRepair,
@@ -50,76 +59,80 @@ export const chooseFinding = async (
       ids.has(key) ? [["requires", i, ids.get(key)]] : []
     ),
   ]);
-  const base = [...rules, ["fact", ...facts]];
+  const base = [...rules, ...facts.map(quoteFactExpr)];
   const planned = planDispatch(base, rows, running, limit);
-  const selected = (await evalLion([
-    ...base,
-    ["find", "?i", ["dispatch", "?i"]],
-  ])) as number[];
+  const db = loadFactoryDb(base);
+  const selected = queryDb(db, ["dispatch", "?i"]).map((r) => r.i as number);
   checkDispatch(planned?.id, selected);
   if (!planned) {
     return null;
   }
   const { id } = planned;
-  if (!rows[id]) {
+  const chosenRow = rows[id];
+  if (!chosenRow) {
     throw new Error("Unknown reservation");
   }
-  const claim = ["dispatch", id];
-  // Prove that reserving exactly one worker cannot exceed capacity. A satisfiable violation blocks admission.
-  const result = (await evalLion([
-    ...base,
+  // Prove that reserving exactly one worker cannot exceed capacity via LIA UNSAT + De Bruijn verify.
+  const capacity = (await evalLion([
+    "let",
     [
-      "define",
-      "allocation",
       [
-        "proof/prove",
+        "cert",
         [
-          "quote",
+          "prove",
+          {
+            kind: ["quote", "lia"],
+            sys: [
+              "quote",
+              [
+                { coeffs: [1], rhs: 1 },
+                { coeffs: [-1], rhs: -1 },
+                { coeffs: [-1], rhs: running - limit - 1 },
+              ],
+            ],
+          },
+        ],
+      ],
+      ["safe", ["=", ["get", "cert", ["quote", "status"]], ["quote", "unsat"]]],
+      [
+        "valid",
+        [
+          "if",
+          "safe",
           [
-            "and",
-            ["=", "reserved", 1],
-            [">", ["+", "reserved", running], limit],
+            "get",
+            ["verify", ["get", "cert", ["quote", "certId"]]],
+            ["quote", "ok"],
           ],
+          false,
         ],
       ],
     ],
-    ["define", "evidence", ["why", claim]],
-    {
-      safe: ["object/get", "allocation", "proved", false],
-      valid: [
-        "and",
-        ["object/has?", "allocation", "proof"],
-        ["proof/valid?", ["object/get", "allocation", "proof"]],
-      ],
-      provenance: ["proof/facts", "evidence"],
-      derived: ["proof/valid?", "evidence"],
-      without: [
-        "assuming",
-        ["retract", ["finding", id, rows[id].priority]],
-        ["find", "?i", ["dispatch", "?i"]],
-      ],
-    },
-  ])) as {
-    safe: boolean;
-    valid: boolean;
-    derived: boolean;
-    provenance: unknown[];
-    without: number[];
-  };
-  if (result.safe !== true) {
+    { safe: "safe", valid: "valid" },
+  ])) as { safe: boolean; valid: boolean };
+  if (capacity.safe !== true) {
     return null;
   }
+  const evidence = whyDb(db, ["dispatch", id]);
+  const provenance = extractWhyBaseFacts(evidence);
+  const derived = isWhyTreeDerived(evidence);
+  const withoutRows = assumeOnDb(
+    db,
+    [["retract", "finding", id, chosenRow.priority]],
+    ["query", ["dispatch", "?i"]]
+  ) as readonly { "?i": number }[];
+  const without = withoutRows.map((r) => r["?i"]);
   if (
-    !(result.valid && result.derived && result.provenance.length) ||
-    result.without.includes(id)
+    !(capacity.valid && derived && provenance.length) ||
+    without.includes(id)
   ) {
     throw new Error("Unverified schedule");
   }
   return {
     id,
     plan: planned,
-    provenance: result.provenance,
-    alternative: rows[result.without[0] ?? -1]?.findingKey ?? null,
+    provenance,
+    alternative: rows[without[0] ?? -1]?.findingKey ?? null,
   };
 };
 
@@ -130,8 +143,7 @@ const git = (root: string, ...args: string[]) => {
   }
   return res.stdout.trim();
 };
-const implementation =
-  /^(?:specs\/.*\.lion\.json|packages\/core\/src\/.*\.ts)$/;
+const implementation = /^packages\/core\/src\/.*\.ts$/;
 const nonImplementation = /(?:\/tests?\/|\.test\.ts$)/;
 const digestLine = /^\d+ blob [a-f0-9]+\s+(\d+)\t(.+)$/;
 const observeCorpus = (root: string, sha: string) => {
@@ -141,8 +153,7 @@ const observeCorpus = (root: string, sha: string) => {
     "-rl",
     sha,
     "--",
-    "packages/core/src",
-    "specs"
+    "packages/core/src"
   ).split("\n");
   const bytes = inventory.reduce((sum, line) => {
     const match = digestLine.exec(line);

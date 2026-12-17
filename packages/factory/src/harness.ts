@@ -8,7 +8,6 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { query } from "@lionlang/core";
 import {
   type AcpServerCommand,
   type AcpSettings,
@@ -16,6 +15,7 @@ import {
   runAcpStage,
 } from "./acp-client.ts";
 import { assess, challengeFor, challengeText } from "./application.ts";
+import { queryDb } from "./lion-runtime.ts";
 import { loadFactoryDatabase } from "./ofs-loader.ts";
 import { requireCondition } from "./plan-world.ts";
 import {
@@ -89,13 +89,13 @@ export const workerAcp = async (
     };
   }
   const { database } = await loadFactoryDatabase(dir);
-  const routes = (await query(database, [
+  const routes = queryDb(database, [
     "effective_worker_acp",
     ["quote", worker],
     "?provider",
     "?model",
     "?level",
-  ])) as readonly { provider: string; model: string; level: string }[];
+  ]) as readonly { provider: string; model: string; level: string }[];
   const route = routes[0];
   requireCondition(
     routes.length === 1 &&

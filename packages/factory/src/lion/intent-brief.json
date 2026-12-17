@@ -1,27 +1,71 @@
-["lambda",["brief"],["begin",
- ["define","field",["lambda",["key"],["object/get","brief","key"]]],
- ["define","line",["lambda",["label","key"],["string/concat","label",["field","key"]]]],
- ["define","options",["field",["quote","options"]]],
- ["define","name",["lambda",["o"],["object/get","o",["quote","name"]]]],
- ["define","atom",["lambda",["o"],["array/make",["quote","policy_choice"],["name","o"]]]],
- {"paragraphs":["array/concat",
-    ["array/make",
-     ["line",["quote","Context · "],["quote","context"]],
-     ["line",["quote","Current behavior · "],["quote","current"]],
-     ["field",["quote","question"]]],
-    ["array/map","options",["lambda",["o"],
-     ["string/concat",["name","o"],["quote"," · Benefit — "],["object/get","o",["quote","benefit"]],
-      ["quote"," · Cost — "],["object/get","o",["quote","tradeoff"]]]]],
-    ["array/make",
-     ["line",["quote","Evidence · "],["quote","evidence"]],
-     ["line",["quote","Recommendation · "],["quote","recommendation"]],
-     ["line",["quote","Reason · "],["quote","rationale"]],
-     ["line",["quote","Reversibility · "],["quote","reversibility"]]]],
-  "program":["quote",["begin",
-    ["relation","policy_choice",["name"]],["relation","selected",["id"]],["relation","conflict",["id"]],
-    ["rule",["selected",1],["policy_choice","?_"]],
-    ["rule",["conflict",1],["policy_choice","?a"],["policy_choice","?b"],["not",["=","?a","?b"]]]]],
-  "goal":["quote",["selected",1]],
-  "preserve":["quote",[{"atom":["conflict",1],"holds":false}]],
-  "observe":["array/map","options","atom"],
-  "actions":["array/map","options",["lambda",["o"],{"id":["name","o"],"cost":1,"edit":["array/make",["quote","fact"],["atom","o"]]}]]}]]
+[
+  "fn",
+  ["brief"],
+  [
+    "let",
+    [
+      ["field", ["fn", ["key"], ["get", "brief", "key"]]],
+      ["line", ["fn", ["label", "key"], ["concat", "label", ["field", "key"]]]],
+      ["options", ["field", ["quote", "options"]]],
+      ["name", ["fn", ["o"], ["get", "o", ["quote", "name"]]]],
+      ["atom", ["fn", ["o"], ["list", ["quote", "policy_choice"], ["name", "o"]]]]
+    ],
+    {
+      "paragraphs": [
+        "concat",
+        [
+          "list",
+          ["line", ["quote", "Context · "], ["quote", "context"]],
+          ["line", ["quote", "Current behavior · "], ["quote", "current"]],
+          ["field", ["quote", "question"]]
+        ],
+        [
+          "map",
+          [
+            "fn",
+            ["o"],
+            [
+              "concat",
+              ["name", "o"],
+              ["quote", " · Benefit — "],
+              ["get", "o", ["quote", "benefit"]],
+              ["quote", " · Cost — "],
+              ["get", "o", ["quote", "tradeoff"]]
+            ]
+          ],
+          "options"
+        ],
+        [
+          "list",
+          ["line", ["quote", "Evidence · "], ["quote", "evidence"]],
+          ["line", ["quote", "Recommendation · "], ["quote", "recommendation"]],
+          ["line", ["quote", "Reason · "], ["quote", "rationale"]],
+          ["line", ["quote", "Reversibility · "], ["quote", "reversibility"]]
+        ]
+      ],
+      "program": [
+        "quote",
+        [
+          "begin",
+          ["rel", "policy_choice", ["quote", ["any"]]],
+          ["rel", "selected", ["quote", ["any"]]],
+          ["rel", "conflict", ["quote", ["any"]]],
+          ["rule", "r_selected", ["selected", 1], ["policy_choice", "?_"]],
+          ["rule", "r_conflict", ["conflict", 1], ["policy_choice", "?a"], ["policy_choice", "?b"], ["when", ["not", ["=", "?a", "?b"]]]]
+        ]
+      ],
+      "goal": ["quote", ["selected", 1]],
+      "preserve": ["quote", [{ "atom": ["conflict", 1], "holds": false }]],
+      "observe": ["map", "atom", "options"],
+      "actions": [
+        "map",
+        [
+          "fn",
+          ["o"],
+          { "id": ["name", "o"], "cost": 1, "edit": ["list", ["quote", "fact"], ["atom", "o"]] }
+        ],
+        "options"
+      ]
+    }
+  ]
+]

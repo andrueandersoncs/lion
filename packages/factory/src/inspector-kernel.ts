@@ -1,4 +1,3 @@
-// Generated from specs/factory/inspector-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Verified MIME type, TypeSafe proxy route allowlist, and static asset path helpers for the Factory inspector.
  *

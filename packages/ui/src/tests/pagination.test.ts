@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Arbitrary, Effect, Schema } from "effect";
+import { Arbitrary, Schema } from "effect";
 import { makeUiBindings } from "../bindings.ts";
 import { lowerUiToVNode } from "../lower-ui.ts";
 import {
@@ -161,126 +161,124 @@ describe("Formally verified pagination kernel properties", () => {
 });
 
 describe("First-class ui/pagination lowering, ARIA, interaction dispatch, and CSS gap-token enforcement", () => {
-  it.effect.prop(
+  it.prop(
     "lowers ui/pagination into valid ARIA/VDOM with direct page clicks, prev/next stepping, segmented size selection, and XSS-safe SSR",
     {
       page: int(1, 15),
       pageSize: pick([10, 20, 50, 100]),
       total: int(0, 240),
     },
-    ({ page, pageSize, total }) =>
-      Effect.gen(function* () {
-        expect(UI_KINDS).toContain("pagination");
-        expect(isUiKind("pagination")).toBe(true);
+    ({ page, pageSize, total }) => {
+      expect(UI_KINDS).toContain("pagination");
+      expect(isUiKind("pagination")).toBe(true);
 
-        const ui = makeUiBindings();
-        const totalPages = computeTotalPages(total, pageSize);
-        const clampedPage = clampPage(page, totalPages);
-        const dispatched: {
-          readonly action: unknown;
-          readonly value: unknown;
-        }[] = [];
+      const ui = makeUiBindings();
+      const totalPages = computeTotalPages(total, pageSize);
+      const clampedPage = clampPage(page, totalPages);
+      const dispatched: {
+        readonly action: unknown;
+        readonly value: unknown;
+      }[] = [];
 
-        const node = ui["ui/pagination"]?.({
-          id: "pg-prop-test",
-          itemLabel: "candidates",
-          onPageChange: { tableKey: "roadmap", type: "set-page" },
-          onPageSizeChange: { tableKey: "roadmap", type: "set-page-size" },
-          page: clampedPage,
-          pageSize,
-          pageSizes: [10, 20, 50, 100],
-          total,
-        }) as UiNode;
+      const node = ui["ui/pagination"]?.({
+        id: "pg-prop-test",
+        itemLabel: "candidates",
+        onPageChange: { tableKey: "roadmap", type: "set-page" },
+        onPageSizeChange: { tableKey: "roadmap", type: "set-page-size" },
+        page: clampedPage,
+        pageSize,
+        pageSizes: [10, 20, 50, 100],
+        total,
+      }) as UiNode;
 
-        const vnode = expectElement(
-          lowerUiToVNode(node, {
-            onAction: (action, value) => {
-              dispatched.push({ action, value });
-            },
-          })
+      const vnode = expectElement(
+        lowerUiToVNode(node, {
+          onAction: (action, value) => {
+            dispatched.push({ action, value });
+          },
+        })
+      );
+
+      const vdomRes = verifyDomVNode(vnode, "pagination-prop");
+      expect(vdomRes.passed).toBe(true);
+
+      const html = renderUiToHtml(node);
+      expect(html).toContain('class="lion-ui-pagination');
+      expect(html).toContain('data-ui-kind="pagination"');
+      expect(html).not.toContain("<script>");
+
+      const buttons = collectVNodes(vnode, (el) => el.tag === "button");
+      if (totalPages > 1) {
+        const activePageBtns = buttons.filter(
+          (b) => b.attrs?.["aria-current"] === "page"
         );
+        expect(activePageBtns).toHaveLength(1);
+        expect(activePageBtns[0]?.children).toEqual([String(clampedPage)]);
 
-        const vdomRes = yield* verifyDomVNode(vnode, "pagination-prop");
-        expect(vdomRes.passed).toBe(true);
-
-        const html = renderUiToHtml(node);
-        expect(html).toContain('class="lion-ui-pagination');
-        expect(html).toContain('data-ui-kind="pagination"');
-        expect(html).not.toContain("<script>");
-
-        const buttons = collectVNodes(vnode, (el) => el.tag === "button");
-        if (totalPages > 1) {
-          const activePageBtns = buttons.filter(
-            (b) => b.attrs?.["aria-current"] === "page"
-          );
-          expect(activePageBtns).toHaveLength(1);
-          expect(activePageBtns[0]?.children).toEqual([String(clampedPage)]);
-
-          // Click a non-active page button and verify structured action dispatch
-          const otherPageBtn = buttons.find(
-            (b) =>
-              b.className?.includes("lion-ui-pagination-page") &&
-              !b.className.includes("is-active")
-          );
-          expect(otherPageBtn).toBeDefined();
-          const targetPage = Number(otherPageBtn?.children?.[0]);
-          otherPageBtn?.events?.click?.({} as Event, {} as Element);
-          expect(dispatched.at(-1)).toEqual({
-            action: { page: targetPage, tableKey: "roadmap", type: "set-page" },
-            value: targetPage,
-          });
-        } else if (total <= 10) {
-          // Small single-page table uses quiet footer with zero button noise
-          expect(vnode.className).toContain("is-quiet");
-          expect(buttons).toHaveLength(0);
-        }
-
-        // Verify page-size segmented button dispatch when shown
-        const otherSizeBtn = buttons.find(
+        // Click a non-active page button and verify structured action dispatch
+        const otherPageBtn = buttons.find(
           (b) =>
-            b.className?.includes("lion-ui-pagination-size-btn") &&
+            b.className?.includes("lion-ui-pagination-page") &&
             !b.className.includes("is-active")
         );
-        if (otherSizeBtn) {
-          const targetSize = Number(otherSizeBtn.children?.[0]);
-          otherSizeBtn.events?.click?.({} as Event, {} as Element);
-          expect(dispatched.at(-1)).toEqual({
-            action: {
-              pageSize: targetSize,
-              tableKey: "roadmap",
-              type: "set-page-size",
-            },
-            value: targetSize,
-          });
-        }
-      })
+        expect(otherPageBtn).toBeDefined();
+        const targetPage = Number(otherPageBtn?.children?.[0]);
+        otherPageBtn?.events?.click?.({} as Event, {} as Element);
+        expect(dispatched.at(-1)).toEqual({
+          action: { page: targetPage, tableKey: "roadmap", type: "set-page" },
+          value: targetPage,
+        });
+      } else if (total <= 10) {
+        // Small single-page table uses quiet footer with zero button noise
+        expect(vnode.className).toContain("is-quiet");
+        expect(buttons).toHaveLength(0);
+      }
+
+      // Verify page-size segmented button dispatch when shown
+      const otherSizeBtn = buttons.find(
+        (b) =>
+          b.className?.includes("lion-ui-pagination-size-btn") &&
+          !b.className.includes("is-active")
+      );
+      if (otherSizeBtn) {
+        const targetSize = Number(otherSizeBtn.children?.[0]);
+        otherSizeBtn.events?.click?.({} as Event, {} as Element);
+        expect(dispatched.at(-1)).toEqual({
+          action: {
+            pageSize: targetSize,
+            tableKey: "roadmap",
+            type: "set-page-size",
+          },
+          value: targetSize,
+        });
+      }
+    }
   );
 
-  it.effect.prop(
+  it.prop(
     "verifyUiStylesheet passes on packages/ui/src/styles.css and catches deletion of any required .gap-* layout token",
     {
       missingClass: pick([".gap-xs", ".gap-sm", ".gap-md", ".gap-lg"]),
     },
-    ({ missingClass }) =>
-      Effect.gen(function* () {
-        const cleanRes = yield* verifyUiStylesheet(STYLES_CSS);
-        expect(cleanRes.passed).toBe(true);
+    ({ missingClass }) => {
+      const cleanRes = verifyUiStylesheet(STYLES_CSS);
+      expect(cleanRes.passed).toBe(true);
 
-        const escaped = missingClass.replace(".", "\\.");
-        const brokenCss = STYLES_CSS.replace(
-          new RegExp(`${escaped}\\s*\\{[^}]*\\}`),
-          ""
-        );
-        const brokenRes = yield* verifyUiStylesheet(brokenCss);
-        expect(brokenRes.passed).toBe(false);
-        expect(
-          brokenRes.violations.some(
-            (v) =>
-              v.rule === "css/missing-layout-gap-token" &&
-              v.nodeId === missingClass
-          )
-        ).toBe(true);
-      })
+      const escaped = missingClass.replace(".", "\\.");
+      const brokenCss = STYLES_CSS.replace(
+        new RegExp(`${escaped}\\s*\\{[^}]*\\}`),
+        ""
+      );
+      const brokenRes = verifyUiStylesheet(brokenCss);
+      expect(brokenRes.passed).toBe(false);
+      expect(
+        brokenRes.violations.some(
+          (v) =>
+            v.rule === "css/missing-layout-gap-token" &&
+            v.nodeId === missingClass
+        )
+      ).toBe(true);
+    }
   );
 
   it("lowers layout justify prop and button secondary variant cleanly", () => {

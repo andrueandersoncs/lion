@@ -2,17 +2,6 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, it } from "@effect/vitest";
-import {
-  evalLion,
-  evalLionSync,
-  openJournal,
-  safeStdlib,
-} from "@lionlang/core";
-import {
-  copyOf,
-  generateSigningKeyPair,
-  ObjectStoreJournalStore,
-} from "@lionlang/core/logic";
 import { FsObjectStore } from "@lionlang/store";
 import { Arbitrary, Effect, Schema } from "effect";
 import { vi } from "vitest";
@@ -23,6 +12,14 @@ import {
   loadStagePoliciesFromFactory,
   openFactoryRuntime,
 } from "../index.ts";
+import { ObjectStoreJournalStore, openJournal } from "../lion-journal.ts";
+import {
+  copyDb,
+  evalLion,
+  evalLionSync,
+  generateSigningKeyPair,
+  quoteFactExpr,
+} from "../lion-runtime.ts";
 import { verifyFactoryRunTrace } from "../runtime-trace.ts";
 
 const root = resolve(import.meta.dirname, "../../../..");
@@ -190,11 +187,8 @@ it.effect.prop(
           ).toBe(false);
         }
       }
-      await Effect.runPromise(
-        rt.journal.commit([
-          "fact",
-          ["review_verdict", taskId, "abc123", "changes_requested"],
-        ])
+      await rt.journal.commit(
+        quoteFactExpr(["review_verdict", taskId, "abc123", "changes_requested"])
       );
       expect(rt.authorizeMerge(true, true, report)).toBe(false);
       expect((await rt.verifyRunTrace()).report.proved).toBe(false);
@@ -274,22 +268,30 @@ it.effect.prop(
 );
 
 it.prop(
-  "protects the sources of all protected targets, including newly registered or moved specs",
+  "protects core kernel, Lean proofs, factory rules, and policy targets including normalized paths",
   [ids],
   ([id]) => {
-    const { entries } = JSON.parse(
-      readFileSync(join(root, "policy/spec-targets.json"), "utf8")
-    ) as { entries: { spec: string; target: string }[] };
-    for (const { spec, target } of entries) {
-      if (isProtectedPath(target)) {
-        expect(isProtectedPath(spec), spec).toBe(true);
-        expect(classifyChangeRisk([spec], 10)).toBe("high");
-        expect(classifyChangeRisk([spec, target], 10)).toBe("high");
-      }
+    for (const target of [
+      "packages/core/src/index.ts",
+      `packages/core/src/${id}.ts`,
+      `packages/factory/src/${id}.ts`,
+      `.lion/proofs/kernel-v2/${id}.mjs`,
+      `factory/${id}.yaml`,
+      `policy/${id}.json`,
+      `docs-model/${id}.json`,
+      "package.json",
+      "bun.lock",
+    ]) {
+      expect(isProtectedPath(target), target).toBe(true);
+      expect(classifyChangeRisk([target], 10)).toBe("high");
+      expect(classifyChangeRisk([`./${target}`], 10)).toBe("high");
     }
-    expect(isProtectedPath(`specs/${id}.lion.json`)).toBe(true);
-    expect(classifyChangeRisk([`./specs/${id}.lion.json`], 10)).toBe("high");
-    expect(isProtectedPath(`specs/relocated/${id}.lion.json`)).toBe(true);
+    expect(isProtectedPath(`packages/core/src/tests/${id}.test.ts`)).toBe(
+      false
+    );
+    expect(isProtectedPath(`packages/factory/src/tests/${id}.test.ts`)).toBe(
+      false
+    );
   }
 );
 
@@ -317,7 +319,7 @@ it.effect.prop(
           .spyOn(rt.journal, "commit")
           .mockImplementation((program, opts) =>
             opts?.idempotencyKey?.startsWith("act:")
-              ? Effect.die(new Error("simulated crash"))
+              ? Promise.reject(new Error("simulated crash"))
               : commit(program, opts)
           );
         try {
@@ -347,80 +349,75 @@ it.effect.prop(
     Effect.promise(async () => {
       const storeDir = mkdtempSync(join(tmpdir(), "factory-history-"));
       try {
-        const journal = await Effect.runPromise(
-          openJournal(
-            new ObjectStoreJournalStore(new FsObjectStore(storeDir)),
-            safeStdlib
-          )
+        const journal = await openJournal(
+          new ObjectStoreJournalStore(new FsObjectStore(storeDir))
         );
-        await Effect.runPromise(
-          journal.commit([
-            "begin",
+        await journal.commit([
+          "begin",
+          [
+            "rel",
+            "run_task",
+            ["quote", ["any", "any", "any", "any", "any", "any", "any"]],
+          ],
+          [
+            "rel",
+            "trace_step",
             [
-              "relation",
-              "run_task",
-              ["id", "stage", "worker", "head", "retries", "max", "status"],
-            ],
-            [
-              "relation",
-              "trace_step",
+              "quote",
               [
-                "seq",
-                "key",
-                "id",
-                "action",
-                "stage",
-                "status",
-                "sha",
-                "retries",
-                "required",
-                "approved",
-                "passed",
-              ],
-            ],
-            [
-              "fact",
-              [
-                "run_task",
-                taskId,
-                "handoff",
-                "foreman",
-                "abc123",
-                0,
-                2,
-                "completed",
-              ],
-              [
-                "trace_step",
-                0,
-                "",
-                taskId,
-                "init",
-                "triage",
-                "running",
-                "abc123",
-                0,
-                false,
-                false,
-                false,
-              ],
-              [
-                "trace_step",
-                1,
-                "",
-                taskId,
-                "emit_handoff",
-                "handoff",
-                "completed",
-                "abc123",
-                0,
-                false,
-                false,
-                true,
+                "any",
+                "any",
+                "any",
+                "any",
+                "any",
+                "any",
+                "any",
+                "any",
+                "any",
+                "any",
+                "any",
               ],
             ],
-          ])
-        );
+          ],
+          quoteFactExpr([
+            "run_task",
+            taskId,
+            "handoff",
+            "foreman",
+            "abc123",
+            0,
+            2,
+            "completed",
+          ]),
+          quoteFactExpr([
+            "trace_step",
+            0,
+            "",
+            taskId,
+            "init",
+            "triage",
+            "running",
+            "abc123",
+            0,
+            false,
+            false,
+            false,
+          ]),
+          quoteFactExpr([
+            "trace_step",
+            1,
+            "",
+            taskId,
+            "emit_handoff",
+            "handoff",
+            "completed",
+            "abc123",
+            0,
+            false,
+            false,
+            true,
+          ]),
+        ]);
         const opened = await openFactoryRuntime({ storeDir, maxRetries: 2 });
         expect(opened.trace().map((e) => e.action)).toEqual([
           "init",
@@ -512,10 +509,8 @@ it.effect.prop(
       const { database, revision } = rt.journal;
       const first = await rt.verifyRunTrace();
       expect(rt.authorizeMerge(true, true, first.report)).toBe(true);
-      const edit = (verdict: string) => [
-        "fact",
-        ["review_verdict", taskId, "abc123", verdict],
-      ];
+      const edit = (verdict: string) =>
+        quoteFactExpr(["review_verdict", taskId, "abc123", verdict]);
       const initialRev = database.revision;
       await evalLion(edit("changes_requested"), { database });
       expect(database.revision).toBeGreaterThan(initialRev);
@@ -526,7 +521,7 @@ it.effect.prop(
       expect(rt.authorizeMerge(true, true, first.report)).toBe(false);
       const fresh = await rt.verifyRunTrace();
       expect(rt.authorizeMerge(true, true, fresh.report)).toBe(true);
-      const other = copyOf(database);
+      const other = copyDb(database);
       // A replacement snapshot can carry the same numeric revision.
       other.revision = database.revision;
       const replaced = vi
@@ -537,13 +532,20 @@ it.effect.prop(
       } finally {
         replaced.mockRestore();
       }
-      const keyPair = await Effect.runPromise(generateSigningKeyPair());
+      const keyPair = await generateSigningKeyPair();
       const inFlight = rt.verifyRunTrace(keyPair);
       evalLionSync(
-        [
-          "fact",
-          ["score_record", taskId, "probe", "review", 0, "new", 1, true, "now"],
-        ],
+        quoteFactExpr([
+          "score_record",
+          taskId,
+          "probe",
+          "review",
+          0,
+          "new",
+          1,
+          true,
+          "now",
+        ]),
         { database }
       );
       const raced = await inFlight;

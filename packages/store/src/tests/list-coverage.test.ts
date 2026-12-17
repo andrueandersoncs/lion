@@ -1,5 +1,6 @@
 import { expect, it } from "@effect/vitest";
-import { Effect, Exit, Schema } from "effect";
+import { Effect, Schema } from "effect";
+import { StoreError } from "../object-store.ts";
 import { S3ObjectStore } from "../s3-object-store.ts";
 
 it.effect.prop(
@@ -18,10 +19,8 @@ it.effect.prop(
       ]) {
         const store = new S3ObjectStore({
           accessKeyId: "test",
-          secretAccessKey: "test",
-          region: "auto",
-          endpoint: "https://example.invalid",
           bucket: "test",
+          endpoint: "https://example.invalid",
           fetch: Object.assign(
             async () =>
               new Response(
@@ -29,10 +28,10 @@ it.effect.prop(
               ),
             { preconnect: globalThis.fetch.preconnect }
           ),
+          region: "auto",
+          secretAccessKey: "test",
         });
-        expect(
-          Exit.isFailure(await Effect.runPromiseExit(store.list("")))
-        ).toBe(true);
+        await expect(store.list("")).rejects.toThrow(StoreError);
       }
     }),
   { arbitrary: { runs: 3 } }

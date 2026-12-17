@@ -1,79 +1,76 @@
 /**
- * Lean Model Context Protocol (MCP) JSON-RPC 2.0 server and shared `LionRuntimeSession`
- * for Lion (`lion_eval`, `lion_check`, `lion_query`, `lion_why`, `lion_inspect`).
+ * Stateful `LionRuntimeSession` backed by the unified 5-in-1 `@lionlang/core`
+ * kernel (`createKernel`, `DatalogEngine`, `CapInterface`, `runIncomplete`,
+ * `snapshotDatabase`, `lionProgramJsonSchema`) and `@lionlang/store`'s
+ * content-addressed `DistributedStore`.
  */
 
-import { LogicError, PermissionError } from "@lionlang/core/errors";
 import {
-  type DatabasePermissions,
-  decodeWire,
-  type ExecutionLimits,
+  attenuate,
+  type CapInterface,
+  createFuel,
+  createKernel,
+  type DatalogEngine,
   encodeWire,
-  runIncomplete,
-  runWithMetrics,
-} from "@lionlang/core/evaluation";
-import {
-  type ActPreview,
-  analyzeCalm,
-  type Branch,
-  type CalmAnalysis,
-  checkAnswerable,
-  type DistributedStore,
-  discoverForeignKeys,
-  extractMonotonicDelta,
-  extractProllyDeltaFacts,
-  findJoinPath,
-  type GcOptions,
-  type JournaledDatabase,
-  type LogicDatabase,
+  HOST_INTERFACE,
+  KernelState,
+  keyCmp,
   lionProgramJsonSchema,
-  MemoryBlockStore,
-  MemoryJournalStore,
-  type MonotonicDelta,
-  type ObjectStoreJournalStore,
-  openJournal,
-  openReadReplica,
-  type ProgramSchemaMode,
-  type ProllyBlockFetcher,
-  type ProllyDiff,
-  type ProllyNode,
-  type ProllyRoot,
-  previewActs as previewActsInJournal,
-  probeEmptyQuery,
-  type ReadConsistency,
-  type ReadReplica,
-  searchOntology,
-  syncProllyTrees,
-} from "@lionlang/core/logic";
-import { safeStdlib } from "@lionlang/core/modules";
-import { Cause, Effect, Exit } from "effect";
-import cliPackageJson from "../package.json" with { type: "json" };
+  type RuntimeVal,
+  runEval,
+  snapshotDatabase,
+} from "@lionlang/core";
 import {
-  buildInspectPayload,
-  checkProgramOnDatabase,
-  formatToolCallExit,
-  runMcpStdioLoop,
-  validateToolArguments,
-} from "./mcp-core.ts";
+  type CommitAuditReport,
+  type CommitDiff,
+  type DistributedStore,
+  type GcOptions,
+  type GcResult,
+  MemoryObjectStore,
+  openDistributedStore,
+} from "@lionlang/store/browser";
+import { buildInspectPayload, checkProgramOnDatabase } from "./mcp-core.ts";
 import {
-  buildWriterConsistencyMeta,
   createMcpPolynomialToolController,
-  hasConsistencyOptions,
-  type JsonRpcRequest,
-  type JsonRpcResponse,
   type LionMcpOptions,
   type McpPolynomialToolController,
   type McpToolDefinition,
-  normalizeQueryFormWithExplain,
-  normalizeWhyForm,
-  optionalString,
-  PROTOCOL_VERSION,
-  type ProllyDiffItem,
-  prollyEntryKind,
-  TOOL_DEFINITIONS,
-  TRAILING_SLASHES,
-  validateDeclaredBooleanArgs,
 } from "./mcp-protocol.ts";
+import {
+  type BranchRuntimeState,
+  buildCalmReport,
+  type CalmReport,
+  checkpointObjectKey,
+  computeWatchDelta,
+  DEFAULT_FUEL_BUDGET,
+  type EvalReadOnlyOptions,
+  extractMonotonicDeltaFromDb,
+  extractWatchAnswerMap,
+  forbiddenWriteError,
+  type MonotonicDeltaPayload,
+  outcomeToApiError,
+  READ_ONLY_CAPS,
+  type SessionBranchArgs,
+  type SessionCheckpointRecord,
+  type SessionCommitOptions,
+  type SessionCommitReceipt,
+  type SessionProgramSchemaOptions,
+  unknownBranchError,
+  type WatchDelta,
+  type WatchSubscription,
+} from "./session-helpers.ts";
+import {
+  executeSessionCommit,
+  executeSessionEvalReadOnly,
+  executeSessionManageBranch,
+  executeSessionMergeDelta,
+  executeSessionSyncReplica,
+  fetchPeerDelta,
+  hydrateSessionBranches,
+  loadCommitReceipt,
+  type SessionOpsContext,
+} from "./session-ops.ts";
+import { liftWireExpr, readJsonObject, writeJsonObject } from "./wire.ts";
 
 export { DATA_NOT_INSTRUCTIONS_NOTE, extractErrorInfo } from "./mcp-core.ts";
 export type {
@@ -82,304 +79,157 @@ export type {
   LionMcpOptions,
   McpToolDefinition,
 } from "./mcp-protocol.ts";
+export type {
+  CalmReport,
+  EvalReadOnlyOptions,
+  MonotonicDeltaFact,
+  MonotonicDeltaPayload,
+  MonotonicDeltaRelation,
+  SessionBranchArgs,
+  SessionCheckpointRecord,
+  SessionCommitOptions,
+  SessionCommitReceipt,
+  SessionProgramSchemaOptions,
+  WatchDelta,
+} from "./session-helpers.ts";
 
-export interface EvalReadOnlyOptions {
-  readonly allowFallback?: boolean;
-  readonly consistency?: ReadConsistency;
-  readonly incomplete?: boolean;
-  readonly maxStalenessMs?: number;
-  readonly minRevision?: number;
-  readonly scopeDomain?: string;
-}
-
-export interface McpCommitOptions {
-  readonly branch?: string;
-  readonly expectedRevision?: number;
-  readonly idempotencyKey?: string;
-  readonly meta?: Readonly<Record<string, unknown>>;
-}
-
-export interface McpBranchArgs {
-  readonly action: "fork" | "list" | "merge" | "delete";
-  readonly name?: string;
-  readonly requireBaseRevision?: boolean;
-}
-
-export interface McpPreviewActsOptions {
-  readonly branch?: string;
-  readonly wantRelation?: string;
-}
-
-export interface McpProgramSchemaOptions {
-  readonly branch?: string;
-  readonly mode?: ProgramSchemaMode;
-  readonly strictCalls?: boolean;
-}
-
-export interface McpSearchOntologyOptions {
-  readonly branch?: string;
-  readonly limit?: number;
-  readonly seenRelations?: readonly string[];
-}
-
-export interface McpDiscoverForeignKeysOptions {
-  readonly branch?: string;
-  readonly includeInferred?: boolean;
-  readonly minContainment?: number;
-}
-
-export interface McpDiffProllyOptions {
-  readonly branch?: string;
-  readonly fetchFn?: typeof fetch;
-  readonly peerBranch?: string;
-  readonly peerUrl?: string;
-  readonly targetBranch?: string;
-}
-
-export interface McpSyncProllyOptions {
-  readonly blocks?: Readonly<Record<string, ProllyNode>>;
-  readonly branch?: string;
-  readonly fetchFn?: typeof fetch;
-  readonly peerUrl?: string;
-  readonly remoteRoot?: ProllyRoot;
-}
-
-interface QueuedCommit {
-  readonly options: McpCommitOptions;
-  readonly program: unknown;
-  readonly reject: (err: unknown) => void;
-  readonly resolve: (res: Record<string, unknown>) => void;
-}
-
-export interface McpCommitState {
-  groupTimer: ReturnType<typeof setTimeout> | undefined;
-  lastCompactRevision: number;
-  readonly pendingGroup: QueuedCommit[];
-}
-
-const stripUndefinedProps = <T extends Record<string, unknown>>(
-  obj: T
-): { [K in keyof T]?: Exclude<T[K], undefined> } =>
-  Object.fromEntries(
-    Object.entries(obj).filter((entry) => entry[1] !== undefined)
-  ) as { [K in keyof T]?: Exclude<T[K], undefined> };
-
-const replicaWriteError = (action: string): PermissionError =>
-  new PermissionError({
-    action,
-    message: `Action "${action}" is not allowed on a read-only SWMR replica.`,
-  });
-
-const parseDiffValue = (raw: string): Effect.Effect<unknown, unknown> =>
-  Effect.gen(function* () {
-    const parsed = JSON.parse(raw) as unknown;
-    return yield* decodeWire(parsed);
-  });
-
-const buildDiffItem = (
-  key: string,
-  value: string,
-  confluentSet: ReadonlySet<string>,
-  beforeValue?: string
-): Effect.Effect<ProllyDiffItem, unknown> =>
-  Effect.gen(function* () {
-    const kind = prollyEntryKind(key);
-    const form = yield* parseDiffValue(value);
-    const beforeForm =
-      beforeValue === undefined
-        ? undefined
-        : yield* parseDiffValue(beforeValue);
-    const relation =
-      kind === "fact" && Array.isArray(form) && typeof form[0] === "string"
-        ? form[0]
-        : undefined;
-    return {
-      ...(beforeForm === undefined ? {} : { beforeForm }),
-      ...(relation === undefined
-        ? {}
-        : { confluent: confluentSet.has(relation), relation }),
-      form,
-      key,
-      kind,
-    };
-  });
-
-const summarizeProllyDiff = (
-  diff: ProllyDiff,
-  confluentSet: ReadonlySet<string>
-) =>
-  Effect.gen(function* () {
-    const added: ProllyDiffItem[] = [];
-    const removed: ProllyDiffItem[] = [];
-    const updated: ProllyDiffItem[] = [];
-    let confluentAdded = 0;
-    let coordinatedAdded = 0;
-    for (const entry of diff.added) {
-      const item = yield* buildDiffItem(entry.key, entry.value, confluentSet);
-      added.push(item);
-      if (item.kind === "fact") {
-        if (item.confluent) {
-          confluentAdded += 1;
-        } else {
-          coordinatedAdded += 1;
-        }
-      }
-    }
-    for (const entry of diff.removed) {
-      removed.push(yield* buildDiffItem(entry.key, entry.value, confluentSet));
-    }
-    for (const entry of diff.updated) {
-      const item = yield* buildDiffItem(
-        entry.key,
-        entry.after,
-        confluentSet,
-        entry.before
-      );
-      updated.push(item);
-      if (item.kind === "fact") {
-        if (item.confluent) {
-          confluentAdded += 1;
-        } else {
-          coordinatedAdded += 1;
-        }
-      }
-    }
-    return { added, confluentAdded, coordinatedAdded, removed, updated };
-  });
-
-const buildCommitOptions = (
-  session: LionRuntimeSession,
-  options: McpCommitOptions
-) => ({
-  ...(options.expectedRevision === undefined
-    ? {}
-    : { expectedRevision: options.expectedRevision }),
-  ...(options.idempotencyKey === undefined
-    ? {}
-    : { idempotencyKey: options.idempotencyKey }),
-  ...(session.limits === undefined ? {} : { limits: session.limits }),
-  ...(options.meta === undefined ? {} : { meta: options.meta }),
-  ...(session.permissions === undefined
-    ? {}
-    : { permissions: session.permissions }),
-});
-
-/** Stateful sandboxed Lion session shared by both MCP and HTTP servers. */
+/** Stateful sandboxed Lion session shared by HTTP, SSE, DIS, projections, and MCP servers. */
 export class LionRuntimeSession {
   readonly authToken: string | undefined;
-  readonly branches = new Map<string, Branch>();
-  readonly commitState: McpCommitState;
-  readonly compactEvery: number;
-  readonly distributedStore: DistributedStore | undefined;
-  readonly environment: Record<string, unknown>;
-  readonly groupCommitMs: number;
-  readonly journal: JournaledDatabase | undefined;
-  readonly limits: ExecutionLimits | undefined;
+  readonly bindings: Readonly<Record<string, RuntimeVal>> | undefined;
+  readonly distributedStore: DistributedStore;
+  readonly fuelBudget: number;
   readonly mode: "replica" | "writer";
-  readonly objectStoreJournal: ObjectStoreJournalStore | undefined;
-  readonly permissions: DatabasePermissions | undefined;
-  readonly replica: ReadReplica | undefined;
-  readonly scopeDomain: string | undefined;
+  readonly readCaps: CapInterface;
+  readonly readOnly: boolean;
   readonly toolController: McpPolynomialToolController;
+  readonly writeCaps: CapInterface;
+
+  private readonly baseEnv: Map<string, RuntimeVal>;
+  private readonly branchMap = new Map<string, BranchRuntimeState>();
+  private writeChain: Promise<unknown> = Promise.resolve();
 
   private constructor(params: {
     readonly authToken?: string;
-    readonly compactEvery?: number;
-    readonly distributedStore?: DistributedStore;
+    readonly bindings?: Readonly<Record<string, RuntimeVal>>;
+    readonly capabilities?: CapInterface;
+    readonly distributedStore: DistributedStore;
     readonly enableEpochListChanged?: boolean;
-    readonly environment: Record<string, unknown>;
-    readonly groupCommitMs?: number;
+    readonly fuelBudget: number;
     readonly initialToolState?: string;
-    readonly journal?: JournaledDatabase;
-    readonly limits?: ExecutionLimits;
-    readonly objectStoreJournal?: ObjectStoreJournalStore;
-    readonly permissions?: DatabasePermissions;
-    readonly replica?: ReadReplica;
-    readonly scopeDomain?: string;
+    readonly readOnly: boolean;
+    readonly replica: boolean;
     readonly toolInterfaceStates?: Readonly<Record<string, readonly string[]>>;
   }) {
     this.authToken = params.authToken;
-    this.compactEvery = Math.max(0, params.compactEvery ?? 0);
+    this.bindings = params.bindings;
     this.distributedStore = params.distributedStore;
+    this.fuelBudget = params.fuelBudget;
+    this.mode = params.replica ? "replica" : "writer";
+    const baseCaps = params.capabilities ?? HOST_INTERFACE;
+    this.readCaps = attenuate(
+      baseCaps,
+      READ_ONLY_CAPS.allowed,
+      "server-read-only"
+    );
+    this.readOnly =
+      params.readOnly || params.replica || !baseCaps.allowed.has("write-db");
+    this.writeCaps = this.readOnly ? this.readCaps : baseCaps;
     this.toolController = createMcpPolynomialToolController(
       params.enableEpochListChanged,
       params.initialToolState,
       params.toolInterfaceStates
     );
-    this.environment = params.environment;
-    this.groupCommitMs = Math.max(0, params.groupCommitMs ?? 0);
-    this.journal = params.journal;
-    this.replica = params.replica;
-    this.scopeDomain = params.scopeDomain;
-    this.mode = params.replica === undefined ? "writer" : "replica";
-    this.limits = params.limits;
-    this.permissions = params.permissions;
-    this.objectStoreJournal = params.objectStoreJournal;
-    this.commitState = {
-      groupTimer: undefined,
-      lastCompactRevision: params.journal?.revision ?? 0,
-      pendingGroup: [],
+    const seed = createKernel(
+      params.bindings === undefined ? undefined : { bindings: params.bindings }
+    );
+    this.baseEnv = seed.env;
+  }
+
+  /** Creates and hydrates a `LionRuntimeSession` from its backing `DistributedStore`. */
+  static async create(
+    options: LionMcpOptions = {}
+  ): Promise<LionRuntimeSession> {
+    const distributedStore =
+      options.distributedStore ??
+      openDistributedStore(options.objectStore ?? new MemoryObjectStore(), {
+        ...(options.prefix === undefined ? {} : { prefix: options.prefix }),
+      });
+    const session = new LionRuntimeSession({
+      ...(options.authToken === undefined
+        ? {}
+        : { authToken: options.authToken }),
+      ...(options.bindings === undefined ? {} : { bindings: options.bindings }),
+      ...(options.capabilities === undefined
+        ? {}
+        : { capabilities: options.capabilities }),
+      distributedStore,
+      ...(options.enableEpochListChanged === undefined
+        ? {}
+        : { enableEpochListChanged: options.enableEpochListChanged }),
+      fuelBudget: Math.max(
+        1,
+        Math.floor(options.fuelBudget ?? DEFAULT_FUEL_BUDGET)
+      ),
+      ...(options.initialToolState === undefined
+        ? {}
+        : { initialToolState: options.initialToolState }),
+      readOnly: options.readOnly === true,
+      replica: options.replica === true,
+      ...(options.toolInterfaceStates === undefined
+        ? {}
+        : { toolInterfaceStates: options.toolInterfaceStates }),
+    });
+    await hydrateSessionBranches(session.distributedStore, session.branchMap);
+    return session;
+  }
+
+  private enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
+    const next = this.writeChain.then(task, task);
+    this.writeChain = next.then(
+      () => undefined,
+      () => undefined
+    );
+    return next;
+  }
+
+  private requireBranch(branchName?: string): BranchRuntimeState {
+    const name = branchName ?? "main";
+    const found = this.branchMap.get(name);
+    if (found === undefined) {
+      throw unknownBranchError(name);
+    }
+    return found;
+  }
+
+  private opsContext(): SessionOpsContext {
+    return {
+      applyCommittedBranchState: (b, db, cid, epoch) =>
+        this.applyCommittedBranchState(b, db, cid, epoch),
+      authToken: this.authToken,
+      baseEnv: this.baseEnv,
+      branchMap: this.branchMap,
+      distributedStore: this.distributedStore,
+      fuelBudget: this.fuelBudget,
+      mode: this.mode,
+      notifyWatchers: (b) => this.notifyWatchers(b),
+      readCaps: this.readCaps,
+      readOnly: this.readOnly,
+      requireBranch: (name) => this.requireBranch(name),
+      writeCaps: this.writeCaps,
     };
   }
 
   get revision(): number {
-    return this.replica?.revision ?? this.journal?.revision ?? 0;
+    return this.requireBranch("main").revision;
   }
 
-  get database(): LogicDatabase {
-    const db = this.replica?.database ?? this.journal?.database;
-    if (db === undefined) {
-      throw new Error("Session has no backing database.");
-    }
-    return db;
+  get headCommitId(): string | null {
+    return this.requireBranch("main").headCommitId;
   }
 
-  static create(
-    options: LionMcpOptions = {}
-  ): Effect.Effect<LionRuntimeSession, unknown> {
-    const environment = options.environment ?? { ...safeStdlib };
-    const store =
-      options.store ?? options.objectStoreJournal ?? new MemoryJournalStore();
-    if (options.replica) {
-      return Effect.map(
-        openReadReplica(store, environment),
-        (replica) =>
-          new LionRuntimeSession({
-            ...stripUndefinedProps({
-              distributedStore: options.distributedStore,
-              enableEpochListChanged: options.enableEpochListChanged,
-              initialToolState: options.initialToolState,
-              limits: options.limits,
-              objectStoreJournal: options.objectStoreJournal,
-              scopeDomain: options.scopeDomain,
-              toolInterfaceStates: options.toolInterfaceStates,
-            }),
-            environment,
-            permissions: { readOnly: true },
-            replica,
-          })
-      );
-    }
-    return Effect.gen(function* () {
-      const journal = yield* openJournal(store, environment);
-      return new LionRuntimeSession({
-        ...stripUndefinedProps({
-          authToken: options.authToken,
-          compactEvery: options.compactEvery,
-          distributedStore: options.distributedStore,
-          enableEpochListChanged: options.enableEpochListChanged,
-          groupCommitMs: options.groupCommitMs,
-          initialToolState: options.initialToolState,
-          limits: options.limits,
-          objectStoreJournal: options.objectStoreJournal,
-          permissions: options.permissions,
-          scopeDomain: options.scopeDomain,
-          toolInterfaceStates: options.toolInterfaceStates,
-        }),
-        environment,
-        journal,
-      });
-    });
+  get database(): DatalogEngine {
+    return this.requireBranch("main").db;
   }
 
   get enableEpochListChanged(): boolean {
@@ -420,1027 +270,298 @@ export class LionRuntimeSession {
     return this.toolController.commitToolListReshape();
   }
 
-  resolveJournal(branchName?: string): JournaledDatabase | undefined {
-    return branchName === undefined
-      ? this.journal
-      : this.branches.get(branchName)?.journal;
+  getBranchRevision(branchName?: string): number {
+    return this.requireBranch(branchName).revision;
   }
 
-  resolveReadable(
+  getBranchDatabase(branchName?: string): DatalogEngine {
+    return this.requireBranch(branchName).db;
+  }
+
+  private makeKernelState(db: DatalogEngine, caps: CapInterface): KernelState {
+    return new KernelState({
+      caps,
+      db,
+      fuel: createFuel(this.fuelBudget),
+    });
+  }
+
+  private notifyWatchers(branch: BranchRuntimeState): void {
+    for (const sub of branch.watchers) {
+      try {
+        const state = this.makeKernelState(branch.db, this.readCaps);
+        const outcome = runEval(sub.queryExpr, this.baseEnv, state);
+        if (outcome.tag !== "ok") {
+          continue;
+        }
+        const nextAnswers = extractWatchAnswerMap(outcome.value);
+        const delta = computeWatchDelta(
+          sub.prevAnswers,
+          nextAnswers,
+          branch.revision
+        );
+        if (delta !== undefined) {
+          sub.prevAnswers = nextAnswers;
+          sub.onDelta(delta);
+        }
+      } catch {
+        // Isolate watcher errors so commits never fail.
+      }
+    }
+  }
+
+  /** Synchronizes in-memory branch state after an external DIS commit succeeds on `distributedStore`. */
+  applyCommittedBranchState(
+    branchName: string,
+    db: DatalogEngine,
+    commitId: string | null,
+    epoch: number
+  ): void {
+    let branch = this.branchMap.get(branchName);
+    if (branch === undefined) {
+      branch = {
+        db,
+        headCommitId: commitId,
+        name: branchName,
+        receipts: new Map(),
+        revision: epoch,
+        watchers: new Set(),
+      };
+      this.branchMap.set(branchName, branch);
+    } else {
+      branch.db = db;
+      branch.headCommitId = commitId;
+      branch.revision = epoch;
+    }
+    this.notifyWatchers(branch);
+  }
+
+  /** Subscribes a live query watcher on `branchName` and returns initial answers + stop handle. */
+  watch(
+    query: unknown,
+    onDelta: (delta: WatchDelta) => void,
     branchName?: string
-  ): JournaledDatabase | ReadReplica | undefined {
-    return branchName === undefined
-      ? (this.replica ?? this.journal)
-      : this.branches.get(branchName)?.journal;
+  ): {
+    readonly answers: readonly unknown[];
+    readonly revision: number;
+    readonly stop: () => void;
+  } {
+    const branch = this.requireBranch(branchName);
+    const queryExpr = liftWireExpr(query);
+    const state = this.makeKernelState(branch.db, this.readCaps);
+    const outcome = runEval(queryExpr, this.baseEnv, state);
+    if (outcome.tag !== "ok") {
+      throw outcomeToApiError(outcome);
+    }
+    const initialMap = extractWatchAnswerMap(outcome.value);
+    const sub: WatchSubscription = {
+      onDelta,
+      prevAnswers: initialMap,
+      queryExpr,
+    };
+    branch.watchers.add(sub);
+    const answers = [...initialMap.entries()]
+      .sort(([a], [b]) => keyCmp(a, b))
+      .map(([, v]) => encodeWire(v));
+    return {
+      answers,
+      revision: branch.revision,
+      stop: () => {
+        branch.watchers.delete(sub);
+      },
+    };
   }
 
-  check(
-    program: unknown,
-    applyFixes = false
-  ): Effect.Effect<Record<string, unknown>, unknown> {
-    return checkProgramOnDatabase(
-      this.database,
-      this.environment,
-      program,
-      applyFixes
-    );
+  check(program: unknown, branchName?: string): Record<string, unknown> {
+    const branch = this.requireBranch(branchName);
+    const extraGlobals =
+      this.bindings === undefined ? [] : Object.keys(this.bindings);
+    return checkProgramOnDatabase(branch.db, extraGlobals, program);
   }
 
   evalReadOnly(
     program: unknown,
     branchName?: string,
     options?: EvalReadOnlyOptions
-  ): Effect.Effect<Record<string, unknown>, unknown> {
-    const self = this;
-    return Effect.gen(function* () {
-      const target = self.resolveReadable(branchName);
-      if (target === undefined) {
-        return yield* Effect.fail(new Error(`Unknown branch "${branchName}".`));
-      }
-      const decoded = yield* decodeWire(program);
-      const hasConsistency = hasConsistencyOptions(options);
-      if (
-        self.replica !== undefined &&
-        branchName === undefined &&
-        hasConsistency &&
-        options !== undefined
-      ) {
-        let capturedMetrics: unknown;
-        const result = yield* self.replica.readWithConsistency(decoded, {
-          ...(options.allowFallback === undefined
-            ? {}
-            : { allowFallback: options.allowFallback }),
-          ...(options.consistency === undefined
-            ? {}
-            : { consistency: options.consistency }),
-          ...(self.limits === undefined ? {} : { limits: self.limits }),
-          ...(options.maxStalenessMs === undefined
-            ? {}
-            : { maxStalenessMs: options.maxStalenessMs }),
-          ...(options.minRevision === undefined
-            ? {}
-            : { minRevision: options.minRevision }),
-          onMetrics: (m) => {
-            capturedMetrics = m;
-          },
-        });
-        const diagnostics =
-          Array.isArray(result.value) && result.value.length === 0
-            ? probeEmptyQuery(self.replica.database, decoded)
-            : [];
-        return {
-          consistency: result.consistency,
-          consistencyFallback: result.consistencyFallback,
-          ...(diagnostics.length === 0 ? {} : { diagnostics }),
-          ...(result.fallbackReason === undefined
-            ? {}
-            : { fallbackReason: result.fallbackReason }),
-          ...(capturedMetrics === undefined
-            ? {}
-            : { metrics: capturedMetrics }),
-          revision: result.revision,
-          stalenessMs: result.stalenessMs,
-          value: result.value,
-        };
-      }
-      const { database, revision } = target;
-      if (
-        options?.minRevision !== undefined &&
-        revision < options.minRevision &&
-        options.allowFallback !== true
-      ) {
-        return yield* Effect.fail(
-          new LogicError({
-            message: `Replica revision ${revision} is behind requested minRevision ${options.minRevision}.`,
-          })
-        );
-      }
-      if (options?.incomplete === true) {
-        const report = yield* runIncomplete(decoded, self.environment, {
-          database,
-          ...(self.limits === undefined ? {} : { limits: self.limits }),
-          permissions: { readOnly: true },
-        });
-        return {
-          holeReport: report,
-          revision,
-          value: encodeWire(report.partialResult),
-        };
-      }
-      const evaluated = yield* runWithMetrics(decoded, self.environment, {
-        database,
-        ...(self.limits === undefined ? {} : { limits: self.limits }),
-        permissions: { readOnly: true },
-      });
-      const diagnostics =
-        Array.isArray(evaluated.value) && evaluated.value.length === 0
-          ? probeEmptyQuery(database, decoded)
-          : [];
-      return {
-        ...(hasConsistency
-          ? buildWriterConsistencyMeta(revision, options)
-          : {}),
-        ...(diagnostics.length === 0 ? {} : { diagnostics }),
-        metrics: evaluated.metrics,
-        revision,
-        value: evaluated.value,
-      };
-    });
-  }
-
-  private maybeAutoCompact(): Effect.Effect<void, unknown> {
-    const self = this;
-    return Effect.gen(function* () {
-      const journal = self.journal;
-      if (
-        journal !== undefined &&
-        self.compactEvery > 0 &&
-        journal.revision - self.commitState.lastCompactRevision >=
-          self.compactEvery
-      ) {
-        const cp = yield* journal.compact();
-        self.commitState.lastCompactRevision = cp.revision;
-      }
-    });
-  }
-
-  private flushGroupCommits(): void {
-    this.commitState.groupTimer = undefined;
-    const batch = this.commitState.pendingGroup.splice(
-      0,
-      this.commitState.pendingGroup.length
-    );
-    const journal = this.journal;
-    if (batch.length === 0 || journal === undefined) {
-      return;
-    }
-    const items = batch.map((entry) => ({
-      options: buildCommitOptions(this, entry.options),
-      program: entry.program,
-    }));
-    Effect.runPromise(
-      journal.commitBatch(items).pipe(Effect.tap(() => this.maybeAutoCompact()))
-    ).then(
-      (exits) => {
-        for (let i = 0; i < batch.length; i += 1) {
-          const item = batch[i];
-          const exit = exits[i];
-          if (item === undefined || exit === undefined) {
-            continue;
-          }
-          if (Exit.isSuccess(exit)) {
-            item.resolve({
-              changed: exit.value.changed,
-              ...(exit.value.deduplicated === true
-                ? { deduplicated: true }
-                : {}),
-              metrics: exit.value.metrics,
-              revision: exit.value.revision,
-              value: exit.value.value,
-            });
-          } else {
-            item.reject(Cause.squash(exit.cause));
-          }
-        }
-      },
-      (err) => {
-        for (const item of batch) {
-          item.reject(err);
-        }
-      }
+  ): Record<string, unknown> {
+    return executeSessionEvalReadOnly(
+      this.opsContext(),
+      program,
+      branchName,
+      options
     );
   }
 
   commit(
     program: unknown,
-    options: McpCommitOptions = {}
-  ): Effect.Effect<Record<string, unknown>, unknown> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (self.mode === "replica") {
-        return yield* Effect.fail(replicaWriteError("commit"));
-      }
-      const target = self.resolveJournal(options.branch);
-      if (target === undefined) {
-        return yield* Effect.fail(
-          new Error(`Unknown branch "${options.branch}".`)
-        );
-      }
-      const decoded = yield* decodeWire(program);
-      if (options.branch === undefined && self.groupCommitMs > 0) {
-        return yield* Effect.tryPromise({
-          catch: (err) => err,
-          try: () =>
-            new Promise<Record<string, unknown>>((resolve, reject) => {
-              self.commitState.pendingGroup.push({
-                options,
-                program: decoded,
-                reject,
-                resolve,
-              });
-              if (self.commitState.groupTimer === undefined) {
-                self.commitState.groupTimer = setTimeout(
-                  () => self.flushGroupCommits(),
-                  self.groupCommitMs
-                );
-              }
-            }),
-        });
-      }
-      const result = yield* target.commit(
-        decoded,
-        buildCommitOptions(self, options)
-      );
-      if (options.branch === undefined && result.changed) {
-        yield* self.maybeAutoCompact();
-      }
-      return {
-        changed: result.changed,
-        ...(result.deduplicated === true ? { deduplicated: true } : {}),
-        metrics: result.metrics,
-        revision: result.revision,
-        value: result.value,
-      };
-    });
+    options: SessionCommitOptions = {}
+  ): Promise<Record<string, unknown>> {
+    return this.enqueueWrite(() =>
+      executeSessionCommit(this.opsContext(), program, options)
+    );
   }
 
   getCommitReceipt(
     idempotencyKey: string,
     branchName?: string
-  ): Effect.Effect<
-    | {
-        readonly found: true;
-        readonly idempotencyKey: string;
-        readonly revision: number;
-        readonly value: unknown;
-      }
-    | undefined,
-    unknown
-  > {
-    const self = this;
-    return Effect.gen(function* () {
-      const target = self.resolveReadable(branchName);
-      if (target === undefined) {
-        return yield* Effect.fail(new Error(`Unknown branch "${branchName}".`));
-      }
-      const receipt = yield* target.getReceipt(idempotencyKey);
-      if (receipt === undefined) {
-        return undefined;
-      }
-      return {
-        found: true,
-        idempotencyKey: receipt.idempotencyKey,
-        revision: receipt.revision,
-        value: receipt.value,
-      };
-    });
+  ): Promise<SessionCommitReceipt | undefined> {
+    const branch = this.requireBranch(branchName);
+    return loadCommitReceipt(this.distributedStore, branch, idempotencyKey);
   }
 
-  previewActs(
-    program: unknown,
-    options: McpPreviewActsOptions = {}
-  ): Effect.Effect<ActPreview & { readonly revision: number }, unknown> {
-    const self = this;
-    return Effect.gen(function* () {
-      const target = self.resolveJournal(options.branch);
-      if (target === undefined) {
-        return yield* Effect.fail(
-          new Error(
-            options.branch === undefined
-              ? "previewActs requires a writer journal."
-              : `Unknown branch "${options.branch}".`
-          )
-        );
-      }
-      const decoded = yield* decodeWire(program);
-      const preview = yield* previewActsInJournal(
-        target,
-        decoded,
-        options.wantRelation === undefined
-          ? undefined
-          : { wantRelation: options.wantRelation }
-      );
-      return { ...preview, revision: target.revision };
-    });
+  programSchema(
+    options: SessionProgramSchemaOptions = {}
+  ): Record<string, unknown> {
+    return lionProgramJsonSchema(options.mode ?? "full");
   }
 
-  programSchema(options: McpProgramSchemaOptions = {}) {
-    const target = this.resolveReadable(options.branch);
-    if (target === undefined) {
-      return Effect.fail(new Error(`Unknown branch "${options.branch}".`));
-    }
-    return Effect.succeed(
-      lionProgramJsonSchema({
-        database: target.database,
-        functions: Object.keys(this.environment),
-        ...(options.mode === undefined ? {} : { mode: options.mode }),
-        ...(options.strictCalls === undefined
-          ? {}
-          : { strictCalls: options.strictCalls }),
-      })
-    );
-  }
-
-  /** Evaluates a query or find form with `explain: true`, validating any 3-arg `find` template through Lion's native compiler. */
-  explainQuery(
-    rawQuery: unknown,
-    branchName?: string
-  ): Effect.Effect<Record<string, unknown>, unknown> {
-    return this.evalReadOnly(
-      normalizeQueryFormWithExplain(rawQuery, true),
-      branchName
-    );
-  }
-
-  inspect(branchName?: string, relationFilter?: string, includeDis = false) {
-    const target = this.resolveReadable(branchName);
-    if (target === undefined) {
-      return Effect.fail(new Error(`Unknown branch "${branchName}".`));
-    }
+  inspect(
+    branchName?: string,
+    relationFilter?: string,
+    includeDis = false
+  ): Promise<Record<string, unknown>> {
+    const branch = this.requireBranch(branchName);
     return buildInspectPayload({
-      db: target.database,
-      ...(this.distributedStore === undefined
-        ? {}
-        : { distributedStore: this.distributedStore }),
+      db: branch.db,
+      distributedStore: this.distributedStore,
       extra: {
-        branches: [...this.branches.keys()].sort(),
+        branch: branch.name,
+        branches: [...this.branchMap.keys()].sort(keyCmp),
+        headCommitId: branch.headCommitId,
         mode: this.mode,
       },
       includeDis,
       ...(relationFilter === undefined ? {} : { relationFilter }),
-      revision: target.revision,
+      revision: branch.revision,
     });
   }
 
-  searchOntology(query: string, options: McpSearchOntologyOptions = {}) {
-    const target = this.resolveReadable(options.branch);
-    if (target === undefined) {
-      return Effect.fail(new Error(`Unknown branch "${options.branch}".`));
-    }
-    const hits = searchOntology(target.database, query, {
-      ...(options.limit === undefined ? {} : { limit: options.limit }),
-      ...(options.seenRelations === undefined
-        ? {}
-        : { seenRelations: options.seenRelations }),
-    });
-    return Effect.succeed({ hits, query, revision: target.revision });
+  calm(branchName?: string): CalmReport {
+    const branch = this.requireBranch(branchName);
+    return buildCalmReport(branch.db, branch.revision);
   }
 
-  checkAnswerable(input: string | readonly string[], branchName?: string) {
-    const target = this.resolveReadable(branchName);
-    if (target === undefined) {
-      return Effect.fail(new Error(`Unknown branch "${branchName}".`));
-    }
-    return Effect.succeed({
-      ...checkAnswerable(target.database, input),
-      revision: target.revision,
-    });
+  merkle(branchName?: string): {
+    readonly baseFactCount: number;
+    readonly hash: string;
+    readonly headCommitId: string | null;
+    readonly merkleRoot: string;
+    readonly revision: number;
+    readonly ruleCount: number;
+  } {
+    const branch = this.requireBranch(branchName);
+    const snap = snapshotDatabase(branch.db);
+    return {
+      baseFactCount: snap.baseFactCount,
+      hash: snap.merkleRoot,
+      headCommitId: branch.headCommitId,
+      merkleRoot: snap.merkleRoot,
+      revision: branch.revision,
+      ruleCount: snap.ruleCount,
+    };
   }
 
-  discoverForeignKeys(options: McpDiscoverForeignKeysOptions = {}) {
-    const target = this.resolveReadable(options.branch);
-    if (target === undefined) {
-      return Effect.fail(new Error(`Unknown branch "${options.branch}".`));
-    }
-    return Effect.succeed({
-      foreignKeys: discoverForeignKeys(target.database, {
-        ...(options.includeInferred === undefined
-          ? {}
-          : { includeInferred: options.includeInferred }),
-        ...(options.minContainment === undefined
-          ? {}
-          : { minContainment: options.minContainment }),
-      }),
-      revision: target.revision,
-    });
-  }
-
-  findJoinPath(from: string, to: string, branchName?: string) {
-    const target = this.resolveReadable(branchName);
-    if (target === undefined) {
-      return Effect.fail(new Error(`Unknown branch "${branchName}".`));
-    }
-    const path = findJoinPath(target.database, from, to);
-    return Effect.succeed({
-      found: path !== undefined,
-      from,
-      path: path ?? [],
-      revision: target.revision,
-      to,
-    });
-  }
-
-  calm(
+  extractDelta(
+    relations?: readonly string[],
     branchName?: string
-  ): Effect.Effect<CalmAnalysis & { readonly revision: number }, Error> {
-    const target = this.resolveReadable(branchName);
-    if (target === undefined) {
-      return Effect.fail(new Error(`Unknown branch "${branchName}".`));
-    }
-    return Effect.succeed({
-      ...analyzeCalm(target.database),
-      revision: target.revision,
-    });
-  }
-
-  merkle(branchName?: string) {
-    const target = this.resolveReadable(branchName);
-    if (target === undefined) {
-      return Effect.fail(new Error(`Unknown branch "${branchName}".`));
-    }
-    return Effect.map(target.merkleRoot(), (root) => ({
-      ...root,
-      revision: target.revision,
-    }));
-  }
-
-  getProllyBlocks(hashes: readonly string[], branchName?: string) {
-    const target = this.resolveReadable(branchName);
-    if (target === undefined) {
-      return Effect.fail(new Error(`Unknown branch "${branchName}".`));
-    }
-    return Effect.map(target.getProllyBlocks(hashes), (blocks) => ({
-      blocks,
-      revision: target.revision,
-    }));
-  }
-
-  diffProlly(
-    options: McpDiffProllyOptions
-  ): Effect.Effect<Record<string, unknown>, unknown> {
-    const self = this;
-    const fetchFn = options.fetchFn ?? globalThis.fetch;
-    return Effect.gen(function* () {
-      const localName = options.branch === "main" ? undefined : options.branch;
-      const target = self.resolveReadable(localName);
-      if (target === undefined) {
-        return yield* Effect.fail(
-          new Error(`Unknown branch "${options.branch}".`)
-        );
-      }
-      const localRoot = yield* target.merkleRoot();
-      let remoteRoot: ProllyRoot;
-      let fetcher: ProllyBlockFetcher;
-      if (options.targetBranch === undefined) {
-        if (options.peerUrl === undefined) {
-          return yield* Effect.fail(
-            new LogicError({
-              message: "Prolly diff requires either targetBranch or peerUrl.",
-            })
-          );
-        }
-        const base = options.peerUrl.replace(TRAILING_SLASHES, "");
-        const authHeader: Record<string, string> =
-          self.authToken === undefined
-            ? {}
-            : { authorization: `Bearer ${self.authToken}` };
-        const branchQuery =
-          options.peerBranch === undefined || options.peerBranch === "main"
-            ? ""
-            : `?branch=${encodeURIComponent(options.peerBranch)}`;
-        const peerBranchBody =
-          options.peerBranch === undefined || options.peerBranch === "main"
-            ? {}
-            : { branch: options.peerBranch };
-        remoteRoot = yield* Effect.tryPromise({
-          catch: (e) =>
-            new LogicError({
-              message: `Prolly diff root fetch failed: ${e instanceof Error ? e.message : String(e)}`,
-            }),
-          try: async () => {
-            const res = await fetchFn(`${base}/v1/merkle${branchQuery}`, {
-              headers: authHeader,
-            });
-            if (!res.ok) {
-              throw new Error(`HTTP ${res.status} ${res.statusText}`);
-            }
-            return (await res.json()) as ProllyRoot;
-          },
-        });
-        fetcher = (hashes) =>
-          Effect.tryPromise({
-            catch: (e) =>
-              new LogicError({
-                message: `Prolly diff block fetch failed: ${e instanceof Error ? e.message : String(e)}`,
-              }),
-            try: async () => {
-              const res = await fetchFn(`${base}/v1/prolly/blocks`, {
-                body: JSON.stringify({ ...peerBranchBody, hashes }),
-                headers: { ...authHeader, "content-type": "application/json" },
-                method: "POST",
-              });
-              if (!res.ok) {
-                throw new Error(`HTTP ${res.status} ${res.statusText}`);
-              }
-              const payload = (await res.json()) as {
-                readonly blocks: Readonly<Record<string, ProllyNode>>;
-              };
-              return payload.blocks;
-            },
-          });
-      } else {
-        const remoteName =
-          options.targetBranch === "main" ? undefined : options.targetBranch;
-        const remote = self.resolveReadable(remoteName);
-        if (remote === undefined) {
-          return yield* Effect.fail(
-            new Error(`Unknown branch "${options.targetBranch}".`)
-          );
-        }
-        remoteRoot = yield* remote.merkleRoot();
-        fetcher = (hashes) => remote.getProllyBlocks(hashes);
-      }
-      const blockStore =
-        "prollyBlockStore" in target
-          ? target.prollyBlockStore
-          : new MemoryBlockStore();
-      const synced = yield* syncProllyTrees(
-        localRoot,
-        remoteRoot,
-        blockStore,
-        fetcher
-      );
-      const analysis = analyzeCalm(target.database);
-      const summary = yield* summarizeProllyDiff(
-        synced.diff,
-        new Set(analysis.confluentRelations)
-      );
-      return {
-        ...summary,
-        fetchedBlocks: synced.fetchedBlocks,
-        identical: localRoot.hash === remoteRoot.hash,
-        localRoot,
-        remoteRoot,
-        revision: target.revision,
-        roundTrips: synced.roundTrips,
-      };
-    });
-  }
-
-  syncProllyFromPeer(
-    options: McpSyncProllyOptions
-  ): Effect.Effect<Record<string, unknown>, unknown> {
-    const self = this;
-    const fetchFn = options.fetchFn ?? globalThis.fetch;
-    return Effect.gen(function* () {
-      if (self.mode === "replica") {
-        return yield* Effect.fail(replicaWriteError("syncProlly"));
-      }
-      const target = self.resolveJournal(options.branch);
-      if (target === undefined) {
-        return yield* Effect.fail(
-          new Error(`Unknown branch "${options.branch}".`)
-        );
-      }
-      const localRoot = yield* target.merkleRoot();
-      let remoteRoot = options.remoteRoot;
-      let fetcher: ProllyBlockFetcher;
-      if (options.peerUrl !== undefined) {
-        const base = options.peerUrl.replace(TRAILING_SLASHES, "");
-        const authHeader: Record<string, string> =
-          self.authToken === undefined
-            ? {}
-            : { authorization: `Bearer ${self.authToken}` };
-        if (remoteRoot === undefined) {
-          remoteRoot = yield* Effect.tryPromise({
-            catch: (e) =>
-              new LogicError({
-                message: `Prolly sync root fetch failed: ${e instanceof Error ? e.message : String(e)}`,
-              }),
-            try: async () => {
-              const res = await fetchFn(`${base}/v1/merkle`, {
-                headers: authHeader,
-              });
-              if (!res.ok) {
-                throw new Error(`HTTP ${res.status} ${res.statusText}`);
-              }
-              return (await res.json()) as ProllyRoot;
-            },
-          });
-        }
-        fetcher = (hashes) =>
-          Effect.tryPromise({
-            catch: (e) =>
-              new LogicError({
-                message: `Prolly sync block fetch failed: ${e instanceof Error ? e.message : String(e)}`,
-              }),
-            try: async () => {
-              const res = await fetchFn(`${base}/v1/prolly/blocks`, {
-                body: JSON.stringify({ hashes }),
-                headers: { ...authHeader, "content-type": "application/json" },
-                method: "POST",
-              });
-              if (!res.ok) {
-                throw new Error(`HTTP ${res.status} ${res.statusText}`);
-              }
-              const payload = (await res.json()) as {
-                readonly blocks: Readonly<Record<string, ProllyNode>>;
-              };
-              return payload.blocks;
-            },
-          });
-      } else if (remoteRoot !== undefined && options.blocks !== undefined) {
-        const inlineBlocks = options.blocks;
-        fetcher = (hashes) =>
-          Effect.sync(() => {
-            const out: Record<string, ProllyNode> = {};
-            for (const hash of hashes) {
-              const node = inlineBlocks[hash];
-              if (node !== undefined) {
-                out[hash] = node;
-              }
-            }
-            return out;
-          });
-      } else {
-        return yield* Effect.fail(
-          new LogicError({
-            message:
-              "Prolly sync requires either peerUrl or both remoteRoot and blocks.",
-          })
-        );
-      }
-      const synced = yield* syncProllyTrees(
-        localRoot,
-        remoteRoot,
-        target.prollyBlockStore,
-        fetcher
-      );
-      const analysis = analyzeCalm(target.database);
-      const confluentSet = new Set(analysis.confluentRelations);
-      const extracted = yield* extractProllyDeltaFacts(
-        synced.diff,
-        confluentSet
-      );
-      const merged = yield* self.mergeDelta(
-        { facts: extracted.facts, kind: "lion-monotonic-delta", version: 1 },
-        options.branch
-      );
-      return {
-        ...merged,
-        fetchedBlocks: synced.fetchedBlocks,
-        remoteRoot,
-        roundTrips: synced.roundTrips,
-        skippedRelations: extracted.skippedRelations,
-      };
-    });
-  }
-
-  extractDelta(relations?: readonly string[], branchName?: string) {
-    const target = this.resolveReadable(branchName);
-    if (target === undefined) {
-      return Effect.fail(new Error(`Unknown branch "${branchName}".`));
-    }
-    return Effect.map(
-      extractMonotonicDelta(target.database, relations),
-      (delta) => ({
-        delta,
-        revision: target.revision,
-      })
-    );
+  ): { readonly delta: MonotonicDeltaPayload; readonly revision: number } {
+    const branch = this.requireBranch(branchName);
+    return {
+      delta: extractMonotonicDeltaFromDb(branch.db, relations),
+      revision: branch.revision,
+    };
   }
 
   mergeDelta(
-    delta: MonotonicDelta,
+    delta: MonotonicDeltaPayload,
     branchName?: string
-  ): Effect.Effect<Record<string, unknown>, unknown> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (self.mode === "replica") {
-        return yield* Effect.fail(replicaWriteError("mergeDelta"));
+  ): Promise<Record<string, unknown>> {
+    return this.enqueueWrite(() =>
+      executeSessionMergeDelta(this.opsContext(), delta, branchName)
+    );
+  }
+
+  async syncFromPeer(
+    peerUrl: string,
+    branchName?: string,
+    fetchFn: typeof fetch = globalThis.fetch
+  ): Promise<Record<string, unknown>> {
+    const { base, delta } = await fetchPeerDelta(
+      peerUrl,
+      this.authToken,
+      branchName,
+      fetchFn
+    );
+    const merged = await this.mergeDelta(delta, branchName);
+    return { ...merged, peerUrl: base };
+  }
+
+  syncReplica(): Promise<Record<string, unknown>> {
+    return executeSessionSyncReplica(this.opsContext());
+  }
+
+  diff(fromRef: string, toRef: string): Promise<CommitDiff> {
+    return this.distributedStore.diff(fromRef, toRef);
+  }
+
+  audit(ref = "main", deep = false): Promise<CommitAuditReport> {
+    return this.distributedStore.audit(ref, { deep });
+  }
+
+  gc(opts: GcOptions = {}): Promise<GcResult> {
+    return this.enqueueWrite(() => {
+      if (this.readOnly) {
+        return Promise.reject(forbiddenWriteError("gc"));
       }
-      const target = self.resolveJournal(branchName);
-      if (target === undefined) {
-        return yield* Effect.fail(new Error(`Unknown branch "${branchName}".`));
-      }
-      if (delta.facts.length === 0) {
-        return { changed: false, mergedFacts: 0, revision: target.revision };
-      }
-      const analysis = analyzeCalm(target.database);
-      const confluentSet = new Set(analysis.confluentRelations);
-      const factForms: unknown[] = [];
-      for (const raw of delta.facts) {
-        const decoded = (yield* decodeWire(raw)) as readonly unknown[];
-        const relName = decoded[0];
-        if (typeof relName !== "string" || !confluentSet.has(relName)) {
-          return yield* Effect.fail(
-            new LogicError({
-              message: `Cannot merge delta fact for non-confluent relation "${String(relName)}".`,
-            })
-          );
-        }
-        factForms.push([
-          relName,
-          ...decoded.slice(1).map((arg) => ["quote", arg]),
-        ]);
-      }
-      const committed = yield* target.commit(["fact", ...factForms], {
-        ...(self.limits === undefined ? {} : { limits: self.limits }),
-        meta: { source: "calm-delta" },
-        ...(self.permissions === undefined
-          ? {}
-          : { permissions: self.permissions }),
-      });
-      return {
-        changed: committed.changed,
-        mergedFacts: committed.changed ? factForms.length : 0,
-        revision: committed.revision,
-      };
+      return this.distributedStore.gc(opts);
     });
   }
 
-  syncReplica(): Effect.Effect<Record<string, unknown>, unknown> {
-    if (this.replica === undefined) {
-      return Effect.succeed({
-        appliedEntries: 0,
-        fromRevision: this.revision,
-        mode: this.mode,
-        toRevision: this.revision,
-      });
+  async publishCheckpoint(
+    branchName = "main"
+  ): Promise<SessionCheckpointRecord> {
+    if (this.readOnly) {
+      throw forbiddenWriteError("checkpoint");
     }
-    return Effect.map(this.replica.sync(), (res) => ({
-      ...res,
-      mode: this.mode,
-    }));
+    const branch = this.requireBranch(branchName);
+    const record: SessionCheckpointRecord = {
+      branch: branch.name,
+      commitId: branch.headCommitId,
+      revision: branch.revision,
+      timestampMs: Date.now(),
+    };
+    await writeJsonObject(
+      this.distributedStore.objectStore,
+      checkpointObjectKey(this.distributedStore.prefix, branch.name),
+      record
+    );
+    return record;
   }
 
-  compact(
-    gc: boolean | GcOptions = false
-  ): Effect.Effect<Record<string, unknown>, unknown> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (self.journal === undefined) {
-        return yield* Effect.fail(replicaWriteError("compact"));
-      }
-      const checkpoint = yield* self.journal.compact();
-      const shouldGc = gc !== false;
-      const gcOpts = typeof gc === "object" ? gc : undefined;
-      const gcResult =
-        shouldGc && self.objectStoreJournal !== undefined
-          ? yield* self.objectStoreJournal.gc(gcOpts)
-          : undefined;
-      return {
-        checkpointRevision: checkpoint.revision,
-        ...(gcResult === undefined ? {} : { gc: gcResult }),
-      };
-    });
+  readCheckpoint(
+    branchName = "main"
+  ): Promise<SessionCheckpointRecord | undefined> {
+    return readJsonObject<SessionCheckpointRecord>(
+      this.distributedStore.objectStore,
+      checkpointObjectKey(this.distributedStore.prefix, branchName),
+      `checkpoint "${branchName}"`
+    );
   }
 
-  cloneStore(prefix: string): Effect.Effect<Record<string, unknown>, unknown> {
-    const self = this;
-    return Effect.gen(function* () {
-      if (self.journal === undefined) {
-        return yield* Effect.fail(replicaWriteError("clone"));
-      }
-      if (self.objectStoreJournal === undefined) {
-        return yield* Effect.fail(
-          new LogicError({
-            message:
-              "Zero-copy cloning requires an ObjectStoreJournalStore (--store).",
-          })
-        );
-      }
-      const cp = yield* self.journal.compact();
-      const cloned = yield* self.objectStoreJournal.cloneToPrefix(prefix);
-      return { baseRevision: cp.revision, prefix: cloned.prefix };
-    });
-  }
-
-  manageBranch(
-    args: McpBranchArgs
-  ): Effect.Effect<Record<string, unknown>, unknown> {
-    const self = this;
-    if (this.mode === "replica" && args.action !== "list") {
-      return Effect.fail(replicaWriteError(`branch:${args.action}`));
-    }
-    switch (args.action) {
-      case "list":
-        return Effect.succeed({
-          branches: [...this.branches.values()].map((b) => ({
-            baseRevision: b.baseRevision,
+  manageBranch(args: SessionBranchArgs): Promise<Record<string, unknown>> {
+    if (args.action === "list") {
+      return Promise.resolve({
+        branches: [...this.branchMap.values()]
+          .sort((a, b) => keyCmp(a.name, b.name))
+          .map((b) => ({
+            headCommitId: b.headCommitId,
             name: b.name,
-            revision: b.journal.revision,
+            revision: b.revision,
           })),
-        });
-      case "fork":
-        return Effect.gen(function* () {
-          if (self.journal === undefined) {
-            return yield* Effect.fail(replicaWriteError("fork"));
-          }
-          const branchName = args.name ?? `branch-${self.branches.size + 1}`;
-          if (self.branches.has(branchName)) {
-            return yield* Effect.fail(
-              new Error(`Branch "${branchName}" already exists.`)
-            );
-          }
-          const branch = yield* self.journal.fork(branchName);
-          self.branches.set(branchName, branch);
-          return {
-            baseRevision: branch.baseRevision,
-            name: branch.name,
-            revision: branch.journal.revision,
-          };
-        });
-      case "delete":
-        if (args.name === undefined || !this.branches.has(args.name)) {
-          return Effect.fail(new Error(`Unknown branch "${args.name ?? ""}".`));
-        }
-        this.branches.delete(args.name);
-        return Effect.succeed({ deleted: args.name });
-      case "merge":
-        return Effect.gen(function* () {
-          if (self.journal === undefined) {
-            return yield* Effect.fail(replicaWriteError("merge"));
-          }
-          if (args.name === undefined) {
-            return yield* Effect.fail(
-              new Error("Branch name is required for merge.")
-            );
-          }
-          const branch = self.branches.get(args.name);
-          if (branch === undefined) {
-            return yield* Effect.fail(
-              new Error(`Unknown branch "${args.name}".`)
-            );
-          }
-          const merged = yield* self.journal.merge(branch, {
-            ...(self.limits === undefined ? {} : { limits: self.limits }),
-            ...(self.permissions === undefined
-              ? {}
-              : { permissions: self.permissions }),
-            ...(args.requireBaseRevision === undefined
-              ? {}
-              : { requireBaseRevision: args.requireBaseRevision }),
-          });
-          self.branches.delete(args.name);
-          return {
-            changed: merged.changed,
-            merged: args.name,
-            revision: merged.revision,
-          };
-        });
-      default:
-        return Effect.fail(
-          new Error(`Unknown branch action "${String(args.action)}".`)
-        );
+      });
     }
+    return this.enqueueWrite(() =>
+      executeSessionManageBranch(this.opsContext(), args)
+    );
   }
 }
-
-const dispatchTool = (
-  session: LionRuntimeSession,
-  name: unknown,
-  args: Record<string, unknown>
-): Effect.Effect<unknown, unknown> | undefined => {
-  switch (name) {
-    case "lion_eval":
-      return session.evalReadOnly(args.program, optionalString(args.branch), {
-        ...(args.incomplete === true ? { incomplete: true } : {}),
-      });
-    case "lion_check":
-      return session.check(args.program, args.applyFixes === true);
-    case "lion_query":
-      return args.explain === true
-        ? session.explainQuery(args.query, optionalString(args.branch))
-        : session.evalReadOnly(
-            normalizeQueryFormWithExplain(args.query, false),
-            optionalString(args.branch)
-          );
-    case "lion_why":
-      return session.evalReadOnly(
-        normalizeWhyForm(args.fact),
-        optionalString(args.branch)
-      );
-    case "lion_inspect":
-      return session.inspect(
-        optionalString(args.branch),
-        optionalString(args.relation),
-        args.dis === true
-      );
-    default:
-      return undefined;
-  }
-};
-
-const ALLOWED_TOOL_ARGS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
-  TOOL_DEFINITIONS.map((tool) => [
-    tool.name as string,
-    new Set(
-      Object.keys(
-        (tool.inputSchema.properties ?? {}) as Readonly<Record<string, unknown>>
-      )
-    ),
-  ])
-);
-
-const handleToolCall = (
-  session: LionRuntimeSession,
-  id: number | string | null,
-  params: Readonly<Record<string, unknown>>
-): Effect.Effect<JsonRpcResponse> =>
-  Effect.gen(function* () {
-    const rawArgs = (params.arguments ?? {}) as Record<string, unknown>;
-    const activeTools = session.getActiveTools();
-    if (
-      session.toolInterfaceStates !== undefined &&
-      !activeTools.some((t) => t.name === params.name)
-    ) {
-      return {
-        id,
-        jsonrpc: "2.0" as const,
-        result: {
-          content: [
-            {
-              text: `PolynomialInterfaceError: Tool "${String(params.name)}" is not exposed in active MCP state "${session.getToolInterfaceEpochState().activeState ?? "default"}".`,
-              type: "text",
-            },
-          ],
-          isError: true,
-        },
-      };
-    }
-    const argError =
-      validateToolArguments(ALLOWED_TOOL_ARGS, params.name, rawArgs) ??
-      validateDeclaredBooleanArgs(params.name, rawArgs);
-    if (argError !== undefined) {
-      return {
-        id,
-        jsonrpc: "2.0" as const,
-        result: {
-          content: [
-            { text: `InvalidArgumentsError: ${argError}`, type: "text" },
-          ],
-          isError: true,
-        },
-      };
-    }
-    const effect = dispatchTool(session, params.name, rawArgs);
-    if (effect === undefined) {
-      return {
-        error: {
-          code: -32_601,
-          message: `Unknown tool "${String(params.name)}".`,
-        },
-        id,
-        jsonrpc: "2.0" as const,
-      };
-    }
-    session.beginToolCallEpoch();
-    const exit = yield* Effect.ensuring(
-      Effect.exit(effect),
-      Effect.sync(() => session.finishToolCallEpoch())
-    );
-    return formatToolCallExit(id, params.name, exit);
-  });
-
-/** Handles one MCP JSON-RPC 2.0 request against `session`. */
-export const handleMcpRequest = (
-  session: LionRuntimeSession,
-  request: JsonRpcRequest
-): Effect.Effect<JsonRpcResponse | undefined> => {
-  const id = request.id ?? null;
-  switch (request.method) {
-    case "notifications/initialized":
-      return Effect.succeed(undefined);
-    case "initialize":
-      return Effect.succeed({
-        id,
-        jsonrpc: "2.0",
-        result: {
-          capabilities: {
-            tools: session.enableEpochListChanged ? { listChanged: true } : {},
-          },
-          protocolVersion: PROTOCOL_VERSION,
-          serverInfo: { name: "lion-mcp", version: cliPackageJson.version },
-        },
-      });
-    case "ping":
-      return Effect.succeed({ id, jsonrpc: "2.0", result: {} });
-    case "tools/list":
-      return Effect.succeed({
-        id,
-        jsonrpc: "2.0",
-        result: { tools: session.getActiveTools() },
-      });
-    case "tools/call":
-      return handleToolCall(session, id, request.params ?? {});
-    default:
-      return Effect.succeed({
-        error: {
-          code: -32_601,
-          message: `Method not found: ${request.method}`,
-        },
-        id,
-        jsonrpc: "2.0",
-      });
-  }
-};
-
-/** Runs the Lion MCP server over stdin/stdout newline-delimited JSON-RPC. */
-export const serveMcpStdio = (
-  options: LionMcpOptions = {}
-): Effect.Effect<void, unknown> =>
-  Effect.gen(function* () {
-    const session = yield* LionRuntimeSession.create(options);
-    yield* runMcpStdioLoop((req) => handleMcpRequest(session, req));
-  });

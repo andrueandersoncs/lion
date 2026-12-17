@@ -4,7 +4,14 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadDatabase, query } from "@lionlang/core";
+import {
+  createKernel,
+  type DatalogEngine,
+  decodeWire,
+  encodeWire,
+  type JsonExpr,
+  type WfsSnapshot,
+} from "@lionlang/core";
 import { auditCalibration } from "./src/audit-calibration.ts";
 import { DEFAULT_AUDIT_MODEL } from "./src/decision-audit.ts";
 import {
@@ -23,6 +30,66 @@ import { cleanGitEnv } from "./src/git-env.ts";
 import { runMetricsCli } from "./src/report.ts";
 import { isMeasured, REPOSITORY } from "./src/sources.ts";
 
+const unwrapQuote = (value: unknown): unknown =>
+  Array.isArray(value) && value.length === 2 && value[0] === "quote"
+    ? value[1]
+    : value;
+
+const loadDiscoveryDb = (program: readonly unknown[]): DatalogEngine => {
+  const kernel = createKernel({ fuelBudget: 500_000 });
+  const decls: JsonExpr[] = [];
+  const factForms: (readonly unknown[])[] = [];
+  for (const form of program.slice(1)) {
+    if (Array.isArray(form) && form[0] === "fact") {
+      factForms.push(form);
+    } else {
+      decls.push(form as JsonExpr);
+    }
+  }
+  const init = kernel.eval(["begin", ...decls]);
+  if (init.tag !== "ok") {
+    throw new Error(
+      `Failed to load discovery model: ${init.tag === "err" ? init.error : init.tag}`
+    );
+  }
+  const db = kernel.state.db;
+  for (const f of factForms) {
+    if (typeof f[1] !== "string") {
+      throw new Error(`Malformed discovery fact: ${JSON.stringify(f)}`);
+    }
+    const res = db.assertFact(
+      f[1],
+      f.slice(2).map((a) => decodeWire(unwrapQuote(a)))
+    );
+    if (res.tag !== "ok") {
+      throw new Error(
+        `Failed to assert discovery fact ${f[1]}: ${res.tag === "err" ? res.error : res.tag}`
+      );
+    }
+  }
+  return db;
+};
+
+const queryRows = (
+  db: DatalogEngine,
+  rel: string,
+  cols: readonly string[],
+  snap: WfsSnapshot
+): Record<string, unknown>[] => {
+  const rows = db.query(
+    { rel, args: cols.map((c) => ({ tag: "var", name: `?${c}` })) },
+    snap
+  );
+  return rows.map((env) => {
+    const out: Record<string, unknown> = {};
+    for (const c of cols) {
+      const v = env.get(`?${c}`);
+      out[c] = v === undefined ? undefined : encodeWire(v);
+    }
+    return out;
+  });
+};
+
 const args = runMetricsCli(
   { name: "decision-discovery", knownFlags: ["database", "check"] },
   process.argv.slice(2)
@@ -32,6 +99,15 @@ if (args.rest.length || (args.flag("database") && args.flag("check"))) {
 }
 const decode = (bytes: Buffer) =>
   new TextDecoder("utf8", { fatal: true }).decode(bytes);
+const deletedFiles = new Set(
+  decode(
+    execFileSync(
+      "git",
+      ["ls-files", "-z", "--deleted", "--", "packages", "policy/invariants"],
+      { cwd: REPOSITORY, env: cleanGitEnv() }
+    )
+  ).split("\0")
+);
 const files = decode(
   execFileSync(
     "git",
@@ -43,7 +119,6 @@ const files = decode(
       "--exclude-standard",
       "--",
       "packages",
-      "specs",
       "policy/invariants",
     ],
     { cwd: REPOSITORY, env: cleanGitEnv() }
@@ -52,13 +127,13 @@ const files = decode(
   .split("\0")
   .filter(
     (path) =>
-      /^policy\/invariants\/.*\.json$/.test(path) ||
-      /^specs\/.*\.lion\.json$/.test(path) ||
-      (/^packages\/[^/]+\/(?:src\/.*|[^/]+)\.(?:tsx?|json)$/.test(path) &&
-        !path.endsWith(".d.ts") &&
-        !/\.(?:test|spec)\./.test(path) &&
-        (isMeasured(path) ||
-          (/\/src\/.*\.json$/.test(path) && !path.includes("/tests/"))))
+      !deletedFiles.has(path) &&
+      (/^policy\/invariants\/.*\.json$/.test(path) ||
+        (/^packages\/[^/]+\/(?:src\/.*|[^/]+)\.(?:tsx?|json)$/.test(path) &&
+          !path.endsWith(".d.ts") &&
+          !/\.(?:test|spec)\./.test(path) &&
+          (isMeasured(path) ||
+            (/\/src\/.*\.json$/.test(path) && !path.includes("/tests/")))))
   )
   .sort();
 const sources = files.map((path) => {
@@ -76,15 +151,14 @@ if (!records.length || issues.length) {
   );
 }
 const program = decisionProgram(sources, records);
-const db = await loadDatabase(program);
-const statusQuery = [
+const db = loadDiscoveryDb(program);
+const snap = db.evaluateWFS();
+const statuses = queryRows(
+  db,
   "decision_status",
-  "?file",
-  "?kind",
-  "?expression",
-  "?state",
-];
-const statuses = await query(db, statusQuery);
+  ["file", "kind", "expression", "state"],
+  snap
+);
 const counts: Record<string, number> = {};
 for (const { state } of statuses) {
   const key = String(state);
@@ -105,19 +179,24 @@ if (
   throw new Error("Missing active anchor evidence");
 }
 
-const masked = await loadDatabase(decisionProgram(sources, []));
+const maskedDb = loadDiscoveryDb(decisionProgram(sources, []));
+const maskedSnap = maskedDb.evaluateWFS();
 const withheld = checkWithheld(
   statuses,
-  await query(masked, statusQuery),
+  queryRows(
+    maskedDb,
+    "decision_status",
+    ["file", "kind", "expression", "state"],
+    maskedSnap
+  ),
   records
 );
-const positions = await query(db, [
+const positions = queryRows(
+  db,
   "decision_site",
-  "?file",
-  "?kind",
-  "?expression",
-  "?position",
-]);
+  ["file", "kind", "expression", "position"],
+  snap
+);
 const unmatched = new Set(
   statuses
     .filter((s) => s.state === "unmatched")
@@ -152,47 +231,53 @@ if (args.flag("database")) {
   console.log(
     JSON.stringify([
       ...program,
+      ...reviewFacts(records, reviews),
+      ...assessments.map((a) =>
+        fact(
+          "decision_assessment",
+          a.file,
+          a.kind,
+          a.expression,
+          a.position,
+          a.context,
+          a.observation,
+          a.probe,
+          a.verdict
+        )
+      ),
+      auditorFact(),
       [
         "fact",
-        ...reviewFacts(records, reviews),
-        ...assessments.map((a) =>
-          fact(
-            "decision_assessment",
-            a.file,
-            a.kind,
-            a.expression,
-            a.position,
-            a.context,
-            a.observation,
-            a.probe,
-            a.verdict
-          )
-        ),
-        auditorFact(),
-        [
-          "decision_measurement",
-          "controls_found",
-          calibration.hits,
-          calibration.positives,
-        ],
-        ["decision_measurement", "false_alarms", calibration.falseAlarms, 0],
-        [
-          "decision_measurement",
-          "links_recovered",
-          withheld.recovered,
-          withheld.linked,
-        ],
-        [
-          "decision_measurement",
-          "records_reviewed",
-          new Set(reviews.map((r) => r.id)).size,
-          withheld.activeRecords,
-        ],
+        "decision_measurement",
+        ["quote", "controls_found"],
+        calibration.hits,
+        calibration.positives,
+      ],
+      [
+        "fact",
+        "decision_measurement",
+        ["quote", "false_alarms"],
+        calibration.falseAlarms,
+        0,
+      ],
+      [
+        "fact",
+        "decision_measurement",
+        ["quote", "links_recovered"],
+        withheld.recovered,
+        withheld.linked,
+      ],
+      [
+        "fact",
+        "decision_measurement",
+        ["quote", "records_reviewed"],
+        new Set(reviews.map((r) => r.id)).size,
+        withheld.activeRecords,
       ],
     ])
   );
 } else if (args.flag("check")) {
-  const inputs = await query(db, ["decision_input", "?file", "?digest"]);
+  const inputs = queryRows(db, "decision_input", ["file", "digest"], snap);
   const digests = new Map(inputs.map((row) => [row.file, row.digest]));
   if (
     inputs.length !== sources.length ||
@@ -219,13 +304,12 @@ if (args.flag("database")) {
     })
   );
 } else {
-  const owners = await query(db, [
+  const owners = queryRows(
+    db,
     "decision_link",
-    "?file",
-    "?kind",
-    "?expression",
-    "?id",
-  ]);
+    ["file", "kind", "expression", "record"],
+    snap
+  );
   const key = (row: Record<string, unknown>) =>
     JSON.stringify([row.file, row.kind, row.expression]);
   const locations = Map.groupBy(positions, key);
@@ -233,7 +317,7 @@ if (args.flag("database")) {
   const candidates = statuses.map((row) => ({
     ...row,
     positions: locations.get(key(row))?.map((s) => s.position),
-    records: links.get(key(row))?.map((s) => s.id) ?? [],
+    records: links.get(key(row))?.map((s) => s.record) ?? [],
   }));
   console.log(
     JSON.stringify({

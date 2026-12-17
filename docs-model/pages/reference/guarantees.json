@@ -2,445 +2,441 @@
   "begin",
   [
     "fact",
+    "doc_page",
     [
-      "doc_page",
-      "guarantees",
-      "reference",
-      11,
-      "Runtime guarantees and limits",
+      "quote",
+      "guarantees"
+    ],
+    [
+      "quote",
+      "reference"
+    ],
+    11,
+    [
+      "quote",
+      "Runtime guarantees and limits"
+    ],
+    [
+      "quote",
       "Code-checked durability, consistency, admission, error-contract, and storage limits enforced by Lion, alongside what is explicitly not yet measured."
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "guarantees",
-      1,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "guarantees-section-1",
-          "program": [
+      "quote",
+      "guarantees"
+    ],
+    1,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "guarantees-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "text": [
+                  "The server defines request and response limits in `packages/server/src/http-utils.ts`. The policy check compares documented limit and error entries with code. The storage and recovery properties below have separate integration tests."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "The server defines request and response limits in `packages/server/src/http-utils.ts`. The policy check compares documented limit and error entries with code. The storage and recovery properties below have separate integration tests."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "id": "guarantees-durability",
+                "text": "Durability and content integrity"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "guarantees-durability",
-                  "text": "Durability and content integrity"
-                }
-              ]
-            ],
+              "quote",
+              {
+                "items": [
+                  "**Publication and recovery.** Readers see the last acknowledged journal state while a write is pending. A batch needs atomic append support. After an ambiguous write, reopen the journal before retrying. A keyed no-op has a durable receipt and advances the journal revision.",
+                  "**Storage selection.** Use a local path, `file://`, `sqlite://`, or `s3://bucket/prefix`. For S3, pass `options.s3` or set the AWS access key, secret and region. Writable object stores must honor conditional creation. A failed capability probe blocks the writer. A replica needs read access only.",
+                  "**WAL migration.** Upgrade readers, projections and writers together. Readers follow the committed manifest across legacy revision keys and version 2 epoch-qualified keys. Unpublished chunks stay invisible. A checkout older than retained history fails.",
+                  "**Physical excision.** The memory journal and an exclusive unpinned memory object store can replace history atomically. Other adapters refuse this operation. Successful replacement retires old receipt keys and preserves the excision audit. Copies retained by other processes or backups remain outside this guarantee.",
+                  "**Proxy drift.** `createUnderstudyProxy` audits 25% of predictions by default. Once the window is full, more than two disagreements in the latest 20 audits cause demotion. Version 2 snapshots copy classifier state and ordered audit outcomes. Version 1 restores the classifier with a fresh window.",
+                  "**Contract comparisons.** FULL checks schema compatibility in both directions. Removing an HTTP method and path or narrowing a numeric bound fails. Changes to an existing operation or an unmodeled constraint can yield unknown compatibility. Inspect `unknownSchemaCount`, changes, findings and consumer impacts before approving.",
+                  "**SHA-256 block verification**: `ObjectStoreBlockStore.get(hash)` recomputes the SHA-256 digest of every Prolly block read from backing storage and fails with `LogicError` on any byte mismatch instead of returning corrupted state.",
+                  "**Signed summaries.** An Ed25519 signature authenticates a policy, quality or release report. A failed or empty report cannot approve a release. A successful summary counts as an attestation and contributes zero replayed proofs.",
+                  "**Grace-windowed garbage collection**: `ObjectStoreJournalStore.gc(options)` retires superseded objects in the manifest with `retiredAtMs`, waits for `graceMs` before deleting retired objects, protects unreferenced objects younger than `orphanGraceMs`, re-checks manifest version before physical deletion, and supports `dryRun: true`."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "**Publication and recovery.** Readers see the last acknowledged journal state while a write is pending. A batch needs atomic append support. After an ambiguous write, reopen the journal before retrying. A keyed no-op has a durable receipt and advances the journal revision.",
-                    "**Storage selection.** Use a local path, `file://`, `sqlite://`, or `s3://bucket/prefix`. For S3, pass `options.s3` or set the AWS access key, secret and region. Writable object stores must honor conditional creation. A failed capability probe blocks the writer. A replica needs read access only.",
-                    "**WAL migration.** Upgrade readers, projections and writers together. Readers follow the committed manifest across legacy revision keys and version 2 epoch-qualified keys. Unpublished chunks stay invisible. A checkout older than retained history fails.",
-                    "**Physical excision.** The memory journal and an exclusive unpinned memory object store can replace history atomically. Other adapters refuse this operation. Successful replacement retires old receipt keys and preserves the excision audit. Copies retained by other processes or backups remain outside this guarantee.",
-                    "**Proxy drift.** `createUnderstudyProxy` audits 25% of predictions by default. Once the window is full, more than two disagreements in the latest 20 audits cause demotion. Version 2 snapshots copy classifier state and ordered audit outcomes. Version 1 restores the classifier with a fresh window.",
-                    "**Contract comparisons.** FULL checks schema compatibility in both directions. Removing an HTTP method and path or narrowing a numeric bound fails. Changes to an existing operation or an unmodeled constraint can yield unknown compatibility. Inspect `unknownSchemaCount`, changes, findings and consumer impacts before approving.",
-                    "**SHA-256 block verification**: `ObjectStoreBlockStore.get(hash)` recomputes the SHA-256 digest of every Prolly block read from backing storage and fails with `LogicError` on any byte mismatch instead of returning corrupted state.",
-                    "**Signed summaries.** An Ed25519 signature authenticates a policy, quality or release report. A failed or empty report cannot approve a release. A successful summary counts as an attestation and contributes zero replayed proofs.",
-                    "**Grace-windowed garbage collection**: `ObjectStoreJournalStore.gc(options)` retires superseded objects in the manifest with `retiredAtMs`, waits for `graceMs` before deleting retired objects, protects unreferenced objects younger than `orphanGraceMs`, re-checks manifest version before physical deletion, and supports `dryRun: true`."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "id": "guarantees-consistency",
+                "text": "Replica read consistency"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "guarantees-consistency",
-                  "text": "Replica read consistency"
-                }
-              ]
-            ],
+              "quote",
+              {
+                "items": [
+                  "**`consistency: \"eventual\"` (default)**: serves directly from the replica's local hydrated snapshot with zero object-store round-trips, reporting `stalenessMs`.",
+                  "**Strong reads.** A strong read synchronizes through the committed manifest, reloads a newer checkpoint when necessary and verifies the remaining revision sequence. A gap or failed refresh blocks a strong answer.",
+                  "**`maxStalenessMs` & `minRevision`**: trigger a targeted `sync()` when local staleness exceeds `maxStalenessMs` or local revision trails `minRevision`.",
+                  "**Graceful fallback**: setting `allowFallback: true` permits serving last-known-good local state when backing storage is unavailable or has not reached `minRevision`, explicitly surfacing `consistencyFallback: true` and `fallbackReason`."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "**`consistency: \"eventual\"` (default)**: serves directly from the replica's local hydrated snapshot with zero object-store round-trips, reporting `stalenessMs`.",
-                    "**Strong reads.** A strong read synchronizes through the committed manifest, reloads a newer checkpoint when necessary and verifies the remaining revision sequence. A gap or failed refresh blocks a strong answer.",
-                    "**`maxStalenessMs` & `minRevision`**: trigger a targeted `sync()` when local staleness exceeds `maxStalenessMs` or local revision trails `minRevision`.",
-                    "**Graceful fallback**: setting `allowFallback: true` permits serving last-known-good local state when backing storage is unavailable or has not reached `minRevision`, explicitly surfacing `consistencyFallback: true` and `fallbackReason`."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "id": "guarantees-limits",
+                "text": "Runtime defaults and hard limits"
+              }
+            ]
+          ],
+          [
+            "ui/table",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "guarantees-limits",
-                  "text": "Runtime defaults and hard limits"
-                }
-              ]
-            ],
-            [
-              "ui/table",
-              [
-                "quote",
-                {
-                  "columns": [
-                    "Constant",
-                    "Default",
-                    "Enforcement"
-                  ],
-                  "rows": [
-                    {
-                      "cells": [
-                        "`DEFAULT_MAX_BODY_BYTES`",
-                        "`67108864` (64 MiB)",
-                        "Hard HTTP request body cap in `@lionlang/server`; both `Content-Length` and streaming chunks above the limit abort with `413 payload_too_large`."
-                      ],
-                      "data": {
-                        "guaranteeLimit": "DEFAULT_MAX_BODY_BYTES",
-                        "guaranteeValue": "67108864"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`DEFAULT_RETRY_AFTER_MS`",
-                        "`1000` (1 s)",
-                        "Default retry backoff emitted in `retry_after_ms` and the HTTP `Retry-After` header on retryable errors."
-                      ],
-                      "data": {
-                        "guaranteeLimit": "DEFAULT_RETRY_AFTER_MS",
-                        "guaranteeValue": "1000"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`DEFAULT_GC_GRACE_MS`",
-                        "`3600000` (1 h)",
-                        "Default reader grace window for `POST /v1/compact` with `{\"gc\": true}` before retired objects are physically deleted."
-                      ],
-                      "data": {
-                        "guaranteeLimit": "DEFAULT_GC_GRACE_MS",
-                        "guaranteeValue": "3600000"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`DEFAULT_GC_ORPHAN_GRACE_MS`",
-                        "`86400000` (24 h)",
-                        "Default orphan protection window preventing GC from deleting newly uploaded objects not yet referenced by a manifest."
-                      ],
-                      "data": {
-                        "guaranteeLimit": "DEFAULT_GC_ORPHAN_GRACE_MS",
-                        "guaranteeValue": "86400000"
-                      }
+              "quote",
+              {
+                "columns": [
+                  "Constant",
+                  "Default",
+                  "Enforcement"
+                ],
+                "rows": [
+                  {
+                    "cells": [
+                      "`DEFAULT_MAX_BODY_BYTES`",
+                      "`67108864` (64 MiB)",
+                      "Hard HTTP request body cap in `@lionlang/server`; both `Content-Length` and streaming chunks above the limit abort with `413 payload_too_large`."
+                    ],
+                    "data": {
+                      "guaranteeLimit": "DEFAULT_MAX_BODY_BYTES",
+                      "guaranteeValue": "67108864"
                     }
-                  ],
-                  "inline": true
-                }
-              ]
+                  },
+                  {
+                    "cells": [
+                      "`DEFAULT_RETRY_AFTER_MS`",
+                      "`1000` (1 s)",
+                      "Default retry backoff emitted in `retry_after_ms` and the HTTP `Retry-After` header on retryable errors."
+                    ],
+                    "data": {
+                      "guaranteeLimit": "DEFAULT_RETRY_AFTER_MS",
+                      "guaranteeValue": "1000"
+                    }
+                  }
+                ],
+                "inline": true
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ],
   [
     "fact",
+    "doc_block",
     [
-      "doc_block",
-      "guarantees",
-      2,
-      "ui",
-      [
-        "quote",
-        {
-          "name": "guarantees-section-2",
-          "program": [
+      "quote",
+      "guarantees"
+    ],
+    2,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "guarantees-section-2",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "guarantees-auth",
+                "text": "Authentication and network safety"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
-              {}
-            ],
+              {
+                "items": [
+                  "**Fail-closed non-loopback bind & 4-predicate loopback guard**: `@lionlang/server` refuses to start on any host other than `127.0.0.1`, `localhost`, or `::1` when neither `--auth-token` nor `apiKeys` is configured, unless `--allow-insecure-no-auth` is explicitly passed; on loopback binds, Lion's verified 4-predicate guard (`classifyLoopbackHttpAdmission`) enforces exact `Host` pinning (`421 misdirected_request`), W3C `Sec-Fetch-Site: cross-site` and cross-origin rejection (`403`, zero wildcard `*` CORS; exact opt-in `corsOrigins` only), constant-time per-instance mode-`0600` bearer tokens (`401`), and bounded Slowloris timeouts (`headersTimeout = 5000`, `requestTimeout = 10000`).",
+                  "**Scoped tenant-bound API keys**: `ApiKeyRegistry` stores only SHA-256 hashes of secrets, enforces independent `read`, `write`, and `admin` scopes, optional tenant allow-lists, expiration, zero-downtime overlap rotation, and non-escalating delegation."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "guarantees-auth",
-                  "text": "Authentication and network safety"
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "id": "guarantees-errors",
+                "text": "Machine-readable HTTP error contract"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "**Fail-closed non-loopback bind & 4-predicate loopback guard**: `@lionlang/server` refuses to start on any host other than `127.0.0.1`, `localhost`, or `::1` when neither `--auth-token` nor `apiKeys` is configured, unless `--allow-insecure-no-auth` is explicitly passed; on loopback binds, Lion's verified 4-predicate guard (`classifyLoopbackHttpAdmission`) enforces exact `Host` pinning (`421 misdirected_request`), W3C `Sec-Fetch-Site: cross-site` and cross-origin rejection (`403`, zero wildcard `*` CORS; exact opt-in `corsOrigins` only), constant-time per-instance mode-`0600` bearer tokens (`401`), and bounded Slowloris timeouts (`headersTimeout = 5000`, `requestTimeout = 10000`).",
-                    "**Scoped tenant-bound API keys**: `ApiKeyRegistry` stores only SHA-256 hashes of secrets, enforces independent `read`, `write`, and `admin` scopes, optional tenant allow-lists, expiration, zero-downtime overlap rotation, and non-escalating delegation."
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "text": [
+                  "Every HTTP response carries an `X-Request-Id` header (propagated from the request or generated as a UUID). Every error body is JSON with `{\"error\", \"code\", \"retryable\", \"request_id\", \"details\", \"tag\"}`, plus `retry_after_ms` and an HTTP `Retry-After` header *if and only if* `retryable === true`. Any error with `details.outcome === \"unknown\"` forces `retryable: false`."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/table",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "guarantees-errors",
-                  "text": "Machine-readable HTTP error contract"
-                }
-              ]
-            ],
-            [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Every HTTP response carries an `X-Request-Id` header (propagated from the request or generated as a UUID). Every error body is JSON with `{\"error\", \"code\", \"retryable\", \"request_id\", \"details\", \"tag\"}`, plus `retry_after_ms` and an HTTP `Retry-After` header *if and only if* `retryable === true`. Any error with `details.outcome === \"unknown\"` forces `retryable: false`."
-                  ]
-                }
-              ]
-            ],
-            [
-              "ui/table",
-              [
-                "quote",
-                {
-                  "columns": [
-                    "Code",
-                    "HTTP status",
-                    "Retryable",
-                    "Meaning"
-                  ],
-                  "rows": [
-                    {
-                      "cells": [
-                        "`bad_request`",
-                        "`400`",
-                        "`false`",
-                        "Malformed JSON, invalid Lion syntax, or failed query/program evaluation."
-                      ],
-                      "data": {
-                        "guaranteeError": "bad_request",
-                        "guaranteeStatus": "400",
-                        "guaranteeRetryable": "false"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`unauthorized`",
-                        "`401`",
-                        "`false`",
-                        "Missing, invalid, revoked, or expired bearer token / API key."
-                      ],
-                      "data": {
-                        "guaranteeError": "unauthorized",
-                        "guaranteeStatus": "401",
-                        "guaranteeRetryable": "false"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`forbidden`",
-                        "`403`",
-                        "`false`",
-                        "Authenticated principal lacks required scope, tenant access, or database permission."
-                      ],
-                      "data": {
-                        "guaranteeError": "forbidden",
-                        "guaranteeStatus": "403",
-                        "guaranteeRetryable": "false"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`not_found`",
-                        "`404`",
-                        "`false`",
-                        "Unknown route, branch, API key, or idempotency commit receipt."
-                      ],
-                      "data": {
-                        "guaranteeError": "not_found",
-                        "guaranteeStatus": "404",
-                        "guaranteeRetryable": "false"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`conflict`",
-                        "`409`",
-                        "`true`",
-                        "Optimistic concurrency revision mismatch or CAS conflict; client may re-read and retry."
-                      ],
-                      "data": {
-                        "guaranteeError": "conflict",
-                        "guaranteeStatus": "409",
-                        "guaranteeRetryable": "true"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`payload_too_large`",
-                        "`413`",
-                        "`false`",
-                        "Request body exceeds `maxBodyBytes`."
-                      ],
-                      "data": {
-                        "guaranteeError": "payload_too_large",
-                        "guaranteeStatus": "413",
-                        "guaranteeRetryable": "false"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`misdirected_request`",
-                        "`421`",
-                        "`false`",
-                        "Loopback HTTP request carried an untrusted or wrong-port `Host` header (DNS-rebinding protection)."
-                      ],
-                      "data": {
-                        "guaranteeError": "misdirected_request",
-                        "guaranteeStatus": "421",
-                        "guaranteeRetryable": "false"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`overloaded`",
-                        "`429`",
-                        "`true`",
-                        "Fair admission queue full, tenant queue full, longest-queue shed, or queue wait timeout."
-                      ],
-                      "data": {
-                        "guaranteeError": "overloaded",
-                        "guaranteeStatus": "429",
-                        "guaranteeRetryable": "true"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`rate_limited`",
-                        "`429`",
-                        "`true`",
-                        "Execution step, fact, or resource limit exceeded."
-                      ],
-                      "data": {
-                        "guaranteeError": "rate_limited",
-                        "guaranteeStatus": "429",
-                        "guaranteeRetryable": "true"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`internal_error`",
-                        "`500`",
-                        "`false`",
-                        "Unexpected server error."
-                      ],
-                      "data": {
-                        "guaranteeError": "internal_error",
-                        "guaranteeStatus": "500",
-                        "guaranteeRetryable": "false"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`service_unavailable`",
-                        "`503`",
-                        "`true`",
-                        "Backing object store or quorum peer temporarily unreachable."
-                      ],
-                      "data": {
-                        "guaranteeError": "service_unavailable",
-                        "guaranteeStatus": "503",
-                        "guaranteeRetryable": "true"
-                      }
-                    },
-                    {
-                      "cells": [
-                        "`unknown_outcome`",
-                        "`504`",
-                        "`false`",
-                        "Commit outcome is ambiguous; never blindly retry without checking idempotency receipt."
-                      ],
-                      "data": {
-                        "guaranteeError": "unknown_outcome",
-                        "guaranteeStatus": "504",
-                        "guaranteeRetryable": "false"
-                      }
+              "quote",
+              {
+                "columns": [
+                  "Code",
+                  "HTTP status",
+                  "Retryable",
+                  "Meaning"
+                ],
+                "rows": [
+                  {
+                    "cells": [
+                      "`bad_request`",
+                      "`400`",
+                      "`false`",
+                      "Malformed JSON, invalid Lion syntax, or failed query/program evaluation."
+                    ],
+                    "data": {
+                      "guaranteeError": "bad_request",
+                      "guaranteeStatus": "400",
+                      "guaranteeRetryable": "false"
                     }
-                  ],
-                  "inline": true
-                }
-              ]
-            ],
+                  },
+                  {
+                    "cells": [
+                      "`unauthorized`",
+                      "`401`",
+                      "`false`",
+                      "Missing, invalid, revoked, or expired bearer token / API key."
+                    ],
+                    "data": {
+                      "guaranteeError": "unauthorized",
+                      "guaranteeStatus": "401",
+                      "guaranteeRetryable": "false"
+                    }
+                  },
+                  {
+                    "cells": [
+                      "`forbidden`",
+                      "`403`",
+                      "`false`",
+                      "Authenticated principal lacks required scope, tenant access, or database permission."
+                    ],
+                    "data": {
+                      "guaranteeError": "forbidden",
+                      "guaranteeStatus": "403",
+                      "guaranteeRetryable": "false"
+                    }
+                  },
+                  {
+                    "cells": [
+                      "`not_found`",
+                      "`404`",
+                      "`false`",
+                      "Unknown route, branch, API key, or idempotency commit receipt."
+                    ],
+                    "data": {
+                      "guaranteeError": "not_found",
+                      "guaranteeStatus": "404",
+                      "guaranteeRetryable": "false"
+                    }
+                  },
+                  {
+                    "cells": [
+                      "`conflict`",
+                      "`409`",
+                      "`true`",
+                      "Optimistic concurrency revision mismatch or CAS conflict; client may re-read and retry."
+                    ],
+                    "data": {
+                      "guaranteeError": "conflict",
+                      "guaranteeStatus": "409",
+                      "guaranteeRetryable": "true"
+                    }
+                  },
+                  {
+                    "cells": [
+                      "`payload_too_large`",
+                      "`413`",
+                      "`false`",
+                      "Request body exceeds `maxBodyBytes`."
+                    ],
+                    "data": {
+                      "guaranteeError": "payload_too_large",
+                      "guaranteeStatus": "413",
+                      "guaranteeRetryable": "false"
+                    }
+                  },
+                  {
+                    "cells": [
+                      "`misdirected_request`",
+                      "`421`",
+                      "`false`",
+                      "Loopback HTTP request carried an untrusted or wrong-port `Host` header (DNS-rebinding protection)."
+                    ],
+                    "data": {
+                      "guaranteeError": "misdirected_request",
+                      "guaranteeStatus": "421",
+                      "guaranteeRetryable": "false"
+                    }
+                  },
+                  {
+                    "cells": [
+                      "`overloaded`",
+                      "`429`",
+                      "`true`",
+                      "Fair admission queue full, tenant queue full, longest-queue shed, or queue wait timeout."
+                    ],
+                    "data": {
+                      "guaranteeError": "overloaded",
+                      "guaranteeStatus": "429",
+                      "guaranteeRetryable": "true"
+                    }
+                  },
+                  {
+                    "cells": [
+                      "`rate_limited`",
+                      "`429`",
+                      "`true`",
+                      "Execution step, fact, or resource limit exceeded."
+                    ],
+                    "data": {
+                      "guaranteeError": "rate_limited",
+                      "guaranteeStatus": "429",
+                      "guaranteeRetryable": "true"
+                    }
+                  },
+                  {
+                    "cells": [
+                      "`internal_error`",
+                      "`500`",
+                      "`false`",
+                      "Unexpected server error."
+                    ],
+                    "data": {
+                      "guaranteeError": "internal_error",
+                      "guaranteeStatus": "500",
+                      "guaranteeRetryable": "false"
+                    }
+                  },
+                  {
+                    "cells": [
+                      "`service_unavailable`",
+                      "`503`",
+                      "`true`",
+                      "Backing object store or quorum peer temporarily unreachable."
+                    ],
+                    "data": {
+                      "guaranteeError": "service_unavailable",
+                      "guaranteeStatus": "503",
+                      "guaranteeRetryable": "true"
+                    }
+                  },
+                  {
+                    "cells": [
+                      "`unknown_outcome`",
+                      "`504`",
+                      "`false`",
+                      "Commit outcome is ambiguous; never blindly retry without checking idempotency receipt."
+                    ],
+                    "data": {
+                      "guaranteeError": "unknown_outcome",
+                      "guaranteeStatus": "504",
+                      "guaranteeRetryable": "false"
+                    }
+                  }
+                ],
+                "inline": true
+              }
+            ]
+          ],
+          [
+            "ui/heading",
             [
-              "ui/heading",
-              [
-                "quote",
-                {
-                  "level": 2,
-                  "id": "guarantees-not-measured",
-                  "text": "Explicitly not yet measured"
-                }
-              ]
-            ],
+              "quote",
+              {
+                "level": 2,
+                "id": "guarantees-not-measured",
+                "text": "Explicitly not yet measured"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "text": [
-                    "Following Kosha's contract discipline, Lion explicitly distinguishes verified behavior from unmeasured claims. The following are **not yet measured** in this repository:"
-                  ]
-                }
-              ]
-            ],
+              "quote",
+              {
+                "text": [
+                  "Following Kosha's contract discipline, Lion explicitly distinguishes verified behavior from unmeasured claims. The following are **not yet measured** in this repository:"
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/prose",
             [
-              "ui/prose",
-              [
-                "quote",
-                {
-                  "items": [
-                    "**Local persistence durability**: object-store persistence is verified against local filesystem, SQLite, and in-memory object stores."
-                  ]
-                }
-              ]
+              "quote",
+              {
+                "items": [
+                  "**Local persistence durability**: object-store persistence is verified against local filesystem, SQLite, and in-memory object stores."
+                ]
+              }
             ]
           ]
-        }
-      ]
+        ]
+      }
     ]
   ]
 ]

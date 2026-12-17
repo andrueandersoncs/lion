@@ -1,4 +1,3 @@
-// Generated from specs/factory/runtime-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Formally verified pure runtime kernel for OFS 5.3 inline-vs-child stage dispatch, fail-closed gate/retry/head-SHA dispatch authorization, merge safety guards, ACP spawn/permission/stop-reason contracts, and deterministic journal idempotency keys.
  *
@@ -187,10 +186,10 @@ export const resolveNextStage = (routes: StageRoutes, event: string): string => 
   return "";
 };
 
-/** Fail-closed check returning true for empty paths or protected blast-radius surfaces (specs, core/factory non-test source, docs-model, policies, factory config, metrics, workflows, root manifests). */
+/** Fail-closed check returning true for empty paths or protected blast-radius surfaces (Lean kernel-v2 proofs, core/factory non-test source, docs-model, policies, factory config, metrics, workflows, root manifests). */
 export const isProtectedPath = (filePath: string): boolean => {
   const p = (filePath).trim();
-  return ((p).length === 0) || (p).startsWith("specs/") || ((p).startsWith("packages/core/src/") && !((p).startsWith("packages/core/src/tests/"))) || ((p).startsWith("packages/factory/src/") && !((p).startsWith("packages/factory/src/tests/"))) || (p).startsWith("docs-model/") || (p).startsWith("policy/") || (p).startsWith("factory/") || (p).startsWith("packages/metrics/") || (p).startsWith(".github/") || (p === "package.json") || (p === "bun.lock") || (p === "turbo.json") || (p === "tsconfig.json");
+  return ((p).length === 0) || (p).startsWith(".lion/proofs/kernel-v2/") || ((p).startsWith("packages/core/src/") && !((p).startsWith("packages/core/src/tests/"))) || ((p).startsWith("packages/factory/src/") && !((p).startsWith("packages/factory/src/tests/"))) || (p).startsWith("docs-model/") || (p).startsWith("policy/") || (p).startsWith("factory/") || (p).startsWith("packages/metrics/") || (p).startsWith(".github/") || (p === "package.json") || (p === "bun.lock") || (p === "turbo.json") || (p === "tsconfig.json");
 };
 
 /** Scans changedPaths from index idx and returns true iff any entry is a protected path. */

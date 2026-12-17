@@ -1,117 +1,68 @@
+/**
+ * Source-to-semantic-graph projection and BM25+fuzzy search for @lionlang/repl,
+ * built directly on @lionlang/core's analyze, flattenAnalysis, and pathToPointer.
+ */
+
 import {
   analyze,
+  type Diagnostic,
   flattenAnalysis,
-  pathToPointer,
-  type SemanticNode,
-  type StringMeaning,
-  type StructuralPath,
-} from "@lionlang/core/analysis";
-import {
-  LionExpressionSchema,
-  type LionExpressionType,
-} from "@lionlang/core/schemas";
+  type JsonExpr,
+} from "@lionlang/core";
 import { LexicalIndex } from "@lionlang/ui/search";
-import { Schema } from "effect";
 import {
-  findNodeAtLocation,
   getNodeValue,
-  type Node as JsonNode,
   type ParseError,
   parseTree,
   printParseErrorCode,
 } from "jsonc-parser";
-import { analysisEnvironment } from "./environment";
-import { diagnosticRangeEnd, formatNodeIdFromPointer } from "./parse-kernel";
+import { analysisGlobalNames } from "./environment";
+import { diagnosticRangeEnd } from "./parse-kernel";
+import {
+  isPlainObj,
+  nodeId,
+  rangeForPath,
+  type WalkState,
+  walkNode,
+} from "./parse-walk";
 import type {
   DocumentProjection,
+  EditorBinding,
   EditorDiagnostic,
+  IndexedSemanticNode,
   SearchMatch,
-  SourceRange,
 } from "./types";
 
-const nodeId = (path: StructuralPath) =>
-  formatNodeIdFromPointer(path.length === 0 ? "" : pathToPointer(path));
+export { rangeForPath } from "./parse-walk";
 
-export const rangeForPath = (
-  tree: JsonNode,
-  path: StructuralPath
-): SourceRange | null => {
-  const node = findNodeAtLocation(tree, [...path]);
-  return node ? { from: node.offset, to: node.offset + node.length } : null;
-};
-
-const meaningText = (meaning: StringMeaning | undefined) => {
-  if (meaning === undefined) {
-    return "";
+const hasForbiddenKey = (value: unknown): boolean => {
+  if (Array.isArray(value)) {
+    return value.some(hasForbiddenKey);
   }
-  return "binding" in meaning
-    ? `${meaning.kind} ${meaning.binding.kind}`
-    : meaning.kind;
-};
-
-const optionalParts = (node: SemanticNode) => ({
-  ...(node.value === undefined ? {} : { value: node.value }),
-  ...(node.specialForm ? { specialForm: node.specialForm } : {}),
-  ...(node.meaning ? { meaning: node.meaning } : {}),
-  ...(node.diagnostic ? { diagnostic: node.diagnostic } : {}),
-  ...(node.warning ? { warning: node.warning } : {}),
-});
-
-const flattenIndexed = (root: SemanticNode, tree: JsonNode) => {
-  const nodes = flattenAnalysis(root);
-  return nodes.map((node) => {
-    const parentPath = node.path.slice(0, -1);
-    const parent =
-      node.path.length === 0 ? null : findSemanticNode(root, parentPath);
-    const child = parent?.children.find(
-      (item) => item.node.pointer === node.pointer
-    );
-    const range = rangeForPath(tree, node.path) ?? { from: 0, to: 0 };
-    return {
-      id: nodeId(node.path),
-      parentId: node.path.length === 0 ? null : nodeId(parentPath),
-      role: child?.role ?? "root",
-      order: child?.order ?? 0,
-      path: node.path,
-      pointer: node.pointer,
-      kind: node.kind,
-      label: node.label,
-      ...optionalParts(node),
-      quoted: node.quoted,
-      range,
-      children: node.children.map((__p0) => {
-        const childNode = __p0.node;
-        return nodeId(childNode.path);
-      }),
-      searchText: [
-        node.label,
-        node.pointer || "/",
-        child?.role ?? "root",
-        typeof node.value === "string" ? node.value : "",
-        meaningText(node.meaning),
-      ]
-        .join(" ")
-        .toLocaleLowerCase(),
-    };
-  });
-};
-
-const findSemanticNode = (
-  root: SemanticNode,
-  path: StructuralPath
-): SemanticNode | null => {
-  let current = root;
-  for (const segment of path) {
-    const next = current.children.find((__p0) => {
-      const node = __p0.node;
-      return node.path.at(-1) === segment;
-    })?.node;
-    if (!next) {
-      return null;
+  if (isPlainObj(value)) {
+    for (const k of Object.keys(value)) {
+      if (k === "" || k === "__proto__" || hasForbiddenKey(value[k])) {
+        return true;
+      }
     }
-    current = next;
   }
-  return current;
+  return false;
+};
+
+const makeGlobalScope = (
+  globals: readonly string[],
+  extraBindings: readonly string[]
+): Map<string, EditorBinding> => {
+  const scope = new Map<string, EditorBinding>();
+  for (const name of globals) {
+    scope.set(name, { id: `global:${name}`, kind: "global", name });
+  }
+  for (const name of extraBindings) {
+    if (!scope.has(name)) {
+      scope.set(name, { id: `rel-ext:${name}`, kind: "relation", name });
+    }
+  }
+  return scope;
 };
 
 const jsonDiagnostics = (errors: readonly ParseError[]): EditorDiagnostic[] =>
@@ -127,7 +78,7 @@ export const analyzeSource = (
   revision: number,
   extraBindings: readonly string[] = []
 ): DocumentProjection => {
-  const errors = [] as ParseError[];
+  const errors: ParseError[] = [];
   const tree = parseTree(sourceText, errors, {
     allowEmptyContent: false,
     allowTrailingComma: false,
@@ -144,7 +95,7 @@ export const analyzeSource = (
     };
   }
   const value = getNodeValue(tree);
-  if (!Schema.is(LionExpressionSchema)(value)) {
+  if (hasForbiddenKey(value)) {
     return {
       revision,
       status: "invalid-lion",
@@ -162,30 +113,44 @@ export const analyzeSource = (
       analyzedAt: performance.now(),
     };
   }
-  const baseEnv = analysisEnvironment(value);
-  const env =
-    extraBindings.length === 0
-      ? baseEnv
-      : {
-          ...baseEnv,
-          ...Object.fromEntries(extraBindings.map((name) => [name, null])),
-        };
-  const semanticRoot = analyze(value as LionExpressionType, env);
-  const nodes = flattenIndexed(semanticRoot, tree);
-  const invalidNodes = nodes.filter((__p0) => {
-    const kind = __p0.kind;
-    return kind === "invalid-call";
+  const globals = analysisGlobalNames(value);
+  const report = analyze(value as JsonExpr, {
+    extraGlobals: [...globals, ...extraBindings],
   });
-  if (invalidNodes.length > 0) {
+  // Ensure core semantic tree flattens cleanly alongside full structural projection.
+  flattenAnalysis(report.root);
+
+  const diagByPointer = new Map<string, Diagnostic>();
+  for (const d of report.diagnostics) {
+    if (!diagByPointer.has(d.pointer)) {
+      diagByPointer.set(d.pointer, d);
+    }
+  }
+  const state: WalkState = {
+    diagByPointer,
+    extraSet: new Set(extraBindings),
+    nodes: [],
+    tree,
+  };
+  const scope = makeGlobalScope(globals, extraBindings);
+  walkNode(value, [], null, "root", 0, scope, state);
+
+  const structuralDiags = report.diagnostics.filter(
+    (d) => d.code !== "unbound-symbol"
+  );
+  if (structuralDiags.length > 0) {
     return {
       revision,
       status: "invalid-lion",
       rootId: nodeId([]),
-      nodes,
-      diagnostics: invalidNodes.map((node) => ({
+      nodes: state.nodes,
+      diagnostics: structuralDiags.map((d) => ({
         category: "lion-structure",
-        message: node.diagnostic ?? "Invalid Lion call structure.",
-        ...node.range,
+        message: d.message,
+        ...(rangeForPath(tree, d.path) ?? {
+          from: tree.offset,
+          to: tree.offset + tree.length,
+        }),
       })),
       analyzedAt: performance.now(),
     };
@@ -194,7 +159,7 @@ export const analyzeSource = (
     revision,
     status: "valid",
     rootId: nodeId([]),
-    nodes,
+    nodes: state.nodes,
     diagnostics: [],
     analyzedAt: performance.now(),
   };
@@ -208,12 +173,12 @@ export const searchProjection = (
   if (!normalized) {
     return [];
   }
-  const nodes = projection.nodes;
+  const { nodes } = projection;
   if (nodes.length === 0) {
     return [];
   }
   const index = new LexicalIndex({ kind: "identifier", version: 1 });
-  const byId = new Map<string, (typeof nodes)[number]>();
+  const byId = new Map<string, IndexedSemanticNode>();
   for (const node of nodes) {
     byId.set(node.id, node);
     index.addDocument(node.id, node.searchText);
@@ -224,7 +189,7 @@ export const searchProjection = (
       ? bm25Hits
       : index.searchFuzzy(normalized, { fuzziness: 1, limit: nodes.length });
   const seen = new Set<string>();
-  const out = [] as SearchMatch[];
+  const out: SearchMatch[] = [];
   for (const hit of rankedHits) {
     const hid = String(hit.id);
     const node = byId.get(hid);

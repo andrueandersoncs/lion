@@ -1,4 +1,3 @@
-// Generated from specs/ui/share-contract-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Single-source verified cross-runtime contract for zero-server #deflate-raw share fragments (format version, 16 KiB URL budget, and strict enum allowlist shared by @lionlang/cli, @lionlang/ui, and the compiled static viewer).
  *

@@ -385,15 +385,16 @@ export const versionForms = (versions, watched, hash = hashIn) => {
     const key = JSON.stringify(hashes);
     const last = at === versions.length - 1;
     if (named.has(key) && !last) {
-      facts.push(["version", ["quote", named.get(key)], at + 1]);
+      facts.push(["fact", "version", ["quote", named.get(key)], at + 1]);
       return;
     }
     if (!last) {
       named.set(key, name);
     }
-    facts.push(["version", ["quote", name], at + 1]);
+    facts.push(["fact", "version", ["quote", name], at + 1]);
     for (const [which, path] of watched.entries()) {
       facts.push([
+        "fact",
         "at",
         ["quote", name],
         ["quote", path],
@@ -401,7 +402,7 @@ export const versionForms = (versions, watched, hash = hashIn) => {
       ]);
     }
   });
-  return ["fact", ...facts];
+  return ["begin", ...facts];
 };
 
 /** The forms for every version a task folder kept, and for the present. */
@@ -461,7 +462,9 @@ export const unquoted = (value) =>
 export const rowsOf = (forms, relation) =>
   (Array.isArray(forms) ? forms : [])
     .filter((form) => Array.isArray(form) && form[0] === "fact")
-    .flatMap((form) => form.slice(1))
+    .flatMap((form) =>
+      typeof form[1] === "string" ? [form.slice(1)] : form.slice(1)
+    )
     .filter((fact) => Array.isArray(fact) && fact[0] === relation)
     .map((fact) => fact.slice(1).map(unquoted));
 

@@ -4,21 +4,17 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { AllowedChange, MakeTrueProblem } from "./lion-planner.ts";
 import {
-  type AllowedChange,
   approveRealization,
-  type MakeTrueProblem,
   type Realization,
   type Requirement,
   realizeChange,
   verifyRealization,
-} from "@lionlang/core";
+} from "./lion-realize.ts";
+import { quoteFactTuple } from "./lion-runtime.ts";
 import { isRecord } from "./ofs-emit.ts";
-import {
-  collectFactoryFacts,
-  compileStagePolicies,
-  quoteFactTuple,
-} from "./ofs-loader.ts";
+import { collectFactoryFacts, compileStagePolicies } from "./ofs-loader.ts";
 import { verifyOverlay } from "./ofs-verifier.ts";
 import { digest, plainCopy, requireCondition, strict } from "./plan-world.ts";
 import { parseYamlMapping } from "./yaml-frontmatter.ts";
@@ -140,7 +136,10 @@ const prepare = (dir: string, choices: readonly WorkerChoice[]) => {
     actions,
     program: [
       ...rules,
-      ["fact", ["entry", ["quote", start]], ...routes, ...gates, ...vacancies],
+      ["fact", "entry", ["quote", start]],
+      ...routes.map((r) => ["fact", ...r]),
+      ...gates.map((g) => ["fact", ...g]),
+      ...vacancies.map((v) => ["fact", ...v]),
     ],
     preserve: names.flatMap((n) => [
       { atom: ["entered", n] as const, holds: true },

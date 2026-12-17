@@ -1,7 +1,18 @@
 /**
- * Pure ui/* Lion language bindings for @lionlang/ui.
+ * Pure `ui/*` Lion language bindings for `@lionlang/ui`:
+ * - `makeUiBindings`: plain JS constructors returning JSON-serializable `UiNode`s
+ * - `makeUiKernelBindings`: `@lionlang/core` `RuntimeVal` host functions for `createKernel({ bindings })`
  */
 
+import {
+  err,
+  expectData,
+  makeHostFn,
+  ok,
+  type RuntimeVal,
+  valFromJson,
+  valToJson,
+} from "@lionlang/core";
 import {
   isPropsRecord,
   isUiNode,
@@ -16,7 +27,7 @@ const makeNode = (
   kind: UiKind,
   props: UiProps,
   children: readonly unknown[]
-): UiNode => ({ $ui: kind, props, children: normalizeChildren(children) });
+): UiNode => ({ $ui: kind, children: normalizeChildren(children), props });
 
 const element =
   (kind: UiKind) =>
@@ -57,4 +68,38 @@ export const makeUiBindings = (
     }
   }
   return bindings;
+};
+
+/**
+ * Returns `@lionlang/core` `RuntimeVal` host bindings for every `ui/*` constructor
+ * and `ui/node?` so any Lion JSON program evaluates natively inside
+ * `createKernel({ bindings: makeUiKernelBindings() })`.
+ */
+export const makeUiKernelBindings = (
+  namespace = "ui"
+): Record<string, RuntimeVal> => {
+  const plain = makeUiBindings(namespace);
+  const kernelBindings: Record<string, RuntimeVal> = {};
+  for (const [name, fn] of Object.entries(plain)) {
+    kernelBindings[name] = makeHostFn(
+      name,
+      (args) => {
+        const jsArgs: unknown[] = [];
+        for (const arg of args) {
+          const d = expectData(arg, name);
+          if (d.tag !== "ok") {
+            return d;
+          }
+          jsArgs.push(valToJson(d.value));
+        }
+        try {
+          return ok(valFromJson(fn(...jsArgs)));
+        } catch (e) {
+          return err(e instanceof Error ? e.message : String(e));
+        }
+      },
+      "pure"
+    );
+  }
+  return kernelBindings;
 };

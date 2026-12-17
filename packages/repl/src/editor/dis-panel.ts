@@ -22,7 +22,7 @@ export const createDisPanelUiState = (): DisPanelUiState => ({
   commitMode: "merge",
   diffTargetBranch: "main",
   newBranchName: "",
-  queryText: JSON.stringify(["win", "?x"]),
+  queryText: JSON.stringify(["query", ["win", "?x"]]),
 });
 
 /** Renders the Local-First DIS tab (IndexedDB/Memory Prolly store, branching, time-travel snapshot queries, audit, and SSE sync). */
@@ -228,13 +228,10 @@ export const buildDisTabUi = (
           "alert",
           {
             id: "dis-audit-result",
-            title:
-              dis.auditReport.outcome === "ok"
-                ? "DIS Audit Passed"
-                : `DIS Audit: ${dis.auditReport.outcome}`,
-            tone: dis.auditReport.outcome === "ok" ? "ok" : "error",
+            title: dis.auditReport.ok ? "DIS Audit Passed" : "DIS Audit Failed",
+            tone: dis.auditReport.ok ? "ok" : "error",
           },
-          `Verified ${dis.auditReport.checkedCommits} commits and ${dis.auditReport.checkedBlocks} Prolly blocks (${dis.auditReport.issues.length} issues).`
+          `Verified ${dis.auditReport.checkedCommits} commits and ${dis.auditReport.checkedSnapshots} snapshots (${dis.auditReport.issues.length} issues).`
         )
       : null,
     dis.diffReport

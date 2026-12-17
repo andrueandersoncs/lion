@@ -331,9 +331,7 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
       await page.close();
     }
 
-    const report = await Effect.runPromise(
-      verifyBrowserSnapshots(ORACLE_SPEC, snapshots)
-    );
+    const report = verifyBrowserSnapshots(ORACLE_SPEC, snapshots);
     const failures = formatOverflowFailures(report.violations);
     expect(failures, failures).toBe("");
   });
@@ -381,9 +379,7 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
     };
     await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
 
-    const report = await Effect.runPromise(
-      verifyBrowserSnapshots(ORACLE_SPEC, snapshots)
-    );
+    const report = verifyBrowserSnapshots(ORACLE_SPEC, snapshots);
     const failures = formatOverflowFailures(report.violations);
     expect(failures, failures).toBe("");
   });
@@ -675,9 +671,7 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
 
     expect(consoleErrors).toEqual([]);
     expect(failedLocalAssets).toEqual([]);
-    const report = await Effect.runPromise(
-      verifyBrowserSnapshots(ORACLE_SPEC, snapshots)
-    );
+    const report = verifyBrowserSnapshots(ORACLE_SPEC, snapshots);
     const failures = formatOverflowFailures(report.violations);
     expect(failures, failures).toBe("");
   });

@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
-import { evalLionSync } from "@lionlang/core";
 import { Schema } from "effect";
+import { evalLionSync, quoteFactExpr } from "../lion-runtime.ts";
 
 const program = (name: string): unknown[] =>
   JSON.parse(
@@ -15,28 +15,28 @@ it.prop(
     const input = [
       ...program("engineering"),
       ...program("judgment").slice(1),
-      [
-        "fact",
+      ...[
         ["task_snapshot", "t", "base", "head", "rev", "low", true],
         ["scope", "t", "implement", false],
         ["directive", `source-${n}`, "structure", "must"],
         ["material", "goal", "recursive tree"],
-      ],
+      ].map(quoteFactExpr),
     ];
-    const solve = (field?: string) =>
-      evalLionSync([
-        ...input,
-        ...program("judgment-plan")
-          .slice(1)
-          .map((row) => {
-            if (field && Array.isArray(row) && row[1] === "explain") {
-              const item = row[2][2].at(-1);
-              item[field] =
-                field === "benefit" ? -400 : ["quote", [`forged-${n}`]];
-            }
-            return row;
-          }),
-      ]);
+    const solve = (field?: string) => {
+      const plan = program("judgment-plan");
+      const letForm = plan[1] as [string, [string, unknown][], unknown];
+      if (field) {
+        for (const binding of letForm[1]) {
+          if (binding[0] === "explain") {
+            const fnBody = (binding[1] as unknown[])[2] as unknown[];
+            const item = fnBody[2] as Record<string, unknown>;
+            item[field] =
+              field === "benefit" ? -400 : ["quote", [`forged-${n}`]];
+          }
+        }
+      }
+      return evalLionSync([...input, letForm]);
+    };
     expect(solve()).toMatchObject({ valid: true });
     for (const field of [
       "benefit",
@@ -61,13 +61,15 @@ it.prop(
       ["judgment-model", "simulation"],
       ["worker-clock-model", "refinement"],
     ] as const) {
-      const model = program(name);
+      const model = program(name) as [string, [string, unknown][], unknown];
       expect(evalLionSync(model)).toMatchObject({ [key]: true });
-      const altered = model.map((x) =>
-        Array.isArray(x) && x[1] === "projection"
-          ? ["define", "projection", ["lambda", ["s"], positive ? 1 : 0]]
-          : x
-      );
+      const altered = [
+        model[0],
+        model[1].map(([k, v]) =>
+          k === "projection" ? [k, ["fn", ["s"], positive ? 1 : 0]] : [k, v]
+        ),
+        model[2],
+      ];
       expect(evalLionSync(altered)).toMatchObject({ [key]: false });
     }
   },

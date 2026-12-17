@@ -1,58 +1,58 @@
 /**
- * Stateful DIS runtime context (`DisHttpContext`), SSE live commit-broadcast stream (`GET /v1/dis/events/stream`), and session host adapter for `@lionlang/server`.
+ * Stateful DIS runtime context (`DisHttpContext`), SSE live commit-broadcast
+ * stream (`GET /v1/dis/events/stream`), and session host adapter backed
+ * directly by `@lionlang/store`'s `DistributedStore` and `GcRootsStore`.
  */
 
 import type http from "node:http";
-import type {
-  DatabasePermissions,
-  ExecutionLimits,
-} from "@lionlang/core/evaluation";
+import type { CapInterface, DatalogEngine, RuntimeVal } from "@lionlang/core";
 import {
   type DistributedStore,
-  DurableGcRoots,
-  type LogicDatabase,
+  type GcRootsStore,
   MemoryObjectStore,
   openDistributedStore,
-  type SyncCommitEvent,
-} from "@lionlang/core/logic";
-import type { Effect } from "effect";
+} from "@lionlang/store/browser";
 
-export interface DisHttpHost {
-  readonly commitProgram?: (
-    program: unknown,
-    meta?: Readonly<Record<string, unknown>>
-  ) => Effect.Effect<unknown, unknown>;
-  readonly environment?: Record<string, unknown>;
-  readonly getDb: () => LogicDatabase;
-  readonly limits?: ExecutionLimits;
-  readonly permissions?: DatabasePermissions;
-  readonly readOnly?: boolean;
+export interface DisCommitEvent {
+  readonly branch: string;
+  readonly commitId: string;
+  readonly epoch: number;
+  readonly requestId?: string;
 }
 
-export interface DisBroadcastRecord extends SyncCommitEvent {
+export interface DisBroadcastRecord extends DisCommitEvent {
   readonly seq: number;
   readonly timestampMs: number;
+}
+
+export interface DisHttpHost {
+  readonly applyCommittedBranchState?: (
+    branchName: string,
+    db: DatalogEngine,
+    commitId: string | null,
+    epoch: number
+  ) => void;
+  readonly bindings?: Readonly<Record<string, RuntimeVal>>;
+  readonly fuelBudget?: number;
+  readonly getDb: (branch?: string) => DatalogEngine;
+  readonly readOnly?: boolean;
+  readonly writeCaps?: CapInterface;
 }
 
 /** Stateful DIS runtime context attached to a Lion HTTP server. */
 export class DisHttpContext {
   readonly store: DistributedStore;
-
-  readonly gcRoots: DurableGcRoots;
+  readonly gcRoots: GcRootsStore;
 
   private readonly events: DisBroadcastRecord[] = [];
-
   private readonly subscribers = new Set<(ev: DisBroadcastRecord) => void>();
-
   private _epoch = 1;
-
   private seq = 0;
-
   private writeChain: Promise<unknown> = Promise.resolve();
 
   constructor(store?: DistributedStore) {
     this.store = store ?? openDistributedStore(new MemoryObjectStore());
-    this.gcRoots = new DurableGcRoots(this.store);
+    this.gcRoots = this.store.gcRoots;
   }
 
   get epoch(): number {
@@ -65,7 +65,7 @@ export class DisHttpContext {
     return this._epoch;
   }
 
-  /** Serializes mutating DIS requests so concurrent writers cannot interleave `session.database` mutations. */
+  /** Serializes mutating DIS requests so concurrent writers cannot interleave branch mutations. */
   enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
     const next = this.writeChain.then(task, task);
     this.writeChain = next.then(
@@ -118,26 +118,25 @@ export class DisHttpContext {
 
 /** Builds a `DisHttpHost` bound to a `LionRuntimeSession`-like object. */
 export const createSessionDisHost = (session: {
-  readonly commit: (
-    program: unknown,
-    options?: { readonly meta?: Readonly<Record<string, unknown>> }
-  ) => Effect.Effect<unknown, unknown>;
-  readonly database: LogicDatabase;
-  readonly environment: Record<string, unknown>;
-  readonly limits: ExecutionLimits | undefined;
-  readonly permissions: DatabasePermissions | undefined;
-  readonly replica: unknown;
+  readonly applyCommittedBranchState: (
+    branchName: string,
+    db: DatalogEngine,
+    commitId: string | null,
+    epoch: number
+  ) => void;
+  readonly bindings: Readonly<Record<string, RuntimeVal>> | undefined;
+  readonly database: DatalogEngine;
+  readonly fuelBudget: number;
+  readonly readOnly: boolean;
+  readonly writeCaps: CapInterface;
 }): DisHttpHost => ({
-  commitProgram: (program, meta) =>
-    session.commit(program, meta === undefined ? {} : { meta }),
-  environment: session.environment,
+  applyCommittedBranchState: (branchName, db, commitId, epoch) =>
+    session.applyCommittedBranchState(branchName, db, commitId, epoch),
+  ...(session.bindings === undefined ? {} : { bindings: session.bindings }),
+  fuelBudget: session.fuelBudget,
   getDb: () => session.database,
-  ...(session.limits === undefined ? {} : { limits: session.limits }),
-  ...(session.permissions === undefined
-    ? {}
-    : { permissions: session.permissions }),
-  readOnly:
-    session.replica !== undefined || session.permissions?.readOnly === true,
+  readOnly: session.readOnly,
+  writeCaps: session.writeCaps,
 });
 
 const parseNonNegativeSeq = (

@@ -1,7 +1,9 @@
 /**
- * Pure `@lionlang/ui` interactive DP Query Plan Explorer for `query(..., { explain: true })` outputs in `@lionlang/repl`.
+ * Pure `@lionlang/ui` interactive DP Query Plan Explorer and cost-based Datalog
+ * join planner for `@lionlang/repl`.
  */
 
+import type { DatalogEngine, JsonExpr } from "@lionlang/core";
 import { isRecord, type UiNode } from "@lionlang/ui/types";
 import { ui } from "./ui-helpers";
 
@@ -43,35 +45,33 @@ export interface ExplainDemoPreset {
 export const EXPLAIN_DEMO_PRESETS: readonly ExplainDemoPreset[] = [
   {
     description:
-      "Static DP query plan over a multi-clause join (`explain: true`) — opens the interactive DP Query Plan Explorer without executing the join",
+      "Cost-based DP join plan over a multi-clause Datalog query — opens the interactive DP Query Plan Explorer",
     id: "explain-dp-query-plan",
     label: "Explain: DP Query Plan",
     source: `${JSON.stringify(
       [
         "begin",
-        ["relation", "user", ["id", "name", "dept"], { key: ["id"] }],
-        ["relation", "salary", ["user_id", "amount"], { key: ["user_id"] }],
-        ["relation", "dept_budget", ["dept", "cap"], { key: ["dept"] }],
+        ["rel", "user", ["quote", ["int", "str", "str"]]],
+        ["rel", "salary", ["quote", ["int", "int"]]],
+        ["rel", "dept_budget", ["quote", ["str", "int"]]],
+        ["fact", "user", 1, ["quote", "Ada"], ["quote", "eng"]],
+        ["fact", "user", 2, ["quote", "Grace"], ["quote", "eng"]],
+        ["fact", "user", 3, ["quote", "Linus"], ["quote", "infra"]],
+        ["fact", "salary", 1, 185_000],
+        ["fact", "salary", 2, 195_000],
+        ["fact", "salary", 3, 170_000],
+        ["fact", "dept_budget", ["quote", "eng"], 500_000],
+        ["fact", "dept_budget", ["quote", "infra"], 300_000],
         [
-          "fact",
-          ["user", 1, "Ada", "eng"],
-          ["user", 2, "Grace", "eng"],
-          ["user", 3, "Linus", "infra"],
-          ["salary", 1, 185_000],
-          ["salary", 2, 195_000],
-          ["salary", 3, 170_000],
-          ["dept_budget", "eng", 500_000],
-          ["dept_budget", "infra", 300_000],
-        ],
-        [
-          "query",
+          "repl/explain-plan",
           [
-            "and",
-            ["dept_budget", "?d", "?cap"],
-            ["salary", "?u", "?amt"],
-            ["user", "?u", "Ada", "?d"],
+            "quote",
+            [
+              ["dept_budget", "?d", "?cap"],
+              ["salary", "?u", "?amt"],
+              ["user", "?u", "Ada", "?d"],
+            ],
           ],
-          { explain: true },
         ],
       ],
       null,
@@ -79,6 +79,180 @@ export const EXPLAIN_DEMO_PRESETS: readonly ExplainDemoPreset[] = [
     )}\n`,
   },
 ];
+
+interface GoalInfo {
+  readonly clause: string;
+  readonly constCount: number;
+  readonly relation: string;
+  readonly rowEstimate: number;
+  readonly vars: readonly string[];
+}
+
+const stripVarPrefix = (name: string): string =>
+  name.startsWith("?") ? name.slice(1) : name;
+
+const countFactsByRelation = (
+  db: DatalogEngine
+): ReadonlyMap<string, number> => {
+  const snap = db.evaluateWFS();
+  const counts = new Map<string, number>();
+  for (const [key, weight] of db.baseFacts) {
+    if (weight <= 0n) {
+      continue;
+    }
+    const atom = snap.atomsByKey.get(key);
+    if (atom !== undefined) {
+      counts.set(atom.rel, (counts.get(atom.rel) ?? 0) + 1);
+    }
+  }
+  return counts;
+};
+
+const inspectGoal = (
+  goal: JsonExpr,
+  db: DatalogEngine,
+  factCounts: ReadonlyMap<string, number>
+): GoalInfo => {
+  if (!Array.isArray(goal) || typeof goal[0] !== "string") {
+    return {
+      clause: JSON.stringify(goal),
+      constCount: 0,
+      relation: "",
+      rowEstimate: 1,
+      vars: [],
+    };
+  }
+  const relation = goal[0];
+  const vars: string[] = [];
+  let constCount = 0;
+  for (let i = 1; i < goal.length; i += 1) {
+    const arg = goal[i];
+    if (typeof arg === "string" && arg.startsWith("?") && arg !== "?_") {
+      const bare = stripVarPrefix(arg);
+      if (!vars.includes(bare)) {
+        vars.push(bare);
+      }
+    } else {
+      constCount += 1;
+    }
+  }
+  const baseRows = factCounts.get(relation) ?? 0;
+  const derivedRows = db.rules.some((r) => r.head?.rel === relation)
+    ? Math.max(baseRows, 4)
+    : baseRows;
+  return {
+    clause: JSON.stringify(goal),
+    constCount,
+    relation,
+    rowEstimate: Math.max(1, derivedRows),
+    vars,
+  };
+};
+
+/** Computes a cost-based greedy-DP join plan over live Datalog relation cardinalities in `db`. */
+export const planDatalogQuery = (
+  goals: readonly JsonExpr[],
+  db: DatalogEngine
+): ExplainPlanInspection => {
+  const factCounts = countFactsByRelation(db);
+  const remaining = goals.map((g) => inspectGoal(g, db, factCounts));
+  const warnings: string[] = [];
+  for (const g of remaining) {
+    if (g.relation !== "" && !db.schemas.has(g.relation)) {
+      warnings.push(
+        `Relation "${g.relation}" is not declared in the database.`
+      );
+    }
+  }
+
+  const bound = new Set<string>();
+  const ordered: ExplainStepInspection[] = [];
+  const allOutputs: string[] = [];
+  let runningRows = 1;
+  let totalCost = 0;
+
+  while (remaining.length > 0) {
+    let bestIdx = 0;
+    let bestScore = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < remaining.length; i += 1) {
+      const g = remaining[i] as GoalInfo;
+      const boundMatches = g.vars.filter((v) => bound.has(v)).length;
+      const selectivity =
+        1 / Math.max(1, g.constCount * 3 + boundMatches * 2 + 1);
+      const stepRows = Math.max(1, Math.round(g.rowEstimate * selectivity));
+      const score = runningRows * stepRows;
+      if (score < bestScore) {
+        bestScore = score;
+        bestIdx = i;
+      }
+    }
+    const chosen = remaining.splice(bestIdx, 1)[0] as GoalInfo;
+    const boundVars = chosen.vars.filter((v) => bound.has(v));
+    const outputVars = chosen.vars.filter((v) => !bound.has(v));
+    const hasFilter = chosen.constCount > 0 || boundVars.length > 0;
+    const keyLookup = boundVars.length > 0 || chosen.constCount > 0;
+    const selectivity =
+      1 / Math.max(1, chosen.constCount * 3 + boundVars.length * 2 + 1);
+    const estRows = Math.max(
+      1,
+      Math.round(runningRows * chosen.rowEstimate * selectivity)
+    );
+    const estCost = Math.max(
+      1,
+      Math.round(
+        runningRows *
+          (keyLookup
+            ? Math.log2(chosen.rowEstimate + 1) + 1
+            : chosen.rowEstimate)
+      )
+    );
+    for (const v of chosen.vars) {
+      bound.add(v);
+      if (!allOutputs.includes(v)) {
+        allOutputs.push(v);
+      }
+    }
+    runningRows = estRows;
+    totalCost += estCost;
+    ordered.push({
+      boundVars,
+      clause: chosen.clause,
+      estimatedCost: estCost,
+      estimatedRows: estRows,
+      indexUsed: keyLookup
+        ? `${chosen.relation}(${boundVars.length > 0 ? boundVars.join(",") : "const"})`
+        : undefined,
+      keyLookup,
+      operator: hasFilter ? "index-join" : "relation-scan",
+      outputVars,
+      relation: chosen.relation || undefined,
+    });
+  }
+
+  const usesMagicSets =
+    ordered.some((s) => s.keyLookup) &&
+    ordered.some(
+      (s) =>
+        s.relation !== undefined &&
+        db.rules.some((r) => r.head?.rel === s.relation)
+    );
+
+  return {
+    branches: [
+      {
+        branchIndex: 0,
+        estimatedCost: totalCost,
+        estimatedRows: ordered.length > 0 ? runningRows : 0,
+        steps: ordered,
+      },
+    ],
+    outputs: allOutputs,
+    totalEstimatedCost: totalCost,
+    totalEstimatedRows: ordered.length > 0 ? runningRows : 0,
+    usesMagicSets,
+    warnings,
+  };
+};
 
 const toStringList = (value: unknown): readonly string[] =>
   Array.isArray(value)
@@ -139,7 +313,7 @@ const parseExplainBranch = (raw: unknown): ExplainBranchInspection | null => {
   };
 };
 
-/** Detects a Lion `QueryExplainPlan` object returned by `query(..., { explain: true })`. */
+/** Detects a Lion `ExplainPlanInspection` object returned by `repl/explain-plan` or `planDatalogQuery`. */
 export const extractExplainPlan = (
   value: unknown
 ): ExplainPlanInspection | null => {
@@ -231,7 +405,7 @@ const buildBranchCard = (
   );
 };
 
-/** Renders a formally verified `@lionlang/ui` DP Query Plan Explorer tree for `explain: true` outputs. */
+/** Renders a formally verified `@lionlang/ui` DP Query Plan Explorer tree. */
 export const buildExplainPlanResultUi = (
   plan: ExplainPlanInspection,
   raw: string

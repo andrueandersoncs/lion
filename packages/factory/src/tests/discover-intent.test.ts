@@ -2,14 +2,6 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import {
-  type Atom,
-  approveChange,
-  createSession,
-  evalLionSync,
-  type MakeTrueProblem,
-  verifyChange,
-} from "@lionlang/core";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
   answerIntent,
@@ -19,6 +11,18 @@ import {
 } from "../index.ts";
 import deployment from "../lion/deployment.json";
 import model from "../lion/discovery-model.json";
+import {
+  type Atom,
+  approveChange,
+  type MakeTrueProblem,
+  verifyChange,
+} from "../lion-planner.ts";
+import {
+  assumeOnDb,
+  createFactorySession,
+  evalLionSync,
+  queryDb,
+} from "../lion-runtime.ts";
 
 const small = { arbitrary: { runs: 4 } };
 const price = Arbitrary.schema(
@@ -28,8 +32,8 @@ const base = deployment as unknown as MakeTrueProblem;
 const future: Atom = ["future_permission", "contractor", "deploy"];
 const scope = "deployment";
 const person = "new-hire";
-const event = ["fact", ["member", person, "contractor"]];
-const permission = ["can", person, "deploy"];
+const event = ["fact", "member", ["quote", person], ["quote", "contractor"]];
+const permission = ["can", ["quote", person], ["quote", "deploy"]];
 const session = {
   sessionId: "review",
   sourceTool: "codex",
@@ -58,9 +62,14 @@ const scenario = (reverse: boolean, cost = 1): MakeTrueProblem => {
     ...base,
     program: [
       ...base.program,
-      ["fact", ["member", "bo", "contractor"]],
-      ["relation", "future_permission", ["role", "action"]],
-      ["rule", future, ["assuming", event, permission]],
+      ["fact", "member", ["quote", "bo"], ["quote", "contractor"]],
+      ["rel", "future_permission", ["quote", ["any", "any"]]],
+      [
+        "rule",
+        "r_future_perm",
+        ["future_permission", ["quote", "contractor"], ["quote", "deploy"]],
+        ["grants", ["quote", "contractor"], ["quote", "deploy"]],
+      ],
     ],
     observe: [["can", "bo", "deploy"], future, ["member", "bo", "release"]],
     actions: reverse ? actions.reverse() : actions,
@@ -89,14 +98,14 @@ describe("Intent discovery", () => {
           expect(problem.actions).toEqual(p.actions);
           expect(proposal.cost).toBe(2);
           expect(verifyChange(problem, proposal)).toBe(true);
-          const view = createSession();
+          const view = createFactorySession();
           view.evalSync(approveChange(problem, proposal, proposal.digest));
           expect(
-            view.evalSync(["assuming", event, ["query", permission]])
+            assumeOnDb(view.database, [event], ["query", permission])
           ).toEqual(expected ? [{}] : []);
-          expect(view.evalSync(["query", ["member", person, "?role"]])).toEqual(
-            []
-          );
+          expect(
+            queryDb(view.database, ["member", ["quote", person], "?role"])
+          ).toEqual([]);
         }
         const id = await answerIntent(
           db,
@@ -161,9 +170,9 @@ describe("Intent discovery", () => {
           revision: "r",
           program: [
             "begin",
-            ["relation", "pick", ["item"]],
-            ["relation", "done", ["id"]],
-            ["rule", ["done", 1], ["pick", "?_"]],
+            ["rel", "pick", ["quote", ["any"]]],
+            ["rel", "done", ["quote", ["any"]]],
+            ["rule", "r_done", ["done", 1], ["pick", "?_"]],
           ],
           goal: ["done", 1],
           preserve: [],
@@ -246,12 +255,12 @@ describe("Intent discovery", () => {
           observe: observed,
           program: [
             "begin",
-            ["relation", "pick", ["x", "y"]],
-            ["relation", "done", ["id"]],
-            ["relation", "flag", ["key"]],
-            ["rule", ["done", 1], ["pick", "?_", "?_"]],
-            ["rule", ["flag", "x"], ["pick", true, "?_"]],
-            ["rule", ["flag", "y"], ["pick", "?_", true]],
+            ["rel", "pick", ["quote", ["any", "any"]]],
+            ["rel", "done", ["quote", ["any"]]],
+            ["rel", "flag", ["quote", ["any"]]],
+            ["rule", "r_done", ["done", 1], ["pick", "?_", "?_"]],
+            ["rule", "r_fx", ["flag", ["quote", "x"]], ["pick", true, "?_"]],
+            ["rule", "r_fy", ["flag", ["quote", "y"]], ["pick", "?_", true]],
           ],
           actions: [0, 1, 2, 3].map((n) => ({
             id: String(n),

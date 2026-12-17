@@ -1,86 +1,127 @@
 [
   "begin",
-  ["relation", "owner", ["task", "name"]],
-  ["relation", "stage", ["task", "status"], { "key": ["task"] }],
-  ["relation", "ready", ["task", "name"]],
-  [
-    "fact",
-    ["owner", "task-1", "Bo"],
-    ["owner", "task-2", "Ana"],
-    ["stage", "task-1", "pending"],
-    ["stage", "task-2", "approved"]
-  ],
+  ["rel", "owner", ["quote", ["str", "str"]]],
+  ["rel", "stage", ["quote", ["str", "str"]]],
+  ["rel", "ready", ["quote", ["str", "str"]]],
+  ["fact", "owner", ["quote", "task-1"], ["quote", "Bo"]],
+  ["fact", "owner", ["quote", "task-2"], ["quote", "Ana"]],
+  ["fact", "stage", ["quote", "task-1"], ["quote", "pending"]],
+  ["fact", "stage", ["quote", "task-2"], ["quote", "approved"]],
   [
     "rule",
+    "r-ready",
     ["ready", "?task", "?person"],
     ["owner", "?task", "?person"],
-    ["stage", "?task", "approved"]
+    ["stage", "?task", ["quote", "approved"]]
   ],
   [
-    "define",
-    "view",
+    "fn",
+    [],
     [
-      "lambda",
-      [],
+      "let",
       [
-        "begin",
-        ["define", "people", ["find", "?person", ["ready", "?task", "?person"]]],
-        ["define", "included", ["ready", "task-1", "Bo"]],
+        ["readyRows", ["query", ["ready", "?task", "?person"]]],
         [
-          "ui/stack",
-          { "gap": "md" },
-          ["ui/heading", { "level": 2 }, "Who can start work?"],
-          ["ui/text", {}, "Only people with an approved task can start."],
+          "people",
+          ["map", ["fn", ["r"], ["get", "r", ["quote", "?person"]]], "readyRows"]
+        ],
+        [
+          "anaReady",
+          ["=", ["truth", ["ready", ["quote", "task-2"], ["quote", "Ana"]]], "bel/T"]
+        ],
+        [
+          "boReady",
+          ["=", ["truth", ["ready", ["quote", "task-1"], ["quote", "Bo"]]], "bel/T"]
+        ],
+        [
+          "boApproved",
           [
-            "ui/why",
-            { "id": "ana", "title": "Ana owns task 2. It is approved." },
-            ["why", ["ready", "task-2", "Ana"]],
-            ["ui/text", {}, "Ana · Task 2"],
-            ["ui/badge", { "tone": "ok" }, ["cond", [["ready", "task-2", "Ana"], "Ready"], ["else", "Waiting"]]]
-          ],
+            "=",
+            ["truth", ["stage", ["quote", "task-1"], ["quote", "approved"]]],
+            "bel/T"
+          ]
+        ]
+      ],
+      [
+        "ui/stack",
+        { "gap": ["quote", "md"] },
+        ["ui/heading", { "level": 2 }, ["quote", "Who can start work?"]],
+        [
+          "ui/text",
+          {},
+          ["quote", "Only people with an approved task can start."]
+        ],
+        [
+          "ui/why",
+          {
+            "id": ["quote", "ana"],
+            "title": ["quote", "Ana owns task 2. It is approved."]
+          },
+          ["why", ["ready", ["quote", "task-2"], ["quote", "Ana"]]],
+          ["ui/text", {}, ["quote", "Ana · Task 2"]],
           [
-            "ui/why",
-            {
-              "id": "bo",
-              "title": [
-                "cond",
-                ["included", "Bo owns task 1. It is now approved."],
-                ["else", "Bo owns task 1. It is still pending and needs approval."]
-              ]
-            },
-            ["why", ["ready", "task-1", "Bo"]],
-            ["ui/text", {}, "Bo · Task 1"],
-            [
-              "ui/badge",
-              { "tone": ["cond", ["included", "ok"], ["else", "warn"]] },
-              ["cond", ["included", "Ready"], ["else", "Waiting"]]
+            "ui/badge",
+            { "tone": ["quote", "ok"] },
+            ["if", "anaReady", ["quote", "Ready"], ["quote", "Waiting"]]
+          ]
+        ],
+        [
+          "ui/why",
+          {
+            "id": ["quote", "bo"],
+            "title": [
+              "if",
+              "boReady",
+              ["quote", "Bo owns task 1. It is now approved."],
+              ["quote", "Bo owns task 1. It is still pending and needs approval."]
             ]
-          ],
+          },
+          ["why", ["ready", ["quote", "task-1"], ["quote", "Bo"]]],
+          ["ui/text", {}, ["quote", "Bo · Task 1"]],
           [
-            "ui/toggle",
+            "ui/badge",
             {
-              "id": "approve",
-              "label": "Approve Bo’s task",
-              "checked": ["stage", "task-1", "approved"],
-              "onChange": [
-                "quote",
+              "tone": ["if", "boReady", ["quote", "ok"], ["quote", "warn"]]
+            },
+            ["if", "boReady", ["quote", "Ready"], ["quote", "Waiting"]]
+          ]
+        ],
+        [
+          "ui/toggle",
+          {
+            "id": ["quote", "approve"],
+            "label": ["quote", "Approve Bo's task"],
+            "checked": "boApproved",
+            "onChange": [
+              "quote",
+              [
+                "if",
+                "value",
                 [
-                  "cond",
-                  ["value", ["fact", ["stage", "task-1", "approved"]]],
-                  ["else", ["fact", ["stage", "task-1", "pending"]]]
+                  "begin",
+                  ["retract", "stage", ["quote", "task-1"], ["quote", "pending"]],
+                  ["fact", "stage", ["quote", "task-1"], ["quote", "approved"]]
+                ],
+                [
+                  "begin",
+                  ["retract", "stage", ["quote", "task-1"], ["quote", "approved"]],
+                  ["fact", "stage", ["quote", "task-1"], ["quote", "pending"]]
                 ]
               ]
-            }
-          ],
+            ]
+          }
+        ],
+        [
+          "ui/text",
+          { "id": ["quote", "change"] },
           [
-            "ui/text",
-            { "id": "change" },
-            ["string/concat", ["number/toString", ["array/length", "people"]], " ready · ", ["string/join", "people", " + "]]
+            "concat",
+            ["json/encode", ["len", "people"]],
+            ["quote", " ready · "],
+            ["str/join", "people", ["quote", " + "]]
           ]
         ]
       ]
-    ],
-    { "persist": true }
-  ],
-  ["view"]
+    ]
+  ]
 ]

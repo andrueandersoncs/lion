@@ -7,8 +7,10 @@
     "build": "bun build index.ts jev.ts logic.ts schemas.ts cloudflare-do.ts --outdir dist --target bun",
     "cloudflare-do": "bun run cloudflare-do.ts",
     "dev": "bun run index.ts",
+    "discover-intent": "bun run discover-intent.ts",
     "jev": "bun --env-file=../typesafe-ai/.env run jev.ts",
     "logic": "bun run logic.ts",
+    "make-true": "bun run make-true.ts",
     "schemas": "bun run schemas.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
@@ -16,12 +18,15 @@
   "dependencies": {
     "@lionlang/core": "workspace:*",
     "@lionlang/factory": "workspace:*",
+    "@lionlang/store": "workspace:*",
     "@lionlang/typesafe-ai": "workspace:*",
-    "effect": "catalog:"
+    "@lionlang/ui": "workspace:*"
   },
   "devDependencies": {
-    "@lionlang/ui": "workspace:*",
-    "@types/bun": "latest"
+    "@effect/vitest": "4.1.2",
+    "@types/bun": "latest",
+    "effect": "catalog:",
+    "vitest": "^5.0.1"
   },
   "peerDependencies": {
     "typescript": "catalog:"

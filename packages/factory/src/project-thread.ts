@@ -4,12 +4,11 @@ import { readdir, realpath } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
-import { type LogicDatabase, query } from "@lionlang/core";
 import { type DomVChild, h, vnodeToHtml } from "@lionlang/ui/vdom";
-import { Schema } from "effect";
 import { Lexer, type Token, type Tokens } from "marked";
 import { runGitSync } from "./factory-exec.ts";
 import { isSecretBearingText } from "./intent-kernel.ts";
+import { type FactoryDatabase, queryDb } from "./lion-runtime.ts";
 
 const localThread =
   /^thread:\/\/([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})\?hostId=local$/u;
@@ -20,41 +19,98 @@ export const threadHref = (url: unknown) => {
   return id ? `/project/?thread=${id}` : null;
 };
 
-const isMetadata = Schema.is(
-  Schema.Struct({
-    type: Schema.Literal("session_meta"),
-    payload: Schema.Struct({
-      id: Schema.String,
-      cwd: Schema.String,
-      git: Schema.optional(
-        Schema.Struct({ repository_url: Schema.optional(Schema.String) })
-      ),
-    }),
-  })
-);
-const isMessage = Schema.is(
-  Schema.Struct({
-    type: Schema.Literal("event_msg"),
-    timestamp: Schema.String,
-    payload: Schema.Struct({
-      type: Schema.Literal("item_completed"),
-      thread_id: Schema.String,
-      turn_id: Schema.String,
-      item: Schema.Struct({
-        type: Schema.Literals(["UserMessage", "AgentMessage"]),
-        phase: Schema.optional(
-          Schema.NullOr(Schema.Literals(["commentary", "final_answer"]))
-        ),
-        content: Schema.Array(
-          Schema.Struct({
-            type: Schema.String,
-            text: Schema.optional(Schema.String),
-          })
-        ),
-      }),
-    }),
-  })
-);
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+interface SessionMetaEvent {
+  readonly payload: {
+    readonly cwd: string;
+    readonly git?: { readonly repository_url?: string };
+    readonly id: string;
+  };
+  readonly type: "session_meta";
+}
+
+interface ItemCompletedEvent {
+  readonly payload: {
+    readonly item: {
+      readonly content: readonly {
+        readonly text?: string;
+        readonly type: string;
+      }[];
+      readonly phase?: "commentary" | "final_answer" | null;
+      readonly type: "UserMessage" | "AgentMessage";
+    };
+    readonly thread_id: string;
+    readonly turn_id: string;
+    readonly type: "item_completed";
+  };
+  readonly timestamp: string;
+  readonly type: "event_msg";
+}
+
+const isMetadata = (v: unknown): v is SessionMetaEvent => {
+  if (!isRecord(v) || v.type !== "session_meta" || !isRecord(v.payload)) {
+    return false;
+  }
+  const { id, cwd, git } = v.payload;
+  if (typeof id !== "string" || typeof cwd !== "string") {
+    return false;
+  }
+  if (git !== undefined) {
+    if (!isRecord(git)) {
+      return false;
+    }
+    if (
+      git.repository_url !== undefined &&
+      typeof git.repository_url !== "string"
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const isMessage = (v: unknown): v is ItemCompletedEvent => {
+  if (
+    !isRecord(v) ||
+    v.type !== "event_msg" ||
+    typeof v.timestamp !== "string" ||
+    !isRecord(v.payload)
+  ) {
+    return false;
+  }
+  const p = v.payload;
+  if (
+    p.type !== "item_completed" ||
+    typeof p.thread_id !== "string" ||
+    typeof p.turn_id !== "string" ||
+    !isRecord(p.item)
+  ) {
+    return false;
+  }
+  const item = p.item;
+  if (item.type !== "UserMessage" && item.type !== "AgentMessage") {
+    return false;
+  }
+  if (
+    item.phase !== undefined &&
+    item.phase !== null &&
+    item.phase !== "commentary" &&
+    item.phase !== "final_answer"
+  ) {
+    return false;
+  }
+  if (!Array.isArray(item.content)) {
+    return false;
+  }
+  return item.content.every(
+    (c) =>
+      isRecord(c) &&
+      typeof c.type === "string" &&
+      (c.text === undefined || typeof c.text === "string")
+  );
+};
 
 interface Turn {
   readonly progress: string[];
@@ -116,15 +172,15 @@ const annotationText = (raw: string) => {
   }
   try {
     const annotations: unknown = JSON.parse(block);
-    const decode = Schema.is(
-      Schema.Array(
-        Schema.Struct({
-          text: Schema.String,
-          annotation: Schema.String,
-        })
+    if (
+      Array.isArray(annotations) &&
+      annotations.every(
+        (n): n is { text: string; annotation: string } =>
+          isRecord(n) &&
+          typeof n.text === "string" &&
+          typeof n.annotation === "string"
       )
-    );
-    if (decode(annotations)) {
+    ) {
       return annotations
         .map(
           (note) =>
@@ -359,12 +415,12 @@ const renderTurn = (
 };
 
 export const threadView = async (
-  database: LogicDatabase,
+  database: FactoryDatabase,
   id: string,
   root: string,
   home = process.env.CODEX_HOME ?? join(homedir(), ".codex")
 ) => {
-  const sources = await query(database, [
+  const sources = queryDb(database, [
     "source",
     "?key",
     "?url",

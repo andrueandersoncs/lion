@@ -1,8 +1,16 @@
-import { run } from "@lionlang/core/evaluation";
-import { stdlib } from "@lionlang/core/modules";
-import { Effect } from "effect";
+import {
+  createKernel,
+  encodeWire,
+  isDataVal,
+  type JsonExpr,
+} from "@lionlang/core";
 import program from "./schemas.json";
 
-const result = await Effect.runPromise(run(program, stdlib));
+const out = createKernel().eval(program as JsonExpr);
+if (out.tag !== "ok" || !isDataVal(out.value)) {
+  throw new Error(
+    out.tag === "err" ? out.error : `schemas.json halted (${out.tag})`
+  );
+}
 
-console.log(JSON.stringify(result, null, 2));
+console.log(JSON.stringify(encodeWire(out.value), null, 2));

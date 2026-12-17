@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "@effect/vitest";
-import { evalLionSync } from "@lionlang/core";
+import {
+  createKernel,
+  encodeWire,
+  type JsonExpr,
+  type Val,
+} from "@lionlang/core";
 import { Schema } from "effect";
 import { factoryLimitSites } from "../policy/factory-limits.ts";
 
@@ -13,25 +18,39 @@ const rules = JSON.parse(
     ),
     "utf8"
   )
-) as unknown[];
-const check = (file: string, code: string, anchors: string[] = []) => {
+) as JsonExpr[];
+const check = (
+  file: string,
+  code: string,
+  anchors: string[] = []
+): string[] => {
   const rows = factoryLimitSites(file, code);
-  return evalLionSync([
+  const kernel = createKernel();
+  const outcome = kernel.eval([
     "begin",
-    ["relation", "policy_violation", ["kind", "path", "detail"]],
-    ["relation", "policy_hint", ["kind", "detail"]],
+    ["rel", "policy_violation", ["quote", ["str", "str", "str"]]],
+    ["rel", "policy_hint", ["quote", ["str", "str"]]],
     ...rules.slice(1),
-    [
-      "fact",
-      ...rows,
-      ...anchors.map((expression) => [
-        "factory_limit_anchor",
-        ["quote", file],
-        ["quote", expression],
-      ]),
-    ],
-    ["find", "?kind", ["policy_violation", "?kind", "?_", "?_"]],
+    ...rows.map((row) => ["fact", ...row] as JsonExpr),
+    ...anchors.map(
+      (expression) =>
+        [
+          "fact",
+          "factory_limit_anchor",
+          ["quote", file],
+          ["quote", expression],
+        ] as JsonExpr
+    ),
+    ["query", ["policy_violation", "?kind", "?_", "?_"]],
   ]);
+  if (outcome.tag !== "ok") {
+    throw new Error(outcome.tag === "err" ? outcome.error : outcome.tag);
+  }
+  const results = encodeWire(outcome.value as Val) as readonly Record<
+    string,
+    string
+  >[];
+  return results.map((row) => row["?kind"] ?? "");
 };
 it.prop(
   "an inherited worker deadline is forbidden even if an anchor blesses it",

@@ -481,10 +481,16 @@ export const readProjectDecisions = (repoRoot: string) => {
     if (form[0] !== "fact") {
       return;
     }
-    for (const atom of form.slice(1)) {
-      if (!Array.isArray(atom)) {
-        throw new Error("Invalid project fact");
-      }
+    const atoms: unknown[][] =
+      typeof form[1] === "string"
+        ? [form.slice(1)]
+        : form.slice(1).map((atom) => {
+            if (!Array.isArray(atom)) {
+              throw new Error("Invalid project fact");
+            }
+            return atom;
+          });
+    for (const atom of atoms) {
       const fact = atom.map(literal);
       facts.push(fact);
       const [relation, id, area, payload] = fact;

@@ -1,222 +1,231 @@
 /**
- * Unified Lion language quality scoreboard running core measurement instruments (`measure`, `capability`, `oracle`, `variants`, `bench`, `scale`) and optionally printing JSON (`--json`). Supports pinned judge via `LION_CLI`.
+ * Unified 5-in-1 `@lionlang/core` health scoreboard reporting non-test LOC,
+ * file count, gzipped bundle size, runtime dependency count (0), property test
+ * status, Lean 4 `kernel-v2` proof status, and `api_spec/v2` export coverage.
  */
 
 import { spawnSync } from "node:child_process";
-import { appendFileSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { runMetricsCli, table } from "./src/report.ts";
-import { REPOSITORY } from "./src/sources.ts";
-
-interface InstrumentResult {
-  readonly data: Record<string, unknown>;
-  readonly durationMs: number;
-  readonly name: string;
-  readonly ok: boolean;
-}
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { cleanGitEnv } from "./src/git-env.ts";
+import { count, runMetricsCli, table } from "./src/report.ts";
+import { CORE, inWorkingTree, REPOSITORY } from "./src/sources.ts";
 
 const cliArgs = runMetricsCli(
   { knownFlags: ["json", "quick"], name: "scoreboard" },
   process.argv.slice(2)
 );
 
-const runJsonTool = (
-  name: string,
-  script: string,
-  extraArgs: readonly string[] = []
-): InstrumentResult => {
-  const t0 = Date.now();
-  const res = spawnSync("bun", ["run", script, ...extraArgs, "--json"], {
-    cwd: REPOSITORY,
-    encoding: "utf8",
-    env: process.env,
-    maxBuffer: 16 * 1024 * 1024,
-  });
-  const durationMs = Date.now() - t0;
-  let data: Record<string, unknown> = {};
-  if (res.status === 0 && res.stdout.trim().length > 0) {
-    try {
-      data = JSON.parse(res.stdout) as Record<string, unknown>;
-    } catch {
-      return {
-        data: { raw: res.stdout.slice(0, 200) },
-        durationMs,
-        name,
-        ok: false,
-      };
+const quick = cliArgs.flag("quick");
+const asJson = cliArgs.flag("json");
+
+const coreFiles = inWorkingTree(CORE);
+const coreLoc = coreFiles.reduce(
+  (acc, f) => acc + f.text.split(/\r?\n/).length,
+  0
+);
+const maxCoreFileLoc = coreFiles.reduce(
+  (max, f) => Math.max(max, f.text.split(/\r?\n/).length),
+  0
+);
+
+const corePkg = JSON.parse(
+  readFileSync(join(REPOSITORY, "packages/core/package.json"), "utf8")
+) as { readonly dependencies?: Readonly<Record<string, string>> };
+const runtimeDepCount = Object.keys(corePkg.dependencies ?? {}).length;
+
+const bundlePath = join(REPOSITORY, "packages/core/dist/index.mjs");
+const bundleBytes = existsSync(bundlePath)
+  ? readFileSync(bundlePath).byteLength
+  : undefined;
+const bundleGzipBytes = existsSync(bundlePath)
+  ? gzipSync(readFileSync(bundlePath)).byteLength
+  : undefined;
+
+const checkApiSpecCoverage = async () => {
+  const modulesDir = join(REPOSITORY, "api_spec/v2/modules");
+  if (!existsSync(modulesDir)) {
+    return { covered: 0, missing: [] as string[], ok: false, total: 0 };
+  }
+  const coreExports = (await import("@lionlang/core")) as Record<
+    string,
+    unknown
+  >;
+  const exported = new Set(Object.keys(coreExports));
+  const missing: string[] = [];
+  let total = 0;
+  for (const name of readdirSync(modulesDir).sort()) {
+    if (!name.endsWith(".json")) {
+      continue;
+    }
+    const spec = JSON.parse(readFileSync(join(modulesDir, name), "utf8")) as {
+      readonly package?: string;
+      readonly symbols?: readonly {
+        readonly kind?: string;
+        readonly name: string;
+      }[];
+    };
+    if (spec.package !== "@lionlang/core") {
+      continue;
+    }
+    for (const sym of spec.symbols ?? []) {
+      if (sym.kind === "type" || sym.kind === "interface") {
+        continue;
+      }
+      total += 1;
+      if (!exported.has(sym.name)) {
+        missing.push(sym.name);
+      }
     }
   }
   return {
-    data,
-    durationMs,
-    name,
+    covered: total - missing.length,
+    missing,
+    ok: total > 0 && missing.length === 0,
+    total,
+  };
+};
+
+const checkLeanKernelV2 = () => {
+  const phases = [
+    ".lion/proofs/kernel-v2/replay.mjs",
+    ".lion/proofs/kernel-v2/phase2.mjs",
+    ".lion/proofs/kernel-v2/phase3.mjs",
+    ".lion/proofs/kernel-v2/phase4.mjs",
+  ];
+  const transcripts = [
+    ".lion/proofs/kernel-v2/transcript.jsonl",
+    ".lion/proofs/kernel-v2/phase2-transcript.jsonl",
+    ".lion/proofs/kernel-v2/phase3-transcript.jsonl",
+    ".lion/proofs/kernel-v2/phase4-transcript.jsonl",
+  ];
+  const present = phases.every((p) => existsSync(join(REPOSITORY, p)));
+  const transcriptsPresent = transcripts.every((t) =>
+    existsSync(join(REPOSITORY, t))
+  );
+  if (quick) {
+    return {
+      mode: "presence",
+      ok: present && transcriptsPresent,
+      phases: phases.length,
+    };
+  }
+  const passed: string[] = [];
+  for (const script of phases) {
+    const res = spawnSync("bun", [script], {
+      cwd: REPOSITORY,
+      encoding: "utf8",
+      env: cleanGitEnv(),
+      timeout: 180_000,
+    });
+    if (res.status === 0) {
+      passed.push(script);
+    }
+  }
+  return {
+    mode: "replay",
+    ok: passed.length === phases.length,
+    passed: passed.length,
+    phases: phases.length,
+  };
+};
+
+const checkCoreTests = () => {
+  if (quick) {
+    return { mode: "skipped (--quick)", ok: true };
+  }
+  const t0 = Date.now();
+  const res = spawnSync("bun", ["run", "test"], {
+    cwd: join(REPOSITORY, "packages/core"),
+    encoding: "utf8",
+    env: cleanGitEnv(),
+    timeout: 180_000,
+  });
+  return {
+    durationMs: Date.now() - t0,
+    mode: "vitest",
     ok: res.status === 0,
   };
 };
 
-const quick = cliArgs.flag("quick");
-const asJson = cliArgs.flag("json");
+const apiSpec = await checkApiSpecCoverage();
+const leanV2 = checkLeanKernelV2();
+const coreTests = checkCoreTests();
 
-const tools: readonly (readonly [string, string, (readonly string[])?])[] =
-  quick
-    ? [
-        ["measure", "packages/metrics/measure.ts"],
-        ["surface", "packages/metrics/surface.ts"],
-        ["capability", "packages/metrics/capability.ts"],
-        ["oracle", "packages/metrics/oracle.ts"],
-        ["variants", "packages/metrics/variants.ts"],
-        ["decisions", "packages/metrics/decision-audit.ts", ["--stats"]],
-      ]
-    : [
-        ["measure", "packages/metrics/measure.ts"],
-        ["surface", "packages/metrics/surface.ts"],
-        ["capability", "packages/metrics/capability.ts"],
-        ["oracle", "packages/metrics/oracle.ts"],
-        ["variants", "packages/metrics/variants.ts"],
-        ["decisions", "packages/metrics/decision-audit.ts", ["--stats"]],
-        ["bench", "packages/metrics/bench.ts"],
-        ["scale", "packages/metrics/scale.ts"],
-      ];
+const ok =
+  runtimeDepCount === 0 &&
+  maxCoreFileLoc <= 600 &&
+  apiSpec.ok &&
+  leanV2.ok &&
+  coreTests.ok;
 
-const results = tools.map(([name, script, extraArgs]) =>
-  runJsonTool(name, script, extraArgs)
-);
-const allOk = results.every((r) => r.ok);
-
-const appendScoreboardTelemetry = (): void => {
-  try {
-    const common = spawnSync("git", ["rev-parse", "--git-common-dir"], {
-      cwd: REPOSITORY,
-      encoding: "utf8",
-    });
-    if (common.status !== 0 || common.stdout.trim().length === 0) {
-      return;
-    }
-    const gitCommonDir = common.stdout.trim();
-    const outPath = join(
-      gitCommonDir.startsWith("/")
-        ? gitCommonDir
-        : join(REPOSITORY, gitCommonDir),
-      "lion-factory-metrics.jsonl"
-    );
-    mkdirSync(dirname(outPath), { recursive: true });
-    const head = spawnSync("git", ["rev-parse", "--short", "HEAD"], {
-      cwd: REPOSITORY,
-      encoding: "utf8",
-    });
-    const surface = results.find((r) => r.name === "surface")?.data;
-    const measure = results.find((r) => r.name === "measure")?.data;
-    const firstMeasure = (Array.isArray(measure) ? measure[0] : measure) as
-      | Record<string, unknown>
-      | undefined;
-    const code = firstMeasure?.code as Record<string, unknown> | undefined;
-    const entry = {
-      allOk,
-      cliFlags: surface?.cliFlagCount ?? null,
-      configFiles: surface?.configFileCount ?? null,
-      coreLoc: code?.lines ?? null,
-      envKnobs: surface?.envKnobCount ?? null,
-      kind: "scoreboard",
-      quick,
-      ...(head.status === 0 && head.stdout.trim().length > 0
-        ? { sha: head.stdout.trim() }
-        : {}),
-      surfaceTotal: surface?.total ?? null,
-      ts: new Date().toISOString(),
-    };
-    appendFileSync(outPath, `${JSON.stringify(entry)}\n`, "utf8");
-  } catch {
-    // Best-effort longitudinal telemetry append.
-  }
-};
-appendScoreboardTelemetry();
-
-const summarizeMetric = (r: InstrumentResult): string => {
-  if (!r.ok) {
-    return "FAILED";
-  }
-  const d = r.data;
-  if (r.name === "measure") {
-    const first = (Array.isArray(d) ? d[0] : d) as
-      | Record<string, unknown>
-      | undefined;
-    const code = first?.code as Record<string, unknown> | undefined;
-    const semantics = first?.semantics as Record<string, unknown> | undefined;
-    const grid = semantics?.grid as Record<string, unknown> | undefined;
-    return `core LOC=${String(code?.lines ?? "?")} exceptions=${String(grid?.exceptions ?? "?")}`;
-  }
-  if (r.name === "surface") {
-    return `flags=${String(d.cliFlagCount ?? "?")} env=${String(d.envKnobCount ?? "?")} configs=${String(d.configFileCount ?? "?")} total=${String(d.total ?? "?")}`;
-  }
-  if (r.name === "capability") {
-    const pub = d.public as
-      | {
-          scores?: readonly { pillar: string; passed: number; total: number }[];
-        }
-      | undefined;
-    const scores = pub?.scores ?? [];
-    const passed = scores.reduce((a, s) => a + s.passed, 0);
-    const total = scores.reduce((a, s) => a + s.total, 0);
-    return `${passed}/${total} public tasks passed`;
-  }
-  if (r.name === "oracle") {
-    const count = Array.isArray(d.disagreements)
-      ? d.disagreements.length
-      : Number(d.disagreements ?? 0);
-    return `cases=${String(d.cases ?? "?")} disagreements=${count}`;
-  }
-  if (r.name === "variants") {
-    const warned = Array.isArray(d.warned) ? d.warned.length : 0;
-    return `programs=${String(d.programs ?? "?")} warnings=${warned}`;
-  }
-  if (r.name === "decisions") {
-    const runs = Number(d.totalAuditRuns ?? 0);
-    const diffs = Number(d.uniqueDiffs ?? 0);
-    const due = d.reviewDue === true ? " [REVIEW DUE]" : "";
-    return `runs=${runs} diffs=${diffs}${due}`;
-  }
-  if (r.name === "bench") {
-    return `totalMs=${String(d.totalMs ?? "?")}`;
-  }
-  if (r.name === "scale") {
-    const rows = Array.isArray(d.workloads) ? d.workloads.length : 0;
-    return `workloads=${rows} ok=${String(d.ok ?? true)}`;
-  }
-  return "ok";
+const report = {
+  apiSpec,
+  bundleBytes: bundleBytes ?? null,
+  bundleGzipBytes: bundleGzipBytes ?? null,
+  coreFiles: coreFiles.length,
+  coreLoc,
+  coreTests,
+  leanV2,
+  maxCoreFileLoc,
+  ok,
+  runtimeDepCount,
 };
 
 if (asJson) {
-  console.log(
-    JSON.stringify(
-      {
-        judge: process.env.LION_CLI ?? "local",
-        ok: allOk,
-        results: Object.fromEntries(
-          results.map((r) => [
-            r.name,
-            { durationMs: r.durationMs, ok: r.ok, ...r.data },
-          ])
-        ),
-      },
-      null,
-      2
-    )
-  );
+  console.log(JSON.stringify(report, null, 2));
 } else {
-  console.log(`Lion Scoreboard (judge: ${process.env.LION_CLI ?? "local"})`);
+  const fmtKb = (b: number | undefined) =>
+    b === undefined ? "n/a (not built)" : `${(b / 1024).toFixed(1)} KiB`;
+  console.log("Lion 5-in-1 Kernel Health Scoreboard (@lionlang/core)\n");
   console.log(
     table([
-      ["Instrument", "Status", "Time", "Summary"],
-      ...results.map((r) => [
-        r.name,
-        r.ok ? "PASS" : "FAIL",
-        `${r.durationMs}ms`,
-        summarizeMetric(r),
-      ]),
+      ["Metric", "Value", "Status"],
+      ["Core non-test files", count(coreFiles.length), "PASS"],
+      ["Core non-test LOC", count(coreLoc), "PASS"],
+      [
+        "Max core file LOC",
+        `${count(maxCoreFileLoc)} / 600`,
+        maxCoreFileLoc <= 600 ? "PASS" : "FAIL",
+      ],
+      ["Bundle size (raw)", fmtKb(bundleBytes), bundleBytes ? "PASS" : "INFO"],
+      [
+        "Bundle size (gzip)",
+        fmtKb(bundleGzipBytes),
+        bundleGzipBytes ? "PASS" : "INFO",
+      ],
+      [
+        "Runtime dependencies",
+        String(runtimeDepCount),
+        runtimeDepCount === 0 ? "PASS" : "FAIL",
+      ],
+      [
+        "api_spec/v2 export coverage",
+        `${apiSpec.covered}/${apiSpec.total}`,
+        apiSpec.ok ? "PASS" : "FAIL",
+      ],
+      [
+        "Lean 4 kernel-v2 proofs",
+        `${leanV2.mode === "replay" ? `${leanV2.passed}/${leanV2.phases}` : `${leanV2.phases} phases`} (${leanV2.mode})`,
+        leanV2.ok ? "PASS" : "FAIL",
+      ],
+      [
+        "Core property tests",
+        coreTests.mode === "vitest"
+          ? `${coreTests.ok ? "passed" : "failed"} (${coreTests.durationMs}ms)`
+          : coreTests.mode,
+        coreTests.ok ? "PASS" : "FAIL",
+      ],
     ])
   );
+  if (apiSpec.missing.length > 0) {
+    console.error(
+      `\nMissing api_spec/v2 exports: ${apiSpec.missing.join(", ")}`
+    );
+  }
 }
 
-if (!allOk) {
+if (!ok) {
   process.exitCode = 1;
 }

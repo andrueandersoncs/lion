@@ -3,28 +3,27 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { run } from "@lionlang/core/evaluation";
 import {
-  LogicDatabase,
-  MemoryObjectStore,
-  openDistributedStore,
+  DatalogEngine,
+  type JsonExpr,
+  loadDatabase,
   saveDatabase,
-} from "@lionlang/core/logic";
-import { safeStdlib } from "@lionlang/core/modules";
+} from "@lionlang/core";
+import { MemoryObjectStore, openDistributedStore } from "@lionlang/store";
 import { Arbitrary, Effect, Schema } from "effect";
 import { handleMcpRequest, LionRuntimeSession } from "../mcp.ts";
 
 const BIN = join(import.meta.dirname, "..", "bin.ts");
 
 const between = (minimum: number, maximum: number) =>
-  Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
+  Arbitrary.schema(Schema.Int.check(Schema.isBetween({ maximum, minimum })));
 
 const runCli = (args: readonly string[]) =>
   spawnSync("bun", [BIN, ...args], { encoding: "utf8" });
 
 describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
   it.prop(
-    "lion dis supports commit, branches, branch, diff, merge, audit --deep, gc, and delete-branch over sqlite:// and file:// stores",
+    "lion dis supports commit, branches, branch, diff, merge, audit --deep, gc (with GcRootsStore pin/unpin), and delete-branch over sqlite:// and file:// stores",
     {
       a: between(1, 50),
       b: between(51, 100),
@@ -38,26 +37,27 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
           : join(folder, "store");
         const initProg = JSON.stringify([
           "begin",
-          ["relation", "item", ["id", "val"]],
-          ["fact", ["item", 1, a]],
+          ["rel", "item", ["quote", ["int", "int"]]],
+          ["fact", "item", 1, a],
         ]);
         const c1 = runCli([
           "dis",
           "commit",
           "--store",
           storeTarget,
-          "--fuse-roots",
           "-e",
           initProg,
         ]);
         expect(c1.status).toBe(0);
         const c1Json = JSON.parse(c1.stdout) as {
+          readonly baseFactCount: number;
           readonly branch: string;
           readonly commitId: string;
-          readonly fusedRoots: boolean;
+          readonly merkleRoot: string;
         };
         expect(c1Json.branch).toBe("main");
-        expect(c1Json.fusedRoots).toBe(true);
+        expect(c1Json.baseFactCount).toBe(1);
+        expect(c1Json.merkleRoot.length).toBe(64);
 
         const mkBranch = runCli([
           "dis",
@@ -77,7 +77,7 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
           "--branch",
           "feature",
           "-e",
-          JSON.stringify(["fact", ["item", 2, b]]),
+          JSON.stringify(["fact", "item", 2, b]),
         ]);
         expect(c2.status).toBe(0);
 
@@ -100,13 +100,14 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
         ]);
         expect(diffRes.status).toBe(0);
         const diffJson = JSON.parse(diffRes.stdout) as {
-          readonly relations: readonly {
-            readonly added: readonly (readonly unknown[])[];
-            readonly relation: string;
+          readonly factsAdded: readonly {
+            readonly args: readonly unknown[];
+            readonly rel: string;
           }[];
         };
-        const itemDiff = diffJson.relations.find((r) => r.relation === "item");
-        expect(itemDiff?.added).toEqual([[2, b]]);
+        expect(diffJson.factsAdded).toEqual([
+          expect.objectContaining({ args: [2, b], rel: "item" }),
+        ]);
 
         const mergeRes = runCli([
           "dis",
@@ -119,8 +120,10 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
         expect(mergeRes.status).toBe(0);
         const mergeJson = JSON.parse(mergeRes.stdout) as {
           readonly calmConfluent: boolean;
+          readonly status: string;
         };
         expect(mergeJson.calmConfluent).toBe(true);
+        expect(mergeJson.status).toBe("fast-forward");
 
         const auditRes = runCli([
           "dis",
@@ -133,9 +136,9 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
         expect(auditRes.status).toBe(0);
         const auditJson = JSON.parse(auditRes.stdout) as {
           readonly deep: boolean;
-          readonly outcome: string;
+          readonly ok: boolean;
         };
-        expect(auditJson.outcome).toBe("ok");
+        expect(auditJson.ok).toBe(true);
         expect(auditJson.deep).toBe(true);
 
         const gcRes = runCli([
@@ -144,10 +147,38 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
           "--store",
           storeTarget,
           "--dry-run",
+          "--pin",
+          `release=${c1Json.commitId}`,
         ]);
         expect(gcRes.status).toBe(0);
-        const gcJson = JSON.parse(gcRes.stdout) as { readonly dryRun: boolean };
+        const gcJson = JSON.parse(gcRes.stdout) as {
+          readonly dryRun: boolean;
+          readonly pinnedRoots: readonly {
+            readonly commitId: string;
+            readonly name: string;
+          }[];
+        };
         expect(gcJson.dryRun).toBe(true);
+        expect(gcJson.pinnedRoots).toHaveLength(1);
+        expect(gcJson.pinnedRoots[0]?.name).toBe("release");
+
+        const unpinRes = runCli([
+          "dis",
+          "gc",
+          "--store",
+          storeTarget,
+          "--dry-run",
+          "--unpin",
+          "release",
+        ]);
+        expect(unpinRes.status).toBe(0);
+        expect(
+          (
+            JSON.parse(unpinRes.stdout) as {
+              readonly pinnedRoots: readonly unknown[];
+            }
+          ).pinnedRoots
+        ).toEqual([]);
 
         const delRes = runCli([
           "dis",
@@ -165,26 +196,26 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
   );
 
   it.prop(
-    "lion explain prints structured JSON and text DP plans against a saved --database",
+    "lion explain prints structured JSON and text cost plans against a saved --database",
     { n: between(2, 10) },
     ({ n }) => {
       const folder = mkdtempSync(join(tmpdir(), "lion-cli-explain-"));
       try {
         const dbPath = join(folder, "db.json");
-        const db = new LogicDatabase();
-        const facts: unknown[] = [
+        const stmts: JsonExpr[] = [
           "begin",
-          ["relation", "edge", ["src", "dst"]],
+          ["rel", "edge", ["quote", ["int", "int"]]],
         ];
         for (let i = 0; i < n; i += 1) {
-          facts.push(["fact", ["edge", i, i + 1]]);
+          stmts.push(["fact", "edge", i, i + 1]);
         }
-        Effect.runSync(run(facts, safeStdlib, { database: db }));
-        const saved = Effect.runSync(saveDatabase(db));
-        writeFileSync(dbPath, JSON.stringify(saved));
+        const loaded = loadDatabase(stmts);
+        expect(loaded.tag).toBe("ok");
+        const db = loaded.tag === "ok" ? loaded.value : new DatalogEngine();
+        writeFileSync(dbPath, JSON.stringify(saveDatabase(db)));
 
         const qExpr = JSON.stringify([
-          "and",
+          "query",
           ["edge", "?a", "?b"],
           ["edge", "?b", "?c"],
         ]);
@@ -199,12 +230,18 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
         ]);
         expect(jsonRes.status).toBe(0);
         const plan = JSON.parse(jsonRes.stdout) as {
-          readonly branches: readonly { readonly steps: readonly unknown[] }[];
+          readonly branches: readonly {
+            readonly steps: readonly {
+              readonly indexUsed?: string;
+              readonly operator: string;
+            }[];
+          }[];
           readonly outputs: readonly string[];
           readonly totalEstimatedCost: number;
         };
-        expect(plan.outputs).toEqual(["a", "b", "c"]);
+        expect(plan.outputs).toEqual(["?a", "?b", "?c"]);
         expect(plan.branches[0]?.steps.length).toBe(2);
+        expect(plan.branches[0]?.steps[1]?.operator).toBe("index-lookup");
         expect(plan.totalEstimatedCost).toBeGreaterThan(0);
 
         const textRes = runCli([
@@ -217,10 +254,9 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
           qExpr,
         ]);
         expect(textRes.status).toBe(0);
-        expect(textRes.stdout).toContain("EXPLAIN outputs=[a, b, c]");
+        expect(textRes.stdout).toContain("EXPLAIN outputs=[?a, ?b, ?c]");
         expect(textRes.stdout).toContain("Branch #0");
 
-        // Error-handling guards: non-array goal, invalid --format, unsupported --store scheme
         const boolExplain = runCli([
           "explain",
           "-e",
@@ -245,52 +281,6 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
         ]);
         expect(badFmt.status).not.toBe(0);
 
-        // 3-arg find under explain validates template typos/unsafe vars and narrows plan.outputs to template vars.
-        const findNarrowRes = runCli([
-          "explain",
-          "--database",
-          dbPath,
-          "--format",
-          "json",
-          "-e",
-          JSON.stringify([
-            "find",
-            ["number/add", "?a", 1],
-            ["and", ["edge", "?a", "?b"], ["edge", "?b", "?c"]],
-          ]),
-        ]);
-        expect(findNarrowRes.status).toBe(0);
-        expect(
-          (JSON.parse(findNarrowRes.stdout) as { readonly outputs: string[] })
-            .outputs
-        ).toEqual(["a"]);
-
-        const findTypoRes = runCli([
-          "explain",
-          "--database",
-          dbPath,
-          "--format",
-          "json",
-          "-e",
-          JSON.stringify([
-            "find",
-            ["number/addd", "?a", 1],
-            ["edge", "?a", "?b"],
-          ]),
-        ]);
-        expect(findTypoRes.status).not.toBe(0);
-
-        const findUnsafeRes = runCli([
-          "explain",
-          "--database",
-          dbPath,
-          "--format",
-          "json",
-          "-e",
-          JSON.stringify(["find", "?missing", ["edge", "?a", "?b"]]),
-        ]);
-        expect(findUnsafeRes.status).not.toBe(0);
-
         const badStore = runCli(["dis", "branches", "--store", "s3://nope/b"]);
         expect(badStore.status).not.toBe(0);
       } finally {
@@ -304,35 +294,25 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
     "CLI MCP lion_query(explain:true) and lion_inspect(dis:true) work within the lean 5-tool surface",
     { val: between(1, 200) },
     ({ val }) =>
-      Effect.gen(function* () {
+      Effect.promise(async () => {
         const disStore = openDistributedStore(new MemoryObjectStore());
-        const db = new LogicDatabase();
-        yield* run(
-          ["begin", ["relation", "metric", ["v"]], ["fact", ["metric", val]]],
-          safeStdlib,
-          { database: db }
-        );
-        const committed = yield* disStore.commit(db, {
-          branch: "main",
-          fuseRoots: true,
-        });
-        const session = yield* LionRuntimeSession.create({
+        const session = await LionRuntimeSession.create({
           distributedStore: disStore,
         });
-        yield* session.commit([
+        const committed = await session.commit([
           "begin",
-          ["relation", "metric", ["v"]],
-          ["fact", ["metric", val]],
+          ["rel", "metric", ["quote", ["int"]]],
+          ["fact", "metric", val],
         ]);
 
-        const explainRes = yield* handleMcpRequest(session, {
+        const explainRes = await handleMcpRequest(session, {
           id: 10,
           jsonrpc: "2.0",
           method: "tools/call",
           params: {
             arguments: {
               explain: true,
-              query: ["find", "?v", ["metric", "?v"]],
+              query: ["query", ["metric", "?v"]],
             },
             name: "lion_query",
           },
@@ -347,10 +327,10 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
           };
         };
         expect(explainBody.isError).toBe(false);
-        expect(explainBody.structuredContent.value.outputs).toEqual(["v"]);
+        expect(explainBody.structuredContent.value.outputs).toEqual(["?v"]);
         expect(explainBody.structuredContent.value.branches.length).toBe(1);
 
-        const inspectRes = yield* handleMcpRequest(session, {
+        const inspectRes = await handleMcpRequest(session, {
           id: 11,
           jsonrpc: "2.0",
           method: "tools/call",
@@ -366,7 +346,7 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
               readonly branchCount: number;
               readonly branches: Record<
                 string,
-                { readonly commitId: string; readonly fusedRoots: boolean }
+                { readonly commitId: string; readonly baseFactCount: number }
               >;
             };
           };
@@ -377,11 +357,10 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
           inspectBody.structuredContent.distributed.branches.main?.commitId
         ).toBe(committed.commitId);
         expect(
-          inspectBody.structuredContent.distributed.branches.main?.fusedRoots
-        ).toBe(true);
+          inspectBody.structuredContent.distributed.branches.main?.baseFactCount
+        ).toBe(1);
 
-        // Wrong-type boolean arguments must be rejected strictly with isError: true
-        const badExplainType = yield* handleMcpRequest(session, {
+        const badExplainType = await handleMcpRequest(session, {
           id: 12,
           jsonrpc: "2.0",
           method: "tools/call",
@@ -394,7 +373,7 @@ describe("lion CLI dis & explain commands and MCP explain/dis flags", () => {
           (badExplainType?.result as { readonly isError?: boolean }).isError
         ).toBe(true);
 
-        const badDisType = yield* handleMcpRequest(session, {
+        const badDisType = await handleMcpRequest(session, {
           id: 13,
           jsonrpc: "2.0",
           method: "tools/call",

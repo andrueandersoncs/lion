@@ -1,5 +1,6 @@
 /**
- * Standalone canonical formatter command (`lion fmt`) for Lion JSON programs.
+ * Standalone canonical formatter command (`lion fmt`) for Lion JSON programs,
+ * built directly on `@lionlang/core`'s `formatLionProgram`.
  */
 
 import { randomUUID } from "node:crypto";
@@ -12,22 +13,21 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { readJson } from "@lionlang/core/evaluation";
-import { formatLionProgram } from "@lionlang/core/logic";
-import { Console, Effect } from "effect";
-import { Argument, CliError, Command, Flag } from "effect/cli";
+import { formatLionProgram, type JsonExpr } from "@lionlang/core";
+import { parseExactJson } from "@lionlang/server";
+import type { CliCommandDef } from "./cli-parser.ts";
 
-// Array and object order can affect executable programs. Only whitespace
-// changes here. Parsing the candidate before replacement also checks exact data.
-const parse = (source: string) => Effect.runSync(readJson(source));
-const formatCanonicalJson = (program: unknown) => {
-  const text = formatLionProgram(program, { mode: "canonical" });
+const parse = (source: string): JsonExpr => parseExactJson(source) as JsonExpr;
+
+const formatCanonicalJson = (program: JsonExpr): string => {
+  const text = formatLionProgram(program);
   if (JSON.stringify(parse(text)) !== JSON.stringify(program)) {
     throw new Error("Formatter changed the program");
   }
   return text;
 };
-const replaceSource = (path: string, text: string) => {
+
+const replaceSource = (path: string, text: string): void => {
   const temp = `${path}.${randomUUID()}.tmp`;
   try {
     writeFileSync(temp, text, { flag: "wx", mode: statSync(path).mode });
@@ -37,39 +37,29 @@ const replaceSource = (path: string, text: string) => {
   }
 };
 
+const isAnchorFactForm = (form: unknown): boolean =>
+  Array.isArray(form) &&
+  form[0] === "fact" &&
+  (form[1] === "anchor" || form[1] === "known_anchor");
+
 const splitAnchors = (
-  program: unknown
-): { readonly evidence: unknown; readonly model: unknown } => {
+  program: JsonExpr
+): { readonly evidence: JsonExpr; readonly model: JsonExpr } => {
   if (!Array.isArray(program) || program[0] !== "begin") {
     return { evidence: ["begin"], model: program };
   }
-  const modelForms: unknown[] = ["begin"];
-  const evidenceFacts: unknown[] = [];
-  for (const form of program.slice(1)) {
-    if (Array.isArray(form) && form[0] === "fact") {
-      const kept: unknown[] = [];
-      for (const atom of form.slice(1)) {
-        if (
-          Array.isArray(atom) &&
-          (atom[0] === "anchor" || atom[0] === "known_anchor")
-        ) {
-          evidenceFacts.push(atom);
-        } else {
-          kept.push(atom);
-        }
-      }
-      if (kept.length > 0) {
-        modelForms.push(["fact", ...kept]);
-      }
+  const modelForms: JsonExpr[] = ["begin"];
+  const evidenceForms: JsonExpr[] = ["begin"];
+  for (let i = 1; i < program.length; i += 1) {
+    const form = program[i] as JsonExpr;
+    if (isAnchorFactForm(form)) {
+      evidenceForms.push(form);
     } else {
       modelForms.push(form);
     }
   }
   return {
-    evidence:
-      evidenceFacts.length > 0
-        ? ["begin", ["fact", ...evidenceFacts]]
-        : ["begin"],
+    evidence: evidenceForms,
     model: modelForms,
   };
 };
@@ -86,7 +76,7 @@ export interface FmtCliResult {
   readonly writtenEvidence: readonly string[];
 }
 
-/** Canonically formats Lion JSON programs and optionally separates evidence.json anchor files. */
+/** Canonically formats Lion JSON programs and optionally separates `evidence.json` anchor files. */
 export const runFmtCli = (opts: FmtCliOptions): FmtCliResult => {
   const changed: string[] = [];
   const writtenEvidence: string[] = [];
@@ -95,7 +85,7 @@ export const runFmtCli = (opts: FmtCliOptions): FmtCliResult => {
     const parsed = parse(raw);
     const { model, evidence } = opts.separateEvidence
       ? splitAnchors(parsed)
-      : { model: parsed, evidence: null };
+      : { evidence: null as JsonExpr | null, model: parsed };
     const formatted = formatCanonicalJson(model);
     if (Array.isArray(evidence) && evidence.length > 1) {
       const target = join(dirname(filePath), "evidence.json");
@@ -123,41 +113,43 @@ export const runFmtCli = (opts: FmtCliOptions): FmtCliResult => {
 };
 
 /** Builds the `lion fmt` CLI command. */
-export const buildFmtCommand = () =>
-  Command.make(
-    "fmt",
+export const buildFmtCommand = (): CliCommandDef => ({
+  args: [
     {
-      check: Flag.Boolean("check").pipe(Flag.withDefault(false)),
-      files: Argument.String("file").pipe(Argument.atLeast(1)),
-      separateEvidence: Flag.Boolean("separate-evidence").pipe(
-        Flag.withDescription("Split anchor facts into sibling evidence.json"),
-        Flag.withDefault(false)
-      ),
+      description: "Paths to Lion JSON program files to format",
+      name: "file",
+      variadic: true,
     },
-    (args) =>
-      Effect.suspend(() => {
-        const result = runFmtCli({
-          check: args.check,
-          files: args.files,
-          separateEvidence: args.separateEvidence,
-        });
-        if (args.check && !result.ok) {
-          return Console.log(JSON.stringify(result, null, 2)).pipe(
-            Effect.flatMap(() =>
-              Effect.fail(
-                new CliError.UserError({
-                  cause: new Error(
-                    `${result.changed.length} file(s) need formatting`
-                  ),
-                })
-              )
-            )
-          );
-        }
-        return Console.log(JSON.stringify(result, null, 2));
-      })
-  ).pipe(
-    Command.withDescription(
-      "Canonically format Lion JSON programs (and optionally separate evidence.json)"
-    )
-  );
+  ],
+  description:
+    "Canonically format Lion JSON programs (and optionally separate evidence.json)",
+  flags: [
+    {
+      default: false,
+      description:
+        "Dry run: exit non-zero if any file would be changed without modifying disk",
+      kind: "boolean",
+      name: "check",
+    },
+    {
+      default: false,
+      description: "Split anchor facts into sibling evidence.json",
+      kind: "boolean",
+      name: "separate-evidence",
+    },
+  ],
+  name: "fmt",
+  run: ({ args, flags }) => {
+    const check = flags.check === true;
+    const separateEvidence = flags["separate-evidence"] === true;
+    const result = runFmtCli({
+      check,
+      files: args,
+      separateEvidence,
+    });
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    if (check && !result.ok) {
+      throw new Error(`${result.changed.length} file(s) need formatting`);
+    }
+  },
+});

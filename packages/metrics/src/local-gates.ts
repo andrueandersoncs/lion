@@ -1,32 +1,59 @@
 import { createHash } from "node:crypto";
+import { lstatSync, readFileSync, readlinkSync } from "node:fs";
+import { join } from "node:path";
 import { gitExec } from "./git-env.ts";
 
 /** Do not credit a suite that silently regenerated tracked inputs or changed commits. */
 export const guardTrackedInputs = (root: string) => {
   const snapshot = () => {
     const ref = gitExec(root, ["rev-parse", "HEAD"]);
-    const delta = gitExec(
+    const raw = gitExec(
+      root,
+      ["diff", "--raw", "--no-abbrev", "--no-renames", "-z", "HEAD", "--"],
+      { maxBuffer: 64 * 1024 * 1024, trim: false }
+    );
+    const cached = gitExec(
       root,
       [
         "diff",
-        "--binary",
-        "--no-ext-diff",
-        "--no-textconv",
-        "--no-color",
+        "--cached",
+        "--raw",
+        "--no-abbrev",
+        "--no-renames",
+        "-z",
         "HEAD",
         "--",
       ],
-      { trim: false }
+      { maxBuffer: 64 * 1024 * 1024, trim: false }
     );
-    if (!(ref.ok && delta.ok)) {
+    if (!(ref.ok && raw.ok && cached.ok)) {
       throw new Error(
-        `Unable to identify verification inputs: ${ref.stderr || delta.stderr}`
+        `Unable to identify verification inputs: ${ref.stderr || raw.stderr || cached.stderr}`
       );
     }
-    return createHash("sha256")
+    const hash = createHash("sha256")
       .update(ref.stdout)
-      .update(delta.stdout)
-      .digest("hex");
+      .update("\0cached\0")
+      .update(cached.stdout)
+      .update("\0worktree\0");
+    const tokens = raw.stdout.split("\0");
+    for (let i = 0; i + 1 < tokens.length; i += 2) {
+      const meta = tokens[i] as string;
+      const relPath = tokens[i + 1] as string;
+      hash.update(meta).update("\0").update(relPath).update("\0");
+      const fullPath = join(root, relPath);
+      const st = lstatSync(fullPath, { throwIfNoEntry: false });
+      if (st === undefined) {
+        hash.update("deleted\0");
+      } else if (st.isSymbolicLink()) {
+        hash.update("symlink\0").update(readlinkSync(fullPath)).update("\0");
+      } else if (st.isDirectory()) {
+        hash.update("dir\0");
+      } else {
+        hash.update("present\0").update(readFileSync(fullPath));
+      }
+    }
+    return hash.digest("hex");
   };
   const before = snapshot();
   return (step: string) => {
@@ -38,7 +65,7 @@ export const guardTrackedInputs = (root: string) => {
   };
 };
 
-/** Local acceptance commands. Bootstrap public imports before any source-only checks. */
+/** Local acceptance commands for the unified 5-in-1 Lion workspace. */
 export const LOCAL_GATES = [
   [
     "x",
@@ -48,8 +75,6 @@ export const LOCAL_GATES = [
     "--filter=@lionlang/ui...",
   ],
   ["run", "check"],
-  ["run", "extract", "--check"],
-  ["run", "extract", "--bootstrap"],
   ["run", "policy"],
   ["run", "knowledge", "--check"],
   ["run", "decisions:discover", "--check"],
@@ -66,12 +91,10 @@ export const LOCAL_GATES = [
   ["run", "build"],
   ["run", "--cwd", "packages/site-runtime", "stamp", "--check"],
   ["run", "--cwd", "packages/site-runtime", "docs", "--check"],
-  ["run", "packages/metrics/integrity.ts"],
-  ["run", "packages/metrics/quality.ts"],
-  ["run", "packages/metrics/oracle.ts"],
-  ["run", "packages/metrics/pairs.ts"],
-  ["run", "packages/metrics/capability.ts"],
-  ["run", "packages/metrics/variants.ts"],
+  [".lion/proofs/kernel-v2/replay.mjs"],
+  [".lion/proofs/kernel-v2/phase2.mjs"],
+  [".lion/proofs/kernel-v2/phase3.mjs"],
+  [".lion/proofs/kernel-v2/phase4.mjs"],
   ["run", "release", "verify"],
   ["run", "test"],
   ["run", "--cwd", "packages/repl", "test:e2e"],

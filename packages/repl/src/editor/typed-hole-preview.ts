@@ -1,212 +1,411 @@
+/**
+ * Live typed-hole partial evaluation and AST lowering backed by
+ * `@lionlang/core` + `@lionlang/ui/hole-inspect`.
+ */
+
 import {
-  DEFAULT_MAX_MEMBRANES,
-  defaultLiteralForType,
-  fillHoleAtPointer,
-  type IncompleteEvalOptions,
+  defaultEnv,
+  type Env,
+  extractHoles,
+  fillHoleAtPointer as fillAstHoleAtPointer,
   type IncompleteEvalReport,
-  readJson,
+  type IncompleteHoleClosure,
+  isDataVal,
+  type JsonExpr,
+  KernelState,
+  makeHostFn,
+  ok,
+  pathToPointer,
+  type RuntimeVal,
   runIncomplete,
-  stringifyWire,
-} from "@lionlang/core/evaluation";
+  type StructuralPath,
+  V_NULL,
+  valToJson,
+  vHole,
+} from "@lionlang/core";
 import { buildTypedHoleInspectorUi } from "@lionlang/ui/hole-inspect";
 import type { UiNode } from "@lionlang/ui/types";
-import { Effect } from "effect";
+import { parsePointerSegments, pointerExistsInAst } from "./typed-hole-actions";
+import {
+  canLowerSubexpression,
+  computeCompletionPct,
+  type HoleExpectedType,
+  type HoleKind,
+  inferExpectedTypeForOperator,
+} from "./typed-hole-kernel";
 
 export {
-  DEFAULT_MAX_MEMBRANES,
+  applyCustomHoleFill,
+  fillAllEmptyHoles,
   fillHoleAtPointer,
-  type HoleLoweringResult,
-  isTypedHoleValue,
-  lowerAstWithTypedHoles,
-  type TypedHoleClosure,
-} from "@lionlang/core/evaluation";
+  type HoleActionContext,
+  handleHolePanelAction,
+  TYPED_HOLE_DEMO_PRESETS,
+  type TypedHoleDemoPreset,
+} from "./typed-hole-actions";
 
-export interface TypedHolePreviewReport
-  extends Omit<IncompleteEvalReport, "mode"> {
+export const DEFAULT_MAX_MEMBRANES = 24;
+
+export interface TypedHoleClosure extends IncompleteHoleClosure {
+  readonly diagnostic?: string;
+  readonly expectedType: HoleExpectedType;
+  readonly kind: HoleKind;
+}
+
+export interface HoleLoweringResult {
+  readonly completeCount: number;
+  readonly holes: readonly TypedHoleClosure[];
+  readonly loweredAst: JsonExpr;
+  readonly truncated: boolean;
+}
+
+export interface TypedHolePreviewReport extends IncompleteEvalReport {
+  readonly completeCount: number;
+  readonly completionPct: number;
+  readonly holes: readonly TypedHoleClosure[];
+  readonly liveBindings: Readonly<Record<string, string>>;
   readonly mode: "incomplete-core" | "opt-in-preview";
+  readonly partialResult: unknown;
+  readonly truncated: boolean;
 }
 
-export interface TypedHoleDemoPreset {
-  readonly description: string;
-  readonly id: string;
-  readonly label: string;
-  readonly source: string;
-}
+export const isTypedHoleValue = (
+  value: unknown
+): value is { readonly $hole: string } =>
+  typeof value === "object" &&
+  value !== null &&
+  !Array.isArray(value) &&
+  typeof (value as { readonly $hole?: unknown }).$hole === "string";
 
-export const TYPED_HOLE_DEMO_PRESETS: readonly TypedHoleDemoPreset[] = [
-  {
-    description:
-      "Evaluates complete unit_price, qty, subtotal, and summary live around a core func/hole typed hole and its propagated total membrane",
-    id: "holes-partial-eval",
-    label: "Holes: Live Partial Eval",
-    source: `${JSON.stringify(["begin", ["define", "unit_price", 48], ["define", "qty", 4], ["define", "subtotal", ["number/multiply", "unit_price", "qty"]], ["define", "discount", ["func/hole", "discount", "number"]], ["define", "total", ["number/subtract", "subtotal", "discount"]], { discount: "discount", subtotal: "subtotal", summary: ["string/concat", "Live subtotal before discount: ", ["number/toString", "subtotal"]], total: "total" }], null, 2)}\n`,
-  },
-  {
-    description:
-      "Isolates an incomplete Datalog fact containing a typed hole so complete facts still answer live find queries and Moldable Metric Bars",
-    id: "holes-incomplete-datalog",
-    label: "Holes: Incomplete Datalog",
-    source: `${JSON.stringify(["begin", ["relation", "service_latency", ["label", "ms", "status"]], ["fact", ["service_latency", "auth-api", 18, "ok"]], ["fact", ["service_latency", "search-index", 42, "ok"]], ["fact", ["service_latency", "billing-worker", ["func/hole", "latency_ms", "number"], "pending"]], ["find", { label: "?s", ms: "?m", status: "?st" }, ["service_latency", "?s", "?m", "?st"]]], null, 2)}\n`,
-  },
-  {
-    description:
-      'Isolates an in-progress malformed ["define"] and a runtime division-by-zero inside membranes while revenue, margin, and healthy stay live',
-    id: "holes-runtime-membrane",
-    label: "Holes: Runtime Error Membrane",
-    source: `${JSON.stringify(["begin", ["define", "revenue", 1250], ["define", "cost", 750], ["define", "margin", ["number/subtract", "revenue", "cost"]], ["define", "broken_ratio", ["number/divide", "revenue", 0]], ["define"], { broken_ratio: "broken_ratio", healthy: ["number/greaterThan", "margin", 0], margin: "margin", revenue: "revenue" }], null, 2)}\n`,
-  },
-  {
-    description:
-      "Progressive formalization: live Datalog aggregate total_spend evaluates around an unfilled spend_cap typed hole until filled",
-    id: "holes-progressive-policy",
-    label: "Holes: Progressive Policy",
-    source: `${JSON.stringify(["begin", ["relation", "dept_budget", ["dept", "spend"]], ["relation", "budget_total", ["sum"]], ["rule", ["budget_total", ["aggregate/sum", "?s"]], ["dept_budget", "?d", "?s"]], ["fact", ["dept_budget", "eng", 42_000], ["dept_budget", "ops", 18_500], ["dept_budget", "sec", 61_000]], ["define", "total_spend", ["object/get", ["array/at", ["query", ["budget_total", "?tot"]], 0], "tot"]], ["define", "spend_cap", ["func/hole", "spend_cap", "number"]], ["define", "headroom", ["number/subtract", "spend_cap", "total_spend"]], { headroom: "headroom", spend_cap: "spend_cap", total_spend: "total_spend" }], null, 2)}\n`,
-  },
-];
-
-const ARRAY_INDEX_RE = /^(?:0|[1-9]\d*)$/;
-
-const parseExactAst = (
-  text: string
-): { readonly ast: unknown; readonly ok: true } | { readonly ok: false } => {
-  try {
-    return { ast: Effect.runSync(readJson(text)), ok: true };
-  } catch {
-    return { ok: false };
+const inferHoleExpectedType = (
+  ast: JsonExpr,
+  path: StructuralPath
+): HoleExpectedType => {
+  if (path.length === 0) {
+    return "unknown";
   }
+  let parent: unknown = ast;
+  for (let i = 0; i < path.length - 1; i += 1) {
+    const seg = path[i];
+    if (Array.isArray(parent) && typeof seg === "number") {
+      parent = parent[seg];
+    } else if (
+      parent !== null &&
+      typeof parent === "object" &&
+      typeof seg === "string"
+    ) {
+      parent = (parent as Record<string, unknown>)[seg];
+    } else {
+      return "unknown";
+    }
+  }
+  if (Array.isArray(parent) && typeof parent[0] === "string") {
+    return inferExpectedTypeForOperator(parent[0]);
+  }
+  return "unknown";
 };
 
-const pointerExistsInAst = (ast: unknown, pointer: string): boolean => {
-  if (pointer === "") {
-    return true;
-  }
-  if (!pointer.startsWith("/")) {
+const MEMBRANE_ERR_HOOK = "__repl_membrane_err";
+const RECORD_BINDING_HOOK = "__repl_record_binding";
+
+const astReferencesAny = (
+  expr: unknown,
+  names: ReadonlySet<string>
+): boolean => {
+  if (names.size === 0) {
     return false;
   }
-  let cur: unknown = ast;
-  for (const rawSeg of pointer.slice(1).split("/")) {
-    const seg = rawSeg.replaceAll("~1", "/").replaceAll("~0", "~");
-    if (Array.isArray(cur)) {
-      if (!ARRAY_INDEX_RE.test(seg)) {
-        return false;
-      }
-      const idx = Number(seg);
-      if (idx >= cur.length) {
-        return false;
-      }
-      cur = cur[idx];
-    } else if (cur !== null && typeof cur === "object") {
-      if (!Object.hasOwn(cur, seg)) {
-        return false;
-      }
-      cur = (cur as Record<string, unknown>)[seg];
-    } else {
+  if (typeof expr === "string") {
+    return names.has(expr);
+  }
+  if (Array.isArray(expr)) {
+    if (expr[0] === "quote" || expr[0] === "rat") {
       return false;
     }
+    return expr.some((item) => astReferencesAny(item, names));
   }
-  return true;
+  if (expr !== null && typeof expr === "object") {
+    return Object.values(expr).some((v) => astReferencesAny(v, names));
+  }
+  return false;
 };
 
-/** Validates a custom Lion JSON fill expression via `readJson` (preserving exact rationals), checks pointer existence before patching, and patches the hole at `pointer`. */
-export const applyCustomHoleFill = (
-  sourceText: string,
-  pointer: string,
-  expressionText: string
-):
-  | { readonly ok: true; readonly source: string }
-  | { readonly error: string; readonly ok: false } => {
-  const trimmed = expressionText.trim();
-  if (trimmed === "") {
-    return {
-      error: "Enter a Lion JSON expression to fill the hole.",
-      ok: false,
-    };
-  }
-  try {
-    Effect.runSync(readJson(trimmed));
-  } catch (err) {
-    return {
-      error:
-        err instanceof Error ? err.message : "Invalid Lion JSON expression.",
-      ok: false,
-    };
-  }
-  const parsedBefore = parseExactAst(sourceText);
-  if (!(parsedBefore.ok && pointerExistsInAst(parsedBefore.ast, pointer))) {
-    return {
-      error: `Could not locate hole at pointer "${pointer || "/"}".`,
-      ok: false,
-    };
-  }
-  const updated = fillHoleAtPointer(sourceText, pointer, trimmed);
-  const parsedAfter =
-    updated === null ? { ok: false as const } : parseExactAst(updated);
-  if (
-    updated === null ||
-    !parsedAfter.ok ||
-    stringifyWire(parsedAfter.ast) === stringifyWire(parsedBefore.ast)
-  ) {
-    return {
-      error: `Could not locate hole at pointer "${pointer || "/"}".`,
-      ok: false,
-    };
-  }
-  return { ok: true, source: updated };
-};
-
-/** Fills every remaining `kind === "empty"` typed hole in `report` with its type-appropriate default literal. */
-export const fillAllEmptyHoles = (
-  sourceText: string,
-  report: TypedHolePreviewReport | null | undefined
-): { readonly filledCount: number; readonly source: string } => {
-  if (!report) {
-    return { filledCount: 0, source: sourceText };
-  }
-  let current = sourceText;
-  let filledCount = 0;
-  for (const hole of report.holes) {
-    if (hole.kind !== "empty") {
-      continue;
-    }
-    const parsedBefore = parseExactAst(current);
-    if (
-      !(parsedBefore.ok && pointerExistsInAst(parsedBefore.ast, hole.pointer))
-    ) {
-      continue;
-    }
-    const next = fillHoleAtPointer(
-      current,
-      hole.pointer,
-      defaultLiteralForType(hole.expectedType)
-    );
-    const parsedAfter =
-      next === null ? { ok: false as const } : parseExactAst(next);
-    if (
-      next !== null &&
-      parsedAfter.ok &&
-      stringifyWire(parsedAfter.ast) !== stringifyWire(parsedBefore.ast)
-    ) {
-      current = next;
-      filledCount += 1;
-    }
-  }
-  return { filledCount, source: current };
-};
-
-export const evaluateWithTypedHolePreview = async (
-  ast: unknown,
-  env: Record<string, unknown>,
+/** Lowers an AST copy (without mutating `ast`) by replacing invalid pointers with holes and wrapping isolated statements in error membranes. */
+export const lowerAstWithTypedHoles = (
+  ast: JsonExpr,
   invalidPointers: Readonly<Record<string, string>> = {},
   maxMembranes = DEFAULT_MAX_MEMBRANES,
-  capture: Pick<IncompleteEvalOptions, "database" | "onTopEnvironment"> = {}
-): Promise<TypedHolePreviewReport> =>
-  Effect.runPromise(
-    runIncomplete(ast, env, {
-      invalidPointers,
-      maxMembranes,
-      ...capture,
+  rhsByPointer?: Map<string, JsonExpr>
+): HoleLoweringResult => {
+  const staticHoles: TypedHoleClosure[] = [];
+  let truncated = false;
+  let lowered: JsonExpr = ast;
+
+  for (const [ptr, diag] of Object.entries(invalidPointers)) {
+    if (!canLowerSubexpression(staticHoles.length, maxMembranes)) {
+      truncated = true;
+      break;
+    }
+    if (!pointerExistsInAst(lowered, ptr)) {
+      continue;
+    }
+    const segs = parsePointerSegments(ptr) ?? [];
+    lowered = fillAstHoleAtPointer(lowered, ptr, [
+      "hole",
+      `invalid_${staticHoles.length}`,
+    ]);
+    staticHoles.push({
+      diagnostic: diag,
+      expectedType: "unknown",
+      kind: "non_empty_error",
+      label: `invalid_${staticHoles.length}`,
+      path: segs,
+      pointer: ptr,
+      scope: [],
+    });
+  }
+
+  for (const h of extractHoles(ast)) {
+    if (!canLowerSubexpression(staticHoles.length, maxMembranes)) {
+      truncated = true;
+      break;
+    }
+    staticHoles.push({
+      expectedType: inferHoleExpectedType(ast, h.path),
+      kind: "empty",
+      label: h.label,
+      path: h.path,
+      pointer: h.pointer,
+      scope: h.scope,
+    });
+  }
+
+  let completeCount = 0;
+  const wrapExpr = (node: JsonExpr, path: StructuralPath): JsonExpr => {
+    if (!Array.isArray(node) || node.length === 0) {
+      return node;
+    }
+    const head = node[0];
+    if (head === "begin") {
+      return [
+        "begin",
+        ...node.slice(1).map((stmt, idx) => {
+          const sPath: StructuralPath = [...path, idx + 1];
+          const wrappedStmt = wrapExpr(stmt, sPath);
+          const ptr = pathToPointer(sPath);
+          if (
+            Array.isArray(stmt) &&
+            (stmt[0] === "fact" || stmt[0] === "retract")
+          ) {
+            rhsByPointer?.set(ptr, stmt);
+            return [
+              "catch",
+              wrappedStmt,
+              "__hole_err",
+              [
+                MEMBRANE_ERR_HOOK,
+                ["quote", ptr],
+                ["quote", "incomplete_fact"],
+                "__hole_err",
+              ],
+            ];
+          }
+          if (idx < node.length - 2) {
+            completeCount += 1;
+          }
+          if (idx === node.length - 2 && staticHoles.length > 0) {
+            rhsByPointer?.set(ptr, stmt);
+            return [
+              "catch",
+              wrappedStmt,
+              "__hole_err",
+              [
+                MEMBRANE_ERR_HOOK,
+                ["quote", ptr],
+                ["quote", "result"],
+                "__hole_err",
+              ],
+            ];
+          }
+          return wrappedStmt;
+        }),
+      ];
+    }
+    if (head === "let" && Array.isArray(node[1])) {
+      const binds = node[1] as readonly JsonExpr[];
+      const nextBinds = binds.map((pair, idx) => {
+        if (
+          !(
+            Array.isArray(pair) &&
+            typeof pair[0] === "string" &&
+            pair.length >= 2
+          )
+        ) {
+          return pair;
+        }
+        const name = pair[0];
+        const rhsPath: StructuralPath = [...path, 1, idx, 1];
+        const rhsPtr = pathToPointer(rhsPath);
+        rhsByPointer?.set(rhsPtr, pair[1] as JsonExpr);
+        const wrappedRhs = wrapExpr(pair[1] as JsonExpr, rhsPath);
+        completeCount += 1;
+        return [
+          name,
+          [
+            RECORD_BINDING_HOOK,
+            ["quote", name],
+            [
+              "catch",
+              wrappedRhs,
+              "__hole_err",
+              [
+                MEMBRANE_ERR_HOOK,
+                ["quote", rhsPtr],
+                ["quote", name],
+                "__hole_err",
+              ],
+            ],
+          ],
+        ];
+      });
+      const rest = node
+        .slice(2)
+        .map((b, idx) => wrapExpr(b, [...path, idx + 2]));
+      return ["let", nextBinds, ...rest];
+    }
+    return node;
+  };
+
+  const wrappedAst = wrapExpr(lowered, []);
+  return {
+    completeCount: Math.max(completeCount, staticHoles.length === 0 ? 1 : 0),
+    holes: staticHoles,
+    loweredAst: wrappedAst,
+    truncated,
+  };
+};
+
+const formatLiveBinding = (val: RuntimeVal): string =>
+  isDataVal(val) ? JSON.stringify(valToJson(val)) : `<${val.tag}>`;
+
+export interface IncompletePreviewOptions {
+  readonly state?: KernelState;
+}
+
+/** Evaluates a canonical Lion program with opt-in typed-hole membranes and live sibling binding capture. */
+export const evaluateWithTypedHolePreview = (
+  ast: JsonExpr,
+  env?: Env,
+  invalidPointers: Readonly<Record<string, string>> = {},
+  maxMembranes = DEFAULT_MAX_MEMBRANES,
+  options: IncompletePreviewOptions = {}
+): Promise<TypedHolePreviewReport> => {
+  const activeState = options.state ?? new KernelState();
+  const baseEnv = env ?? defaultEnv();
+  const rhsByPointer = new Map<string, JsonExpr>();
+  const lowering = lowerAstWithTypedHoles(
+    ast,
+    invalidPointers,
+    maxMembranes,
+    rhsByPointer
+  );
+
+  const liveBindings: Record<string, string> = {};
+  const holeBindings = new Set<string>();
+  const dynamicHoles: TypedHoleClosure[] = [];
+  let truncated = lowering.truncated;
+
+  const hookEnv = new Map(baseEnv);
+  hookEnv.set(
+    RECORD_BINDING_HOOK,
+    makeHostFn(RECORD_BINDING_HOOK, (args) => {
+      const name = args[0]?.tag === "str" ? args[0].value : "";
+      const val = args[1] ?? V_NULL;
+      if (name !== "") {
+        if (val.tag === "hole") {
+          holeBindings.add(name);
+        } else {
+          liveBindings[name] = formatLiveBinding(val);
+        }
+      }
+      return ok(val);
     })
   );
+  hookEnv.set(
+    MEMBRANE_ERR_HOOK,
+    makeHostFn(MEMBRANE_ERR_HOOK, (args) => {
+      const pointer = args[0]?.tag === "str" ? args[0].value : "";
+      const label = args[1]?.tag === "str" ? args[1].value : "error";
+      const errMsg = args[2]?.tag === "str" ? args[2].value : "Runtime error";
+      const rhsExpr = rhsByPointer.get(pointer);
+      const isHolePropagation =
+        errMsg.includes("hole") ||
+        astReferencesAny(rhsExpr, holeBindings) ||
+        lowering.holes.some(
+          (h) => pointer !== "" && h.pointer.startsWith(pointer)
+        );
+      if (isHolePropagation) {
+        holeBindings.add(label);
+      } else if (
+        canLowerSubexpression(
+          lowering.holes.length + dynamicHoles.length,
+          maxMembranes
+        )
+      ) {
+        holeBindings.add(label);
+        dynamicHoles.push({
+          diagnostic: errMsg,
+          expectedType: "unknown",
+          kind: "runtime_error",
+          label,
+          path: parsePointerSegments(pointer) ?? [],
+          pointer,
+          scope: Object.keys(liveBindings),
+        });
+      } else {
+        holeBindings.add(label);
+        truncated = true;
+      }
+      return ok(vHole(label));
+    })
+  );
+
+  const coreReport = runIncomplete(lowering.loweredAst, hookEnv, activeState);
+  const allHoles = [...lowering.holes, ...dynamicHoles].slice(0, maxMembranes);
+  const partialResult =
+    coreReport.outcome.tag === "ok" && isDataVal(coreReport.outcome.value)
+      ? valToJson(coreReport.outcome.value)
+      : coreReport.outcome.tag === "ok"
+        ? `<${coreReport.outcome.value.tag}>`
+        : {
+            $hole: "error",
+            message:
+              coreReport.outcome.tag === "err"
+                ? coreReport.outcome.error
+                : coreReport.outcome.tag,
+          };
+
+  const liveCompleteCount = Math.max(
+    Object.keys(liveBindings).length,
+    lowering.completeCount,
+    coreReport.outcome.tag === "ok" ? 1 : 0
+  );
+
+  return Promise.resolve({
+    complete: allHoles.length === 0 && coreReport.outcome.tag === "ok",
+    completeCount: liveCompleteCount,
+    completionPct: computeCompletionPct(liveCompleteCount, allHoles.length),
+    holes: allHoles,
+    liveBindings,
+    mode:
+      Object.keys(invalidPointers).length > 0 || dynamicHoles.length > 0
+        ? "opt-in-preview"
+        : "incomplete-core",
+    outcome: coreReport.outcome,
+    partialResult,
+    truncated,
+  });
+};
 
 export const buildTypedHolePreviewUi = (
   report: TypedHolePreviewReport,
@@ -218,80 +417,3 @@ export const buildTypedHolePreviewUi = (
     modeLabel: "Core Typed Holes · Live",
     showFillActions: true,
   });
-
-export interface HoleActionContext {
-  readonly getDrafts: () => Readonly<Record<string, string>>;
-  readonly getHoleReport: () => TypedHolePreviewReport | null | undefined;
-  readonly getNodes: () => readonly {
-    readonly id: string;
-    readonly pointer: string;
-  }[];
-  readonly getSourceText: () => string;
-  readonly replaceAndRerun: (source: string) => void;
-  readonly selectNode: (id: string) => void;
-  readonly setDrafts: (next: Record<string, string>) => void;
-  readonly showToast: (
-    msg: string,
-    tone?: "error" | "muted" | "ok" | "warn"
-  ) => void;
-}
-
-/** Handles all `hole-*` UI actions cleanly outside `editor.ts` with custom JSON validation and live re-evaluation. */
-export const handleHolePanelAction = (
-  ctx: HoleActionContext,
-  action: {
-    readonly pointer?: string;
-    readonly source?: string;
-    readonly type: string;
-  },
-  value?: unknown
-): boolean => {
-  const ptr = action.pointer ?? "";
-  if (action.type === "hole-jump") {
-    const target = ctx.getNodes().find((n) => n.pointer === ptr);
-    if (target) {
-      ctx.selectNode(target.id);
-      ctx.showToast(`Selected hole at ${ptr || "/"}`, "ok");
-    }
-    return true;
-  }
-  if (action.type === "hole-fill-draft") {
-    ctx.setDrafts({ ...ctx.getDrafts(), [ptr]: String(value ?? "") });
-    return true;
-  }
-  if (action.type === "hole-fill" || action.type === "hole-fill-custom") {
-    const expr =
-      action.type === "hole-fill"
-        ? (action.source ?? "null")
-        : (ctx.getDrafts()[ptr] ?? "");
-    const outcome = applyCustomHoleFill(ctx.getSourceText(), ptr, expr);
-    if (!outcome.ok) {
-      ctx.showToast(outcome.error, "error");
-      return true;
-    }
-    const nextDrafts = { ...ctx.getDrafts() };
-    delete nextDrafts[ptr];
-    ctx.setDrafts(nextDrafts);
-    ctx.replaceAndRerun(outcome.source);
-    ctx.showToast(`Filled hole at ${ptr || "/"} with ${expr.trim()}`, "ok");
-    return true;
-  }
-  if (action.type === "hole-fill-all") {
-    const { filledCount, source } = fillAllEmptyHoles(
-      ctx.getSourceText(),
-      ctx.getHoleReport()
-    );
-    if (filledCount === 0) {
-      ctx.showToast("No empty holes left to fill.", "muted");
-      return true;
-    }
-    ctx.setDrafts({});
-    ctx.replaceAndRerun(source);
-    ctx.showToast(
-      `Filled ${filledCount} empty hole${filledCount === 1 ? "" : "s"} with defaults`,
-      "ok"
-    );
-    return true;
-  }
-  return false;
-};

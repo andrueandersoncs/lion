@@ -1,13 +1,10 @@
 /**
- * HTTP `/v1/projections` route dispatcher and `LionRuntimeSession` source adapter for watermark-gated durable projections in `@lionlang/cli`.
+ * HTTP `/v1/projections` route dispatcher and `LionRuntimeSession` source
+ * adapter for watermark-gated durable projections in `@lionlang/server`.
  */
 
-import { LogicError } from "@lionlang/core/errors";
-import type {
-  JournalStore,
-  LogicDatabase,
-  ObjectStoreJournalStore,
-} from "@lionlang/core/logic";
+import type { DatalogEngine, RuntimeVal } from "@lionlang/core";
+import type { DistributedStore } from "@lionlang/store/browser";
 import type { ProjectionManager } from "./projections.ts";
 import type { ProjectionSource } from "./projections-selectors.ts";
 
@@ -136,37 +133,21 @@ export const dispatchProjectionHttpRequest = async (
 };
 
 export const createSessionProjectionSource = (session: {
-  readonly database: LogicDatabase;
-  readonly environment: Record<string, unknown>;
-  readonly journal?: { readonly store: JournalStore } | undefined;
-  readonly objectStoreJournal?: ObjectStoreJournalStore | undefined;
-  readonly replica?: { readonly store: JournalStore } | undefined;
+  readonly bindings?: Readonly<Record<string, RuntimeVal>> | undefined;
+  readonly database: DatalogEngine;
+  readonly distributedStore: DistributedStore;
   readonly revision: number;
-}): ProjectionSource => {
-  const journalStore =
-    session.objectStoreJournal ??
-    session.journal?.store ??
-    session.replica?.store;
-  if (journalStore === undefined) {
-    throw new LogicError({
-      message:
-        "Cannot attach ProjectionManager: session has no backing JournalStore.",
-    });
-  }
-  return {
-    get database() {
-      return session.database;
-    },
-    environment: session.environment,
-    journalStore,
-    ...(session.objectStoreJournal === undefined
-      ? {}
-      : { objectStoreJournal: session.objectStoreJournal }),
-    get revision() {
-      return session.revision;
-    },
-  };
-};
+}): ProjectionSource => ({
+  ...(session.bindings === undefined ? {} : { bindings: session.bindings }),
+  branch: "main",
+  get database() {
+    return session.database;
+  },
+  distributedStore: session.distributedStore,
+  get revision() {
+    return session.revision;
+  },
+});
 
 export const tryHandleProjectionHttpRoute = async (
   projections: ProjectionManager | undefined,

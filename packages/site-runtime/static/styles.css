@@ -3776,7 +3776,12 @@ html:not(.js) .doc + .doc {
 }
 .oracle:has([data-ui-key="ana"][open]) .oracle-horizon:first-child i,
 .oracle:has([data-ui-key="bo"][open]) .oracle-horizon:last-child i,
-.oracle:has([data-ui-key="bo"] [data-why-node="derived"]) .oracle-horizon i {
+.oracle:has(
+    [data-ui-key="bo"]
+      :is([data-why-node="derived"], [data-why-atom*='"kind":"derived"'])
+  )
+  .oracle-horizon
+  i {
   color: #fff7d6;
   text-shadow: 0 0 0.6em var(--accent);
   opacity: 1;
@@ -3814,7 +3819,11 @@ html:not(.js) .doc + .doc {
   background: repeating-linear-gradient(transparent 0 2px, #10090022 2px 3px);
 }
 /* React to the evaluated proof, even while the explanation is collapsed. */
-.oracle:has([data-ui-key="bo"] [data-why-node="derived"]) .oracle-sky {
+.oracle:has(
+  [data-ui-key="bo"]
+    :is([data-why-node="derived"], [data-why-atom*='"kind":"derived"'])
+)
+.oracle-sky {
   &::before {
     opacity: 0.68;
   }
@@ -4066,10 +4075,16 @@ html:not(.js) .doc + .doc {
   text-shadow: 0 0 8px currentColor;
   content: "*";
 }
-#task-example [data-why-node="derived"] {
+#task-example
+  :is([data-why-node="derived"], [data-why-atom*='"kind":"derived"']) {
   --border-strong: #65a598;
 }
-#task-example :is([data-why-node="derived"], [data-why-leaf="given"])::before {
+#task-example
+  :is(
+    [data-why-node="derived"],
+    [data-why-atom*='"kind":"derived"'],
+    [data-why-leaf="given"]
+  )::before {
   color: #a4ffeb;
 }
 #task-example .lion-plan-trigger {

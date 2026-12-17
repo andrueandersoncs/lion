@@ -20,11 +20,11 @@ describe("Unified 5-tool MCP registry, TypeSafe proxy, and @lionlang/cli runtime
     "exposes the lean 5-tool MCP registry and rejects unknown arguments strictly",
     {
       val: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 500 }))
+        Schema.Int.check(Schema.isBetween({ maximum: 500, minimum: 1 }))
       ),
     },
     ({ val }) =>
-      Effect.gen(function* () {
+      Effect.promise(async () => {
         expect(
           existsSync(resolve(import.meta.dirname, "../mcp-tools.json"))
         ).toBe(false);
@@ -39,20 +39,23 @@ describe("Unified 5-tool MCP registry, TypeSafe proxy, and @lionlang/cli runtime
         for (const tool of TOOL_DEFINITIONS) {
           expect(tool.inputSchema.additionalProperties).toBe(false);
         }
-        const session = yield* LionRuntimeSession.create();
-        yield* session.commit([
+
+        const session = await LionRuntimeSession.create();
+        await session.commit([
           "begin",
-          ["relation", "item", ["v"]],
-          ["relation", "doubled", ["x"]],
+          ["rel", "item", ["quote", ["int"]]],
+          ["rel", "doubled", ["quote", ["int"]]],
           [
             "rule",
+            "r_double",
             ["doubled", "?x"],
             ["item", "?v"],
-            ["=", "?x", ["number/multiply", "?v", 2]],
+            ["bind", "?x", ["*", "?v", 2]],
           ],
-          ["fact", ["item", val]],
+          ["fact", "item", val],
         ]);
-        const listRes = yield* handleMcpRequest(session, {
+
+        const listRes = await handleMcpRequest(session, {
           id: 1,
           jsonrpc: "2.0",
           method: "tools/list",
@@ -64,7 +67,7 @@ describe("Unified 5-tool MCP registry, TypeSafe proxy, and @lionlang/cli runtime
         ).tools;
         expect(listedTools.map((t) => t.name)).toEqual(names);
 
-        const queryRes = yield* handleMcpRequest(session, {
+        const queryRes = await handleMcpRequest(session, {
           id: 2,
           jsonrpc: "2.0",
           method: "tools/call",
@@ -73,11 +76,18 @@ describe("Unified 5-tool MCP registry, TypeSafe proxy, and @lionlang/cli runtime
             name: "lion_query",
           },
         });
-        expect(
-          (queryRes?.result as { readonly isError?: boolean }).isError
-        ).toBe(false);
+        const queryResult = queryRes?.result as {
+          readonly isError?: boolean;
+          readonly structuredContent: {
+            readonly value: readonly { readonly "?x": number }[];
+          };
+        };
+        expect(queryResult.isError).toBe(false);
+        expect(queryResult.structuredContent.value).toEqual([
+          { "?x": val * 2 },
+        ]);
 
-        const whyRes = yield* handleMcpRequest(session, {
+        const whyRes = await handleMcpRequest(session, {
           id: 3,
           jsonrpc: "2.0",
           method: "tools/call",
@@ -86,11 +96,19 @@ describe("Unified 5-tool MCP registry, TypeSafe proxy, and @lionlang/cli runtime
             name: "lion_why",
           },
         });
-        expect((whyRes?.result as { readonly isError?: boolean }).isError).toBe(
-          false
-        );
+        const whyResult = whyRes?.result as {
+          readonly isError?: boolean;
+          readonly structuredContent: {
+            readonly value: { readonly kind: string; readonly ruleId: string };
+          };
+        };
+        expect(whyResult.isError).toBe(false);
+        expect(whyResult.structuredContent.value).toMatchObject({
+          kind: "derived",
+          ruleId: "r_double",
+        });
 
-        const badArgRes = yield* handleMcpRequest(session, {
+        const badArgRes = await handleMcpRequest(session, {
           id: 4,
           jsonrpc: "2.0",
           method: "tools/call",

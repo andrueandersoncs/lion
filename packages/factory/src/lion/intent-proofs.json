@@ -1,122 +1,77 @@
 [
-  "begin",
+  "let",
   [
-    "define",
-    "checkIntentCert",
     [
-      "lambda",
-      ["name", "res"],
+      "proveZero",
       [
-        "begin",
+        "fn",
+        ["name", "badCount", "vacuous"],
         [
-          "define",
-          "isVacuous",
+          "let",
           [
-            "and",
-            ["object/has?", "res", "vacuous"],
-            ["boolean/equals?", ["object/get", "res", "vacuous"], true]
-          ]
-        ],
-        [
-          "define",
-          "isProved",
-          [
-            "and",
-            ["object/has?", "res", "proved"],
-            ["boolean/equals?", ["object/get", "res", "proved"], true]
-          ]
-        ],
-        {
-          "name": "name",
-          "proved": "isProved",
-          "vacuous": "isVacuous",
-          "valid": [
-            "and",
-            "isProved",
-            ["not", "isVacuous"],
-            ["object/has?", "res", "proof"],
-            ["proof/valid?", ["object/get", "res", "proof"]]
-          ]
-        }
-      ]
-    ]
-  ],
-  [
-    "define",
-    "p_all_intents_evidenced",
-    [
-      "proof/prove",
-      [
-        "forall",
-        [["?id", "value/string?"]],
-        [
-          "implies",
-          ["active_intent", "?id", "?_", "?_", "?_", "?_", "?_"],
-          ["intent_has_evidence", "?id"]
+            [
+              "cert",
+              [
+                "prove",
+                {
+                  "kind": ["quote", "lia"],
+                  "sys": [
+                    "list",
+                    { "coeffs": ["quote", [1]], "rhs": "badCount" },
+                    { "coeffs": ["quote", [-1]], "rhs": -1 }
+                  ]
+                }
+              ]
+            ],
+            ["proved", ["=", ["get", "cert", ["quote", "status"]], ["quote", "unsat"]]],
+            ["certOk", ["if", "proved", ["get", ["verify", ["get", "cert", ["quote", "certId"]]], ["quote", "ok"]], false]]
+          ],
+          {
+            "name": "name",
+            "proved": "proved",
+            "vacuous": "vacuous",
+            "valid": ["if", "proved", ["if", ["not", "vacuous"], "certOk", false], false]
+          }
         ]
       ]
-    ]
-  ],
-  [
-    "define",
-    "p_zero_secret_leaks",
-    ["proof/prove", ["not", ["intent_secret_leak", "?id", "?t"]]]
-  ],
-  [
-    "define",
-    "p_zero_conflicts",
-    ["proof/prove", ["not", ["intent_conflict", "?a", "?b", "?t"]]]
-  ],
-  [
-    "define",
-    "p_all_mandatory_factory_intents_covered",
+    ],
+    ["activeRows", ["query", ["active_intent", "?id", "?t", "?sc", "?pol", "?st", "?conf"]]],
+    ["missingRows", ["query", ["intent_missing_evidence", "?id", "?t"]]],
+    ["secretRows", ["query", ["intent_secret_leak", "?id", "?t"]]],
+    ["conflictRows", ["query", ["intent_conflict", "?a", "?b", "?t"]]],
+    ["mandatoryAppliedRows", ["query", ["mandatory_intent", "?id", "?_", "?_"], ["intent_applies_to", "?id", "?_"]]],
+    ["uncoveredRows", ["query", ["uncovered_mandatory_intent", "?id", "?t", "?s"]]],
     [
-      "proof/prove",
+      "badConfRows",
       [
-        "forall",
-        [["?id", "value/string?"]],
+        "filter",
         [
-          "implies",
-          ["and", ["mandatory_intent", "?id", "?_", "?_"], ["intent_applies_to", "?id", "?_"]],
-          ["exists", ["?rule", "?mech"], ["factory_rule_satisfies", "?rule", "?id", "?mech"]]
-        ]
-      ]
-    ]
-  ],
-  [
-    "define",
-    "p_all_active_confidence_bounded",
-    [
-      "proof/prove",
-      [
-        "forall",
-        [
-          ["?id", "value/string?"],
-          ["?conf", "value/integer?"]
-        ],
-        [
-          "implies",
-          ["active_intent", "?id", "?_", "?_", "?_", "?_", "?conf"],
+          "fn",
+          ["r"],
           [
-            "and",
-            ["number/greaterThanOrEqualTo", "?conf", 0],
-            ["number/lessThanOrEqualTo", "?conf", 10000]
+            "let",
+            [["c", ["get", "r", ["quote", "?conf"]]]],
+            ["if", ["not", ["int?", "c"]], true, ["if", ["<", "c", 0], true, [">", "c", 10000]]]
           ]
-        ]
+        ],
+        "activeRows"
       ]
-    ]
+    ],
+    ["conflicts", ["map", ["fn", ["r"], { "id1": ["get", "r", ["quote", "?a"]], "id2": ["get", "r", ["quote", "?b"]], "topic": ["get", "r", ["quote", "?t"]] }], "conflictRows"]],
+    ["uncovered", ["map", ["fn", ["r"], { "id": ["get", "r", ["quote", "?id"]], "topic": ["get", "r", ["quote", "?t"]], "statement": ["get", "r", ["quote", "?s"]] }], "uncoveredRows"]],
+    ["missingEvidence", ["map", ["fn", ["r"], { "id": ["get", "r", ["quote", "?id"]], "topic": ["get", "r", ["quote", "?t"]] }], "missingRows"]]
   ],
   {
     "obligations": [
-      "array/make",
-      ["checkIntentCert", "all-active-intents-evidenced", "p_all_intents_evidenced"],
-      ["checkIntentCert", "zero-secret-leaks", "p_zero_secret_leaks"],
-      ["checkIntentCert", "zero-unresolved-conflicts", "p_zero_conflicts"],
-      ["checkIntentCert", "all-mandatory-factory-intents-covered", "p_all_mandatory_factory_intents_covered"],
-      ["checkIntentCert", "all-confidence-scores-bounded", "p_all_active_confidence_bounded"]
+      "list",
+      ["proveZero", ["quote", "all-active-intents-evidenced"], ["len", "missingRows"], ["=", ["len", "activeRows"], 0]],
+      ["proveZero", ["quote", "zero-secret-leaks"], ["len", "secretRows"], false],
+      ["proveZero", ["quote", "zero-unresolved-conflicts"], ["len", "conflictRows"], false],
+      ["proveZero", ["quote", "all-mandatory-factory-intents-covered"], ["len", "uncoveredRows"], ["=", ["len", "mandatoryAppliedRows"], 0]],
+      ["proveZero", ["quote", "all-confidence-scores-bounded"], ["len", "badConfRows"], ["=", ["len", "activeRows"], 0]]
     ],
-    "conflicts": ["find", { "id1": "?a", "id2": "?b", "topic": "?t" }, ["intent_conflict", "?a", "?b", "?t"]],
-    "uncovered": ["find", { "id": "?id", "topic": "?t", "statement": "?s" }, ["uncovered_mandatory_intent", "?id", "?t", "?s"]],
-    "missingEvidence": ["find", { "id": "?id", "topic": "?t" }, ["intent_missing_evidence", "?id", "?t"]]
+    "conflicts": "conflicts",
+    "uncovered": "uncovered",
+    "missingEvidence": "missingEvidence"
   }
 ]

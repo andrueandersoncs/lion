@@ -2,7 +2,7 @@
  * Curated public API for @lionlang/factory:
  * - Verified Lion kernels for OFS v0.1, intent cataloging, and runtime safety guards
  * - Open Factory Spec YAML/frontmatter parser, Datalog loader, non-vacuous prover, and semantic PR differ
- * - Durable JournaledDatabase + Effect Reconciler + live proof/trace conformance runtime
+ * - Durable JournaledDatabase + Promise Reconciler + live proof/trace conformance runtime
  * - ACP JSON-RPC 2.0 execution client, live orchestrator, guardrails DB, and @lionlang/ui console
  */
 

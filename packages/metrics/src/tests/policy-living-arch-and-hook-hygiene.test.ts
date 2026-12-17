@@ -8,8 +8,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Arbitrary, Effect, Schema } from "effect";
-import { load } from "../lion.ts";
+import { Arbitrary, Schema } from "effect";
 import {
   auditGitignoreForDotLion,
   collectLivingArchAndHookHygieneAtoms,
@@ -17,7 +16,7 @@ import {
   REQUIRED_DOT_LION_ALLOWLIST,
 } from "../policy/living-arch-and-hook-hygiene.ts";
 import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
-import { CORE, REPOSITORY } from "../sources.ts";
+import { REPOSITORY } from "../sources.ts";
 import { emptyFacts, identArb, policyProgram } from "./policy-test-helpers.ts";
 
 const requiredEntryArb = Arbitrary.schema(
@@ -123,81 +122,80 @@ describe("living-arch-and-hook-hygiene modular policy invariant", () => {
     { arbitrary: { runs: 12 } }
   );
 
-  it.effect.prop(
+  it.prop(
     "Datalog rules flag living-arch, layer_violation, in_cycle, and gitignore violations end-to-end",
     {
       pair: forbiddenLayerEdgeArb,
       pkgSlug: identArb,
       reason: identArb,
     },
-    ({ pair, pkgSlug, reason }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const subject = `@lionlang/${pkgSlug}`;
-        const [src, tgt] = pair.split("->") as [string, string];
-        const tmp = mkdtempSync(join(tmpdir(), "lion-arch-policy-"));
-        try {
-          mkdirSync(join(tmp, ".lion"), { recursive: true });
-          const baseModel = JSON.parse(
-            readFileSync(join(REPOSITORY, ".lion", "model.json"), "utf8")
-          ) as unknown[];
-          const mutated = [
-            ...baseModel,
-            ["fact", ["edge", src, tgt, "import", "planned", ""]],
-          ];
-          writeFileSync(
-            join(tmp, ".lion", "model.json"),
-            JSON.stringify(mutated),
-            "utf8"
-          );
-          const collected = collectLivingArchAndHookHygieneAtoms(tmp);
-          const report = yield* evaluateRepoPolicy(
-            lion,
-            policyProgram,
-            emptyFacts({
-              extraAtoms: [
-                ...collected,
-                [
-                  "living_arch_problem",
-                  ["quote", subject],
-                  ["quote", "reflexion_divergence"],
-                  ["quote", `unmodeled edge ${reason}`],
-                ],
-                ["gitignore_blanket_ignores_dot_lion", ["quote", ".lion/"]],
+    ({ pair, pkgSlug, reason }) => {
+      const subject = `@lionlang/${pkgSlug}`;
+      const [src, tgt] = pair.split("->") as [string, string];
+      const tmp = mkdtempSync(join(tmpdir(), "lion-arch-policy-"));
+      try {
+        mkdirSync(join(tmp, ".lion"), { recursive: true });
+        const baseModel = JSON.parse(
+          readFileSync(join(REPOSITORY, ".lion", "model.json"), "utf8")
+        ) as unknown[];
+        const mutated = [
+          ...baseModel,
+          ["fact", ["edge", src, tgt, "import", "planned", ""]],
+        ];
+        writeFileSync(
+          join(tmp, ".lion", "model.json"),
+          JSON.stringify(mutated),
+          "utf8"
+        );
+        const collected = collectLivingArchAndHookHygieneAtoms(tmp);
+        const report = evaluateRepoPolicy(
+          policyProgram,
+          emptyFacts({
+            extraAtoms: [
+              ...collected,
+              [
+                "living_arch_problem",
+                ["quote", subject],
+                ["quote", "reflexion_divergence"],
+                ["quote", `unmodeled edge ${reason}`],
               ],
-            })
-          );
+              ["gitignore_blanket_ignores_dot_lion", ["quote", ".lion/"]],
+            ],
+          })
+        );
 
-          const lvHit = report.violations.find(
-            (v) =>
-              v.kind === "living-arch-reflexion-problem" &&
-              v.subject === `${src} -> ${tgt}` &&
-              v.detail.includes("layer_violation")
-          );
-          expect(lvHit).toBeDefined();
+        const lvHit = report.violations.find(
+          (v) =>
+            v.kind === "living-arch-reflexion-problem" &&
+            v.subject === `${src} -> ${tgt}` &&
+            v.detail.includes("layer_violation")
+        );
+        expect(lvHit).toBeDefined();
+        expect(lvHit?.proofValid).toBe(true);
 
-          const archHit = report.violations.find(
-            (v) =>
-              v.kind === "living-arch-reflexion-problem" &&
-              v.subject === subject
-          );
-          expect(archHit).toBeDefined();
-          if (archHit !== undefined) {
-            expect(archHit.detail).toContain("reflexion_divergence");
-            expect(formatPolicyHint(archHit)).toContain(".lion/model.json");
-          }
-
-          const giHit = report.violations.find(
-            (v) => v.kind === "gitignore-blanket-ignores-dot-lion"
-          );
-          expect(giHit).toBeDefined();
-          if (giHit !== undefined) {
-            expect(formatPolicyHint(giHit)).toContain(".lion/*");
-          }
-        } finally {
-          rmSync(tmp, { force: true, recursive: true });
+        const archHit = report.violations.find(
+          (v) =>
+            v.kind === "living-arch-reflexion-problem" && v.subject === subject
+        );
+        expect(archHit).toBeDefined();
+        if (archHit !== undefined) {
+          expect(archHit.proofValid).toBe(true);
+          expect(archHit.detail).toContain("reflexion_divergence");
+          expect(formatPolicyHint(archHit)).toContain(".lion/model.json");
         }
-      }),
+
+        const giHit = report.violations.find(
+          (v) => v.kind === "gitignore-blanket-ignores-dot-lion"
+        );
+        expect(giHit).toBeDefined();
+        if (giHit !== undefined) {
+          expect(giHit.proofValid).toBe(true);
+          expect(formatPolicyHint(giHit)).toContain(".lion/*");
+        }
+      } finally {
+        rmSync(tmp, { force: true, recursive: true });
+      }
+    },
     { arbitrary: { runs: 3 } }
   );
 

@@ -1,4 +1,3 @@
-// Generated from specs/factory/ofs-spec-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Formally verified Open Factory Spec v0.1 scalar, override-inheritance, resource-classification, runner-platform, webhook-auth, and scorer-threshold kernel.
  *

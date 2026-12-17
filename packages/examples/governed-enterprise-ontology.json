@@ -1,305 +1,208 @@
 [
   "begin",
+  ["rel", "region", ["quote", ["str", "str"]]],
+  ["rel", "supplier", ["quote", ["str", "str", "str", "int"]]],
+  ["rel", "shipment", ["quote", ["str", "str", "int"]]],
+
+  ["fact", "region", ["quote", "na"], ["quote", "North America"]],
+  ["fact", "region", ["quote", "eu"], ["quote", "Europe"]],
+  ["fact", "supplier", ["quote", "s1"], ["quote", "Acme Robotics"], ["quote", "na"], 1200],
+  ["fact", "supplier", ["quote", "s2"], ["quote", "Northstar Bio"], ["quote", "na"], 900],
+  ["fact", "supplier", ["quote", "s3"], ["quote", "Alpen Optics"], ["quote", "eu"], 1500],
+  ["fact", "shipment", ["quote", "sh1"], ["quote", "s1"], 40],
+  ["fact", "shipment", ["quote", "sh2"], ["quote", "s1"], 35],
+  ["fact", "shipment", ["quote", "sh3"], ["quote", "s2"], 25],
+  ["fact", "shipment", ["quote", "sh4"], ["quote", "s3"], 80],
+  ["fact", "shipment", ["quote", "sh5"], ["quote", "s3"], 50],
+
+  ["store/commit", ["store/rev"], { "active_region": ["quote", "all"] }],
   [
-    "relation",
-    "region",
-    ["id", "name"],
-    { "certified": true, "description": "Sales regions", "key": ["id"] }
-  ],
-  [
-    "relation",
-    "supplier",
-    ["id", "name", "region_id", "budget"],
-    {
-      "certified": true,
-      "description": "Approved suppliers with annual budgets",
-      "key": ["id"],
-      "references": { "region_id": ["region", "id"] }
-    }
-  ],
-  [
-    "relation",
-    "shipment",
-    ["id", "supplier_id", "units"],
-    {
-      "certified": true,
-      "description": "Fulfilled supply shipments",
-      "key": ["id"],
-      "references": { "supplier_id": ["supplier", "id"] }
-    }
-  ],
-  ["relation", "filter", ["k", "v"], { "key": ["k"] }],
-  [
-    "fact",
-    ["region", "na", "North America"],
-    ["region", "eu", "Europe"],
-    ["supplier", "s1", "Acme Robotics", "na", 1200],
-    ["supplier", "s2", "Northstar Bio", "na", 900],
-    ["supplier", "s3", "Alpen Optics", "eu", 1500],
-    ["shipment", "sh1", "s1", 40],
-    ["shipment", "sh2", "s1", 35],
-    ["shipment", "sh3", "s2", 25],
-    ["shipment", "sh4", "s3", 80],
-    ["shipment", "sh5", "s3", 50],
-    ["filter", "active_region", "all"]
-  ],
-  [
-    "relation",
-    "shipped_per_supplier",
-    ["supplier_id", "units"],
-    { "key": ["supplier_id"] }
-  ],
-  [
-    "rule",
-    ["shipped_per_supplier", "?sid", ["aggregate/sum", "?u"]],
-    ["shipment", "?_id", "?sid", "?u"]
-  ],
-  [
-    "define",
-    "view",
+    "fn",
+    [],
     [
-      "lambda",
-      [],
+      "let",
       [
-        "begin",
+        ["reg", ["store/get", ["quote", "active_region"]]],
         [
-          "define",
-          "reg",
-          ["array/head", ["find", "?v", ["filter", "active_region", "?v"]]]
+          "allSuppliers",
+          [
+            "query",
+            ["supplier", "?sid", "?sname", "?rid", "?b"],
+            ["region", "?rid", "?rname"]
+          ]
         ],
         [
-          "define",
-          "rows",
+          "filtered",
           [
-            "cond",
+            "if",
+            ["=", "reg", ["quote", "all"]],
+            "allSuppliers",
             [
-              ["=", "reg", "all"],
+              "filter",
+              ["fn", ["r"], ["=", ["get", "r", ["quote", "?rid"]], "reg"]],
+              "allSuppliers"
+            ]
+          ]
+        ],
+        ["shipments", ["query", ["shipment", "?_id", "?sid", "?u"]]],
+        [
+          "unitsFor",
+          [
+            "fn",
+            ["sid"],
+            [
+              "fold",
               [
-                "find",
-                {
-                  "budget": "?b",
-                  "region": "?rname",
-                  "supplier": "?sname",
-                  "units": "?u"
-                },
+                "fn",
+                ["acc", "sh"],
                 [
-                  "and",
-                  ["supplier", "?sid", "?sname", "?rid", "?b"],
-                  ["region", "?rid", "?rname"],
-                  ["shipped_per_supplier", "?sid", "?u"]
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "find",
-                {
-                  "budget": "?b",
-                  "region": "?rname",
-                  "supplier": "?sname",
-                  "units": "?u"
-                },
-                [
-                  "and",
-                  ["supplier", "?sid", "?sname", "reg", "?b"],
-                  ["region", "reg", "?rname"],
-                  ["shipped_per_supplier", "?sid", "?u"]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "total_budget",
-          [
-            "array/reduce",
-            "rows",
-            0,
-            [
-              "lambda",
-              ["acc", "r"],
-              ["number/add", "acc", ["object/get", "r", "budget"]]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "total_units",
-          [
-            "array/reduce",
-            "rows",
-            0,
-            [
-              "lambda",
-              ["acc", "r"],
-              ["number/add", "acc", ["object/get", "r", "units"]]
-            ]
-          ]
-        ],
-        [
-          "ui/stack",
-          { "gap": "lg" },
-          [
-            "ui/hero",
-            {
-              "badges": [
-                "quote",
-                [
-                  { "label": "Certified Ontology", "tone": "ok" },
-                  { "label": "Zero Join Fanout", "tone": "ok" },
-                  { "label": "Interactive Lion UI", "tone": "accent" }
+                  "if",
+                  ["=", ["get", "sh", ["quote", "?sid"]], "sid"],
+                  ["+", "acc", ["get", "sh", ["quote", "?u"]]],
+                  "acc"
                 ]
               ],
-              "eyebrow": "Governed Enterprise Ontology Artifact",
-              "subtitle": "Foreign-key governed relations with fanout-safe pre-aggregation, interactive region filtering, and live entity lineage graph.",
-              "title": "Supply Chain Budget & Fulfillment Explorer"
+              0,
+              "shipments"
+            ]
+          ]
+        ],
+        [
+          "totalBudget",
+          [
+            "fold",
+            ["fn", ["acc", "r"], ["+", "acc", ["get", "r", ["quote", "?b"]]]],
+            0,
+            "filtered"
+          ]
+        ],
+        [
+          "totalUnits",
+          [
+            "fold",
+            [
+              "fn",
+              ["acc", "r"],
+              ["+", "acc", ["unitsFor", ["get", "r", ["quote", "?sid"]]]]
+            ],
+            0,
+            "filtered"
+          ]
+        ],
+        [
+          "tableRows",
+          [
+            "map",
+            [
+              "fn",
+              ["r"],
+              [
+                "list",
+                ["get", "r", ["quote", "?sname"]],
+                ["get", "r", ["quote", "?rname"]],
+                ["concat", ["quote", "$"], ["json/encode", ["get", "r", ["quote", "?b"]]], ["quote", "k"]],
+                ["json/encode", ["unitsFor", ["get", "r", ["quote", "?sid"]]]]
+              ]
+            ],
+            "filtered"
+          ]
+        ],
+        [
+          "schemaNodes",
+          [
+            "quote",
+            [
+              { "id": "region", "label": "region(id, name)", "group": "dimension", "subtitle": "dimension" },
+              { "id": "supplier", "label": "supplier(id, name, region_id, budget)", "group": "entity", "subtitle": "FK -> region" },
+              { "id": "shipment", "label": "shipment(id, supplier_id, units)", "group": "fact", "subtitle": "FK -> supplier" }
+            ]
+          ]
+        ],
+        [
+          "schemaEdges",
+          [
+            "quote",
+            [
+              { "from": "supplier", "to": "region", "label": "region_id" },
+              { "from": "shipment", "to": "supplier", "label": "supplier_id" }
+            ]
+          ]
+        ]
+      ],
+      [
+        "ui/stack",
+        { "gap": ["quote", "lg"] },
+        [
+          "ui/hero",
+          {
+            "eyebrow": ["quote", "Governed Ontology · Fanout-Safe Semantic Layer"],
+            "title": ["quote", "Governed Supply Chain Ontology"],
+            "subtitle": [
+              "quote",
+              "Pre-aggregates shipments per supplier before joining budgets so annual supplier budgets are never double-counted across multiple shipments."
+            ]
+          }
+        ],
+        [
+          "ui/row",
+          { "gap": ["quote", "md"] },
+          [
+            "ui/metric",
+            { "label": ["quote", "Suppliers shown"], "value": ["len", "filtered"] }
+          ],
+          [
+            "ui/metric",
+            {
+              "label": ["quote", "Fanout-safe budget"],
+              "value": ["concat", ["quote", "$"], ["json/encode", "totalBudget"], ["quote", "k"]],
+              "tone": ["quote", "ok"]
             }
           ],
           [
-            "ui/grid",
-            { "cols": 3, "gap": "md" },
-            [
-              "ui/card",
-              [
-                "ui/select",
-                {
-                  "label": "Filter Sales Region",
-                  "onChange": [
-                    "quote",
-                    ["fact", ["filter", "active_region", "value"]]
-                  ],
-                  "options": [
-                    "quote",
-                    [
-                      { "label": "All Regions", "value": "all" },
-                      { "label": "North America", "value": "na" },
-                      { "label": "Europe", "value": "eu" }
-                    ]
-                  ],
-                  "value": "reg"
-                }
-              ]
-            ],
-            [
-              "ui/metric",
-              {
-                "caption": "Pre-aggregated to prevent join fanout",
-                "label": "Certified Budget ($k)",
-                "tone": "ok",
-                "value": "total_budget"
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "caption": "Rolled up per supplier before join",
-                "label": "Units Shipped",
-                "tone": "accent",
-                "value": "total_units"
-              }
+            "ui/metric",
+            { "label": ["quote", "Shipped units"], "value": "totalUnits" }
+          ]
+        ],
+        [
+          "ui/select",
+          {
+            "id": ["quote", "region"],
+            "label": ["quote", "Filter by sales region"],
+            "value": "reg",
+            "options": ["quote", ["all", "na", "eu"]],
+            "onChange": [
+              "quote",
+              ["store/commit", ["store/rev"], { "active_region": "value" }]
             ]
-          ],
+          }
+        ],
+        [
+          "ui/grid",
+          { "columns": 2, "gap": ["quote", "lg"] },
           [
-            "ui/section",
+            "ui/card",
             {
-              "step": "01",
-              "subtitle": "Shipments pre-aggregate into shipped_per_supplier (keyed by supplier_id) before joining supplier budgets, eliminating classic SQL/BI join fanout bugs.",
-              "title": "Governed Foreign-Key Schema & Safe Pre-Aggregation"
+              "title": ["quote", "Ontology lineage graph"],
+              "subtitle": ["quote", "Foreign-key governed star schema"]
             },
-            [
-              "ui/graph",
-              {
-                "edges": [
-                  "quote",
-                  [
-                    {
-                      "from": "supplier",
-                      "label": "region_id -> id",
-                      "to": "region",
-                      "tone": "ok"
-                    },
-                    {
-                      "from": "shipment",
-                      "label": "supplier_id -> id",
-                      "to": "supplier",
-                      "tone": "accent"
-                    },
-                    {
-                      "from": "shipped_per_supplier",
-                      "label": "pre-aggregates",
-                      "to": "shipment",
-                      "tone": "ok"
-                    }
-                  ]
-                ],
-                "height": 230,
-                "layout": "layered",
-                "nodes": [
-                  "quote",
-                  [
-                    {
-                      "group": "derived",
-                      "id": "shipped_per_supplier",
-                      "label": "shipped_per_supplier",
-                      "subtitle": "key: supplier_id",
-                      "tone": "ok"
-                    },
-                    {
-                      "group": "fact",
-                      "id": "shipment",
-                      "label": "shipment",
-                      "subtitle": "key: id"
-                    },
-                    {
-                      "group": "dim",
-                      "id": "supplier",
-                      "label": "supplier",
-                      "subtitle": "key: id",
-                      "tone": "accent"
-                    },
-                    {
-                      "group": "dim",
-                      "id": "region",
-                      "label": "region",
-                      "subtitle": "key: id",
-                      "tone": "ok"
-                    }
-                  ]
-                ],
-                "title": "Foreign-Key Schema & Safe Pre-Aggregation Graph"
-              }
-            ]
+            ["ui/graph", { "nodes": "schemaNodes", "edges": "schemaEdges" }]
           ],
           [
-            "ui/section",
+            "ui/card",
             {
-              "step": "02",
-              "subtitle": "Switch the sales region selector above to dynamically recompute certified budget and shipped units without double-counting.",
-              "title": "Fanout-Safe Supplier Rollup"
+              "title": ["quote", "Supplier rollup (zero fanout)"],
+              "subtitle": ["quote", "Exact budgets joined against pre-summed shipments"]
             },
             [
               "ui/table",
               {
-                "columns": [
-                  "quote",
-                  [
-                    { "key": "supplier", "label": "Supplier" },
-                    { "key": "region", "label": "Region" },
-                    { "key": "budget", "label": "Budget ($k)" },
-                    { "key": "units", "label": "Units Shipped" }
-                  ]
-                ],
-                "rows": "rows",
-                "title": "Certified Supplier Metrics"
+                "columns": ["quote", ["Supplier", "Region", "Budget", "Units"]],
+                "rows": "tableRows"
               }
             ]
           ]
         ]
       ]
-    ],
-    { "persist": true }
-  ],
-  ["view"]
+    ]
+  ]
 ]

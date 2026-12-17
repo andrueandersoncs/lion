@@ -1,735 +1,143 @@
 [
-  "begin",
+  "let",
   [
-    "define",
-    "safety",
     [
-      "proof/prove",
-      {
-        "init": [
-          "lambda",
-          [
-            "s"
-          ],
-          [
-            "and",
-            [
-              "=",
-              [
-                "object/get",
-                "s",
-                "phase"
-              ],
-              0
-            ],
-            [
-              "=",
-              [
-                "object/get",
-                "s",
-                "accepted"
-              ],
-              0
-            ]
-          ]
-        ],
-        "next": [
-          "lambda",
-          [
-            "s",
-            "n"
-          ],
-          [
-            "or",
-            [
-              "and",
-              [
-                "=",
-                [
-                  "object/get",
-                  "s",
-                  "phase"
-                ],
-                0
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "phase"
-                ],
-                1
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "accepted"
-                ],
-                1
-              ]
-            ],
-            [
-              "and",
-              [
-                "=",
-                [
-                  "object/get",
-                  "s",
-                  "phase"
-                ],
-                1
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "phase"
-                ],
-                2
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "accepted"
-                ],
-                [
-                  "object/get",
-                  "s",
-                  "accepted"
-                ]
-              ]
-            ],
-            [
-              "and",
-              [
-                "=",
-                [
-                  "object/get",
-                  "s",
-                  "phase"
-                ],
-                0
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "phase"
-                ],
-                0
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "accepted"
-                ],
-                0
-              ]
-            ]
-          ]
-        ],
-        "vars": {
-          "phase": "value/integer?",
-          "accepted": "value/integer?"
-        },
-        "invariant": [
-          "lambda",
-          [
-            "s"
-          ],
-          [
-            "or",
-            [
-              "=",
-              [
-                "object/get",
-                "s",
-                "phase"
-              ],
-              0
-            ],
-            [
-              "=",
-              [
-                "object/get",
-                "s",
-                "accepted"
-              ],
-              1
-            ]
-          ]
-        ]
-      }
-    ]
-  ],
-  [
-    "define",
-    "bounded",
-    [
-      "proof/prove",
-      {
-        "init": [
-          "lambda",
-          [
-            "s"
-          ],
-          [
-            "and",
-            [
-              "=",
-              [
-                "object/get",
-                "s",
-                "phase"
-              ],
-              0
-            ],
-            [
-              "=",
-              [
-                "object/get",
-                "s",
-                "accepted"
-              ],
-              0
-            ]
-          ]
-        ],
-        "next": [
-          "lambda",
-          [
-            "s",
-            "n"
-          ],
-          [
-            "or",
-            [
-              "and",
-              [
-                "=",
-                [
-                  "object/get",
-                  "s",
-                  "phase"
-                ],
-                0
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "phase"
-                ],
-                1
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "accepted"
-                ],
-                1
-              ]
-            ],
-            [
-              "and",
-              [
-                "=",
-                [
-                  "object/get",
-                  "s",
-                  "phase"
-                ],
-                1
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "phase"
-                ],
-                2
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "accepted"
-                ],
-                [
-                  "object/get",
-                  "s",
-                  "accepted"
-                ]
-              ]
-            ],
-            [
-              "and",
-              [
-                "=",
-                [
-                  "object/get",
-                  "s",
-                  "phase"
-                ],
-                0
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "phase"
-                ],
-                0
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "accepted"
-                ],
-                0
-              ]
-            ]
-          ]
-        ],
-        "vars": {
-          "phase": "value/integer?",
-          "accepted": "value/integer?"
-        },
-        "property": [
-          "lambda",
-          [
-            "s"
-          ],
-          [
-            "or",
-            [
-              "=",
-              [
-                "object/get",
-                "s",
-                "phase"
-              ],
-              0
-            ],
-            [
-              "=",
-              [
-                "object/get",
-                "s",
-                "accepted"
-              ],
-              1
-            ]
-          ]
-        ],
-        "depth": 3
-      }
-    ]
-  ],
-  [
-    "define",
-    "mutant",
-    [
-      "proof/prove",
-      {
-        "init": [
-          "lambda",
-          [
-            "s"
-          ],
-          [
-            "and",
-            [
-              "=",
-              [
-                "object/get",
-                "s",
-                "phase"
-              ],
-              0
-            ],
-            [
-              "=",
-              [
-                "object/get",
-                "s",
-                "accepted"
-              ],
-              0
-            ]
-          ]
-        ],
-        "next": [
-          "lambda",
-          [
-            "s",
-            "n"
-          ],
-          [
-            "or",
-            [
-              "and",
-              [
-                "=",
-                [
-                  "object/get",
-                  "s",
-                  "phase"
-                ],
-                0
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "phase"
-                ],
-                1
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "accepted"
-                ],
-                1
-              ]
-            ],
-            [
-              "and",
-              [
-                "=",
-                [
-                  "object/get",
-                  "s",
-                  "phase"
-                ],
-                1
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "phase"
-                ],
-                2
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "accepted"
-                ],
-                [
-                  "object/get",
-                  "s",
-                  "accepted"
-                ]
-              ]
-            ],
-            [
-              "and",
-              [
-                "=",
-                [
-                  "object/get",
-                  "s",
-                  "phase"
-                ],
-                0
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "phase"
-                ],
-                2
-              ],
-              [
-                "=",
-                [
-                  "object/get",
-                  "n",
-                  "accepted"
-                ],
-                0
-              ]
-            ]
-          ]
-        ],
-        "vars": {
-          "phase": "value/integer?",
-          "accepted": "value/integer?"
-        },
-        "property": [
-          "lambda",
-          [
-            "s"
-          ],
-          [
-            "or",
-            [
-              "=",
-              [
-                "object/get",
-                "s",
-                "phase"
-              ],
-              0
-            ],
-            [
-              "=",
-              [
-                "object/get",
-                "s",
-                "accepted"
-              ],
-              1
-            ]
-          ]
-        ],
-        "depth": 3
-      }
-    ]
-  ],
-  [
-    "define",
-    "step",
-    [
-      "lambda",
+      "decode",
       [
-        "s",
-        "action"
-      ],
-      [
-        "cond",
+        "fn",
+        ["s"],
         [
+          "if",
+          ["=", "s", ["quote", "p0_a0"]],
+          ["quote", { "phase": 0, "accepted": 0 }],
           [
-            "=",
-            "action",
-            "idle"
-          ],
-          "s"
-        ],
-        [
-          [
-            "and",
+            "if",
+            ["=", "s", ["quote", "p1_a1"]],
+            ["quote", { "phase": 1, "accepted": 1 }],
             [
-              "=",
-              "action",
-              "advance"
-            ],
-            [
-              "number/lessThan",
-              "s",
-              2
+              "if",
+              ["=", "s", ["quote", "p2_a1"]],
+              ["quote", { "phase": 2, "accepted": 1 }],
+              ["quote", { "phase": 2, "accepted": 0 }]
             ]
-          ],
-          [
-            "number/add",
-            "s",
-            1
           ]
-        ],
-        [
-          "else",
-          null
         ]
       ]
-    ]
-  ],
-  [
-    "define",
-    "live",
+    ],
     [
-      "proof/liveness",
-      {
-        "init": [
-          "array/make",
-          0
-        ],
-        "actions": [
-          "array/make",
-          "idle",
-          "advance"
-        ],
-        "step": "step",
-        "p": [
-          "lambda",
-          [
-            "s"
-          ],
-          [
-            "=",
-            "s",
-            0
-          ]
-        ],
-        "q": [
-          "lambda",
-          [
-            "s"
-          ],
-          [
-            "=",
-            "s",
-            2
-          ]
-        ],
-        "wf": [
-          "array/make",
-          "advance"
-        ]
-      }
-    ]
-  ],
-  [
-    "define",
-    "refinement",
+      "sys",
+      [
+        "quote",
+        {
+          "states": ["p0_a0", "p1_a1", "p2_a1", "p2_a0"],
+          "init": ["p0_a0"],
+          "step": {
+            "p0_a0": ["p0_a0", "p1_a1"],
+            "p1_a1": ["p2_a1"],
+            "p2_a1": ["p2_a1"],
+            "p2_a0": ["p2_a0"]
+          }
+        }
+      ]
+    ],
     [
-      "proof/prove",
-      {
-        "concrete": {
-          "init": [
-            "array/make",
-            0
-          ],
-          "actions": [
-            "array/make",
-            "idle",
-            "advance"
-          ],
-          "step": "step"
-        },
-        "abstract": {
-          "init": [
-            "array/make",
-            0
-          ],
-          "step": [
-            "lambda",
+      "mutantSys",
+      [
+        "quote",
+        {
+          "states": ["p0_a0", "p1_a1", "p2_a1", "p2_a0"],
+          "init": ["p0_a0"],
+          "step": {
+            "p0_a0": ["p0_a0", "p1_a1", "p2_a0"],
+            "p1_a1": ["p2_a1"],
+            "p2_a1": ["p2_a1"],
+            "p2_a0": ["p2_a0"]
+          }
+        }
+      ]
+    ],
+    ["safeProp", ["quote", ["p0_a0", "p1_a1", "p2_a1"]]],
+    ["safety", ["check-system", { "kind": ["quote", "safety"], "sys": "sys", "prop": "safeProp" }]],
+    ["safetyOk", ["if", ["=", ["get", "safety", ["quote", "status"]], ["quote", "safe"]], ["get", ["verify", ["get", "safety", ["quote", "certId"]]], ["quote", "ok"]], false]],
+    ["mutantRaw", ["check-system", { "kind": ["quote", "safety"], "sys": "mutantSys", "prop": "safeProp" }]],
+    ["mutantTrace", ["map", "decode", ["obj/get-or", "mutantRaw", ["quote", "trace"], ["quote", []]]]],
+    [
+      "concSys",
+      [
+        "quote",
+        {
+          "states": ["s0", "s1", "s2"],
+          "init": ["s0"],
+          "step": {
+            "s0": ["s0", "s1"],
+            "s1": ["s1", "s2"],
+            "s2": ["s2"]
+          }
+        }
+      ]
+    ],
+    [
+      "absSys",
+      [
+        "quote",
+        {
+          "states": ["a0", "a1"],
+          "init": ["a0"],
+          "step": {
+            "a0": ["a0", "a1"],
+            "a1": ["a1"]
+          }
+        }
+      ]
+    ],
+    [
+      "live",
+      [
+        "check-system",
+        {
+          "kind": ["quote", "liveness"],
+          "sys": "concSys",
+          "goal": ["quote", ["s2"]],
+          "fairness": [
+            "quote",
             [
-              "s",
-              "action"
-            ],
-            [
-              "cond",
-              [
-                [
-                  "=",
-                  "action",
-                  "idle"
-                ],
-                "s"
-              ],
-              [
-                [
-                  "and",
-                  [
-                    "=",
-                    "action",
-                    "land"
-                  ],
-                  [
-                    "=",
-                    "s",
-                    0
-                  ]
-                ],
-                1
-              ],
-              [
-                "else",
-                null
-              ]
-            ]
-          ],
-          "actions": [
-            "array/make",
-            "idle",
-            "land"
-          ]
-        },
-        "map": [
-          "lambda",
-          [
-            "s"
-          ],
-          [
-            "cond",
-            [
-              [
-                "=",
-                "s",
-                2
-              ],
-              1
-            ],
-            [
-              "else",
-              0
+              {
+                "name": "advance",
+                "kind": "WF",
+                "act": { "s0": ["s1"], "s1": ["s2"], "s2": [] }
+              }
             ]
           ]
-        ]
-      }
-    ]
+        }
+      ]
+    ],
+    ["liveOk", ["if", ["=", ["get", "live", ["quote", "status"]], ["quote", "live"]], ["if", ["obj/has?", "live", ["quote", "certId"]], ["get", ["verify", ["get", "live", ["quote", "certId"]]], ["quote", "ok"]], ["get", "live", ["quote", "verifiedRanking"]]], false]],
+    [
+      "refinement",
+      [
+        "check-system",
+        {
+          "kind": ["quote", "refinement"],
+          "conc": "concSys",
+          "abs": "absSys",
+          "map": ["quote", { "s0": "a0", "s1": "a0", "s2": "a1" }]
+        }
+      ]
+    ],
+    ["refinementOk", ["if", ["=", ["get", "refinement", ["quote", "status"]], ["quote", "refines"]], ["get", ["verify", ["get", "refinement", ["quote", "certId"]]], ["quote", "ok"]], false]]
   ],
   {
-    "invariant": [
-      "object/get",
-      "safety",
-      "proved"
-    ],
-    "bounded": [
-      "object/get",
-      "bounded",
-      "proved"
-    ],
-    "bug": "mutant",
-    "fairProgress": [
-      "object/get",
-      "live",
-      "holds"
-    ],
-    "refines": [
-      "object/get",
-      "refinement",
-      "refines"
-    ],
-    "safetyValid": [
-      "proof/valid?",
-      "safety"
-    ],
-    "liveValid": [
-      "proof/valid?",
-      "live"
-    ],
-    "refinementValid": [
-      "proof/valid?",
-      "refinement"
-    ]
+    "invariant": ["=", ["get", "safety", ["quote", "status"]], ["quote", "safe"]],
+    "bounded": ["=", ["get", "safety", ["quote", "status"]], ["quote", "safe"]],
+    "bug": {
+      "proved": ["=", ["get", "mutantRaw", ["quote", "status"]], ["quote", "safe"]],
+      "depth": ["-", ["len", "mutantTrace"], 1],
+      "trace": "mutantTrace"
+    },
+    "fairProgress": ["=", ["get", "live", ["quote", "status"]], ["quote", "live"]],
+    "refines": ["=", ["get", "refinement", ["quote", "status"]], ["quote", "refines"]],
+    "safetyValid": "safetyOk",
+    "liveValid": "liveOk",
+    "refinementValid": "refinementOk"
   }
 ]

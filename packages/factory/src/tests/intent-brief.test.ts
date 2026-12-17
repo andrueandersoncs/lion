@@ -82,7 +82,7 @@ describe("Full policy briefs", () => {
     ({ max }) => {
       expect(classifyChangeRisk(["notes/example.txt"], max)).toBe("low");
       expect(
-        classifyChangeRisk(["specs/new-area/new-kernel.lion.json"], max)
+        classifyChangeRisk([".lion/proofs/kernel-v2/new-proof.mjs"], max)
       ).toBe("high");
     }
   );

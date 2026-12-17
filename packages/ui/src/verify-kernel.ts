@@ -1,4 +1,3 @@
-// Generated from specs/ui/verify-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
  * Formally verified pure decision kernel for @lionlang/ui/verify: fail-closed hard-pass gating, interaction-flow bundle soundness, rubric threshold monotonicity, and multi-column grid row width bounds.
  *

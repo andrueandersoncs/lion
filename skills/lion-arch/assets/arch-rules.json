@@ -1,23 +1,65 @@
 [
   "begin",
-  ["relation", "node", ["id", "label", "kind", "presence"], { "key": "id" }],
-  ["relation", "group", ["id", "label", "parent"], { "key": "id" }],
-  ["relation", "member", ["node_id", "group_id"]],
-  ["relation", "edge", ["src", "tgt", "kind", "presence", "via"], { "key": ["src", "tgt", "kind"] }],
-  ["relation", "forbidden_edge", ["src_group", "tgt_group", "reason"]],
-  ["relation", "in_group", ["node_id", "group_id"]],
-  ["relation", "active_edge", ["src", "tgt"]],
-  ["relation", "reaches", ["src", "tgt"]],
-  ["relation", "in_cycle", ["node_id"]],
-  ["relation", "via_hop", ["src", "via", "tgt"]],
-  ["relation", "layer_violation", ["src", "tgt", "reason"]],
-  ["rule", ["in_group", "?n", "?g"], ["member", "?n", "?g"]],
-  ["rule", ["in_group", "?n", "?parent"], ["in_group", "?n", "?child"], ["group", "?child", "?_", "?parent"], ["not", ["=", "?parent", ""]]],
-  ["rule", ["active_edge", "?s", "?t"], ["edge", "?s", "?t", "?_", "observed", "?_"]],
-  ["rule", ["active_edge", "?s", "?t"], ["edge", "?s", "?t", "?_", "planned", "?_"]],
-  ["rule", ["via_hop", "?s", "?v", "?t"], ["edge", "?s", "?t", "?_", "observed", "?v"], ["not", ["=", "?v", ""]]],
-  ["rule", ["reaches", "?s", "?t"], ["active_edge", "?s", "?t"]],
-  ["rule", ["reaches", "?s", "?t"], ["active_edge", "?s", "?m"], ["reaches", "?m", "?t"]],
-  ["rule", ["in_cycle", "?n"], ["reaches", "?n", "?n"]],
-  ["rule", ["layer_violation", "?s", "?t", "?reason"], ["active_edge", "?s", "?t"], ["in_group", "?s", "?gs"], ["in_group", "?t", "?gt"], ["forbidden_edge", "?gs", "?gt", "?reason"]]
+  ["rel", "node", ["quote", ["str", "str", "str", "str"]]],
+  ["rel", "group", ["quote", ["str", "str", "str"]]],
+  ["rel", "member", ["quote", ["str", "str"]]],
+  ["rel", "edge", ["quote", ["str", "str", "str", "str", "str"]]],
+  ["rel", "forbidden_edge", ["quote", ["str", "str", "str"]]],
+  ["rel", "in_group", ["quote", ["str", "str"]]],
+  ["rel", "active_edge", ["quote", ["str", "str"]]],
+  ["rel", "reaches", ["quote", ["str", "str"]]],
+  ["rel", "in_cycle", ["quote", ["str"]]],
+  ["rel", "via_hop", ["quote", ["str", "str", "str"]]],
+  ["rel", "layer_violation", ["quote", ["str", "str", "str"]]],
+  ["rule", "in-group-direct", ["in_group", "?n", "?g"], ["member", "?n", "?g"]],
+  [
+    "rule",
+    "in-group-transitive",
+    ["in_group", "?n", "?parent"],
+    ["in_group", "?n", "?child"],
+    ["group", "?child", "?_", "?parent"],
+    ["when", ["not", ["=", "?parent", ["quote", ""]]]]
+  ],
+  [
+    "rule",
+    "active-edge-observed",
+    ["active_edge", "?s", "?t"],
+    ["edge", "?s", "?t", "?_", ["quote", "observed"], "?_"]
+  ],
+  [
+    "rule",
+    "active-edge-planned",
+    ["active_edge", "?s", "?t"],
+    ["edge", "?s", "?t", "?_", ["quote", "planned"], "?_"]
+  ],
+  [
+    "rule",
+    "via-hop-observed",
+    ["via_hop", "?s", "?v", "?t"],
+    ["edge", "?s", "?t", "?_", ["quote", "observed"], "?v"],
+    ["when", ["not", ["=", "?v", ["quote", ""]]]]
+  ],
+  [
+    "rule",
+    "reaches-direct",
+    ["reaches", "?s", "?t"],
+    ["active_edge", "?s", "?t"]
+  ],
+  [
+    "rule",
+    "reaches-transitive",
+    ["reaches", "?s", "?t"],
+    ["active_edge", "?s", "?m"],
+    ["reaches", "?m", "?t"]
+  ],
+  ["rule", "in-cycle-self-reach", ["in_cycle", "?n"], ["reaches", "?n", "?n"]],
+  [
+    "rule",
+    "layer-violation-active",
+    ["layer_violation", "?s", "?t", "?reason"],
+    ["active_edge", "?s", "?t"],
+    ["in_group", "?s", "?gs"],
+    ["in_group", "?t", "?gt"],
+    ["forbidden_edge", "?gs", "?gt", "?reason"]
+  ]
 ]
