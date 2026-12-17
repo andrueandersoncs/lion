@@ -1,0 +1,633 @@
+[
+  "begin",
+  [
+    "store/commit",
+    ["store/rev"],
+    {
+      "tab": ["quote", "dinner"],
+      "swap_nuts": false,
+      "cap_dining": false,
+      "require_fob": false
+    }
+  ],
+  ["rel", "dish", ["quote", ["str"]]],
+  ["rel", "contains", ["quote", ["str", "str"]]],
+  ["rel", "allergen", ["quote", ["str", "str"]]],
+  ["rel", "guest", ["quote", ["str"]]],
+  ["rel", "allergic", ["quote", ["str", "str"]]],
+  ["rel", "has_ingredient", ["quote", ["str", "str"]]],
+  ["rel", "unsafe_for", ["quote", ["str", "str"]]],
+  ["rel", "any_unsafe", ["quote", ["str"]]],
+  ["rel", "all_safe", ["quote", ["str"]]],
+  ["fact", "dish", ["quote", "Pesto Pasta"]],
+  ["fact", "contains", ["quote", "Pesto Pasta"], ["quote", "pesto"]],
+  ["fact", "contains", ["quote", "pesto"], ["quote", "pine nuts"]],
+  ["fact", "allergen", ["quote", "pine nuts"], ["quote", "tree nuts"]],
+  ["fact", "guest", ["quote", "Sam"]],
+  ["fact", "guest", ["quote", "Mia"]],
+  ["fact", "guest", ["quote", "Leo"]],
+  ["fact", "allergic", ["quote", "Sam"], ["quote", "tree nuts"]],
+  [
+    "rule",
+    "r-direct",
+    ["has_ingredient", "?d", "?x"],
+    ["contains", "?d", "?x"]
+  ],
+  [
+    "rule",
+    "r-chain",
+    ["has_ingredient", "?d", "?z"],
+    ["has_ingredient", "?d", "?y"],
+    ["contains", "?y", "?z"]
+  ],
+  [
+    "rule",
+    "r-allergy",
+    ["unsafe_for", "?d", "?p"],
+    ["has_ingredient", "?d", "?i"],
+    ["allergen", "?i", "?a"],
+    ["allergic", "?p", "?a"]
+  ],
+  [
+    "rule",
+    "r-any-unsafe",
+    ["any_unsafe", "?d"],
+    ["guest", "?p"],
+    ["unsafe_for", "?d", "?p"]
+  ],
+  [
+    "rule",
+    "r-all-safe",
+    ["all_safe", "?d"],
+    ["dish", "?d"],
+    ["not", ["any_unsafe", "?d"]]
+  ],
+  [
+    "fn",
+    [],
+    [
+      "let",
+      [
+        ["tab", ["store/get", ["quote", "tab"]]],
+        ["swapNuts", ["store/get", ["quote", "swap_nuts"]]],
+        ["capDining", ["store/get", ["quote", "cap_dining"]]],
+        ["requireFob", ["store/get", ["quote", "require_fob"]]],
+        [
+          "dinnerSafe",
+          ["=", ["truth", ["all_safe", ["quote", "Pesto Pasta"]]], "bel/T"]
+        ],
+        [
+          "whyRisk",
+          ["why", ["unsafe_for", ["quote", "Pesto Pasta"], ["quote", "Sam"]]]
+        ],
+        ["whySafe", ["why", ["all_safe", ["quote", "Pesto Pasta"]]]],
+        ["diningCap", ["if", "capDining", 450, 900]],
+        [
+          "budgetProof",
+          [
+            "prove",
+            {
+              "kind": ["quote", "lra"],
+              "sys": [
+                "list",
+                { "coeffs": ["list", -1, 0], "rhs": -3600 },
+                { "coeffs": ["list", 1, 0], "rhs": 4400 },
+                { "coeffs": ["list", 0, -1], "rhs": -400 },
+                { "coeffs": ["list", 0, 1], "rhs": "diningCap" },
+                {
+                  "coeffs": ["list", ["rat", 4, 5], -1],
+                  "rhs": 2400,
+                  "strict": true
+                }
+              ]
+            }
+          ]
+        ],
+        [
+          "budgetSafe",
+          ["=", ["get", "budgetProof", ["quote", "status"]], ["quote", "unsat"]]
+        ],
+        [
+          "budgetVerified",
+          [
+            "if",
+            "budgetSafe",
+            [
+              "get",
+              ["verify", ["get", "budgetProof", ["quote", "certId"]]],
+              ["quote", "ok"]
+            ],
+            false
+          ]
+        ],
+        [
+          "budgetModel",
+          ["if", "budgetSafe", ["quote", []], ["get", "budgetProof", ["quote", "model"]]]
+        ],
+        [
+          "lockCheck",
+          [
+            "check-system",
+            {
+              "kind": ["quote", "safety"],
+              "sys": {
+                "states": [
+                  "quote",
+                  [
+                    "inside_keys_table",
+                    "inside_keys_pocket",
+                    "outside_no_keys",
+                    "outside_with_keys",
+                    "outside_locked_safe",
+                    "LOCKED_OUT"
+                  ]
+                ],
+                "init": ["quote", ["inside_keys_table"]],
+                "step": {
+                  "inside_keys_table": [
+                    "quote",
+                    ["inside_keys_pocket", "outside_no_keys"]
+                  ],
+                  "inside_keys_pocket": [
+                    "quote",
+                    ["inside_keys_table", "outside_with_keys"]
+                  ],
+                  "outside_with_keys": [
+                    "quote",
+                    ["inside_keys_pocket", "outside_locked_safe"]
+                  ],
+                  "outside_locked_safe": ["quote", ["outside_with_keys"]],
+                  "outside_no_keys": [
+                    "if",
+                    "requireFob",
+                    ["quote", ["inside_keys_table"]],
+                    ["quote", ["inside_keys_table", "LOCKED_OUT"]]
+                  ],
+                  "LOCKED_OUT": ["quote", ["LOCKED_OUT"]]
+                }
+              },
+              "prop": [
+                "quote",
+                [
+                  "inside_keys_table",
+                  "inside_keys_pocket",
+                  "outside_no_keys",
+                  "outside_with_keys",
+                  "outside_locked_safe"
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          "lockSafe",
+          ["=", ["get", "lockCheck", ["quote", "status"]], ["quote", "safe"]]
+        ],
+        [
+          "lockVerified",
+          [
+            "if",
+            "lockSafe",
+            [
+              "get",
+              ["verify", ["get", "lockCheck", ["quote", "certId"]]],
+              ["quote", "ok"]
+            ],
+            false
+          ]
+        ],
+        [
+          "dinnerSource",
+          [
+            "if",
+            "dinnerSafe",
+            [
+              "quote",
+              "[\"begin\",\n  [\"fact\", \"contains\",\n    [\"quote\", \"Pesto Pasta\"], [\"quote\", \"pesto\"]],\n  [\"fact\", \"contains\",\n    [\"quote\", \"pesto\"], [\"quote\", \"sunflower seeds\"]],\n  [\"fact\", \"allergen\",\n    [\"quote\", \"pine nuts\"], [\"quote\", \"tree nuts\"]],\n  [\"fact\", \"allergic\",\n    [\"quote\", \"Sam\"], [\"quote\", \"tree nuts\"]],\n  [\"rule\", \"r-chain\", [\"has_ingredient\", \"?d\", \"?z\"],\n    [\"has_ingredient\", \"?d\", \"?y\"], [\"contains\", \"?y\", \"?z\"]],\n  [\"rule\", \"r-all-safe\", [\"all_safe\", \"?d\"],\n    [\"dish\", \"?d\"], [\"not\", [\"any_unsafe\", \"?d\"]]],\n  [\"why\", [\"all_safe\", [\"quote\", \"Pesto Pasta\"]]]]"
+            ],
+            [
+              "quote",
+              "[\"begin\",\n  [\"fact\", \"contains\",\n    [\"quote\", \"Pesto Pasta\"], [\"quote\", \"pesto\"]],\n  [\"fact\", \"contains\",\n    [\"quote\", \"pesto\"], [\"quote\", \"pine nuts\"]],\n  [\"fact\", \"allergen\",\n    [\"quote\", \"pine nuts\"], [\"quote\", \"tree nuts\"]],\n  [\"fact\", \"allergic\",\n    [\"quote\", \"Sam\"], [\"quote\", \"tree nuts\"]],\n  [\"rule\", \"r-chain\", [\"has_ingredient\", \"?d\", \"?z\"],\n    [\"has_ingredient\", \"?d\", \"?y\"], [\"contains\", \"?y\", \"?z\"]],\n  [\"rule\", \"r-allergy\", [\"unsafe_for\", \"?d\", \"?p\"],\n    [\"has_ingredient\", \"?d\", \"?i\"],\n    [\"allergen\", \"?i\", \"?a\"], [\"allergic\", \"?p\", \"?a\"]],\n  [\"why\", [\"unsafe_for\",\n    [\"quote\", \"Pesto Pasta\"], [\"quote\", \"Sam\"]]]]"
+            ]
+          ]
+        ],
+        [
+          "budgetSource",
+          [
+            "if",
+            "capDining",
+            [
+              "quote",
+              "[\"let\", [[\"pf\", [\"prove\", {\n  \"kind\": [\"quote\", \"lra\"],\n  \"sys\": [\"list\",\n    {\"coeffs\": [\"list\", -1, 0], \"rhs\": -3600},\n    {\"coeffs\": [\"list\",  1, 0], \"rhs\":  4400},\n    {\"coeffs\": [\"list\",  0, 1], \"rhs\":   450},\n    {\"coeffs\": [\"list\", [\"rat\", 4, 5], -1],\n     \"rhs\": 2400, \"strict\": true}\n  ]}]]],\n  [\"verify\", [\"get\", \"pf\", [\"quote\", \"certId\"]]]]"
+            ],
+            [
+              "quote",
+              "[\"let\", [[\"pf\", [\"prove\", {\n  \"kind\": [\"quote\", \"lra\"],\n  \"sys\": [\"list\",\n    {\"coeffs\": [\"list\", -1, 0], \"rhs\": -3600},\n    {\"coeffs\": [\"list\",  1, 0], \"rhs\":  4400},\n    {\"coeffs\": [\"list\",  0, 1], \"rhs\":   900},\n    {\"coeffs\": [\"list\", [\"rat\", 4, 5], -1],\n     \"rhs\": 2400, \"strict\": true}\n  ]}]]],\n  \"pf\"]"
+            ]
+          ]
+        ],
+        [
+          "lockSource",
+          [
+            "if",
+            "requireFob",
+            [
+              "quote",
+              "[\"check-system\", {\n  \"kind\": [\"quote\", \"safety\"],\n  \"sys\": {\n    \"init\": [\"quote\", [\"inside_keys_table\"]],\n    \"step\": {\n      \"inside_keys_table\":\n        [\"quote\", [\"inside_keys_pocket\", \"outside_no_keys\"]],\n      \"outside_no_keys\":\n        [\"quote\", [\"inside_keys_table\"]]\n    }\n  },\n  \"prop\": [\"quote\", [\"inside_keys_table\",\n    \"inside_keys_pocket\", \"outside_no_keys\",\n    \"outside_with_keys\", \"outside_locked_safe\"]]}]"
+            ],
+            [
+              "quote",
+              "[\"check-system\", {\n  \"kind\": [\"quote\", \"safety\"],\n  \"sys\": {\n    \"init\": [\"quote\", [\"inside_keys_table\"]],\n    \"step\": {\n      \"inside_keys_table\":\n        [\"quote\", [\"inside_keys_pocket\", \"outside_no_keys\"]],\n      \"outside_no_keys\":\n        [\"quote\", [\"inside_keys_table\", \"LOCKED_OUT\"]]\n    }\n  },\n  \"prop\": [\"quote\", [\"inside_keys_table\",\n    \"inside_keys_pocket\", \"outside_no_keys\",\n    \"outside_with_keys\", \"outside_locked_safe\"]]}]"
+            ]
+          ]
+        ],
+        [
+          "activePanel",
+          [
+            "if",
+            ["=", "tab", ["quote", "dinner"]],
+            [
+              "ui/split",
+              { "id": ["quote", "oracle-split"], "ratio": ["quote", "minmax(0, 1.1fr) minmax(0, 1fr)"] },
+              [
+                "ui/stack",
+                { "id": ["quote", "oracle-code-col"], "gap": ["quote", "xs"] },
+                [
+                  "ui/text",
+                  { "id": ["quote", "code-label"] },
+                  ["quote", "LIVE LION JSON · WFS DATALOG + WHY"]
+                ],
+                [
+                  "ui/code",
+                  { "id": ["quote", "live-code"], "lang": ["quote", "lion"] },
+                  "dinnerSource"
+                ]
+              ],
+              [
+                "ui/stack",
+                { "id": ["quote", "oracle-result-col"], "gap": ["quote", "sm"] },
+                [
+                  "ui/heading",
+                  { "level": 2 },
+                  ["quote", "Can everyone eat tonight's dinner?"]
+                ],
+                [
+                  "ui/text",
+                  {},
+                  [
+                    "quote",
+                    "Pesto Pasta for Sam (tree-nut allergy), Mia, and Leo."
+                  ]
+                ],
+                [
+                  "ui/badge",
+                  {
+                    "id": ["quote", "verdict"],
+                    "tone": ["if", "dinnerSafe", ["quote", "ok"], ["quote", "warn"]]
+                  },
+                  [
+                    "if",
+                    "dinnerSafe",
+                    ["quote", "Safe for everyone · Sam, Mia, Leo"],
+                    ["quote", "Allergy risk · Sam (pine nuts → tree nuts)"]
+                  ]
+                ],
+                [
+                  "ui/toggle",
+                  {
+                    "id": ["quote", "action-dinner"],
+                    "label": ["quote", "Swap pine nuts → sunflower seeds"],
+                    "checked": "swapNuts",
+                    "onChange": [
+                      "quote",
+                      [
+                        "begin",
+                        [
+                          "store/commit",
+                          ["store/rev"],
+                          { "swap_nuts": "value" }
+                        ],
+                        [
+                          "if",
+                          "value",
+                          [
+                            "begin",
+                            [
+                              "retract",
+                              "contains",
+                              ["quote", "pesto"],
+                              ["quote", "pine nuts"]
+                            ],
+                            [
+                              "fact",
+                              "contains",
+                              ["quote", "pesto"],
+                              ["quote", "sunflower seeds"]
+                            ]
+                          ],
+                          [
+                            "begin",
+                            [
+                              "retract",
+                              "contains",
+                              ["quote", "pesto"],
+                              ["quote", "sunflower seeds"]
+                            ],
+                            [
+                              "fact",
+                              "contains",
+                              ["quote", "pesto"],
+                              ["quote", "pine nuts"]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "if",
+                  "dinnerSafe",
+                  [
+                    "ui/why",
+                    {
+                      "id": ["quote", "oracle-why-safe"],
+                      "title": [
+                        "quote",
+                        "Derived by rule r-all-safe: no guest has an allergy conflict."
+                      ]
+                    },
+                    "whySafe",
+                    ["ui/text", {}, ["quote", "Pesto Pasta · Safe for Sam, Mia, Leo"]]
+                  ],
+                  [
+                    "ui/why",
+                    {
+                      "id": ["quote", "oracle-why-risk"],
+                      "title": [
+                        "quote",
+                        "3-hop trace: Pesto Pasta → pesto → pine nuts → tree nuts → Sam."
+                      ]
+                    },
+                    "whyRisk",
+                    ["ui/text", {}, ["quote", "Trace hidden allergen path"]]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["=", "tab", ["quote", "budget"]],
+              [
+                "ui/split",
+                { "id": ["quote", "oracle-split"], "ratio": ["quote", "minmax(0, 1.1fr) minmax(0, 1fr)"] },
+                [
+                  "ui/stack",
+                  { "id": ["quote", "oracle-code-col"], "gap": ["quote", "xs"] },
+                  [
+                    "ui/text",
+                    { "id": ["quote", "code-label"] },
+                    ["quote", "LIVE LION JSON · EXACT-Q LRA PROVE + VERIFY"]
+                  ],
+                  [
+                    "ui/code",
+                    { "id": ["quote", "live-code"], "lang": ["quote", "lion"] },
+                    "budgetSource"
+                  ]
+                ],
+                [
+                  "ui/stack",
+                  { "id": ["quote", "oracle-result-col"], "gap": ["quote", "sm"] },
+                  [
+                    "ui/heading",
+                    { "level": 2 },
+                    ["quote", "Can my monthly budget ever go negative?"]
+                  ],
+                  [
+                    "ui/text",
+                    {},
+                    [
+                      "quote",
+                      "Paycheck $3,600–$4,400, bills $2,400, 1/5 auto-saved, flexible spending $400–cap."
+                    ]
+                  ],
+                  [
+                    "ui/badge",
+                    {
+                      "id": ["quote", "verdict"],
+                      "tone": [
+                        "if",
+                        "budgetVerified",
+                        ["quote", "ok"],
+                        ["quote", "warn"]
+                      ]
+                    },
+                    [
+                      "if",
+                      "budgetVerified",
+                      ["quote", "Proved safe · Every valid month stays >= +$30"],
+                      ["quote", "Overdraft possible · Counterexample found"]
+                    ]
+                  ],
+                  [
+                    "ui/toggle",
+                    {
+                      "id": ["quote", "action-budget"],
+                      "label": ["quote", "Cap flexible spending at $450/mo"],
+                      "checked": "capDining",
+                      "onChange": [
+                        "quote",
+                        [
+                          "store/commit",
+                          ["store/rev"],
+                          { "cap_dining": "value" }
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "ui/proof",
+                    {
+                      "id": ["quote", "oracle-cert"],
+                      "title": ["quote", "Exact-Q LRA Budget Proof"],
+                      "valid": "budgetVerified",
+                      "summary": [
+                        "if",
+                        "budgetVerified",
+                        [
+                          "quote",
+                          "Verified Farkas certificate: zero overdrafts exist for any paycheck in [$3,600, $4,400]."
+                        ],
+                        [
+                          "concat",
+                          ["quote", "Tight month found: pay = $"],
+                          ["json/encode", ["nth", "budgetModel", 0]],
+                          ["quote", ", flexible = $"],
+                          ["json/encode", ["nth", "budgetModel", 1]],
+                          ["quote", " leaves you overdrawn after 1/5 savings + $2,400 bills."]
+                        ]
+                      ]
+                    },
+                    [
+                      "if",
+                      "budgetVerified",
+                      "budgetProof",
+                      {
+                        "proved": false,
+                        "counterexample": {
+                          "pay": ["nth", "budgetModel", 0],
+                          "flexible": ["nth", "budgetModel", 1]
+                        }
+                      }
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "ui/split",
+              { "id": ["quote", "oracle-split"], "ratio": ["quote", "minmax(0, 1.1fr) minmax(0, 1fr)"] },
+              [
+                "ui/stack",
+                { "id": ["quote", "oracle-code-col"], "gap": ["quote", "xs"] },
+                [
+                  "ui/text",
+                  { "id": ["quote", "code-label"] },
+                  ["quote", "LIVE LION JSON · TLA+ CHECK-SYSTEM + VERIFY"]
+                ],
+                [
+                  "ui/code",
+                  { "id": ["quote", "live-code"], "lang": ["quote", "lion"] },
+                  "lockSource"
+                ]
+              ],
+              [
+                "ui/stack",
+                { "id": ["quote", "oracle-result-col"], "gap": ["quote", "sm"] },
+                [
+                  "ui/heading",
+                  { "level": 2 },
+                  ["quote", "Can I ever lock myself out?"]
+                ],
+                [
+                  "ui/text",
+                  {},
+                  [
+                    "quote",
+                    "Smart front door with auto-lock while keys might still be on the hall table."
+                  ]
+                ],
+                [
+                  "ui/badge",
+                  {
+                    "id": ["quote", "verdict"],
+                    "tone": [
+                      "if",
+                      "lockVerified",
+                      ["quote", "ok"],
+                      ["quote", "warn"]
+                    ]
+                  },
+                  [
+                    "if",
+                    "lockVerified",
+                    ["quote", "Proved safe · 0 lockouts across all reachable states"],
+                    ["quote", "Lockout trace found · 2 steps to LOCKED_OUT"]
+                  ]
+                ],
+                [
+                  "ui/toggle",
+                  {
+                    "id": ["quote", "action-lock"],
+                    "label": ["quote", "Require key fob outside before auto-lock"],
+                    "checked": "requireFob",
+                    "onChange": [
+                      "quote",
+                      [
+                        "store/commit",
+                        ["store/rev"],
+                        { "require_fob": "value" }
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "ui/proof",
+                  {
+                    "id": ["quote", "oracle-cert"],
+                    "title": ["quote", "Smart-Lock State Safety Check"],
+                    "valid": "lockVerified",
+                    "summary": [
+                      "if",
+                      "lockVerified",
+                      [
+                        "quote",
+                        "Verified safety invariant: LOCKED_OUT is unreachable from every possible sequence of actions."
+                      ],
+                      [
+                        "quote",
+                        "Stepping outside without keys lets auto-lock fire and trap you outside."
+                      ]
+                    ]
+                  },
+                  [
+                    "if",
+                    "lockVerified",
+                    {
+                      "holds": true,
+                      "certId": ["get", "lockCheck", ["quote", "certId"]]
+                    },
+                    {
+                      "holds": false,
+                      "trace": ["get", "lockCheck", ["quote", "trace"]]
+                    }
+                  ]
+                ]
+              ]
+            ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "ui/tabs",
+        {
+          "id": ["quote", "oracle-tabs"],
+          "active": "tab",
+          "tabs": [
+            "list",
+            {
+              "id": ["quote", "dinner"],
+              "label": ["quote", "1. Rules + Why"],
+              "badge": ["if", "dinnerSafe", ["quote", "Safe"], ["quote", "Risk"]]
+            },
+            {
+              "id": ["quote", "budget"],
+              "label": ["quote", "2. Exact-Q Proofs"],
+              "badge": [
+                "if",
+                "budgetVerified",
+                ["quote", "Proved"],
+                ["quote", "Overdraft"]
+              ]
+            },
+            {
+              "id": ["quote", "lock"],
+              "label": ["quote", "3. State Safety"],
+              "badge": [
+                "if",
+                "lockVerified",
+                ["quote", "Safe"],
+                ["quote", "Lockout"]
+              ]
+            }
+          ],
+          "onChange": [
+            "quote",
+            ["store/commit", ["store/rev"], { "tab": "value" }]
+          ]
+        },
+        "activePanel"
+      ]
+    ]
+  ]
+]

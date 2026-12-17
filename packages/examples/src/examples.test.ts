@@ -57,6 +57,7 @@ const RUNNABLE_UI_EXAMPLES = [
   "consensus-liveness-refinement.json",
   "deploy-policy.json",
   "engineering-dev-graph.json",
+  "everyday-oracle.json",
   "governed-enterprise-ontology.json",
   "graph-as-code-agent-memory.json",
   "hardware-program.json",
@@ -278,6 +279,46 @@ describe("packages/examples canonical 5-in-1 verification", () => {
       true
     );
     expect(JSON.stringify(afterWf)).toContain("PROVED LIVE");
+
+    const oracleSession = createUiSession({ verify: "strict" });
+    const oracleInitial = await oracleSession.load(
+      loadExampleJson("everyday-oracle.json")
+    );
+    expect(isUiNode(oracleInitial)).toBe(true);
+    expect(JSON.stringify(oracleInitial)).toContain("Allergy risk");
+
+    const oracleDinnerSafe = await oracleSession.dispatch(
+      [
+        "begin",
+        ["store/commit", ["store/rev"], { swap_nuts: "value" }],
+        ["retract", "contains", ["quote", "pesto"], ["quote", "pine nuts"]],
+        ["fact", "contains", ["quote", "pesto"], ["quote", "sunflower seeds"]],
+      ],
+      true
+    );
+    expect(JSON.stringify(oracleDinnerSafe)).toContain("Safe for everyone");
+
+    const oracleBudget = await oracleSession.dispatch(
+      ["store/commit", ["store/rev"], { tab: "value" }],
+      "budget"
+    );
+    expect(JSON.stringify(oracleBudget)).toContain("Overdraft possible");
+    const oracleBudgetSafe = await oracleSession.dispatch(
+      ["store/commit", ["store/rev"], { cap_dining: "value" }],
+      true
+    );
+    expect(JSON.stringify(oracleBudgetSafe)).toContain("Proved safe");
+
+    const oracleLock = await oracleSession.dispatch(
+      ["store/commit", ["store/rev"], { tab: "value" }],
+      "lock"
+    );
+    expect(JSON.stringify(oracleLock)).toContain("Lockout trace found");
+    const oracleLockSafe = await oracleSession.dispatch(
+      ["store/commit", ["store/rev"], { require_fob: "value" }],
+      true
+    );
+    expect(JSON.stringify(oracleLockSafe)).toContain("0 lockouts");
   });
 });
 

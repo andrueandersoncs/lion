@@ -43,6 +43,18 @@ export const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
   {
     category: "Start here",
     description:
+      "Three everyday scenarios powered live by Lion's 5-in-1 kernel: transitive allergy rules with why, exact-rational monthly budget proofs (LRA + verify), and smart-lock lockout checking (check-system).",
+    exampleFile: "everyday-oracle.json",
+    group: "building-blocks",
+    id: "everyday-oracle",
+    shortTitle: "5-in-1 Everyday Oracle",
+    slug: "everyday-oracle.html",
+    summary: "Live 3-tab showcase: Rules + Why, Exact-Q Proofs, State Safety.",
+    title: "5-in-1 Everyday Oracle (Rules, Proofs & State Safety)",
+  },
+  {
+    category: "Building block",
+    description:
       "Explore a decision, inspect the rule, and change a fact to see who qualifies.",
     exampleFile: "approval-tasks.json",
     group: "building-blocks",

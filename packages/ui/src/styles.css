@@ -791,6 +791,8 @@
 }
 
 .lion-ui-why {
+  min-width: 0;
+  max-width: 100%;
   padding: 0.75rem 0.9rem;
   background: var(--lion-ui-surface-inset);
   border: 1px solid var(--lion-ui-border);
@@ -925,9 +927,12 @@
 }
 
 .lion-ui-why-panel {
-  min-width: min(30rem, 80vw);
+  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
   padding: 0.65rem 0.8rem;
   margin-top: 0.4rem;
+  overflow-x: auto;
   background: var(--lion-ui-surface-inset);
   border: 1px solid var(--lion-ui-border);
   border-radius: 8px;
@@ -1303,6 +1308,9 @@
   display: grid;
   grid-template-columns: var(--ui-split, minmax(0, 1fr) minmax(0, 1fr));
   align-items: start;
+}
+.lion-ui-split > * {
+  min-width: 0;
 }
 @media (max-width: 820px) {
   .lion-ui-split {

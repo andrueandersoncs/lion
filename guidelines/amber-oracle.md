@@ -12,9 +12,9 @@ That is the feeling to preserve on **lionlang.dev**. The setting borrows the sti
 
 ## What makes it Lion
 
-1. **The lion waits.** Give the face the center and enough darkness to see its silhouette. The distant mountains frame it. The name, one plain sentence and a working question follow. Keep Studio and Docs easy to find. Skip the boot sequence.
-2. **The visitor changes one fact.** A person who has never written Lisp can understand “Who can start work?” and try “Approve Bo’s task.” The payoff is seeing the answer change and being able to ask why.
-3. **The machine shows its reasoning.** Let the eyes catch the visitor’s attention, then let the text and proof explain what happened. A reader with all decoration hidden should still be able to understand and reverse the decision.
+1. **The lion waits.** Give the face the center and enough darkness to see its silhouette. The distant mountains frame it. The name, one plain sentence and a working 3-tab 5-in-1 Oracle terminal follow. Keep Studio and Docs easy to find. Skip the boot sequence.
+2. **The visitor sees live Lion JSON and flips one everyday fact.** Across three everyday tabs (*Can everyone eat tonight's dinner?*, *Can my monthly budget ever go negative?*, and *Can I ever lock myself out?*), Lion starts by catching a real multi-hop risk, exact-rational counterexample, or state-machine lockout trace. One click updates the visible Lion JSON live and re-runs the engine in the browser.
+3. **The machine shows its reasoning.** Let the eyes catch the visitor’s attention, then let the visible Lion JSON, formatted `why` tree, or verified proof certificate explain what happened. A reader with all decoration hidden should still be able to understand and reverse the decision.
 
 The owner chose this direction over a heraldic manuscript and a pixel-art adventure. Keep the sense of discovery. Leave coats of arms, quest dialogue and arcade scores in those other worlds.
 
@@ -34,19 +34,19 @@ Below the first screen, the examples, agents and packages read as chapters. Reus
 
 | Visitor action | Lion’s answer | Scene |
 | --- | --- | --- |
-| Arrive | Ana is ready. Bo’s task is pending. | Warm ivory eyes, no rays. Ana’s existing proof leaves the lion at rest. |
-| Open a row with **Why** | The facts stay the same. Bo’s explanation identifies the missing approval. | Where visible, the left constellation brightens for Ana and the right for Bo. The proof tree below the row carries the evidence. |
-| Approve Bo’s task | Lion derives readiness for Bo. Both people can start. | Teal eyes, rays and bright constellations, even with the proof closed. |
-| Undo approval | Only Ana can start again. | The eyes and rays return to rest. An open explanation may still light its constellation. |
+| Arrive (Tab 1 · Rules + Why) | Lion catches a 3-hop allergy risk (`Pesto Pasta → pesto → pine nuts → tree nuts → Sam`). | Warm ivory eyes, no rays. |
+| Open **Why** on Tab 1 | Expands the formatted causal derivation tree (`derived` → `given`). | Left constellation brightens while the risk trace is open; right brightens when safe. |
+| Swap pine nuts → sunflower seeds (or cap budget on Tab 2 / require key fob on Tab 3) | Live Lion JSON updates; Lion derives `all_safe` (`r-all-safe`), certifies `unsat` via `prove lra + verify`, or certifies `safe` via `check-system + verify`. | Teal eyes (`#a4ffeb`), subtle rays and bright constellations, even with details collapsed. |
+| Undo the toggle | Lion immediately catches the risk, overdraft counterexample, or lockout trace again. | Eyes and rays return to rest. |
 
-The important distinction is between **a request and a result**. The CSS watches `[data-ui-key="bo"] [data-why-node="derived"]`. A click, a checked input or a proof for Ana alone cannot earn the glow. The stars are a visual cue. The expandable derivation is the explanation. If you change the example, identify its equivalent proof and a convincing false positive before changing the selector.
+The important distinction is between **a request and a result**. The CSS watches `[data-ui-key="oracle-why-safe"] [data-why-node="derived"]` (Tab 1) and `[data-ui-key="oracle-cert"][data-proof-status="verified"]` (Tabs 2 & 3). A raw DOM click, a checked input, or a negative risk trace cannot earn the glow. The stars are a visual cue. The expandable derivation or verified certificate is the proof. If you change an example, identify its equivalent proof and a convincing false positive before changing the selector.
 
 ## Where to edit
 
 - [Page structure and copy](../packages/site-runtime/src/render-index.ts) and [shared navigation and catalog](../packages/site-runtime/src/site-catalog.ts). Keep the theme scoped to the landing page.
 - [Portrait and horizon](../packages/site-runtime/src/amber-oracle.ts). The portrait is preformatted text in a 107-character-wide box. Spaces are coordinates. Preserve line breaks, disable ligatures and keep the eye and glint spans aligned. The scene is decorative and ships in the initial HTML.
 - [Styles](../packages/site-runtime/static/styles.css). Search for `Amber Oracle`. Start with the existing variables on `.landing-page`. On a narrow screen the horizon can fall away. The face, question, answer and controls must fit.
-- [Task program](../packages/examples/approval-tasks.json) and [browser mount](../packages/site-runtime/static/script.js). The homepage and Studio share the executable example under decision `DEC-AUDIT-UX-004`. Keep one source for the facts, the rule and its explanation.
+- [Hero 5-in-1 program](../packages/examples/everyday-oracle.json) and [browser mount](../packages/site-runtime/static/script.js). The homepage and Studio share the executable example under decision `DEC-AUDIT-UX-004`. Keep one source for the live Lion JSON, the rules/proofs, and their explanations.
 - [Guide source](../docs-model/repo/guidelines.json). Edit the `amber-oracle` fact and run `bun run docs`. The guide, agent indexes and HTML are generated. Refresh the two reference images only after reviewing an intentional visual change.
 
 ## Review the change

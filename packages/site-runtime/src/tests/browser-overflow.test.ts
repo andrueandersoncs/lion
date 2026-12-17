@@ -185,7 +185,7 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
             await page.setViewportSize({ width: testWidth, height: 850 });
             await page.goto(baseUrl);
             const task = page.locator("#task-example");
-            await task.getByText("1 ready · Ana").waitFor();
+            await task.getByText("Allergy risk · Sam").waitFor();
             const portrait = page.locator(".oracle-lion");
             expect(
               await page
@@ -220,30 +220,100 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
               }, testWidth)
             ).toBe(true);
             const resting = await light();
-            const approve = task.getByRole("checkbox");
+            const action = task.getByRole("checkbox");
             // A control edit without a new proof cannot light the eyes.
-            await approve.evaluate((input) => {
+            await action.evaluate((input) => {
               Object.assign(input, { checked: true });
             });
-            expect(await approve.isChecked()).toBe(true);
+            expect(await action.isChecked()).toBe(true);
             expect(await light()).toBe(resting);
-            await approve.evaluate((input) => {
+            await action.evaluate((input) => {
               Object.assign(input, { checked: false });
             });
-            expect(await approve.isChecked()).toBe(false);
-            await approve.press("Space");
-            await task.getByText(/^2 ready.*Bo/).waitFor();
+            expect(await action.isChecked()).toBe(false);
+            await action.press("Space");
+            await task.getByText("Safe for everyone · Sam, Mia, Leo").waitFor();
             expect(await light()).not.toBe(resting);
-            await task.locator(".lion-ui-why-trigger").last().press("Enter");
-            await task
-              .getByText("Bo owns task 1. It is now approved.")
-              .waitFor();
-            expect(
-              await page.evaluate("document.documentElement.scrollWidth")
-            ).toBe(testWidth);
-            await approve.press("Space");
-            await task.getByText("1 ready · Ana").waitFor();
+            await task.locator(".lion-ui-why-trigger").first().press("Enter");
+            await task.getByText(/Derived by rule r-all-safe/).waitFor();
+            expect(await task.textContent()).not.toContain('"absentNegs"');
+            {
+              const scrollWidth = await page.evaluate(
+                "document.documentElement.scrollWidth"
+              );
+              const offenders =
+                scrollWidth === testWidth
+                  ? ""
+                  : await page.evaluate((vw) => {
+                      const out: string[] = [];
+                      const term = document.querySelector(".oracle-terminal");
+                      const tr = term?.getBoundingClientRect().right ?? vw;
+                      for (const el of document.querySelectorAll(
+                        ".oracle-terminal *"
+                      )) {
+                        const r = el.getBoundingClientRect();
+                        if (
+                          r.right > tr + 0.5 ||
+                          el.scrollWidth > el.clientWidth + 1
+                        ) {
+                          out.push(
+                            `${el.tagName.toLowerCase()}.${el.className || ""}[${el.getAttribute("data-ui-key") ?? ""}] l=${Math.round(r.left)} r=${Math.round(r.right)} cw=${el.clientWidth} sw=${el.scrollWidth} ox=${getComputedStyle(el).overflowX}`
+                          );
+                        }
+                      }
+                      return out.slice(0, 12).join("; ");
+                    }, testWidth);
+              expect(scrollWidth, offenders).toBe(testWidth);
+            }
+            await action.press("Space");
+            await task.getByText("Allergy risk · Sam").waitFor();
             expect(await light()).toBe(resting);
+
+            // Switch to Tab 2 (Exact-Q Proofs) and verify counterexample -> verified proof lights the eyes.
+            await task.getByRole("tab", { name: /Exact-Q Proofs/ }).click();
+            await task.getByText("Overdraft possible").waitFor();
+            expect(await light()).toBe(resting);
+            await task.getByRole("checkbox").press("Space");
+            await task.getByText(/Proved safe · Every valid month/).waitFor();
+            expect(await light()).not.toBe(resting);
+
+            // Switch to Tab 3 (State Safety) and verify lockout trace -> verified safe lights the eyes.
+            await task.getByRole("tab", { name: /State Safety/ }).click();
+            await task.getByText("Lockout trace found").waitFor();
+            expect(await light()).toBe(resting);
+            await task.getByRole("checkbox").press("Space");
+            await task
+              .getByText(/0 lockouts across all reachable states/)
+              .waitFor();
+            expect(await light()).not.toBe(resting);
+            {
+              const scrollWidth = await page.evaluate(
+                "document.documentElement.scrollWidth"
+              );
+              const offenders =
+                scrollWidth === testWidth
+                  ? ""
+                  : await page.evaluate((vw) => {
+                      const out: string[] = [];
+                      const term = document.querySelector(".oracle-terminal");
+                      const tr = term?.getBoundingClientRect().right ?? vw;
+                      for (const el of document.querySelectorAll(
+                        ".oracle-terminal *"
+                      )) {
+                        const r = el.getBoundingClientRect();
+                        if (
+                          r.right > tr + 0.5 ||
+                          el.scrollWidth > el.clientWidth + 1
+                        ) {
+                          out.push(
+                            `${el.tagName.toLowerCase()}.${el.className || ""}[${el.getAttribute("data-ui-key") ?? ""}] l=${Math.round(r.left)} r=${Math.round(r.right)} cw=${el.clientWidth} sw=${el.scrollWidth} ox=${getComputedStyle(el).overflowX}`
+                          );
+                        }
+                      }
+                      return out.slice(0, 12).join("; ");
+                    }, testWidth);
+              expect(scrollWidth, offenders).toBe(testWidth);
+            }
           }
         } finally {
           await page.close();
@@ -275,19 +345,19 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
             const root = page.locator(
               path === "/" ? "#task-example" : "#pg-preview"
             );
-            await root.getByText("1 ready · Ana").waitFor();
-            const bo = root.locator(".lion-ui-why-trigger").last();
-            await bo.press("Enter");
-            await root.getByText(/needs approval/).waitFor();
+            await root.getByText("Allergy risk · Sam").waitFor();
+            const whyTrigger = root.locator(".lion-ui-why-trigger").first();
+            await whyTrigger.press("Enter");
+            await root.getByText(/3-hop trace/).waitFor();
             expect(
               await page.evaluate("document.documentElement.scrollWidth")
             ).toBe(390);
             const control = root.getByRole("checkbox");
             await control.press("Space");
-            await root.getByText(/^2 ready.*Bo/).waitFor();
+            await root.getByText("Safe for everyone · Sam, Mia, Leo").waitFor();
             expect(await control.isChecked()).toBe(true);
             await control.press("Space");
-            await root.getByText("1 ready · Ana").waitFor();
+            await root.getByText("Allergy risk · Sam").waitFor();
           }
         } finally {
           await page.close();

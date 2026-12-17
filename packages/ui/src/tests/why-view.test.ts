@@ -23,7 +23,7 @@ import {
   fillHoleAtPointer,
   suggestHoleFillCandidates,
 } from "../hole-inspect.ts";
-import { lowerWhy, lowerWhyTree } from "../lower-proof.ts";
+import { lowerWhy, lowerWhyTree } from "../lower-why.ts";
 import type { DomElementVNode, DomVChild } from "../vdom.ts";
 import {
   approveChange,
@@ -260,6 +260,57 @@ describe("ui/why: the derivation view", () => {
         tail,
       ]);
       expect(explained !== undefined).toBe(last !== "sum");
+    }
+  );
+
+  it.prop(
+    "raw v2 core why() trees render given/derived/absent nodes cleanly instead of falling back to raw JSON",
+    { a: node, b: node },
+    ({ a, b }) => {
+      const kernel = createKernel({ fuelBudget: 50_000 });
+      const res = kernel.eval([
+        "begin",
+        ["rel", "edge", ["quote", ["str", "str"]]],
+        ["rel", "reach", ["quote", ["str", "str"]]],
+        ["fact", "edge", ["quote", a], ["quote", b]],
+        ["rule", "r-reach", ["reach", "?x", "?y"], ["edge", "?x", "?y"]],
+        {
+          absent: ["why", ["reach", ["quote", "z"], ["quote", a]]],
+          base: ["why", ["edge", ["quote", a], ["quote", b]]],
+          derived: ["why", ["reach", ["quote", a], ["quote", b]]],
+        },
+      ]);
+      expect(res.tag).toBe("ok");
+      if (res.tag !== "ok" || !isDataVal(res.value)) {
+        return;
+      }
+      const raw = valToJson(res.value) as Record<string, unknown>;
+      const baseView = asElement(lowerWhyTree(raw.base));
+      expect(baseView.dataset?.whyLeaf).toBe("given");
+      expect(JSON.parse(baseView.dataset?.whyAtom ?? "null")).toEqual([
+        "edge",
+        a,
+        b,
+      ]);
+
+      const derivedView = asElement(lowerWhyTree(raw.derived));
+      expect(derivedView.tag).toBe("details");
+      expect(derivedView.dataset?.whyNode).toBe("derived");
+      const allDerived = elementsOf(derivedView);
+      expect(allDerived.some((el) => el.dataset?.whyLeaf === "node")).toBe(
+        false
+      );
+      expect(
+        allDerived.some(
+          (el) =>
+            el.dataset?.whyLeaf === "given" &&
+            el.dataset?.whyAtom === JSON.stringify(["edge", a, b])
+        )
+      ).toBe(true);
+
+      const absentView = asElement(lowerWhyTree(raw.absent));
+      expect(absentView.dataset?.whyLeaf).toBe("absent");
+      expect(textOf(absentView)).toContain("absent");
     }
   );
 });

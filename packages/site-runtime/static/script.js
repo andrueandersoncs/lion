@@ -106,6 +106,18 @@ for (const button of document.querySelectorAll("[data-copy-text]")) {
 
 const starter = document.querySelector("#task-example");
 if (starter) {
+  const highlightLiveCode = () => {
+    for (const code of starter.querySelectorAll(
+      "code[data-highlight]:not([data-highlighted])"
+    )) {
+      code.dataset.highlighted = "1";
+      code.innerHTML = highlight(code.textContent ?? "");
+    }
+  };
+  new MutationObserver(highlightLiveCode).observe(starter, {
+    childList: true,
+    subtree: true,
+  });
   const version = new URL(import.meta.url).search;
   const { mountLionArtifact } = await import(
     `./lion-artifact-runtime.js${version}`
@@ -121,4 +133,5 @@ if (starter) {
         }),
     }
   );
+  highlightLiveCode();
 }

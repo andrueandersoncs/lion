@@ -360,7 +360,7 @@ const build = async () => {
       artifacts: ARTIFACT_SPECS,
       starter: JSON.parse(
         readFileSync(
-          join(REPOSITORY, "packages/examples/approval-tasks.json"),
+          join(REPOSITORY, "packages/examples/everyday-oracle.json"),
           "utf8"
         )
       ),

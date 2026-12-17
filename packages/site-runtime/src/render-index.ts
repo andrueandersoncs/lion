@@ -75,8 +75,11 @@ export const renderIndexHtml = ({
     <p class="oracle-intro">Five engines in one JSON Lisp. Write rules, prove properties, and trace every answer.</p>
     <div class="oracle-terminal">
       <script type="application/json" id="starter-program">${escapeScriptJson(starter)}</script>
-      <div id="task-example" aria-live="polite"><a href="artifacts/approval-tasks.html">Open the task example →</a></div>
-      <a href="playground.html?edit=1#preset=approval-tasks">Edit in Studio →</a>
+      <div id="task-example" aria-live="polite"><a href="artifacts/everyday-oracle.html">Open the 5-in-1 live example →</a></div>
+      <div class="oracle-terminal-foot">
+        <span class="oracle-terminal-note">Running live in your browser on <code>@lionlang/core</code> (0 runtime deps)</span>
+        <a href="playground.html?edit=1#preset=everyday-oracle">Edit in Studio →</a>
+      </div>
     </div>
     <div class="oracle-paths">
       <a href="docs.html">Read the docs</a>

@@ -7,7 +7,6 @@
     "packages/ui/src/geometry-scene.ts": 983,
     "packages/ui/src/graph-layout-ops.ts": 1011,
     "packages/ui/src/live-shell.ts": 955,
-    "packages/ui/src/lower-proof.ts": 617,
     "packages/ui/src/lower-ui.ts": 1542,
     "packages/ui/src/render-rich.ts": 2201,
     "packages/ui/src/static-viewer.ts": 928
