@@ -3,45 +3,45 @@
   [
     "fact",
     "doc_page",
-    [
-      "quote",
-      "why-json"
-    ],
-    [
-      "quote",
-      "explanation"
-    ],
+    ["quote", "why-json"],
+    ["quote", "explanation"],
     1,
+    ["quote", "Why programs are JSON"],
     [
       "quote",
-      "Why programs are JSON"
-    ],
-    [
-      "quote",
-      "What Lion gains by making every program a JSON value, what it costs, and how the evaluation rules make it work."
+      "What Lion gains by making every program a canonical JSON S-expression, how v2 evaluation rules eliminate ambiguity, and what trade-offs remain."
     ]
   ],
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "why-json"
-    ],
+    ["quote", "why-json"],
     1,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
         "name": "why-json-section-1",
         "program": [
           "ui/prose",
+          ["quote", {}],
           [
-            "quote",
-            {}
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Most languages ship a text grammar and a parser that turns source text into an abstract syntax tree before the evaluator can touch it. Lion drops the grammar and parser completely: a Lion program *is* the AST, authored as canonical JSON S-expressions (`[\"op\", ...args]`), and `@lionlang/core` walks it directly. This page explains why that architecture pays off, how v2 evaluation removes ambiguity, and what it costs."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              { "level": 2, "text": "Code that every system already speaks" }
+            ]
           ],
           [
             "ui/prose",
@@ -49,7 +49,8 @@
               "quote",
               {
                 "text": [
-                  "Most languages have a syntax of their own, and a parser that turns text into a tree the evaluator walks. Lion skips the syntax. A Lion program is already the tree, written as JSON, and the evaluator walks it directly. This page explains why that is worth doing, and what it costs."
+                  "JSON is the universal interchange format across modern infrastructure. Databases store it in JSONB or SQLite columns, HTTP and MCP carry it natively, Git diffs it cleanly, and every host language reads and writes it with zero extra dependencies. When programs are JSON, all of that machinery applies to rules, proofs, workflows, and policies too.",
+                  "This matters even more when programs write programs. An LLM, a policy builder, or a compiler pass can emit a Lion program as structured JSON validated by `lion check` with exact JSON Pointer diagnostics — no text grammar ambiguities, no operator precedence traps, and no string-escaping vulnerabilities."
                 ]
               }
             ]
@@ -60,7 +61,7 @@
               "quote",
               {
                 "level": 2,
-                "text": "Code that other systems can handle"
+                "text": "Homoiconicity with capability-gated eval"
               }
             ]
           ],
@@ -70,8 +71,7 @@
               "quote",
               {
                 "text": [
-                  "JSON is the one data format almost every system already speaks. Databases store it, HTTP carries it, queues pass it along, and every language can read and write it without a new library. When programs are JSON, all of that infrastructure works on programs too. A rule can live in a database row and be edited by an admin screen. A workflow can arrive in a request body. A diff of a program is a diff of JSON.",
-                  "It also matters for programs that write programs. A language model, a form builder, or another service can produce a Lion program by producing JSON, and a JSON schema can describe what it may produce. There is no grammar to get wrong and no string escaping to forget."
+                  "Like classic Lisp, code and data share one representation. `quote` freezes any JSON value as canonical data, collection primitives (`list`, `concat`, `get`, `set`, `map`, `filter`, `fold`) inspect or transform AST nodes, and `eval` runs synthesized JSON expressions. Unlike classic Lisp, dynamic `eval` is gated behind the explicit `\"eval\"` capability — strictly excluded from pure rules, proofs, and replays so untrusted data can never escalate into arbitrary code execution."
                 ]
               }
             ]
@@ -80,10 +80,7 @@
             "ui/heading",
             [
               "quote",
-              {
-                "level": 2,
-                "text": "Code is data, so data can become code"
-              }
+              { "level": 2, "text": "Canonical v2 evaluation rules" }
             ]
           ],
           [
@@ -92,28 +89,7 @@
               "quote",
               {
                 "text": [
-                  "Lisp's old idea is that code and data share one shape, so a program can build and inspect programs with the same tools it uses on any list. Lion inherits this, which is why it is called a Lisp. A program is a list; [`quote`](#form-quote) holds one without running it, list functions take it apart and put it together, and [`eval`](#form-eval) runs the result. The [how-to guide on code as data](#code-as-data) shows this in practice, and the graph editor relies on it: it edits the JSON tree and nothing else."
-                ]
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "level": 2,
-                "text": "How JSON becomes code"
-              }
-            ]
-          ],
-          [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "text": [
-                  "Every JSON value has to mean something when evaluated, and Lion's rules are chosen so that the common case needs no ceremony:"
+                  "Lion enforces one canonical form per concept across its 28 special forms and 50 primitives, with strict JSON-to-value rules:"
                 ]
               }
             ]
@@ -124,34 +100,61 @@
               "quote",
               {
                 "items": [
-                  "Numbers, booleans, and `null` mean themselves, so plain data is a valid program.",
-                  "Records evaluate their values and keep their keys, so a record is both a data structure and a way to return several results at once.",
-                  "Arrays are calls, because calls are the heart of a Lisp, and an array is the only JSON shape with an obvious first element.",
-                  "Strings are the one compromise. JSON has no separate type for names, so a string is a name when something is bound to it and text otherwise."
+                  "**Numbers, booleans, and `null`**: evaluate to themselves. Numbers are represented internally as arbitrary-precision exact rationals (`[\"rat\", num, den]`), eliminating IEEE-754 floating-point drift across arithmetic, rules, and proofs.",
+                  "**Records (JSON objects)**: evaluate every field value and canonicalize keys in Unicode code-point order (first-write-wins deduplication). Two semantically equal records always hash identically under `sha256` and `prolly-root`.",
+                  "**Arrays**: non-empty arrays invoke a special form, primitive, closure, host function, or one-shot effect resumption; the empty array `[]` evaluates to the empty list.",
+                  "**Bare strings are always symbols**: in expression position, a bare string names a lexical binding, primitive, bilattice constant (`bel/T`, `bel/F`, `bel/U`, `bel/C`), or logic variable (`\"?x\"`, `\"?_\"`) inside logic forms. An unbound bare string fails immediately with `Unbound symbol` — literal text always uses `[\"quote\", \"...\"]`."
                 ]
               }
             ]
-          ],
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "why-json"],
+    2,
+    ["quote", "example"],
+    [
+      "quote",
+      {
+        "name": "Code as canonical data",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"expr\",\n      [\n        \"concat\",\n        [\n          \"quote\",\n          [\n            \"+\"\n          ]\n        ],\n        [\n          \"list\",\n          [\n            \"rat\",\n            1,\n            10\n          ],\n          [\n            \"rat\",\n            2,\n            10\n          ]\n        ]\n      ]\n    ]\n  ],\n  {\n    \"exactSum\": [\n      \"eval\",\n      \"expr\"\n    ],\n    \"equalsThreeTenths\": [\n      \"=\",\n      [\n        \"eval\",\n        \"expr\"\n      ],\n      [\n        \"rat\",\n        3,\n        10\n      ]\n    ],\n    \"canonicalKeys\": [\n      \"keys\",\n      {\n        \"z\": 1,\n        \"a\": 2\n      }\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "why-json"],
+    3,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "why-json-section-3",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          ["ui/heading", ["quote", { "level": 2, "text": "What it costs" }]],
           [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "The full rules are in [Evaluation rules](#evaluation-rules)."
+                  "Requiring `[\"quote\", \"...\"]` for literal text makes hand-typed strings more verbose than in surface-syntax languages, and JSON itself has no inline comment syntax.",
+                  "That verbosity buys determinism and safety: a typo in a variable name can never silently evaluate as a string literal, every program has a single unambiguous canonical tree, and tooling (such as `lion fmt`, `lion check`, and Factory Studio's semantic graph inspector) renders structure without custom parsers."
                 ]
               }
             ]
           ],
           [
             "ui/heading",
-            [
-              "quote",
-              {
-                "level": 2,
-                "text": "What it costs"
-              }
-            ]
+            ["quote", { "level": 2, "text": "Why not embed JavaScript?" }]
           ],
           [
             "ui/prose",
@@ -159,29 +162,8 @@
               "quote",
               {
                 "text": [
-                  "The string compromise is the main cost. A string in your data that happens to match a bound name, such as `\"number/add\"`, evaluates to that function, and a list in your data is a call. `quote` is the way out, and the reason snapshots quote such strings when they save a database. Namespacing every library name with a `/` makes accidental matches rare.",
-                  "JSON is also more verbose than a syntax designed for people, and it has no comments. Lion leans on tools for this: the graph editor shows the tree with each form labeled and each string read as a name, a logic variable, or data, and records can carry descriptions alongside code. For programs that machines write and people review, the trade is usually worth it."
-                ]
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "level": 2,
-                "text": "Why not just use JavaScript?"
-              }
-            ]
-          ],
-          [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "text": [
-                  "A host language like JavaScript can do everything Lion can, but its programs are text that must be parsed, and running untrusted JavaScript means trusting it with everything the host can reach. A Lion program can only call what its environment binds. The host decides exactly which functions a program may use, so a program from a database, a user, or a model is as safe as the environment it runs in."
+                  "Executing untrusted JavaScript means fighting ambient globals, prototype chains, non-terminating loops, and IEEE-754 floating-point edge cases. A Lion kernel runs with zero runtime dependencies over an explicit `CapInterface`, a cooperative `FuelMeter`, and uncatchable steering outcomes (`wait`, `outOfFuel`, `blocked`). The host chooses every capability and step limit, and the exact same JSON program evaluates identically in Bun, Node, or a browser Web Worker.",
+                  "To explore the canonical forms and primitives, see [Special forms](#special-forms) and [Standard library](#standard-library). To embed the kernel from host code, read [Run Lion from TypeScript](#run-from-typescript); for the full five-engine design, continue to [Unified mathematical kernel](#unified-mathematical-kernel)."
                 ]
               }
             ]

@@ -1,10 +1,9 @@
 /**
- * Verified pure example speed budget and staggered retry timing kernel for @lionlang/site-runtime.
+ * Pure example speed budget and staggered retry timing kernel for @lionlang/site-runtime.
  *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] effectiveExampleMs agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] effectiveExampleMs never exceeds wallMs and preserves hung wallMs above HARD_WALL_EXAMPLE_MS (proved: true, proof/valid?: true)
- * - [prove] slowExampleRetryDelayMs is always at least 150ms and strictly increasing for non-negative attempts (proved: true, proof/valid?: true)
+ * Verified invariants:
+ * - effectiveExampleMs agrees with its boundary cases, never exceeds wallMs, and preserves hung wallMs above HARD_WALL_EXAMPLE_MS
+ * - slowExampleRetryDelayMs is always at least 150ms and strictly increasing for non-negative attempts
  */
 
 /** Hard wall-clock ceiling so genuinely hung examples fail even if idle on CPU. */

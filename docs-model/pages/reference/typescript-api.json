@@ -5,11 +5,11 @@
     "doc_page",
     ["quote", "typescript-api"],
     ["quote", "reference"],
-    9,
+    3,
     ["quote", "TypeScript API"],
     [
       "quote",
-      "The unified zero-dependency exports of @lionlang/core and @lionlang/typesafe-ai for host applications."
+      "Single-entrypoint zero-dependency TypeScript API for @lionlang/core@0.29.0 (201 exports) and outer workspace packages."
     ]
   ],
   [
@@ -21,7 +21,7 @@
     [
       "quote",
       {
-        "name": "typescript-api-section-1",
+        "name": "typescript-api-kernel",
         "program": [
           "ui/prose",
           ["quote", {}],
@@ -31,7 +31,7 @@
               "quote",
               {
                 "text": [
-                  "`@lionlang/core` is a pure strict TypeScript, zero-runtime-dependency package exporting all five mathematical engines from a single entrypoint (`@lionlang/core`). Every evaluation returns a synchronous, discriminated `Outcome<RuntimeVal, string>` (`ok`, `err`, `wait`, `outOfFuel`, `blocked`). See [Run Lion from TypeScript](#run-from-typescript)."
+                  "`@lionlang/core` (`0.29.0`) is a pure strict TypeScript package with zero runtime dependencies and zero self-hosting. All five mathematical engines export from one canonical entrypoint (`@lionlang/core`, 201 exports matching `api_spec/v2`). Every evaluation returns a synchronous, discriminated `Outcome<T, string>` (`ok`, `err`, `wait`, `outOfFuel`, `blocked`). See [Run from TypeScript](#run-from-typescript)."
                 ]
               }
             ]
@@ -41,10 +41,10 @@
             [
               "quote",
               {
-                "level": 2,
-                "id": "api-evaluate",
+                "id": "tsapi-session",
                 "inline": true,
-                "text": "Kernel & Evaluation (`@lionlang/core`)"
+                "level": 2,
+                "text": "Kernel sessions, evaluation & capabilities (`@lionlang/core`)"
               }
             ]
           ],
@@ -56,32 +56,39 @@
                 "inline": true,
                 "items": [
                   {
-                    "label": "`createKernel(options?)`",
-                    "value": [
-                      "Creates a stateful 5-in-1 `KernelSession` (`{ env, state, eval }`) preloaded with all 50 canonical primitives (`PRIM_NAMES`), `bel/T`, `bel/F`, `bel/U`, `bel/C`, and optional host `bindings` plus `fuelBudget`."
-                    ],
-                    "entry": "createKernel"
+                    "entry": "createKernel",
+                    "label": "`createKernel(opts?)`",
+                    "value": "Creates a stateful 5-in-1 `KernelSession` (`{ env, state, eval }`) preloaded with all 50 `PRIM_NAMES`, `bel/T`, `bel/F`, `bel/U`, `bel/C`, optional host `bindings`, and optional `fuelBudget` (default `100_000`)."
                   },
                   {
-                    "label": "`evaluate(expr, env?, state?)`",
-                    "value": [
-                      "Evaluates a standalone canonical JSON S-expression in a fresh 5-in-1 kernel session and returns `Outcome<RuntimeVal, string>`."
-                    ],
-                    "entry": "evaluate"
+                    "entry": "evaluate",
+                    "label": "`evaluate(expr, env?, state?)` / `runEval(expr, env?, state?)`",
+                    "value": "Evaluates a canonical JSON S-expression to a 5-way `Outcome<RuntimeVal, string>` using `defaultEnv()` and a fresh `KernelState` when omitted."
                   },
                   {
+                    "entry": "runIncomplete",
                     "label": "`runIncomplete(expr, env?, state?)`",
-                    "value": [
-                      "Evaluates a program containing typed holes (`[\"hole\", label]`), returning `{ complete, holes, outcome }` with every hole's structural path, JSON pointer, and lexical scope."
-                    ],
-                    "entry": "runIncomplete"
+                    "value": "Partially evaluates a program containing typed holes (`[\"hole\", label]`), returning `{ complete, holes, outcome }` with every hole's structural path, RFC 6901 pointer, and lexical scope."
                   },
                   {
-                    "label": "`makeHostFn(name, fn)`",
-                    "value": [
-                      "Wraps a synchronous TypeScript callback `(args, state) => Outcome<RuntimeVal, string>` into a `RuntimeVal` host binding for `createKernel({ bindings })`."
-                    ],
-                    "entry": "makeHostFn"
+                    "entry": "makeHostFn",
+                    "label": "`makeHostFn(name, fn, requiredCap?)`",
+                    "value": "Wraps a synchronous TypeScript callback `(args, state) => Outcome<RuntimeVal, string>` as a capability-gated `RuntimeVal` host binding for `createKernel({ bindings })`."
+                  },
+                  {
+                    "entry": "Outcome",
+                    "label": "`ok`, `err`, `wait`, `outOfFuel`, `blocked`, `isSteering`, `bindOutcome`, `catchOutcome`",
+                    "value": "Pure discriminated outcome constructors and combinators. `catchOutcome` handles `err` only and never swallows steering signals (`wait`, `outOfFuel`, `blocked`)."
+                  },
+                  {
+                    "entry": "HOST_INTERFACE",
+                    "label": "`HOST_INTERFACE`, `RULE_SAFE_INTERFACE`, `PURE_RULE_INTERFACE`, `attenuate`, `requireCap`, `createFuel`, `tickFuel`, `runLinear`, `makeOneShotResume`, `makeThunk`, `forceThunk`",
+                    "value": "Fibered capability attenuation, cooperative fuel metering, one-shot linear algebraic effect execution, and cycle-detecting lazy thunks."
+                  },
+                  {
+                    "entry": "SPECIAL_FORM_NAMES",
+                    "label": "`SPECIAL_FORM_NAMES`, `PRIM_NAMES`, `FIXED_ARITY`, `defaultEnv`, `KernelState`",
+                    "value": "Authoritative runtime registries of the 28 canonical special forms, 50 canonical primitives, fixed-arity table, default environment builder, and mutable kernel state container."
                   }
                 ],
                 "variant": "entries"
@@ -101,7 +108,7 @@
     [
       "quote",
       {
-        "code": "import { createKernel, isDataVal, valToJson } from \"@lionlang/core\";\n\nconst kernel = createKernel();\nkernel.eval([\n  \"begin\",\n  [\"rel\", \"edge\", [\"quote\", [\"str\", \"str\"]]],\n  [\"rel\", \"path\", [\"quote\", [\"str\", \"str\"]]],\n  [\"fact\", \"edge\", [\"quote\", \"a\"], [\"quote\", \"b\"]],\n  [\"fact\", \"edge\", [\"quote\", \"b\"], [\"quote\", \"c\"]],\n  [\"rule\", \"r-base\", [\"path\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\"rule\", \"r-step\", [\"path\", \"?x\", \"?z\"], [\"path\", \"?x\", \"?y\"], [\"edge\", \"?y\", \"?z\"]]\n]);\nconst out = kernel.eval([\"query\", [\"path\", [\"quote\", \"a\"], \"?to\"]]);\nif (out.tag === \"ok\" && isDataVal(out.value)) {\n  console.log(valToJson(out.value)); // [{ \"?to\": \"b\" }, { \"?to\": \"c\" }]\n}",
+        "code": "import { createKernel, isDataVal, valToJson } from \"@lionlang/core\";\n\nconst kernel = createKernel({ fuelBudget: 50_000 });\nkernel.eval([\n  \"begin\",\n  [\"rel\", \"edge\", [\"quote\", [\"str\", \"str\"]]],\n  [\"rel\", \"path\", [\"quote\", [\"str\", \"str\"]]],\n  [\"fact\", \"edge\", [\"quote\", \"a\"], [\"quote\", \"b\"]],\n  [\"fact\", \"edge\", [\"quote\", \"b\"], [\"quote\", \"c\"]],\n  [\"rule\", \"r-base\", [\"path\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\"rule\", \"r-step\", [\"path\", \"?x\", \"?z\"], [\"path\", \"?x\", \"?y\"], [\"edge\", \"?y\", \"?z\"]]\n]);\n\nconst out = kernel.eval([\"query\", [\"path\", [\"quote\", \"a\"], \"?to\"]]);\nif (out.tag === \"ok\" && isDataVal(out.value)) {\n  console.log(valToJson(out.value)); // [{ \"?to\": \"b\" }, { \"?to\": \"c\" }]\n}",
         "lang": "ts"
       }
     ]
@@ -115,7 +122,7 @@
     [
       "quote",
       {
-        "name": "typescript-api-section-3",
+        "name": "typescript-api-values-logic",
         "program": [
           "ui/prose",
           ["quote", {}],
@@ -124,10 +131,10 @@
             [
               "quote",
               {
-                "level": 2,
-                "id": "api-database",
+                "id": "tsapi-values-wire",
                 "inline": true,
-                "text": "Datalog+- Engine & Snapshots"
+                "level": 2,
+                "text": "Canonical values, rationals, bilattice, wire format & schemas"
               }
             ]
           ],
@@ -139,18 +146,29 @@
                 "inline": true,
                 "items": [
                   {
-                    "label": "`DatalogEngine`",
-                    "value": [
-                      "Three-valued Well-Founded Semantics Datalog+- engine with CALM Z-set base facts, Skolem chase (`exists`), EGD congruence closure, `why()` provenance, and `emitWfsCert()`."
-                    ],
-                    "entry": "DatalogEngine"
+                    "entry": "Val",
+                    "label": "`V_NULL`, `V_TRUE`, `V_FALSE`, `vBool`, `vRat`, `vStr`, `vArr`, `vObj`, `vAdt`, `vUnknown`, `vHole`, `vBel`",
+                    "value": "Canonical immutable data constructors paired with `valEq`, `valCmp`, `valKey`, `canonVal`, `canonFields`, `keyCmp`, `containsHole`, `isDataVal`, and `expectData`."
                   },
                   {
-                    "label": "`saveDatabase(db)` / `loadDatabase(expr)` / `snapshotDatabase(db)`",
-                    "value": [
-                      "Serialize a `DatalogEngine` to a canonical `[\"begin\", ...]` program, reload it into a fresh engine, or compute a structural summary with its SHA-256 Prolly Merkle root."
-                    ],
-                    "entry": "saveDatabase"
+                    "entry": "rat",
+                    "label": "`rat`, `parseRational`, `ratFromNumber`, `ratAdd`, `ratSub`, `ratMul`, `ratDiv`, `ratCmp`, `ratToString`, `RAT_ZERO`, `RAT_ONE`",
+                    "value": "Exact `BigInt` rational arithmetic reduced by `gcdBigInt` with zero floating-point drift."
+                  },
+                  {
+                    "entry": "Bel",
+                    "label": "`BEL_T`, `BEL_F`, `BEL_U`, `BEL_C`, `belAnd`, `belOr`, `belNot`, `belJoinK`, `belMeetK`, `belLeT`, `belLeK`, `belCertifies`, `belConsistent`",
+                    "value": "Four-valued Belnap-Dunn epistemic bilattice operations shared across Lisp expressions, WFS Datalog+-, and proof verdicts."
+                  },
+                  {
+                    "entry": "encodeWire",
+                    "label": "`valFromJson`, `valToJson`, `encodeWire`, `decodeWire`, `stringifyWire`, `parseWire`, `canonicalSortedJson`, `formatLionProgram`",
+                    "value": "Lossless, collision-safe JSON wire codec preserving exact rationals (`$rat`), ADTs (`$adt`), unknowns (`$unknown`), holes (`$hole`), and bilattice values (`$bel`), escaping records with reserved `$`-keys inside `{\"$escaped\": ...}`."
+                  },
+                  {
+                    "entry": "fits",
+                    "label": "`fits`, `fitsRow`, `parseSchemaVal`, `schemaIncludes`, `schemaToJson`, `defaultLiteralForSchema`",
+                    "value": "Single canonical Value-as-Schema membership, semantic subtyping, JSON serialization, and default-value synthesis."
                   }
                 ],
                 "variant": "entries"
@@ -162,10 +180,10 @@
             [
               "quote",
               {
-                "level": 2,
-                "id": "api-function",
+                "id": "tsapi-datalog",
                 "inline": true,
-                "text": "Host Functions, Values & Wire Codecs"
+                "level": 2,
+                "text": "Datalog+- engine, CALM Z-sets & snapshots"
               }
             ]
           ],
@@ -177,33 +195,51 @@
                 "inline": true,
                 "items": [
                   {
-                    "label": "`valFromJson(x)` / `valToJson(v)` / `encodeWire(v)` / `decodeWire(x)`",
-                    "value": [
-                      "Convert between plain JSON values and Lion's canonical `Val` algebra (preserving exact rationals, ADTs, holes, unknowns, and 4-valued `Bel` truths losslessly)."
-                    ],
-                    "entry": "encodeWire"
+                    "entry": "DatalogEngine",
+                    "label": "`DatalogEngine` / `CongruenceEngine`",
+                    "value": "Three-valued Well-Founded Semantics engine with CALM Z-set base facts, existential Skolem chase (`ftSkolem`, `skolemDepth`, `isRigidConstant`), EGD congruence closure, `why()` provenance, `isCalmMonotone()`, and `emitWfsCert()`."
                   },
                   {
-                    "label": "`fits(val, schema)` / `schemaIncludes(sub, sup)`",
-                    "value": [
-                      "Single canonical Value-as-Schema membership and subtyping relations shared across plain expressions, `match`, and relation schemas."
-                    ],
-                    "entry": "fits"
+                    "entry": "zAdd",
+                    "label": "`zZero`, `zSingle`, `zFromEntries`, `zAdd`, `zSub`, `zNeg`, `zScale`, `zJoin`, `zJoinDelta`, `zMerge3`, `zDistinctPos`",
+                    "value": "Exact `BigInt`-weighted Z-set algebra backing incremental Datalog+- deltas and retractions."
+                  },
+                  {
+                    "entry": "saveDatabase",
+                    "label": "`saveDatabase(db)` / `loadDatabase(expr, opts?)` / `snapshotDatabase(db)`",
+                    "value": "Round-trips a `DatalogEngine` to and from a canonical `[\"begin\", ...]` program, or computes a `DatabaseSnapshot` with version, counts, CALM status, and SHA-256 Prolly Merkle root."
                   }
                 ],
                 "variant": "entries"
               }
             ]
-          ],
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "typescript-api"],
+    4,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "typescript-api-proofs-storage-packages",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
           [
             "ui/heading",
             [
               "quote",
               {
-                "level": 2,
-                "id": "api-analyze",
+                "id": "tsapi-proofs-temporal",
                 "inline": true,
-                "text": "Static Analysis, Proofs, Temporal & Storage"
+                "level": 2,
+                "text": "Proof kernel, solvers, temporal checkers, analysis & storage"
               }
             ]
           ],
@@ -215,32 +251,29 @@
                 "inline": true,
                 "items": [
                   {
-                    "label": "`analyze(expr)` / `lint(expr)` / `extractHoles(expr)` / `fillHoleAtPointer(expr, ptr, val)`",
-                    "value": [
-                      "Static AST analysis, semantic tree projection, JSON-pointer diagnostics, effect-tier classification, and typed-hole extraction/refinement."
-                    ],
-                    "entry": "analyze"
+                    "entry": "verifyProof",
+                    "label": "`verifyProof(cert, claim)` / `checkProof` / 9 individual checkers",
+                    "value": "Tiny De Bruijn proof verifier (`checkWfsCert`, `checkRupCert`, `checkFarkasSplitCert`, `checkCongCert`, `checkCongConflictCert`, `checkSosCert`, `checkFinInvariant`, `checkFinRanking`, `checkFinRefinement`). See [Prove and verify](#prove-and-verify)."
                   },
                   {
-                    "label": "`verifyProof(cert, claim)` / `solveSat` / `solveLRA` / `solveLIA` / `solveSOS`",
-                    "value": [
-                      "The 9-primitive De Bruijn proof kernel and untrusted exact solvers for propositional SAT (RUP), exact-Q linear arithmetic (Farkas/LIA), and polynomial SOS."
-                    ],
-                    "entry": "verifyProof"
+                    "entry": "solveSat",
+                    "label": "`solveSat`, `solveLRA`, `solveLIA`, `solveSOS`, `solveSmt`",
+                    "value": "Untrusted exact solvers producing certificates independently checked by `verifyProof`: CDCL SAT (RUP), exact-Q simplex/Farkas (LRA), branch-and-bound integer cuts (LIA), polynomial SOS, and Nelson-Oppen DPLL(T) SMT."
                   },
                   {
-                    "label": "`checkSafety` / `checkFairLiveness` / `checkRefinement` / `checkSymmetrySafety` / `findDistinguishingProbe`",
-                    "value": [
-                      "TLA+ state-machine safety, Tarjan SCC WF/SF fair liveness, stuttering refinement, safety-only symmetry, and Decision #10 minimax probe selection."
-                    ],
-                    "entry": "checkSafety"
+                    "entry": "checkSafety",
+                    "label": "`checkSafety`, `checkSymbolicSafety`, `checkFairLiveness`, `checkRefinement`, `checkSymmetrySafety`, `findDistinguishingProbe`",
+                    "value": "Finite-state and symbolic TLA+ safety, Tarjan SCC `WF`/`SF` fair liveness, stuttering refinement, safety-only symmetry quotients, and minimax active disambiguation."
                   },
                   {
-                    "label": "`VersionedStore` / `BitemporalStore` / `prollyRoot` / `mergeKv3`",
-                    "value": [
-                      "Layer-B OCC key-value store, bitemporal `(tx, valid)` log with physical excision and audit trail, history-independent SHA-256 Prolly roots, and 3-way merge."
-                    ],
-                    "entry": "VersionedStore"
+                    "entry": "analyze",
+                    "label": "`analyze`, `lint`, `flattenAnalysis`, `extractHoles`, `fillHoleAtPointer`, `pathToPointer`, `lionProgramJsonSchema`",
+                    "value": "Static AST analysis, JSON-pointer diagnostics, immutable hole filling, effect-tier classification, and Draft 2020-12 JSON Schema generation for constrained decoding."
+                  },
+                  {
+                    "entry": "VersionedStore",
+                    "label": "`VersionedStore`, `BitemporalStore`, `OverlayStore`, `prollyRoot`, `mergeKv3`, `sha256Hex`",
+                    "value": "Layer-B optimistic-concurrency KV store, bitemporal `(tx, valid)` log with physical excision and audit trail, transactional overlays, history-independent SHA-256 Prolly Merkle roots, and 3-way record merge. See [Storage and history](#storage-and-history)."
                   }
                 ],
                 "variant": "entries"
@@ -252,20 +285,63 @@
             [
               "quote",
               {
-                "level": 2,
-                "id": "api-typesafe",
+                "id": "tsapi-packages",
                 "inline": true,
-                "text": "`@lionlang/typesafe-ai`"
+                "level": 2,
+                "text": "Outer workspace packages"
               }
             ]
           ],
           [
-            "ui/prose",
+            "ui/table",
             [
               "quote",
               {
-                "text": [
-                  "Provides the algebraic-effect host bridge connecting Lion programs to TypeSafe AI's Jev judgment primitives and Understudy shadow-distillation proxy. See [Ask AI models](#ask-ai-models)."
+                "columns": ["Package", "Primary exports & role"],
+                "inline": true,
+                "rows": [
+                  {
+                    "cells": [
+                      "`@lionlang/store` (and `./browser`)",
+                      "Byte-level `ObjectStore` adapters (`FsObjectStore`, `SqliteObjectStore`, `SqlObjectStore`, `S3ObjectStore`, `HttpObjectStore`, `IndexedDBObjectStore`, `MemoryObjectStore`), `DistributedStore`, `openDistributedStore`, `openStoreFromSpec`, `GcRootsStore`, `StoreError`, `ConflictError`."
+                    ],
+                    "entry": "@lionlang/store"
+                  },
+                  {
+                    "cells": [
+                      "`@lionlang/server` (and `./client`, `./http-utils`, `./mcp-core`)",
+                      "Stateful HTTP + SSE + Streamable MCP server (`startLionServer`, `LionClient`, `LionRuntimeSession`, `classifyLoopbackHttpAdmission`, `ERROR_CODES`, `ApiError`). See [Command line](#cli)."
+                    ],
+                    "entry": "@lionlang/server"
+                  },
+                  {
+                    "cells": [
+                      "`@lionlang/ui`",
+                      "Declarative JSON `ui/*` kernel bindings (`./bindings`), SSR HTML (`./ssr`), standalone artifacts (`./artifact`), DuckBox (`./duckbox`), and why-answer views (`./why-answers`). See [Build UI artifacts](#build-ui-artifacts)."
+                    ],
+                    "entry": "@lionlang/ui"
+                  },
+                  {
+                    "cells": [
+                      "`@lionlang/cli` (and `./runtime`)",
+                      "Zero-dependency `lion` CLI executable (12 subcommands + stdio MCP) and programmatic runtime helpers. See [Use the CLI](#use-the-cli)."
+                    ],
+                    "entry": "@lionlang/cli"
+                  },
+                  {
+                    "cells": [
+                      "`@lionlang/factory`",
+                      "Open Factory Spec verifier, project database (`openProjectDatabase`), counterfactual planning (`planHole`, `planProgram`, `verifyProgram`, `approveProgram`), and Factory Studio console. See [Software Factory](#software-factory)."
+                    ],
+                    "entry": "@lionlang/factory"
+                  },
+                  {
+                    "cells": [
+                      "`@lionlang/typesafe-ai`",
+                      "Algebraic-effect host bridge to TypeSafe AI Jev judgments (`./binding-kernel`, `./proxy`) and Understudy shadow-distillation proxy (`./shadow-proxy`, `./shadow-kernel`)."
+                    ],
+                    "entry": "@lionlang/typesafe-ai"
+                  }
                 ]
               }
             ]

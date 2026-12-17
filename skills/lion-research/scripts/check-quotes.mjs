@@ -12,7 +12,7 @@ import { join, resolve } from "node:path";
 import { isMain, projectTopic } from "./lion.mjs";
 
 // Canonical typographic quote/dash/ellipsis normalizer — parity-enforced
-// with `@lionlang/core/modules/string` and `skills/lion-reasoning/scripts/lib.mjs`
+// with `@lionlang/core` string primitives and `skills/lion-reasoning/scripts/lib.mjs`
 // via `policy/invariants/research-core-parity.json` (zero workspace imports).
 const SINGLE_QUOTES = /[\u2018\u2019\u201a\u201b\u2032]/g;
 const DOUBLE_QUOTES = /[\u201c\u201d\u201e\u201f\u2033]/g;

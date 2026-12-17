@@ -5,11 +5,11 @@
     "doc_page",
     ["quote", "special-forms"],
     ["quote", "reference"],
-    2,
+    1,
     ["quote", "Special forms"],
     [
       "quote",
-      "All 28 canonical special forms of the unified 5-in-1 Lion kernel — data, binding, control, effects, logic, proofs, temporal checking, and disambiguation."
+      "Exhaustive reference for all 28 canonical special forms of the unified 5-in-1 @lionlang/core@0.29.0 kernel."
     ]
   ],
   [
@@ -31,8 +31,8 @@
               "quote",
               {
                 "text": [
-                  "Lion has exactly 28 canonical special forms in `SPECIAL_FORM_NAMES`, spanning all five unified kernel engines: 16 functional/effect forms (`quote`, `rat`, `adt`, `hole`, `begin`, `let`, `fn`, `if`, `match`, `perform`, `handle`, `raise`, `catch`, `delay`, `force`, `eval`), 8 Datalog+- forms (`rel`, `fact`, `retract`, `rule`, `query`, `truth`, `why`, `assuming`), and 4 proof/temporal/disambiguation forms (`prove`, `verify`, `check-system`, `disambiguate`).",
-                  "Bare strings in expression position resolve as lexical symbols. Use `[\"quote\", \"...\"]` for string literals and literal arrays/objects."
+                  "Lion has exactly 28 canonical special forms in `SPECIAL_FORM_NAMES`, spanning all five unified kernel engines: 16 functional and algebraic-effect forms (`quote`, `rat`, `adt`, `hole`, `begin`, `let`, `fn`, `if`, `match`, `perform`, `handle`, `raise`, `catch`, `delay`, `force`, `eval`), 8 three-valued WFS Datalog+- forms (`rel`, `fact`, `retract`, `rule`, `query`, `truth`, `why`, `assuming`), and 4 proof, temporal, and disambiguation forms (`prove`, `verify`, `check-system`, `disambiguate`).",
+                  "There is one canonical form per concept and zero synonym aliases. Bare strings in expression position resolve as lexical symbols; use `[\"quote\", \"...\"]` for string literals and literal arrays or records. See [Unified mathematical kernel](#unified-mathematical-kernel) and [Standard library](#standard-library)."
                 ]
               }
             ]
@@ -42,10 +42,10 @@
             [
               "quote",
               {
-                "id": "form-quote",
+                "id": "sf-data-literals",
                 "inline": true,
                 "level": 2,
-                "text": "Data literals: `quote`, `rat`, `adt`, `hole`"
+                "text": "Data literals & typed holes: `quote`, `rat`, `adt`, `hole`"
               }
             ]
           ],
@@ -59,22 +59,22 @@
                   {
                     "entry": "quote",
                     "label": "`[\"quote\", value]`",
-                    "value": "Returns `value` as canonical data without evaluating it. Required for string literals and literal lists."
+                    "value": "Returns `value` as canonical data (decoded via `decodeWire`) without evaluating it. Required for string literals and literal arrays."
                   },
                   {
                     "entry": "rat",
                     "label": "`[\"rat\", num, den?]`",
-                    "value": "Constructs an exact arbitrary-precision rational number (`1/3`, `\"9007199254740993\"`)."
+                    "value": "Constructs an exact arbitrary-precision rational number reduced to lowest terms (`[\"rat\", 1, 3]`, `[\"rat\", \"9007199254740993\"]`, or `[\"rat\", \"1/3\"]`)."
                   },
                   {
                     "entry": "adt",
                     "label": "`[\"adt\", ctor, ...args]`",
-                    "value": "Constructs a tagged algebraic data type value matched by `match`."
+                    "value": "Evaluates `args` to canonical data and constructs a tagged algebraic data type value matched by `match`."
                   },
                   {
                     "entry": "hole",
                     "label": "`[\"hole\", label]`",
-                    "value": "Produces a first-class typed hole (`vHole`) tracked by `analyze`, `extractHoles`, and `runIncomplete`; proof forms refuse holes soundly."
+                    "value": "Evaluates to a first-class typed hole (`vHole(label)`) tracked statically by `analyze` and `extractHoles`, and partially evaluated by `runIncomplete`. Proof forms (`prove`, `verify`) soundly refuse any specification containing a hole."
                   }
                 ],
                 "variant": "entries"
@@ -95,7 +95,7 @@
       "quote",
       {
         "name": "quote, rat, adt, and hole",
-        "source": "{\n  \"text\": [\"quote\", \"hello\"],\n  \"third\": [\"rat\", 1, 3],\n  \"sum\": [\"+\", [\"rat\", 1, 3], [\"rat\", 2, 3]],\n  \"node\": [\"adt\", \"Some\", 42],\n  \"pending\": [\"hole\", \"todo\"]\n}"
+        "source": "{\n  \"text\": [\"quote\", \"hello\"],\n  \"third\": [\"rat\", 1, 3],\n  \"exactOne\": [\"+\", [\"rat\", 1, 3], [\"rat\", 2, 3]],\n  \"node\": [\"adt\", \"Some\", 42],\n  \"pending\": [\"hole\", \"todo\"]\n}"
       }
     ]
   ],
@@ -108,7 +108,7 @@
     [
       "quote",
       {
-        "name": "special-forms-binding",
+        "name": "special-forms-binding-control",
         "program": [
           "ui/prose",
           ["quote", {}],
@@ -117,22 +117,10 @@
             [
               "quote",
               {
-                "id": "form-begin",
+                "id": "sf-binding-control",
                 "inline": true,
                 "level": 2,
-                "text": "Sequencing & Binding: `begin`, `let`"
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "id": "form-define",
-                "inline": true,
-                "level": 3,
-                "text": "`let` (lexical sequential bindings)"
+                "text": "Sequencing, binding, functions & branching: `begin`, `let`, `fn`, `if`, `match`"
               }
             ]
           ],
@@ -146,75 +134,27 @@
                   {
                     "entry": "begin",
                     "label": "`[\"begin\", expr1, ..., exprN]`",
-                    "value": "Evaluates expressions left to right and returns the last value (or `null` when empty)."
+                    "value": "Evaluates expressions sequentially from left to right and returns the final value (or `null` when given zero sub-expressions)."
                   },
                   {
                     "entry": "let",
                     "label": "`[\"let\", [[name, expr], ...], body]`",
-                    "value": "Binds lexical names sequentially (supporting recursive `fn` bindings) and evaluates `body`."
-                  }
-                ],
-                "variant": "entries"
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "id": "form-lambda",
-                "inline": true,
-                "level": 2,
-                "text": "Functions & Branching: `fn`, `if`, `match`"
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "id": "form-cond",
-                "inline": true,
-                "level": 3,
-                "text": "`if` (strict boolean conditional)"
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "id": "form-match",
-                "inline": true,
-                "level": 3,
-                "text": "`match` (ADT, list, literal & schema pattern matching)"
-              }
-            ]
-          ],
-          [
-            "ui/kv",
-            [
-              "quote",
-              {
-                "inline": true,
-                "items": [
+                    "value": "Evaluates bindings sequentially in lexical scope and evaluates `body`. Binding a `fn` literal binds its own name inside the closure for direct recursion."
+                  },
                   {
                     "entry": "fn",
                     "label": "`[\"fn\", [param1, ...], body]`",
-                    "value": "Creates a lexically scoped closure with exact arity checking."
+                    "value": "Creates a lexically scoped closure with exact arity checking and O(1)-stack tail-safe evaluation."
                   },
                   {
                     "entry": "if",
-                    "label": "`[\"if\", cond, thenExpr, elseExpr]`",
-                    "value": "Requires a strict boolean `cond` and evaluates only the chosen branch."
+                    "label": "`[\"if\", test, thenExpr, elseExpr]`",
+                    "value": "Requires a strict boolean `test` and evaluates only the selected branch."
                   },
                   {
                     "entry": "match",
                     "label": "`[\"match\", value, [pattern, body], ...]`",
-                    "value": "Dispatches on literals, `\"_\"`, variables, `[\"quote\", v]`, `[\"adt\", ctor, ...]`, `[\"list\", ...]`, and `[\"fits\", schema]`."
+                    "value": "Dispatches canonical data against literals, wildcard `\"_\"`, binding variables, `[\"quote\", v]`, `[\"adt\", ctor, ...]`, `[\"list\", ...]`, and `[\"fits\", schema]`. Returns an `err` outcome if no branch matches."
                   }
                 ],
                 "variant": "entries"
@@ -235,7 +175,7 @@
       "quote",
       {
         "name": "begin, let, fn, if, and match",
-        "source": "[\n  \"begin\",\n  [\n    \"let\",\n    [\n      [\"factN\", [\"fn\", [\"n\"], [\"if\", [\"<=\", \"n\", 1], 1, [\"*\", \"n\", [\"factN\", [\"-\", \"n\", 1]]]]]],\n      [\"describe\", [\"fn\", [\"v\"], [\n        \"match\", \"v\",\n        [[\"adt\", \"Ok\", \"x\"], [\"+\", \"x\", 1]],\n        [[\"fits\", \"str\"], [\"len\", \"v\"]],\n        [\"_\", 0]\n      ]]]\n    ],\n    {\n      \"fact5\": [\"factN\", 5],\n      \"okVal\": [\"describe\", [\"adt\", \"Ok\", 41]],\n      \"strLen\": [\"describe\", [\"quote\", \"lion\"]]\n    }\n  ]\n]"
+        "source": "[\n  \"begin\",\n  [\n    \"let\",\n    [\n      [\"factN\", [\"fn\", [\"n\"], [\"if\", [\"<=\", \"n\", 1], 1, [\"*\", \"n\", [\"factN\", [\"-\", \"n\", 1]]]]]],\n      [\"describe\", [\"fn\", [\"v\"], [\n        \"match\", \"v\",\n        [[\"adt\", \"Ok\", \"x\"], [\"+\", \"x\", 1]],\n        [[\"list\", \"a\", \"b\"], [\"+\", \"a\", \"b\"]],\n        [[\"fits\", \"str\"], [\"len\", \"v\"]],\n        [\"_\", 0]\n      ]]]\n    ],\n    {\n      \"fact5\": [\"factN\", 5],\n      \"okVal\": [\"describe\", [\"adt\", \"Ok\", 41]],\n      \"pairSum\": [\"describe\", [\"list\", 10, 32]],\n      \"strLen\": [\"describe\", [\"quote\", \"lion\"]]\n    }\n  ]\n]"
       }
     ]
   ],
@@ -257,34 +197,10 @@
             [
               "quote",
               {
-                "id": "form-delay",
+                "id": "sf-effects-eval",
                 "inline": true,
                 "level": 2,
-                "text": "Effects, Errors, Thunks & Eval: `perform`, `handle`, `raise`, `catch`, `delay`, `force`, `eval`"
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "id": "form-eval",
-                "inline": true,
-                "level": 3,
-                "text": "`eval` (capability-gated code as data)"
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "id": "form-set",
-                "inline": true,
-                "level": 3,
-                "text": "Pure state via `handle`, `store/commit`, and `retract`/`fact`"
+                "text": "Algebraic effects, errors, thunks & gated eval: `perform`, `handle`, `raise`, `catch`, `delay`, `force`, `eval`"
               }
             ]
           ],
@@ -298,37 +214,37 @@
                   {
                     "entry": "perform",
                     "label": "`[\"perform\", op, arg]`",
-                    "value": "Performs a linear algebraic effect operation handled by an enclosing `handle`."
+                    "value": "Performs a linear algebraic effect operation intercepted by the nearest enclosing `handle`. Capability-named operations also enforce capability authorization; unhandled operations return `blocked(\"unhandled:<op>\")`."
                   },
                   {
                     "entry": "handle",
                     "label": "`[\"handle\", body, [[op, argVar, resumeVar, handlerBody], ...]]`",
-                    "value": "Deep one-shot linear algebraic effect handler; resuming a continuation twice raises a linearity error."
+                    "value": "Installs a deep, strictly one-shot linear algebraic effect handler around `body`. Resuming `resumeVar` more than once returns a linearity violation `err`."
                   },
                   {
                     "entry": "raise",
-                    "label": "`[\"raise\", message]`",
-                    "value": "Raises an error value catchable by `catch`."
+                    "label": "`[\"raise\", expr]`",
+                    "value": "Evaluates `expr` and raises an `err` outcome catchable by `catch`."
                   },
                   {
                     "entry": "catch",
                     "label": "`[\"catch\", body, errVar, fallback]`",
-                    "value": "Evaluates `body` and intercepts `err` outcomes into `fallback` with `errVar` bound."
+                    "value": "Evaluates `body` and intercepts `err` outcomes into `fallback` with `errVar` bound to the error message. Steering outcomes (`wait`, `outOfFuel`, `blocked`) are strictly uncatchable."
                   },
                   {
                     "entry": "delay",
                     "label": "`[\"delay\", expr]`",
-                    "value": "Captures a capability-attenuated lazy thunk with memoization and cycle detection."
+                    "value": "Captures a lazy thunk attenuated to its creation capabilities, with memoization of `ok` results and re-entrant cycle detection."
                   },
                   {
                     "entry": "force",
                     "label": "`[\"force\", thunk]`",
-                    "value": "Evaluates a thunk created by `delay`."
+                    "value": "Evaluates a thunk created by `delay`. Memoizes `ok` results, rejects re-entrant cycles, and never memoizes errors or steering signals."
                   },
                   {
                     "entry": "eval",
                     "label": "`[\"eval\", expr]`",
-                    "value": "Evaluates a data-represented Lion JSON expression under the active capability interface."
+                    "value": "Capability-gated (`eval`) evaluation of a data-represented Lion JSON expression in the active lexical environment. Strictly blocked inside `PURE_RULE_INTERFACE` rule predicates."
                   }
                 ],
                 "variant": "entries"
@@ -362,7 +278,7 @@
     [
       "quote",
       {
-        "name": "special-forms-logic-proof",
+        "name": "special-forms-datalog",
         "program": [
           "ui/prose",
           ["quote", {}],
@@ -371,10 +287,21 @@
             [
               "quote",
               {
-                "id": "form-prove-verify",
+                "id": "sf-datalog",
                 "inline": true,
                 "level": 2,
-                "text": "Datalog+-, Proofs, Temporal & Disambiguation"
+                "text": "WFS Datalog+-: `rel`, `fact`, `retract`, `rule`, `query`, `truth`, `why`, `assuming`"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "All eight logic forms operate on the kernel's three-valued Well-Founded Semantics `DatalogEngine` with CALM Z-set base facts, Skolem chase, and EGD congruence closure. See [Query and explain](#query-and-explain) and [WFS, Skolems, and proofs](#wfs-skolems-and-proofs)."
+                ]
               }
             ]
           ],
@@ -387,28 +314,43 @@
                 "items": [
                   {
                     "entry": "rel",
-                    "label": "`rel`, `fact`, `retract`, `rule`, `query`, `truth`, `why`, `assuming`",
-                    "value": "Three-valued Well-Founded Semantics Datalog+- forms. See [Logic forms](#logic-forms) for complete reference."
+                    "label": "`[\"rel\", name, schemaList]`",
+                    "value": "Declares a relation (`write-db`) with a list of Value-as-Schema column specifications (e.g. `[\"quote\", [\"str\", \"int\"]]`)."
                   },
                   {
-                    "entry": "prove",
-                    "label": "`[\"prove\", spec]`",
-                    "value": "Runs a solver (`wfs`, `sat`, `lra`, `lia`, `sos`), checks its certificate inside the 9-primitive De Bruijn kernel, and registers verified handles."
+                    "entry": "fact",
+                    "label": "`[\"fact\", relName, ...args]`",
+                    "value": "Asserts a ground base fact (+1 weight in the Z-set store), validating relation arity and column schemas."
                   },
                   {
-                    "entry": "verify",
-                    "label": "`[\"verify\", certId]`",
-                    "value": "Independently re-verifies a registered certificate handle and detects stale WFS database mutations."
+                    "entry": "retract",
+                    "label": "`[\"retract\", relName, ...args]`",
+                    "value": "Retracts a base fact from the Z-set store and increments the database version."
                   },
                   {
-                    "entry": "check-system",
-                    "label": "`[\"check-system\", spec]`",
-                    "value": "Finite-state `safety`, WF/SF `liveness`, stuttering `refinement`, and safety-only `symmetry` verification."
+                    "entry": "rule",
+                    "label": "`[\"rule\", id, head, ...body]`",
+                    "value": "Registers a declarative Datalog+- rule. Supports relation heads, existential Skolem chase heads (`[\"exists\", [\"?z\"], [rel, ...]]`), EGD equality heads (`[\"=\", \"?a\", \"?b\"]`), negated goals (`[\"not\", [rel, ...]]`), equality goals (`[\"=\", a, b]`), and deferred rule-safe `[\"when\", pred]` / `[\"bind\", \"?v\", expr]` clauses evaluated strictly under `PURE_RULE_INTERFACE`."
                   },
                   {
-                    "entry": "disambiguate",
-                    "label": "`[\"disambiguate\", spec]`",
-                    "value": "Minimax active disambiguation selecting the probe that minimizes worst-case remaining hypotheses."
+                    "entry": "query",
+                    "label": "`[\"query\", goal, ...moreGoals]`",
+                    "value": "Evaluates WFS to fixpoint (`read-db`) and returns canonical binding maps for every provably true (`bel/T`) match, respecting EGD congruence classes and omitting anonymous `?_` wildcards."
+                  },
+                  {
+                    "entry": "truth",
+                    "label": "`[\"truth\", [rel, ...args]]`",
+                    "value": "Returns the four-valued `Bel` truth (`bel/T`, `bel/F`, `bel/U`, or `bel/C`) of a ground atom under the current WFS fixpoint."
+                  },
+                  {
+                    "entry": "why",
+                    "label": "`[\"why\", [rel, ...args]]`",
+                    "value": "Returns a structured provenance tree (`base`, `derived` with `ruleId`/`premises`/`absentNegs`, `absent`, or `undecided`) explaining a ground atom."
+                  },
+                  {
+                    "entry": "assuming",
+                    "label": "`[\"assuming\", [[rel, ...args], ...], body]`",
+                    "value": "Forks a speculative database copy, asserts temporary facts inside the fork only, evaluates `body`, and discards the fork without mutating the outer database."
                   }
                 ],
                 "variant": "entries"
@@ -438,6 +380,78 @@
     "doc_block",
     ["quote", "special-forms"],
     9,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "special-forms-proof-temporal",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "id": "sf-proof-temporal",
+                "inline": true,
+                "level": 2,
+                "text": "Proofs, temporal verification & disambiguation: `prove`, `verify`, `check-system`, `disambiguate`"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "All four verification forms require the `prove` capability and route certificates through the 9-primitive De Bruijn proof kernel (`verifyProof`). See [Prove and verify](#prove-and-verify) and [Runtime guarantees and limits](#guarantees)."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/kv",
+            [
+              "quote",
+              {
+                "inline": true,
+                "items": [
+                  {
+                    "entry": "prove",
+                    "label": "`[\"prove\", spec]`",
+                    "value": "Runs an untrusted solver (`kind`: `\"wfs\"`, `\"sat\"`, `\"lra\"`, `\"lia\"`, or `\"sos\"`), checks the resulting certificate in `verifyProof`, and registers a `certId` handle only on verified proofs. Soundly rejects any spec containing a `hole`."
+                  },
+                  {
+                    "entry": "verify",
+                    "label": "`[\"verify\", certId]`",
+                    "value": "Independently re-verifies a registered `certId` handle through `verifyProof`. Detects database mutations since `\"wfs\"` proof generation and returns `ok: false`, `stale: true`, `truth: bel/U`."
+                  },
+                  {
+                    "entry": "check-system",
+                    "label": "`[\"check-system\", spec]`",
+                    "value": "Finite-state TLA+ verification (`kind`: `\"safety\"`, `\"liveness\"` under `WF`/`SF` fairness, `\"refinement\"` stuttering simulation, or `\"symmetry\"` quotient safety — soundly rejecting symmetry under liveness) registering verified handles."
+                  },
+                  {
+                    "entry": "disambiguate",
+                    "label": "`[\"disambiguate\", spec]`",
+                    "value": "Minimax active disambiguation over `{ hypotheses, probes, observations }`, returning `resolved`, `inconsistent`, `indistinguishable`, or the `probe` minimizing `worstCaseRemaining`."
+                  }
+                ],
+                "variant": "entries"
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "special-forms"],
+    10,
     ["quote", "example"],
     [
       "quote",

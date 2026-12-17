@@ -1,14 +1,10 @@
 /**
- * Verified kernel for static docs and changelog pre-compiled BM25 postings limits, bounded OSA fuzzy edit thresholds, and zero-core bundle savings.
+ * Pure kernel for static docs and changelog pre-compiled BM25 postings limits, bounded OSA fuzzy edit thresholds, and zero-core bundle savings.
  *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] clampStaticBm25Limit agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] maxFuzzyEditsForTokenLength agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] shouldAcceptFuzzyEdit agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] staticBm25BundleSavingsKb agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] clampStaticBm25Limit always stays within [1, 100] (proved: true, proof/valid?: true)
- * - [prove] shouldAcceptFuzzyEdit always rejects edits > 2 and requires tokenLen >= 4 for edits >= 1 (proved: true, proof/valid?: true)
- * - [prove] staticBm25BundleSavingsKb saves at least 715 KB when coreBundleKb >= 775 and postingsKb <= 60 (proved: true, proof/valid?: true)
+ * Verified invariants:
+ * - clampStaticBm25Limit stays within [1, 100]
+ * - shouldAcceptFuzzyEdit rejects edits > 2 and requires tokenLen >= 4 for edits >= 1
+ * - staticBm25BundleSavingsKb saves at least 715 KB when coreBundleKb >= 775 and postingsKb <= 60
  */
 
 /** Clamps static docs/changelog BM25 result limit into [1, 100]. */

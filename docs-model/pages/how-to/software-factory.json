@@ -11,14 +11,14 @@
       "quote",
       "how-to"
     ],
-    29,
+    7,
     [
       "quote",
       "Verify and run an Open Factory Spec software factory"
     ],
     [
       "quote",
-      "Verify an Open Factory Spec v0.1 tree with Lion Datalog and non-vacuous proofs, audit operator guardrails in the Intent Fact DB, and run isolated Antigravity and Codex worker stages over ACP from the CLI or operational web console."
+      "Verify Open Factory Spec v0.1 trees in Lion Datalog, plan and approve counterfactual database and program changes, wire @lionlang/typesafe-ai host bindings, and run isolated ACP workers."
     ]
   ],
   [
@@ -49,11 +49,7 @@
               "quote",
               {
                 "text": [
-                  "`@lionlang/factory` implements an Open Factory Spec v0.1 verifier, durable reconciler runtime, Intent Fact DB, and 3-tab `@lionlang/ui` operational console (`Runs`, `Guardrails`, `Factory`) running each task in an isolated Git worktree. Each worker uses its own ACP session.",
-                  "Run `bun install --frozen-lockfile` and sign in to both Antigravity and Codex. The pinned Codex ACP adapter uses the ChatGPT app’s CLI when installed in `/Applications/ChatGPT.app` on macOS. Elsewhere it uses its bundled Codex. Check the account with `codex login status`. Keep credentials out of worker files.",
-                  "Use `model: gemini-4-carbon-medium` in `workerDefaults` or worker frontmatter for Antigravity. For Codex, use the harness block from `factory/workers/implementer/worker.md` shown below. Choose one form. An omitted worker selection inherits the default. An omitted Codex reasoning level inherits the Codex default when present. Set `reasoningLevel: null` to clear it. A plain model always selects Antigravity.",
-                  "In Factory Studio, check Workers for the provider, model and effort. The checked-in workflow uses GPT-6.3 Astra Extra High for spec, implement and review. Triage, verify and handoff use Gemini. Review and triage use read-only mode on Codex. Other Codex stages use agent mode with automatic approval review. Factory stops before prompting if Codex does not confirm the requested settings.",
-                  "Compare the same two pinned tasks with the neon-high, carbon-medium and astra-xhigh configurations in `lion-factory-bench`. Each configuration declares its worker selection independently. Start with the dry run below. Executing this suite requests 18 worker turns before any retries."
+                  "`@lionlang/factory` implements an Open Factory Spec v0.1 verifier, durable reconciler runtime, project and intent database (`factory/project.json`), counterfactual workflow and synthesis planners, and the `@lionlang/ui` Factory Studio console (`Runs`, `Guardrails`, `Factory`, `/inspect/`, `/plan/`, `/plan/workflow/`, `/project/`). Every worker executes in an isolated Git worktree over its own ACP session."
                 ]
               }
             ]
@@ -64,10 +60,9 @@
               "quote",
               {
                 "items": [
-                  "**Static & counterfactual OFS verification**: loads `factory/` without following symlinks into Lion Datalog (`ofs-rules.json`), checks cross-file references, dual model/runner/secret inheritance, secret isolation, and blueprint dominators, and seals verdicts in Ed25519 `ProofEnvelope`s under cooperative `ExecutionLimits` budgets.",
-                  "**Project database** — `factory/project.json` catalogs operator guardrails with provenance, secret-redaction checks, and non-vacuous conflict/coverage proofs, selecting applicable instructions for each worker.",
-                  "Factory routes by the event in `x-lion-on`. The supported events are success, answered, failure, changes_requested and revise. Gates always run. The `when` field describes a route. Unsupported and multiple gates are rejected. In TypeScript, use `resolveNextStage(routes, event)` and `routes.success` in place of the old nextStage field.",
-                  "Inspect older reports as history. Merge requires fresh evidence of the terminal handoff for the current task and revision. A failed or interrupted worker cannot supply that evidence."
+                  "**Static and counterfactual OFS verification**: `verifyFactoryTree`, `diffFactoryTrees`, `queryFactory`, and `explainFactoryFact` load `factory/` without following symlinks into Lion WFS Datalog, check cross-file references, dual worker/scorer inheritance, secret isolation, and blueprint gate dominance, and seal verdicts in Ed25519 `ProofEnvelope`s.",
+                  "**Event-based stage routing**: stages route via `x-lion-on` (`success`, `answered`, `failure`, `changes_requested`, `revise`) and `resolveNextStage(routes, event)`. Merging requires fresh terminal-handoff evidence for the current task and revision.",
+                  "**Project database and scoped obligations**: `factory/project.json` stores goals, decisions, research, vocabulary, and operator guardrails. Query `agent_next`, `agent_scope`, `agent_match`, and `agent_prompt` to inspect active obligations; open private task journals alongside the shared checkpoint with `openProjectDatabase` without committing private state."
                 ]
               }
             ]
@@ -78,7 +73,7 @@
               "quote",
               {
                 "level": 2,
-                "text": "Prove stage dominance and fail-closed merge safety in Lion"
+                "text": "Model stage reachability and fail-closed merge safety in Lion"
               }
             ]
           ],
@@ -88,7 +83,7 @@
               "quote",
               {
                 "text": [
-                  "This runnable Lion program demonstrates the exact core check used by `@lionlang/factory`: proving with `graph/dominators` and `proof/prove` that both a human gate (`spec`) and clean-context review (`review`) dominate `handoff`, and that a fail-closed merge guard never authorizes an unapproved or unverified branch:"
+                  "This canonical 5-in-1 Lion program captures the core gate-reachability and fail-closed merge check used by `@lionlang/factory`, inspecting `truth`, `why` provenance, and counterfactual `assuming` branches:"
                 ]
               }
             ]
@@ -112,8 +107,8 @@
     [
       "quote",
       {
-        "name": "Verify blueprint dominance and fail-closed merge authorization",
-        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"stage_edge\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"stage_reach\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"check_passed\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"merge_allowed\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"stage_edge\",\n    [\n      \"quote\",\n      \"triage\"\n    ],\n    [\n      \"quote\",\n      \"spec\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"stage_edge\",\n    [\n      \"quote\",\n      \"spec\"\n    ],\n    [\n      \"quote\",\n      \"implement\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"stage_edge\",\n    [\n      \"quote\",\n      \"implement\"\n    ],\n    [\n      \"quote\",\n      \"review\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"stage_edge\",\n    [\n      \"quote\",\n      \"review\"\n    ],\n    [\n      \"quote\",\n      \"verify\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"stage_edge\",\n    [\n      \"quote\",\n      \"verify\"\n    ],\n    [\n      \"quote\",\n      \"merge\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"check_passed\",\n    [\n      \"quote\",\n      \"pr-42\"\n    ],\n    [\n      \"quote\",\n      \"typecheck\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"check_passed\",\n    [\n      \"quote\",\n      \"pr-42\"\n    ],\n    [\n      \"quote\",\n      \"tests\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-sr-base\",\n    [\n      \"stage_reach\",\n      \"?a\",\n      \"?b\"\n    ],\n    [\n      \"stage_edge\",\n      \"?a\",\n      \"?b\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-sr-step\",\n    [\n      \"stage_reach\",\n      \"?a\",\n      \"?c\"\n    ],\n    [\n      \"stage_reach\",\n      \"?a\",\n      \"?b\"\n    ],\n    [\n      \"stage_edge\",\n      \"?b\",\n      \"?c\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-merge\",\n    [\n      \"merge_allowed\",\n      \"?pr\"\n    ],\n    [\n      \"check_passed\",\n      \"?pr\",\n      [\n        \"quote\",\n        \"typecheck\"\n      ]\n    ],\n    [\n      \"check_passed\",\n      \"?pr\",\n      [\n        \"quote\",\n        \"tests\"\n      ]\n    ]\n  ],\n  {\n    \"reachesMerge\": [\n      \"truth\",\n      [\n        \"stage_reach\",\n        [\n          \"quote\",\n          \"triage\"\n        ],\n        [\n          \"quote\",\n          \"merge\"\n        ]\n      ]\n    ],\n    \"mergeWhy\": [\n      \"why\",\n      [\n        \"merge_allowed\",\n        [\n          \"quote\",\n          \"pr-42\"\n        ]\n      ]\n    ]\n  }\n]"
+        "name": "Stage reachability, fail-closed merge guard, and why provenance",
+        "source": "[\n  \"begin\",\n  [\"rel\", \"stage_edge\", [\"quote\", [\"str\", \"str\"]]],\n  [\"rel\", \"stage_reach\", [\"quote\", [\"str\", \"str\"]]],\n  [\"rel\", \"check_passed\", [\"quote\", [\"str\", \"str\"]]],\n  [\"rel\", \"merge_allowed\", [\"quote\", [\"str\"]]],\n  [\"fact\", \"stage_edge\", [\"quote\", \"triage\"], [\"quote\", \"spec\"]],\n  [\"fact\", \"stage_edge\", [\"quote\", \"spec\"], [\"quote\", \"implement\"]],\n  [\"fact\", \"stage_edge\", [\"quote\", \"implement\"], [\"quote\", \"review\"]],\n  [\"fact\", \"stage_edge\", [\"quote\", \"review\"], [\"quote\", \"verify\"]],\n  [\"fact\", \"stage_edge\", [\"quote\", \"verify\"], [\"quote\", \"merge\"]],\n  [\"fact\", \"check_passed\", [\"quote\", \"pr-42\"], [\"quote\", \"typecheck\"]],\n  [\"fact\", \"check_passed\", [\"quote\", \"pr-42\"], [\"quote\", \"tests\"]],\n  [\"rule\", \"r-sr-base\", [\"stage_reach\", \"?a\", \"?b\"], [\"stage_edge\", \"?a\", \"?b\"]],\n  [\n    \"rule\",\n    \"r-sr-step\",\n    [\"stage_reach\", \"?a\", \"?c\"],\n    [\"stage_reach\", \"?a\", \"?b\"],\n    [\"stage_edge\", \"?b\", \"?c\"]\n  ],\n  [\n    \"rule\",\n    \"r-merge\",\n    [\"merge_allowed\", \"?pr\"],\n    [\"check_passed\", \"?pr\", [\"quote\", \"typecheck\"]],\n    [\"check_passed\", \"?pr\", [\"quote\", \"tests\"]]\n  ],\n  {\n    \"reachesMerge\": [\"truth\", [\"stage_reach\", [\"quote\", \"triage\"], [\"quote\", \"merge\"]]],\n    \"mergeWhy\": [\"why\", [\"merge_allowed\", [\"quote\", \"pr-42\"]]],\n    \"unverifiedPrBlocked\": [\"truth\", [\"merge_allowed\", [\"quote\", \"pr-99\"]]]\n  }\n]"
       }
     ]
   ],
@@ -145,7 +140,7 @@
               "quote",
               {
                 "level": 2,
-                "text": "Run the CLI and operational console"
+                "text": "Configure worker harnesses and run the Factory CLI"
               }
             ]
           ],
@@ -155,74 +150,7 @@
               "quote",
               {
                 "text": [
-                  "Open **Make this true** at `/plan/` in Studio. Inspect why Bo cannot deploy. The least expensive safe sequence assigns the release role before lifting the suspension. Reversing the steps temporarily allows publishing. Try budget 4 to see an unfinished search with a candidate. Keep only the suspension edit to see a complete search with no solution. Approval replays a matching optimum into a fresh in-memory snapshot. It changes no live account, task or file.",
-                  "After building, run `bun packages/examples/discover-intent.ts` to compare two policies that protect mapped spec sources. A new unmapped source separates them. The example uses a simulated answer in memory. For your own policy, open the intent database, then call `await discoverIntent(db, domain, problem)` from `@lionlang/factory`. Use a stable policy name and order the nonempty observe list by importance. Use ground atoms, including rules over hypothetical events with assuming. Each of the two searches has the original prefix budget. A question includes its id, the atom and both truth values. Check each proposal against its own problem. Incomplete means unknown. Impossible means the primary request has no solution. Settled means all minimum-cost solutions agree on these observations.",
-                  "Give every human decision a full brief. Include the goal, current behavior, question, alternatives with benefits and costs, evidence, recommendation, rationale and reversibility. Ask which policy governs before asking for a parameter. Invite a correction to the premise. Compare a single change under specs with one under notes. Each touches one file, yet Factory assigns different risks. Ask about scope and impact before tuning counts.",
-                  "In Studio, triage can return a single INTENT line before proof_architecture_signoff. Use Save policy for the desired option or Request Changes to reject the premise. To replace the question, put a corrected INTENT line for the same domain in Feedback, leave the guardrail checkbox clear and resume the run. Plain feedback remains discussion. The controller verifies the named choice and saves evidence in the configured intent database. It cannot certify the worker’s prose. Inspect the actual proposed changes before choosing Approve & Continue. Policy runs require separate landing review. Resolve pending edits to the tracked intent snapshot before merging. Disable the saved requirement in Guardrails to reopen the decision. Recheck a changed policy against a fresh plan.",
-                  "After building Factory, run `bun .lion/proofs/framing/replay.mjs` to check an automatic signoff example in isolation. The Lion program compares three candidate rules with the risk classifier. It checks active intent, evidence and a change in outcome before returning a question about a file limit. A rule can fit every observed example while lacking an explicit human decision. The experiment uses temporary snapshots and simulated replies. Studio does not yet run this proof for arbitrary questions.",
-                  "For the transitional Codex integration, use prepareCodexBrief from packages/factory/src/codex-intent.ts with a brief following factory/stages/triage.md. Run it in the current Codex thread. Present the returned paragraphs and exact reply per option. One pending brief per thread and checkout is kept in the private Git directory. A new brief replaces it. A plain-language response can reframe the question. Only an exact reply such as `intent <question-id> 2` in the same thread triggers a save. It selects the second option. Review and trust the project hook in .codex/hooks.json before use. In linked worktrees check which project layer Codex loaded. Reopen the database to confirm the selection. Without a trusted hook there is no automatic chat write.",
-                  "After an explicit human choice, call `await answerIntent(db, domain, problem, {id, holds, session, locator, excerpt})` with the question id and grounded human evidence. In Studio the local Factory service receives the explicit choice and checks it against the pending gate. Code calling the API directly must establish who answered, save the verified database and run discovery again. Active answers constrain final goals in the same domain even if observe changes. Keep intermediate obligations in preserve. Review stale requirements before disabling them. Neither recording an answer nor comparing plans authorizes replay.",
-                  "After `bun run build`, run `bun packages/examples/make-true.ts`. Use `makeTrue(problem)` and `verifyChange(current, proposal)` from `@lionlang/core`. Supply a trusted Lion database program, a revision, a goal, an array of preserve conditions with atom and holds fields, optional observe atoms, actions and a budget. Each action names one ground fact assertion or retraction, an ID and a positive safe integer cost. Use Boolean, string or safe integer arguments. Do not pass untrusted programs. Factory endpoints accept only preset options. In the inspector, Make this true runs against your document locally.",
-                  "Each of up to 256 permitted actions may run once. Minimize total cost, then compare sequences by declaration order. Budget 0–2048 counts concrete prefixes including the root. Ordered search counts rejected prefixes too. A complete family result spends one visit per replay prefix, or one for an impossibility proof. A budget of zero certifies nothing.",
-                  "For four or more edits Lion tries to represent sets of actions as Boolean decision diagrams. It labels each tuple with the assignments under which the tuple holds, joins those conditions and propagates changes through recursive rules. Intermediate safety still matters. A goal state may be safe and cheap but inaccessible by any safe ordering.",
-                  "With a family certificate, coverage.cuts contains two roots and a shared table of [bit, absent, present] decisions. Zero and one denote false and true. Table row zero has reference two. Variables follow first use in the goal and guards, then declaration order. Match path indices to the original actions. The forward set contains the initial state and every safe successor of a member. The backward set covers all minimum goals in the forward set and their predecessors there. The checker proves no cheaper goal or earlier winning choice was missed. Its kernel proof accounts for the checks. Use verifyChange to validate the actual transitions, price and replay.",
-                  "The symbolic path supports ordinary set relations with scalar data, positive recursion, stratified negation, bound equality and supported finite assertions. Opposite writes to one tuple, keyed updates, merges, computed terms and unsupported rule forms use the ordered solver. It also handles small requests, witnesses over budget and internal diagram limits. Those limits are fewer than 200,000 diagram entries, at most 50,000 answers per join frontier and four million work ticks per diagram context. Independent sandbox limits can still raise a resource error. Arbitrary programs and even some variable orders remain exponential.",
-                  "Run `bun .lion/proofs/scale/bench.ts` after building. Compare serialized coverage with full report size. Each witness retains ordered observations, invariant proofs, deltas and the final proof. Those can be much larger than the optimality certificate. A declaration of impossibility concerns only the permitted edits and the given constraints.",
-                  "Verification rebuilds rule conditions for a family certificate or reconstructs individual ordered visits with direct queries. It checks the evidence and replays every selected step. It can verify an honest incomplete report. Only `approveChange(current, proposal, approvedDigest)` with an optimal result and the exact digest returns a snapshot. Rebuild current from the authoritative facts, rules, costs and permissions. Change the revision for every view, history, merge or excision change, even when the visible facts coincide. The digest binds inputs and evidence. It supplies no authentication or live transaction.",
-                  "Factory evaluates ready findings in batches of 48, choosing the minimum priority plus one across batches and checking dispatch and capacity independently. The journal records the plan digest. The worker still needs the existing verification and landing gates. Use `planHole` for typed scalar holes with up to 256 complete substitutions and explicit input/output cases. Its claim covers just those cases. Use `lionImportProblem` with Lion core file import pairs and named component directories to model rerouting allowed edges while retaining required paths. Cost counts distinct file dependencies. Verify actual code and capabilities separately.",
-                  "Try Ana cannot publish. Keep every other permission fixed by protecting the can relation except the target row. A newly derived permission counts as a change even if you never listed it in observe. The witness includes all added and removed ground rows from every materialized relation at each step, including key replacements. The estimates exclude side effects outside Lion.",
-                  "Select Make this true beside a why explanation or in the output panel. Supply JSON edits and costs. For example, use [{\"id\":\"lift\",\"cost\":1,\"edit\":[\"retract\",[\"suspended\",\"bo\"]]}]. Use preserve for true or false claims and protect for entire relations, such as [{\"relation\":\"can\",\"except\":[[\"can\",\"bo\",\"deploy\"]]}]. Each exception permits a change. It never forces one.",
-                  "Native Lion programs use `plan/make-true`, `plan/verify?` and `plan/replay`. Quote the request without program and revision. The active database supplies both. Goals accept and, or, not, exists and forall with an implies domain. The domain must positively bind every quantified variable. A universal requires a nonempty domain. Freeze its relation if edits must preserve the population. A plan can be used in a query or inside assuming. A rule may use a planning request with a nonempty relations array naming the entire input subdatabase. Include its dependencies and omit the output rule itself. All invariants remain in force. Replay and consequences cover only that subdatabase. An unscoped rule cannot plan over its own definition.",
-                  "To require a cold pack for local shipping, open the concrete planning example in the standard library. Local shipping costs one, a cold pack costs two, and express shipping costs four. Supply the negative control [true, false] for a local shipment without a pack. The verified result costs three and leaves the original database unchanged.",
-                  "In TypeScript, call `await realizeChange(problem, requirements)`, then `await verifyRealization(problem, requirements, proposal)` from @lionlang/core. Demand optimal status before `await approveRealization(problem, requirements, proposal, digest)`. Each trusted requirement declares name, version and inspect(read). Read final Boolean facts through read(index) and return a verdict of pass, fail or unknown with a nonempty evidence object. Keep inspections pure and deterministic. Pin every external input in the problem revision or requirement version. A timeout or unknown cannot prove impossibility. A host function runs with host privileges. Use only trusted checkers. The digest identifies the approved content and the caller authenticates the approver.",
-                  "After building, run `bun packages/examples/make-true.ts`. The independent freight example rules out two loads on a single truck for either shipping label. The Factory example calls planProgram, verifyProgram and approveProgram. It combines priced addition, subtraction or multiplication expressions at named numeric holes. Declare the integer axes of the Cartesian input domain, at most 256 input tuples, and a Boolean predicate with a rejected output for every input. A session evaluates the generated program for each tuple. The coverage certificate checks that every declared tuple passed. Verification reruns the evaluations. The returned lambda is certified only for those inputs under Lion arithmetic. Check additional inputs separately.",
-                  "Use full snapshots for distributed planning. A materialized commit can be rechecked at the same root. A partial view is rejected. A returned snapshot is isolated. A digest protects against accidental changes and cannot substitute for an authorization check. Retain proposal evidence under the same access and erasure rules as the database.",
-                  "Open `/plan/workflow/` to check the current factory.yaml. Studio and the health scout permit only conditional nonterminal route deletions that leave alternatives. Every stage must remain reachable and able to finish. Each removal costs one. An unresolved stage worker blocks success.",
-                  "The Factory library can plan replacements for broken root-stage worker names alongside route changes. Pass a separate array of {stage, worker, cost} permissions as the third argument of `planWorkflow(dir, undefined, permissions)`. Only declared replacements for unresolved references are eligible. Approval uses `planWorkflow(dir, proposal.digest, permissions)` with the same choices and file contents. A failing OFS check now feeds the rejection into search. For instance, assigning a foreman to a nested scope invalidates every completion containing that binding. The planner can still try another worker at the same price. Check the final proposal with `await verifyWorkflow(dir, proposal, permissions)`. Only a fully verified projection can be replayed. The call never edits files or dispatches workers.",
-                  "Start a task with the original request and the changed paths when known. The Factory takes its required practices from packages/factory/src/lion/engineering.json. Unknown risk uses the high tier. A failed attempt, rejection or revert adds a preventive check and a held-out exercise. Review receives the goal and diff without earlier findings. Inspect the practice rows for inputs, action, check, target, misleading signal, mitigation and outcome metric. The stage assigns the owner.",
-                  "The judgment planner reads the goal, title, human gate feedback, paths, added code and prior attempts. It checks for language cues, self-calls and cross-package changes. A failed or reverted task on a shared file or matching detector is a reason to investigate. These are fallible signals. Inspect deliberation for the source and inputs digest. Text matching can miss indirect recursion or misunderstand a negation. Map an active must or must_not intent to practice/<id> with intent_applies_to to require or forbid that practice. Required prerequisites follow automatically. Resolve any conflict with an existing obligation before dispatch.",
-                  "Inspect packages/factory/src/lion/judgment.json for the effort estimates. The planner keeps all mandatory checks. Depth zero skips a practice, one requests the basic action or a focused optional action, and two adds an independent check to a required action. A current witness can retire extra work. For a focused action stop at its target or record the gap. No amount of optimization changes approval, scoring or independent verification.",
-                  "The budget covers discretionary work at one stage. Ten effort units allow two typical checks. An economy cue reduces this to five and the existing token warning to zero. Units estimate compute, attention and opportunity cost on an ordinal scale. Lion enumerates affordable subsets, checks prerequisites and exclusions, and maximizes estimated value less cost. The proof checks the empty option, each feasible one-step extension and its score, and the membership and depth of the delivered instructions. Each additional matching feature adds one and each complementary pair adds two. Ties prefer lower cost then ordered IDs. Execution follows increasing prerequisite count, then decreasing benefit, lower cost and ID. Search can grow exponentially with stage size. An unverified plan stops dispatch.",
-                  "After a scout, join allocation and deliberation on task and attempt number n. Depth, reasons and counterfactual give the requested work, exclusions and best feasible plan with the opposite extra check. A null alternative means infeasible. Join attempt, effort_observed, response, concern and comparison to inspect measured stage cost, missing evidence and forecast error. An extra check followed by failure suggests a review. A relevant omission suggests a new trial. Repeated uncovered failures can indicate missing techniques. Neither association establishes causality.",
-                  "Before dispatch, run bun run packages/factory/src/cli.ts bench lion-factory-bench --dry-run and inspect timing. By default an ACP worker has no total deadline. Ten minutes without qualifying activity stops it. Successful setup replies, tool starts or status updates, and nonempty assistant or thought text in that session renew the window. Usage counters, stderr and unrelated sessions do not. A responsive worker can still waste resources. A long command without output can still trip the watchdog.",
-                  "Set timeoutMs at the top level of suite.yaml for a hard elapsed cap, idleTimeoutMs for a silence cap, or both. Use positive safe integers in milliseconds. The ten-minute default applies only when both are absent. An explicit elapsed cap alone replaces the watchdog. Studio and orchestrator options and stage requests accept the same fields. Stricter limits win. Both arms use the same settings. A hard deadline wins a tie.",
-                  "Inspect stopReason and timing in the stage or benchmark sample. Subtract lastActivityMs from elapsedMs for the final silent interval. An idle_timeout indicates silence and timeout indicates an explicit elapsed cap. Neither establishes that the technique failed. Check the output and checkout before spending another run. The clock measures responsiveness, while the controller grades a committed change. Run bun packages/cli/dist/bin.mjs packages/factory/src/lion/worker-clock-model.json to check the two-tick model and its premature-stop counterexample.",
-                  "To compare one additional check, use bun run packages/factory/src/cli.ts bench lion-factory-bench --ablate property and then bench default --ablate property for private validation. These commands launch workers and incur inference cost. Select a required practice or an optional check selected by the current or pre-learning plan for this stage. An explicit trial can replicate a suspension without enabling the check on live work. An optional targetPaths list on a benchmark task uses the same protected paths and default file count as the live Factory. Missing or empty scope takes the high tier. Both arms keep required checks and any prerequisite for the selected treatment. Every configuration and case receives two isolated runs with the same pin, model and calibrated acceptance test. Only the focused instruction changes. Order alternates by case and split. Inspect the separate control and method summaries even on a nonzero exit. An unsuccessful arm can be informative. Never copy private cases into the repository.",
-                  "The controller appends pairs to .lion/factory/judgment.jsonl. Keep this trusted local file and the task registry private. On the next stage, evidence must match the controller commit, policy, intent digest, provider, model, reasoning level, stage, obligation and relevant features. Compare the prompt and acceptance source across splits before filtering by technique or feature. Identical source has the same fingerprint at any path. Require both orders. A missing commit, duplicate Git tree, absent usage or incomplete grade yields unknown. Only a complete success or a measured assertion failure qualifies. Overlap precludes promotion and leaves a harmful check suspended. Inspect calibration on the allocation for the number of comparable pairs, net passes and signed totals for elapsed milliseconds and tokens. Each delta subtracts the control from the method. Divide totals by pairs for means. Storing totals keeps ratios such as one third exact. Null means no usable sample. Keep these observations separate from the effort budget. A gain means a verified pass only with the extra check. Harm is the reverse. Waste means the same outcome with more prompt bytes and no savings in tokens or elapsed time. A harm can suspend an increment. Unanimous training and disjoint held-out replication promote a gain or retire harm or waste. The mandatory floor remains. Review prediction_check for underuse and overuse and test any learned revision on fresh cases before claiming a human benefit.",
-                  "Run bun .lion/proofs/judgment/replay.ts to compare routing with the policy floor on labeled Git history and to exercise changes to the selector itself. Run bun packages/cli/dist/bin.mjs packages/factory/src/lion/judgment-model.json for safety, progress and the counterexamples. The formal model checks replication and invalidation. It cannot certify the estimates or the value of a worker answer. Per-run evidence grows with attempts and pairs. Local snapshots replay recorded decisions with ordinary Lion queries, why and assuming. This adds no core forms, temporal storage, replication or automatic erasure.",
-                  "Commit the complete change before review. The controller refreshes the tracked patch from the task base and sends all active mandatory intents and skill bodies. Copy the RECEIVED line at the end of the review prompt exactly before the verdict. A missing receipt, changed revision, dirty worktree or conflicting verdict prevents approval. The Studio preview is for display only. Transcript discovery returns a sample and preserves each selected directive in full after normalization.",
-                  "Return one EVIDENCE line per requested ID before any verdict. Include id, source, claim and state. Choose reported for a specific observation, inferred for a hypothesis, contradicted for a counterexample or open for an unknown. Only a reported forecast and outcome carry numbers. Use safe integers and name the unit. For example, in spec write EVIDENCE {\"id\":\"forecast\",\"state\":\"reported\",\"source\":\"reconnect control\",\"claim\":\"eliminate duplicates\",\"metric\":\"duplicate rows\",\"baseline\":3,\"value\":0}. In verify write EVIDENCE {\"id\":\"outcome\",\"state\":\"reported\",\"source\":\"installed reconnect replay\",\"claim\":\"one duplicate\",\"metric\":\"duplicate rows\",\"value\":1}. This miss reopens outcome. The controller cannot establish the truth of an arbitrary worker measurement.",
-                  "Run `bun run project` and open `http://127.0.0.1:4177/project/`. You can also select Project database in Studio. The dedicated command disables worker resumption and scheduling. Use `--port 4289` to change the port. A different checkout can be selected with `lion-factory project <factory-dir>`. The database override flag is `--project <path>`.",
-                  "Choose a collection or All records. Select a category, search the text or evidence, change the order or switch to Compact. Save current view stores these settings in this browser for this project. Select the saved name to rerun the query. Refresh reads the latest revision. Select a record to inspect the details and follow related records in either direction.",
-                  "For a local Codex chat, record the full `thread://<id>?hostId=local` address in the URL field of a research source. Open the source and choose **View Codex thread**. Select a question to jump to its reply, expand progress updates, or follow a link to another registered chat. **Back to source** returns to the project. The reader uses completed public messages from a matching project session on the machine running Studio. It looks in `sessions` and `archived_sessions` under `CODEX_HOME`, which defaults to `~/.codex`. Anyone who can view this project through Studio can read the linked messages. Check the conversation before registering it. Attachments appear as labels. Tool output and private reasoning stay out of the page. Git stores the source address and title.",
-                  "In Specification, choose Agent instructions and select AG.13 to inspect the scope rule and the linked enforcement work. Query `agent_review(id, review, work, goal, status, witness, failure)` to see the current mechanism, the remaining task and the controls. Query `agent_next(id, goal)` for the first unfinished database milestone. An open enforcement task means there is still work to verify.",
-                  "Each worker uses a fresh projection of the same checkpoint. A matching `agent_scope(id, axis, value)` makes a rule applicable by task, stage, worker, risk or component path. Matching any condition suffices. Directory prefixes end in a slash. Requested and observed paths both count. Mandatory guardrails with no conditions apply everywhere. When paths are unknown or ambiguous the worker retains path-dependent mandatory rules. The separate `intent_applies_to` relation records component associations and can locate enforcement without limiting applicability.",
-                  "The controller inserts `agent_request(task, stage, worker, risk)` and `agent_path(task, path)` together in memory. Query `agent_match` to inspect the matching conditions and `agent_prompt` for the selected instructions. An omission of a required instruction rejects the request. The worker receives every selected instruction without a count limit. Run `bun run docs` to refresh the repository guides after changing adopted instructions. Worker requests and private journals stay out of the generated guides.",
-                  "The Git checkpoint is `factory/project.json`. Each `project_item(kind, id, title, category, summary, detail)` uses a stable kind and ID. Register another `project_kind(name, label)` and a rule producing project items to add a collection. Use `project_link(from_kind, from_id, to_kind, to_id)` to connect records. Keep titles, categories and summaries human-readable. A saved view stores query parameters only.",
-                  "Open Specification and search for C23. Follow S16.A1 to read the correction, DEC-PROJECT-005 to inspect the decision and TEST/C23 to see how to test it. Verification checks describe what would support or contradict a requirement. A check alone establishes no result.",
-                  "Query `specification(id, section, status, title, statement, fields, provenance)` for the original input and `register_link(from_id, role, to_id)` for its connections. Follow `traces_to` from an input to its requirements and `references` back from a decision to its sources. Join `specification_check(id, witness, counterexample)` and `decision(id, area, record)` in that same query. The read-only example below returns C23 and DEC-PROJECT-005.",
-                  "Use `register_expected(section, id)` for the original scope, `register_entry(ref, kind, id)` to locate the records and `register_missing(section, ref)` to find gaps. Query `decision_option(ref, decision, option)` for a particular alternative. A disabled guardrail retains its original identity in `intent_record` while `active_intent` determines whether the Factory applies it.",
-                  "In Specification, open Historical review and select DB.1.review to see the original summary, scope and review rules. Follow DB.1.md for the reading instructions, DB.1.html for the original shortcuts and DB.1.links for the meaning of each relationship. The review is a historical draft. It grants no authority and supplies no verification credit.",
-                  "Query `register_metadata(meta)` and `register_review(position, section, name, description, ids)` in position order. Each section lists the record IDs in reading order. Join each ID to `register_record(section, id, value)` to retrieve the original fields. The record projection still draws shared values from the current project. The comparison test detects drift. A digest alone cannot recover an earlier value.",
-                  "Use `register_meaning(field, description)` and `register_edge(from_id, field, to_id)` for historical relationships. Query `project_link` separately for current links. The query below shows why the distinction matters for 8.5. Lion checks the original order, reference lists and export metadata when loading or writing the database.",
-                  "Query `register_export(format, file, digest, layout)` for each source file. Read `register_column(position, name)` in position order and `register_matrix(id, row)` in section 04 order. Each row preserves the original nine empty answer fields. Use `assessment_answer` for current work.",
-                  "Choose Assessment cells to see one engineering principle paired with one question. For example, 5.2×9.4 asks which mechanical check verifies that someone reviewed a proof for vacuity. Query `assessment_cell(id, principle, question)` together with `unanswered_cell(id)` to find open questions. An `assessment_answer(cell, answer, research)` must name an existing pair and cite a project research record. Recording an answer does not establish that the implementation passed verification.",
-                  "Write shared data as Lion facts in the checkpoint. Use `goal(id, statement, origin)` for an independent goal. Decision, active intent, task and methodology goals are derived. Research includes sources, claims, findings, observations and comparisons. Record decisions as `decision(id, area, record)` and tasks as `task(id, record)` with quoted payloads. Tasks require title, goal and status. Keep numbered methods in `methodology(id, source, text, metadata)` with kind and parent in the metadata. Use the existing decision area or declare its phase with `decision_area`. Run `bun run policy` to check anchors and citations.",
-                  "Write each goal, research entry, decision, task and methodology for someone who has never read the discussion. Name the subject, state the intended result or observation and explain how to recognize it. Replace references such as ‘fix it’ with the specific object. In Studio, open a record and follow an underlined word or phrase to its definition. Hover over a link to preview the term and its meaning. The definition shows what fits, what does not fit and which records use it. Use the browser’s Back button to return to the same place in the record. Web addresses in record text and research sources open in a new tab. Local file paths stay as plain text.",
-                  "Introduce a new concept with three facts in one Lion fact form. Use `definition(id, term, statement, formal_criteria)` for the readable name and meaning. Supply null if there is no formal criterion. Use `definition_example(id, fits, does_not_fit)` with two distinct concrete cases. Use `project_vocabulary(id, words)` with a quoted array containing the exact lowercased, trimmed name. The name may contain spaces or punctuation. Each spelling must have exactly one owner.",
-                  "Lion derives definition links from the words in the record. It recognizes full phrases before their parts, including names such as Functional core and F-algebra. Citation IDs, code anchors, source locations and publisher bylines are metadata. A filename or a word used only in an identifier cannot establish that the prose discusses its component words. A new object without a definition rejects the transaction and lists the missing terms. Private task titles and goals use the same checks.",
-                  "Review a proposed alternate spelling against its occurrences, the definition and both examples. Verify that the term denotes the same concept. For instance, Vitest names a particular test runner. Its command line interface is a separate concept. Reserve the empty definition ID for reviewed ordinary language. Historical code fragments and notation are approved for a specific record and text through `project_notation`. They never produce a link. Editing the text requires resolving those fragments again.",
-                  "An exact new name needs no special approval. Changes to a reviewed spelling group, meaning, example or ordinary word require explicit review. Query `project_vocabulary_digest(id, digest)` in a working copy to compare with `project_vocabulary_review(id, digest)`. The digest covers the JSON array of ID, spellings, term, meaning, formal criterion and both examples. For the empty ID the array contains only ID and spellings. Notation binds the record kind, ID, SHA256 of the exact project text and its approved literals. Compute digests with SHA256 over compact UTF-8 JSON.",
-                  "After checking each affected entry, update its review and the digest of the sorted array of review and notation digests in the Lion invariant and `reviewedVocabulary` in the independent policy checker. Run `bun run policy` and the Factory project property tests. The policy checker inspects facts without executing the project. Neither check establishes the meaning of arbitrary prose. Read the record without the original conversation and verify the intended sense before approving any change.",
-                  "After building Factory, run the research or reasoning skill in `.lion/research/scale` or `.lion/datahike-integration` respectively. Project replay validates the historical step hashes stored in `project_step`. Add corrections in a fresh step and replay to apply it to the shared checkpoint. Editing or removing an applied step fails the replay. Other folders use the standalone skill workflow.",
-                  "Factory writes private task facts to the worktree transaction in `.lion/factory/project.journal`. Studio and `openProjectDatabase(checkpoint, runtimeDir)` replay it into the same task relation. The first Factory startup migrates a legacy tasks.json after validating the new transaction. A conflicting copy blocks recovery. Keep private transactions and live snapshots out of Git. The ordinary Lion CLI reads the shared checkpoint alone.",
-                  "Run the scout below. It reads the private task transactions and rebuilds a derived engineering report. No tasks means no evidence. The scheduler records comparisons alongside measured repair outcomes on clean observations. Query the local snapshot with Lion. Join task_source, governed_by, artifact, attempt, response and measurement on task and attempt number as applicable. Look up intent IDs in the project database and locators in the referenced session or decision. Source text stays attributed. Do not share the local database or include secrets.",
-                  "Look at concern and blocked_by before follow_up. A later attempt supersedes earlier evidence, including on rejection. Recheck feedback, goal, intent or policy changes even when the commit is identical. A matched_report means the reported target matched and the ordered controller checks passed at that revision. It grants no authorization. The scout can carry an unblocked check into the next proposal when the same detector regresses. Follow-up alone does not start a worker.",
-                  "For a controlled prompt comparison run bun .lion/proofs/engineering/ablate.ts with a path outside the checkout. Supply a JSON array of nonempty batches of [scenario, expected label] pairs. Labels are met, reopen or unknown. Hold labels back from workers. The driver alternates the order of fresh read-only ACP sessions and isolates the triage block. Compare correct answers, false credit, prompt size, duration and reported tokens. A missing arm or missing usage gives unknown. This tests classification on those batches. Use independent acceptance, measured intervention and surviving repairs to evaluate engineering outcomes.",
-                  "When scheduling is enabled, the six-hour health scout checks a clean Lion checkout, Factory obligations, intent evidence and the public capability corpus. It records raw measurements, the selected hypothesis and the task in `.lion/factory/improvement.jsonl`. A dirty checkout or an incomplete detector produces an unavailable observation. Scheduled and Studio requests share the same admission checks. Intent findings need separate review and appear under `requiresReview`. The resource proof admits at most one repair per scout run, subject to the worker limit, cooldown, circuit breaker and existing review gates.",
-                  "To follow a repair, match the finding key and task ID to the accepted merge SHA. A later descendant can show that the detector stayed clear or fired again. Same-commit, unreachable and explicitly reverted outcomes are separate. A different corpus or detector digest gives an incomparable result. This evidence concerns the measured behavior. An independent reversal or a changed evaluator can affect it. Compare passed tasks and implementation bytes separately and only compare matching corpora.",
-                  "Use `bun run packages/factory/src/cli.ts bench default --dry-run` to check local pins and acceptance digests before using a model. The suite lives at `~/.lion-holdout-bench/default`. Each task needs one `startingRepoRefs` entry ending in a full commit and a matching `acceptance/<slug>.test.ts`. The public suite uses a historical commit for non-vacuity and an injected missing dominance check stored in a Git bundle for the Factory. Calibration requires an assertion failure on each pin and a complete passing report on the controller. Keep identifying samples private. A rehearsal with known defects measures the evaluator. It does not establish blind model performance.",
-                  "Installed consumers can run `lion-factory validate factory` or `lion-factory intent-verify factory/project.json`. In the Lion repository, use the `@lionlang/factory` CLI to verify `factory/`, diff semantic blast radius across two factory trees, inspect `factory/project.json`, or start the local operational console:"
+                  "In `workerDefaults` or `factory/workers/<name>/worker.md` frontmatter, a plain `model:` field selects Antigravity (for example `model: gemini-4-carbon-medium`). To route a worker through Codex, declare a `harness:` block as in `factory/workers/{architect,implementer,reviewer}/worker.md` (set `reasoningLevel: null` to clear an inherited Codex reasoning level):"
                 ]
               }
             ]
@@ -261,13 +189,259 @@
     5,
     [
       "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "software-factory-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Before dispatching workers, inspect effective worker limits and benchmark pins with `--dry-run`. By default an ACP worker has a ten-minute silence watchdog (`idleTimeoutMs`) and no hard elapsed cap (`timeoutMs`); stricter configured limits win. Use `validate`, `intent-verify`, `scout`, `project`, and `start` to verify, inspect, and operate the factory:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "software-factory"
+    ],
+    6,
+    [
+      "quote",
       "code"
     ],
     [
       "quote",
       {
-        "lang": "bash",
-        "code": "# Inspect the effective worker limits without dispatching a model\nbun run packages/factory/src/cli.ts bench lion-factory-bench --dry-run\n# Inspect local choices after running the scout\nbun run packages/factory/src/cli.ts scout factory\nbun packages/cli/dist/bin.mjs --read-only --database .lion/factory/engineering.json -e '[\"query\",[\"allocation\",\"?task\",\"?n\",\"?id\",\"?depth\",\"?extra\",\"?detail\"]]'\nbun .lion/proofs/judgment/replay.ts\n\n# Verify Open Factory Spec v0.1 compliance, dominators, and non-vacuous proofs\nbun run packages/factory/src/cli.ts validate factory\n\n# Audit active guardrails and proof obligations in the Intent Fact DB\nbun run packages/factory/src/cli.ts intent-verify factory/project.json\n\n# Run the health scout and validate benchmark pins without starting workers. Replace --dry-run with --execute to run three attempts per task and model.\nbun run packages/factory/src/cli.ts scout factory\nprintf '%s\\n' '[\"query\",[\"follow_up\",\"?task\",\"?id\",\"?stage\",\"?action\",\"?target\"]]' > .lion/factory/next.json\nbun packages/cli/dist/bin.mjs .lion/factory/next.json --database .lion/factory/engineering.json\nbun run packages/factory/src/cli.ts bench lion-factory-bench --dry-run\n\n# Start Factory Studio with its graph inspector at /inspect/ (--manual disables auto-merge)\nbun run packages/factory/src/cli.ts start --port 4177"
+        "lang": "shell",
+        "code": "# Inspect effective worker limits and benchmark pins without dispatching models\nbun run packages/factory/src/cli.ts bench lion-factory-bench --dry-run\n\n# Verify Open Factory Spec v0.1 compliance, dominators, and non-vacuous proofs\nbun run packages/factory/src/cli.ts validate factory\n\n# Audit active guardrails and proof obligations in factory/project.json\nbun run packages/factory/src/cli.ts intent-verify factory/project.json\n\n# Rebuild the local engineering health report and query next follow-ups\nbun run packages/factory/src/cli.ts scout factory\nbun run packages/cli/src/bin.ts --read-only --database .lion/factory/engineering.json \\\n  -e '[\"query\",[\"follow_up\",\"?task\",\"?id\",\"?stage\",\"?action\",\"?target\"]]'\n\n# Browse factory/project.json or start Factory Studio (--manual disables auto-merge)\nbun run project\nbun run packages/factory/src/cli.ts start --port 4177 --manual"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "software-factory"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "software-factory-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Plan, verify, and approve counterfactual changes"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Counterfactual database planning lives in `@lionlang/ui/why-answers` (`makeTrue`, `verifyChange`, `approveChange`) and powers Studio's `/plan/` view. Given a trusted Lion database program, revision, goal, preserve/protect constraints, priced fact assertion or retraction actions, and a search budget, `makeTrue` finds a minimum-cost safe sequence; `verifyChange` independently replays every step and invariant; and `approveChange(problem, proposal, proposal.digest)` produces an isolated next snapshot only when `proposal.status === \"optimal\"` and the digest matches."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "For finite typed-hole substitution, syntax-guided program synthesis, route repair, and policy disambiguation, `@lionlang/factory` builds on the same verifier with `planHole`, `lionImportProblem`, `planProgram` / `verifyProgram` / `approveProgram`, `planWorkflow` / `verifyWorkflow` (Studio `/plan/workflow/`), and `discoverIntent` / `answerIntent`. To replay the isolated framing signoff experiment (`bun .lion/proofs/framing/replay.mjs`), Lion checks active intent, evidence, and outcome changes across candidate rules. The experiment uses temporary snapshots and simulated replies. Studio does not yet run this proof for arbitrary questions:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "software-factory"
+    ],
+    8,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "import { approveChange, makeTrue, verifyChange, type MakeTrueProblem } from \"@lionlang/ui/why-answers\";\nimport { approveProgram, planHole, planProgram, verifyProgram, type ProgramProblem } from \"@lionlang/factory\";\n\n// 1. Counterfactual database planning (@lionlang/ui/why-answers)\nconst problem: MakeTrueProblem = {\n  revision: \"rev-1\",\n  program: [\n    \"begin\",\n    [\"rel\", \"role\", [\"quote\", [\"str\", \"str\"]]],\n    [\"rel\", \"suspended\", [\"quote\", [\"str\"]]],\n    [\"rel\", \"can_deploy\", [\"quote\", [\"str\"]]],\n    [\"fact\", \"suspended\", [\"quote\", \"bo\"]],\n    [\"rule\", \"r-dep\", [\"can_deploy\", \"?u\"], [\"role\", \"?u\", [\"quote\", \"release\"]], [\"not\", [\"suspended\", \"?u\"]]],\n  ],\n  goal: [\"can_deploy\", \"bo\"],\n  preserve: [],\n  actions: [\n    { id: \"grant-release\", cost: 1, edit: [\"fact\", [\"role\", \"bo\", \"release\"]] },\n    { id: \"lift-suspend\", cost: 1, edit: [\"retract\", [\"suspended\", \"bo\"]] },\n  ],\n  budget: 32,\n};\n\nconst proposal = makeTrue(problem);\nif (proposal.status === \"optimal\" && verifyChange(problem, proposal)) {\n  const nextSnapshot = approveChange(problem, proposal, proposal.digest);\n  console.log({ cost: proposal.cost, nextSnapshot });\n}\n\n// 2. Finite hole & syntax-guided program synthesis (@lionlang/factory)\nconst synthProblem: ProgramProblem = {\n  template: [\"fn\", [\"x\"], [\"+\", \"x\", [\"hole\", \"k:number\"]]],\n  domain: [[0, 1, 2]],\n  grammar: [{ name: \"k\", choices: [{ body: 1, cost: 1 }, { body: 2, cost: 2 }] }],\n  properties: [{ name: \"inc\", predicate: [\"fn\", [\"x\", \"y\"], [\"=\", \"y\", [\"+\", \"x\", 1]]], reject: 0 }],\n  budget: 16,\n};\nconst synth = await planProgram(synthProblem);\nif (synth.status === \"optimal\" && (await verifyProgram(synthProblem, synth))) {\n  const synthesizedFn = await approveProgram(synthProblem, synth, synth.digest);\n  console.log({ synthesizedFn, holePlanner: typeof planHole });\n}",
+        "lang": "ts"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "software-factory"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "software-factory-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Wire @lionlang/typesafe-ai host bindings into the 5-in-1 kernel"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`@lionlang/typesafe-ai` connects TypeSafe System One models (including Jev) to `@lionlang/core` without polluting the pure synchronous evaluator:"
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "`makeTypeSafeKernelBindings(namespace?)` registers pure prompt builders (`typesafe/noul`, `typesafe/choice`, `typesafe/score`, `typesafe/wilson`) via `makeHostFn(..., \"pure\")` and exposes `typesafe/system-one` and `typesafe/models` as one-shot algebraic effect performers (`[\"perform\", \"typesafe/system-one\", req]`), so unit tests can mock them inline with Lion `handle` blocks.",
+                  "`makeTypeSafeKernelHandler(source, options?)` and `runWithTypeSafeEffects(expr, source, options?)` drive the kernel's `evalComp` loop asynchronously across network requests and resume continuations with canonical `Val` replies.",
+                  "`createUnderstudyProxy` / `createShadowSystemOneProxy` and `exportGraduatedLionRules` distill repeated System One classifications into deterministic Lion rules once Wilson lower-bound agreement passes your threshold."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "software-factory"
+    ],
+    10,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "lang": "ts",
+        "code": "import { isDataVal, valToJson, type JsonExpr } from \"@lionlang/core\";\nimport { makeTypeSafeKernelBindings, runWithTypeSafeEffects } from \"@lionlang/typesafe-ai\";\n\nconst program: JsonExpr = [\n  \"typesafe/system-one\",\n  {\n    state: [\"quote\", \"PR updates packages/core/src/eval.ts without tests\"],\n    questions: {\n      risk: [\n        \"typesafe/choice\",\n        [\"quote\", \"Classify review risk\"],\n        [\"quote\", { low: \"docs or comment only\", high: \"changes kernel logic without tests\" }],\n      ],\n    },\n  },\n];\n\n// Production: pass TypeSafeClientConfig (apiKey / baseUrl) or a mock module in tests\nconst outcome = await runWithTypeSafeEffects(program, {\n  \"system-one\": async () => ({ answers: { risk: { value: \"high\", probability: 0.94 } } }),\n  models: async () => [],\n});\n\nif (outcome.tag === \"ok\" && isDataVal(outcome.value)) {\n  console.log(valToJson(outcome.value), Object.keys(makeTypeSafeKernelBindings()));\n}",
+        "lang": "ts"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "software-factory"
+    ],
+    11,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "software-factory-section-11",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Related"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "[Use the Lion CLI](#use-the-cli) covers querying `factory/project.json` and `.lion/factory/engineering.json`.",
+                  "[TypeScript API](#typescript-api) documents `@lionlang/core` and `@lionlang/typesafe-ai` exports.",
+                  "[Build declarative UI views and standalone HTML artifacts](#build-ui-artifacts) covers `@lionlang/ui` used by Factory Studio.",
+                  "[Query and explain with WFS Datalog±](#query-and-explain) covers the rules, `why` trees, and `assuming` branches behind factory verification."
+                ]
+              }
+            ]
+          ]
+        ]
       }
     ]
   ]

@@ -1,0 +1,368 @@
+[
+  "begin",
+  [
+    "fact",
+    "doc_page",
+    ["quote", "verified-workflow"],
+    ["quote", "tutorials"],
+    3,
+    ["quote", "Build a verified workflow"],
+    [
+      "quote",
+      "Combine Lion's five engines in one program: Datalog+- rules, De Bruijn proofs, TLA+ safety and fairness checks, active disambiguation, algebraic effects, and bitemporal storage."
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "verified-workflow"],
+    1,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "verified-workflow-section-1",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "In this tutorial we build a release-deployment gate that exercises every engine inside `@lionlang/core`: Datalog+- policy rules, De Bruijn proof certification, SAT and exact-rational arithmetic solvers, TLA+/fairness state-machine verification, minimax active disambiguation, one-shot linear algebraic effects, and OCC + bitemporal storage."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 1: Certify a policy derivation with prove and verify"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Model release approval in Datalog+-, then ask `prove` for a `wfs` certificate. `prove` constructs a round-by-round Well-Founded Semantics derivation tree, verifies it through the De Bruijn kernel, and registers a `certId` bound to the current database version. Calling `verify` independently re-checks the certificate:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "verified-workflow"],
+    2,
+    ["quote", "example"],
+    [
+      "quote",
+      {
+        "name": "Certify a policy derivation with prove and verify",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"build_ok\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"reviewed\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"approved_release\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"build_ok\",\n    [\n      \"quote\",\n      \"rel-42\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"reviewed\",\n    [\n      \"quote\",\n      \"rel-42\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-approve\",\n    [\n      \"approved_release\",\n      \"?r\"\n    ],\n    [\n      \"build_ok\",\n      \"?r\"\n    ],\n    [\n      \"reviewed\",\n      \"?r\"\n    ]\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"cert\",\n        [\n          \"prove\",\n          {\n            \"kind\": [\n              \"quote\",\n              \"wfs\"\n            ],\n            \"rel\": [\n              \"quote\",\n              \"approved_release\"\n            ],\n            \"args\": [\n              \"quote\",\n              [\n                \"rel-42\"\n              ]\n            ]\n          }\n        ]\n      ]\n    ],\n    {\n      \"status\": [\n        \"get\",\n        \"cert\",\n        [\n          \"quote\",\n          \"status\"\n        ]\n      ],\n      \"verified\": [\n        \"verify\",\n        [\n          \"get\",\n          \"cert\",\n          [\n            \"quote\",\n            \"certId\"\n          ]\n        ]\n      ]\n    }\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "verified-workflow"],
+    3,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "verified-workflow-section-3",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 2: Prove capacity and flag invariants with LRA and SAT"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Before rolling out a release, prove two static invariants: an exact-rational linear system (`lra`) showing that two services requesting `x >= 7` and `y >= 5` cannot fit inside a `10`-unit budget (`x + y <= 10`), and a propositional CNF (`sat`) proving that enabling two mutually exclusive feature flags (`1`, `2`, `[-1, -2]`) is unsatisfiable. Both solvers emit kernel-checked certificates (Farkas and RUP/LRAT):"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "verified-workflow"],
+    4,
+    ["quote", "example"],
+    [
+      "quote",
+      {
+        "name": "Exact rational arithmetic and SAT proofs",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"budget\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"lra\"\n          ],\n          \"sys\": [\n            \"quote\",\n            [\n              {\n                \"coeffs\": [\n                  1,\n                  1\n                ],\n                \"rhs\": 10\n              },\n              {\n                \"coeffs\": [\n                  -1,\n                  0\n                ],\n                \"rhs\": -7\n              },\n              {\n                \"coeffs\": [\n                  0,\n                  -1\n                ],\n                \"rhs\": -5\n              }\n            ]\n          ]\n        }\n      ]\n    ],\n    [\n      \"flags\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"sat\"\n          ],\n          \"cnf\": [\n            \"quote\",\n            [\n              [\n                1\n              ],\n              [\n                2\n              ],\n              [\n                -1,\n                -2\n              ]\n            ]\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"budgetStatus\": [\n      \"get\",\n      \"budget\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"budgetVerified\": [\n      \"verify\",\n      [\n        \"get\",\n        \"budget\",\n        [\n          \"quote\",\n          \"certId\"\n        ]\n      ]\n    ],\n    \"flagsStatus\": [\n      \"get\",\n      \"flags\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"flagsVerified\": [\n      \"verify\",\n      [\n        \"get\",\n        \"flags\",\n        [\n          \"quote\",\n          \"certId\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "verified-workflow"],
+    5,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "verified-workflow-section-5",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 3: Check workflow safety and fair liveness"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Model the deployment lifecycle (`draft -> staged -> verified -> live`, where each pre-live stage may wait in place while checks finish) and inspect it with `check-system`. First verify **safety** (every reachable state stays within the allowed set). Then verify **liveness** under Weak Fairness (`WF`) on the promotion action — proving with a verified well-founded ranking that every fair execution eventually reaches `live`:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "verified-workflow"],
+    6,
+    ["quote", "example"],
+    [
+      "quote",
+      {
+        "name": "Safety and fair liveness verification",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"sys\",\n      {\n        \"states\": [\n          \"quote\",\n          [\n            \"draft\",\n            \"staged\",\n            \"verified\",\n            \"live\"\n          ]\n        ],\n        \"init\": [\n          \"quote\",\n          [\n            \"draft\"\n          ]\n        ],\n        \"step\": {\n          \"draft\": [\n            \"quote\",\n            [\n              \"draft\",\n              \"staged\"\n            ]\n          ],\n          \"staged\": [\n            \"quote\",\n            [\n              \"staged\",\n              \"verified\"\n            ]\n          ],\n          \"verified\": [\n            \"quote\",\n            [\n              \"verified\",\n              \"live\"\n            ]\n          ],\n          \"live\": [\n            \"quote\",\n            [\n              \"live\"\n            ]\n          ]\n        }\n      }\n    ],\n    [\n      \"safe\",\n      [\n        \"check-system\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"safety\"\n          ],\n          \"sys\": \"sys\",\n          \"prop\": [\n            \"quote\",\n            [\n              \"draft\",\n              \"staged\",\n              \"verified\",\n              \"live\"\n            ]\n          ]\n        }\n      ]\n    ],\n    [\n      \"live\",\n      [\n        \"check-system\",\n        {\n          \"kind\": [\n            \"quote\",\n            \"liveness\"\n          ],\n          \"sys\": \"sys\",\n          \"goal\": [\n            \"quote\",\n            [\n              \"live\"\n            ]\n          ],\n          \"fairness\": [\n            \"list\",\n            {\n              \"name\": [\n                \"quote\",\n                \"promote\"\n              ],\n              \"kind\": [\n                \"quote\",\n                \"WF\"\n              ],\n              \"act\": {\n                \"draft\": [\n                  \"quote\",\n                  [\n                    \"staged\"\n                  ]\n                ],\n                \"staged\": [\n                  \"quote\",\n                  [\n                    \"verified\"\n                  ]\n                ],\n                \"verified\": [\n                  \"quote\",\n                  [\n                    \"live\"\n                  ]\n                ]\n              }\n            }\n          ]\n        }\n      ]\n    ]\n  ],\n  {\n    \"safetyStatus\": [\n      \"get\",\n      \"safe\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"safetyVerified\": [\n      \"verify\",\n      [\n        \"get\",\n        \"safe\",\n        [\n          \"quote\",\n          \"certId\"\n        ]\n      ]\n    ],\n    \"livenessStatus\": [\n      \"get\",\n      \"live\",\n      [\n        \"quote\",\n        \"status\"\n      ]\n    ],\n    \"verifiedRanking\": [\n      \"get\",\n      \"live\",\n      [\n        \"quote\",\n        \"verifiedRanking\"\n      ]\n    ],\n    \"livenessVerified\": [\n      \"verify\",\n      [\n        \"get\",\n        \"live\",\n        [\n          \"quote\",\n          \"certId\"\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "verified-workflow"],
+    7,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "verified-workflow-section-7",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 4: Pick diagnostic probes with disambiguate"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Suppose a canary deployment degrades and three candidate faults remain (`db-lock`, `cache-miss`, `tls-handshake`). `disambiguate` picks the probe minimizing worst-case remaining hypotheses, then narrows to the unique root cause once an observation arrives:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "verified-workflow"],
+    8,
+    ["quote", "example"],
+    [
+      "quote",
+      {
+        "name": "Active disambiguation of deployment faults",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"hyps\",\n      {\n        \"db-lock\": {\n          \"p-latency\": [\n            \"quote\",\n            \"high\"\n          ],\n          \"p-cpu\": [\n            \"quote\",\n            \"low\"\n          ],\n          \"p-conn\": [\n            \"quote\",\n            \"saturated\"\n          ]\n        },\n        \"cache-miss\": {\n          \"p-latency\": [\n            \"quote\",\n            \"high\"\n          ],\n          \"p-cpu\": [\n            \"quote\",\n            \"high\"\n          ],\n          \"p-conn\": [\n            \"quote\",\n            \"normal\"\n          ]\n        },\n        \"tls-handshake\": {\n          \"p-latency\": [\n            \"quote\",\n            \"low\"\n          ],\n          \"p-cpu\": [\n            \"quote\",\n            \"high\"\n          ],\n          \"p-conn\": [\n            \"quote\",\n            \"normal\"\n          ]\n        }\n      }\n    ],\n    [\n      \"probes\",\n      [\n        \"quote\",\n        [\n          \"p-latency\",\n          \"p-cpu\",\n          \"p-conn\"\n        ]\n      ]\n    ]\n  ],\n  {\n    \"initialProbe\": [\n      \"disambiguate\",\n      {\n        \"hypotheses\": \"hyps\",\n        \"probes\": \"probes\",\n        \"observations\": [\n          \"quote\",\n          []\n        ]\n      }\n    ],\n    \"afterCpuLow\": [\n      \"disambiguate\",\n      {\n        \"hypotheses\": \"hyps\",\n        \"probes\": \"probes\",\n        \"observations\": [\n          \"list\",\n          {\n            \"probe\": [\n              \"quote\",\n              \"p-cpu\"\n            ],\n            \"outcome\": [\n              \"quote\",\n              \"low\"\n            ]\n          }\n        ]\n      }\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "verified-workflow"],
+    9,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "verified-workflow-section-9",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 5: Intercept host actions with perform and handle"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Keep deployment logic pure by requesting external signatures through `perform` and interpreting them in a one-shot linear `handle` clause (`[op, argVar, resumeVar, body]`). Each continuation `k` may be resumed at most once:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "verified-workflow"],
+    10,
+    ["quote", "example"],
+    [
+      "quote",
+      {
+        "name": "One-shot linear algebraic effect handler",
+        "source": "[\n  \"handle\",\n  [\n    \"let\",\n    [\n      [\n        \"sig\",\n        [\n          \"perform\",\n          \"sign-release\",\n          [\n            \"quote\",\n            \"rel-42\"\n          ]\n        ]\n      ]\n    ],\n    {\n      \"release\": [\n        \"quote\",\n        \"rel-42\"\n      ],\n      \"signature\": \"sig\"\n    }\n  ],\n  [\n    [\n      \"sign-release\",\n      \"rel\",\n      \"k\",\n      [\n        \"k\",\n        [\n          \"concat\",\n          [\n            \"quote\",\n            \"signed:\"\n          ],\n          \"rel\"\n        ]\n      ]\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "verified-workflow"],
+    11,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "verified-workflow-section-11",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Step 6: Commit with OCC guards and bitemporal history"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Finally, record the release inside Lion's pure Layer-B storage algebras. `store/commit` checks optimistic concurrency against `store/rev` and returns a history-independent SHA-256 Prolly root (rejecting stale writes cleanly), while `bitemp/append` and `bitemp/query` index release states across both transaction time and half-open valid-time intervals `[from, to)`:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "verified-workflow"],
+    12,
+    ["quote", "example"],
+    [
+      "quote",
+      {
+        "name": "Verified commit and bitemporal history",
+        "source": "[\n  \"begin\",\n  [\n    \"bitemp/append\",\n    [\n      \"quote\",\n      \"rel-42\"\n    ],\n    [\n      \"quote\",\n      \"staged\"\n    ],\n    1,\n    100,\n    200\n  ],\n  [\n    \"bitemp/append\",\n    [\n      \"quote\",\n      \"rel-42\"\n    ],\n    [\n      \"quote\",\n      \"live\"\n    ],\n    2,\n    200,\n    500\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"committed\",\n        [\n          \"store/commit\",\n          [\n            \"store/rev\"\n          ],\n          {\n            \"release\": [\n              \"quote\",\n              \"rel-42\"\n            ],\n            \"status\": [\n              \"quote\",\n              \"live\"\n            ]\n          }\n        ]\n      ],\n      [\n        \"staleWrite\",\n        [\n          \"store/commit\",\n          0,\n          {\n            \"status\": [\n              \"quote\",\n              \"rollback\"\n            ]\n          }\n        ]\n      ]\n    ],\n    {\n      \"committedOk\": [\n        \"get\",\n        \"committed\",\n        [\n          \"quote\",\n          \"ok\"\n        ]\n      ],\n      \"rev\": [\n        \"store/rev\"\n      ],\n      \"staleOk\": [\n        \"get\",\n        \"staleWrite\",\n        [\n          \"quote\",\n          \"ok\"\n        ]\n      ],\n      \"storedStatus\": [\n        \"store/get\",\n        [\n          \"quote\",\n          \"status\"\n        ]\n      ],\n      \"atTx1Vt150\": [\n        \"bitemp/query\",\n        [\n          \"quote\",\n          \"rel-42\"\n        ],\n        1,\n        150\n      ],\n      \"atTx2Vt250\": [\n        \"bitemp/query\",\n        [\n          \"quote\",\n          \"rel-42\"\n        ],\n        2,\n        250\n      ]\n    }\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "verified-workflow"],
+    13,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "verified-workflow-section-13",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          ["ui/heading", ["quote", { "level": 2, "text": "What we built" }]],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "In one zero-dependency JSON language we certified a Datalog+- policy derivation, proved exact-rational and SAT constraints, model-checked workflow safety and weak-fairness liveness, selected minimax diagnostic probes, handled pure algebraic effects, and recorded OCC-guarded and bitemporal state.",
+                  "To explore deeper recipes, see [Prove and verify claims](#prove-and-verify) and [Storage and bitemporal history](#storage-and-history). For the mathematical architecture behind these engines, read [Unified mathematical kernel](#unified-mathematical-kernel), [Well-founded semantics, Skolems, and De Bruijn proofs](#wfs-skolems-and-proofs), and [Guarantees](#guarantees)."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ]
+]

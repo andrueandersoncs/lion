@@ -3,45 +3,140 @@
   [
     "fact",
     "doc_page",
+    ["quote", "distributed-index-space"],
+    ["quote", "explanation"],
+    4,
+    ["quote", "Distributed Index Space and verified storage algebras"],
     [
       "quote",
-      "distributed-index-space"
-    ],
-    [
-      "quote",
-      "explanation"
-    ],
-    7,
-    [
-      "quote",
-      "Distributed Index Space, bitemporal views, and verified storage kernels"
-    ],
-    [
-      "quote",
-      "How Lion scales across object stores, replicas, and optimistic clients while keeping @lionlang/core 100% pure zero-I/O and preserving exact semantics, why provenance, and proof/valid?."
+      "How Lion separates pure Layer-B storage algebras in @lionlang/core from concrete ObjectStore adapters in @lionlang/store and HTTP/SSE replication in @lionlang/server."
     ]
   ],
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "distributed-index-space"
-    ],
+    ["quote", "distributed-index-space"],
     1,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
         "name": "distributed-index-space-section-1",
         "program": [
           "ui/prose",
+          ["quote", {}],
           [
-            "quote",
-            {}
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`@lionlang/core` evaluates entirely in memory with zero host I/O and zero runtime dependencies. Rather than mixing filesystem or network drivers into the evaluator, Lion splits persistence cleanly into three layers: pure **Layer-B storage algebras** in `@lionlang/core` (verified in Lean 4.21.0 by `BitemporalStorage.lean`, `ProllyMerge.lean`, and `BridgeStorage.lean`), concrete byte-level `ObjectStore` adapters and content-addressed `DistributedStore` in `@lionlang/store`, and HTTP/SSE replication in `@lionlang/server`."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Pure Layer-B storage algebras in @lionlang/core"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "**History-independent Prolly / Merkle roots (`prolly-root`, `sha256`)**: `prollyRoot` sorts keys in Unicode code-point order (first-write-wins deduplication), recursively canonicalizes every nested value, and builds a content-chunked Merkle tree over pure FIPS 180-4 SHA-256. Two replicas arriving at the same logical map in different write orders always produce the exact same root hash.",
+                  "**Commutative 3-way merge (`merge-kv3` and `zMerge3`)**: `mergeKv3` merges disjoint and convergent edits cleanly and commutatively while surfacing divergent edits on the same key as explicit `conflicts` — never silently dropping a branch's update. For monotone Datalog Z-sets, `zMerge3` combines signed weights directly.",
+                  "**OCC revision guards (`VersionedStore`, `store/get`, `store/rev`, `store/commit`) & speculative overlays (`OverlayStore`)**: commits succeed if and only if `expectedRev === actualRev`, returning the incremented revision and new Prolly root; stale writes fail explicitly without mutating state.",
+                  "**Bitemporal `(tx, valid)` logs & audit-preserving physical excision (`BitemporalStore`, `bitemp/*`)**: transaction-time slicing (`tx <= txMax`) strictly commutes with half-open valid-time slicing (`validFrom <= vt < validTo`). Physical excision (`bitemp/excise`) removes every record for a key across all past, present, and future `(tx, valid)` views while leaving unrelated keys intact and appending an immutable SHA-256 hashed `ExcisionReceipt` counted by `bitemp/audit-len`."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "distributed-index-space"],
+    2,
+    ["quote", "example"],
+    [
+      "quote",
+      {
+        "name": "History-independent Prolly roots and 3-way merge",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"r1\",\n      [\n        \"prolly-root\",\n        {\n          \"b\": 2,\n          \"a\": 1\n        }\n      ]\n    ],\n    [\n      \"r2\",\n      [\n        \"prolly-root\",\n        {\n          \"a\": 1,\n          \"b\": 2\n        }\n      ]\n    ],\n    [\n      \"m\",\n      [\n        \"merge-kv3\",\n        {\n          \"a\": 1,\n          \"b\": 2\n        },\n        {\n          \"a\": 10,\n          \"b\": 2,\n          \"c\": 3\n        },\n        {\n          \"a\": 20,\n          \"b\": 2,\n          \"d\": 4\n        }\n      ]\n    ]\n  ],\n  {\n    \"rootsEqual\": [\n      \"=\",\n      \"r1\",\n      \"r2\"\n    ],\n    \"merged\": [\n      \"get\",\n      \"m\",\n      [\n        \"quote\",\n        \"merged\"\n      ]\n    ],\n    \"conflicts\": [\n      \"get\",\n      \"m\",\n      [\n        \"quote\",\n        \"conflicts\"\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "distributed-index-space"],
+    3,
+    ["quote", "example"],
+    [
+      "quote",
+      {
+        "name": "Bitemporal queries and audit-preserving physical excision",
+        "source": "[\n  \"begin\",\n  [\n    \"bitemp/append\",\n    [\n      \"quote\",\n      \"user:alice\"\n    ],\n    [\n      \"quote\",\n      \"v1\"\n    ],\n    1,\n    0,\n    100\n  ],\n  [\n    \"bitemp/append\",\n    [\n      \"quote\",\n      \"user:alice\"\n    ],\n    [\n      \"quote\",\n      \"v2\"\n    ],\n    2,\n    50,\n    200\n  ],\n  [\n    \"bitemp/append\",\n    [\n      \"quote\",\n      \"user:bob\"\n    ],\n    [\n      \"quote\",\n      \"keep\"\n    ],\n    1,\n    0,\n    200\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"beforeExcise\",\n        [\n          \"bitemp/query\",\n          [\n            \"quote\",\n            \"user:alice\"\n          ],\n          2,\n          75\n        ]\n      ],\n      [\n        \"excised\",\n        [\n          \"bitemp/excise\",\n          [\n            \"quote\",\n            \"user:alice\"\n          ],\n          [\n            \"quote\",\n            \"erasure-request\"\n          ],\n          3\n        ]\n      ]\n    ],\n    {\n      \"beforeExcise\": \"beforeExcise\",\n      \"afterExciseTx1\": [\n        \"bitemp/query\",\n        [\n          \"quote\",\n          \"user:alice\"\n        ],\n        1,\n        25\n      ],\n      \"afterExciseTx2\": [\n        \"bitemp/query\",\n        [\n          \"quote\",\n          \"user:alice\"\n        ],\n        2,\n        75\n      ],\n      \"bobUntouched\": [\n        \"bitemp/query\",\n        [\n          \"quote\",\n          \"user:bob\"\n        ],\n        2,\n        75\n      ],\n      \"auditLen\": [\n        \"bitemp/audit-len\"\n      ]\n    }\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "distributed-index-space"],
+    4,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "distributed-index-space-section-4",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Durable ObjectStore adapters and DistributedStore (@lionlang/store)"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "**Pluggable `ObjectStore` backends**: `@lionlang/store` implements one minimal byte-store contract (`ObjectStore`, `ConflictError`, `probeObjectStoreConditionalWrites`) across `MemoryObjectStore`, `FsObjectStore`, `SqlObjectStore` / `SqliteObjectStore`, `HttpObjectStore`, and zero-dependency WebCrypto `S3ObjectStore` (`signAwsV4Request`). The browser entrypoint `@lionlang/store/browser` adds `IndexedDBObjectStore` with zero Node or Bun imports.",
+                  "**Content-addressed `DistributedStore` & Merkle Commit DAG**: stores verified canonical snapshots (`snapshots/<hash>.json`), immutable `CommitRecord` nodes (`commits/<id>.json`), epoch-fenced branch heads (`refs/heads/<branch>.json`), and per-branch idempotency receipts. Branches fork in O(1), diff via lowest common ancestor, merge 3-way with explicit conflict reporting, and pass cryptographic chain audits (`auditCommitDag`).",
+                  "**Fail-closed lease-guarded GC (`GcRootsStore`)**: active readers and pins register durable TTL roots (`GcRootPin`) before `sweepDistributedStore` reclaims unreachable objects, refusing to delete anything reachable from live branches or unexpired pins."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "HTTP/SSE replication and CLI workflows (@lionlang/server & @lionlang/cli)"
+              }
+            ]
           ],
           [
             "ui/prose",
@@ -49,79 +144,8 @@
               "quote",
               {
                 "text": [
-                  "Lion's core language evaluates entirely in memory with zero host I/O. Rather than embedding filesystem or network calls into the evaluator, Lion models distribution as a **Distributed Index Space (DIS)** over two pure interfaces (`ObjectStore` and `BlockStore`) in `@lionlang/core/logic`, with concrete I/O adapters (`FsObjectStore`, `SqliteObjectStore`, `HttpObjectStore`, `S3ObjectStore` with zero-dependency WebCrypto AWS SigV4, browser `IndexedDBObjectStore`, and `TieredBlockStore`) in `@lionlang/store`, HTTP + SSE push replication (`/v1/dis/*`, `GET /v1/dis/events/stream`, `RemoteDistributedReplica.startStream()`) in `@lionlang/server`, and CLI tooling (`lion dis`, `lion explain`) in `@lionlang/cli`."
-                ]
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "level": 2,
-                "text": "Content-addressed Merkle Commit DAG and O(k log N) Prolly trees"
-              }
-            ]
-          ],
-          [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "items": [
-                  "**Per-relation Prolly trees**: Each relation's facts are encoded losslessly (`canonicalWireJson`/`decodeWire`) into a history-independent, SHA-256 content-addressed Prolly tree. Single-key or small-batch mutations splice only the affected path in `O(k log N)` block reads and writes while collapsing single-child wrapper levels canonically.",
-                  "**Merkle Commit DAG & CAS-fenced branches**: Every commit writes immutable Prolly blocks first, verifies block presence, writes an immutable content-addressed `CommitRecord`, and only then advances a CAS-fenced branch pointer (`isCommitPublishOrdered`). Named branches (`main`, feature branches) fork in `O(1)`, diff in `O(delta)` by skipping identical root hashes, and 3-way merge using CALM monotonicity classification (requiring explicit coordination for retractions or non-confluent relations).",
-                  "**O(1) lazy snapshots (`DistributedSnapshot`)**: Opening a branch or commit reads zero relation blocks up front. Queries demand-page only the transitive relations referenced by the goal and its rules via `ProllyRows`, keeping cold relations unhydrated while isolating `assuming`, `db/filter`, and `materializeDatabase()` via `copyOf`.",
-                  "**Write-amplification & cold-open controls**: Optional inline `fusedRoots` (structurally shape- and hash-verified on read), `commitGraph` opt-out, BFS level-parallel `warmProllyTree`/`warmCommit` capped at 80% of L1 cache, and `TieredBlockStore` (L1 hot -> L2 warm -> L3 cold)."
-                ]
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "level": 2,
-                "text": "Fail-closed GC roots, ordered replica sync, and optimistic clients"
-              }
-            ]
-          ],
-          [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "items": [
-                  "**Lease-guarded `DurableGcRoots`**: Active readers, pins, and checkpoints hold durable TTL leases (`pin`/`checkpoint`/`ref`/`renew`/`assertLive`/`release`) with half-life renewal (`computeRenewalIntervalMs`). `gcDistributedStore` tracks minimum traversal depth across all live branches and unexpired leases (`minDepthSeen`), refuses to sweep if any live ref is unreadable, and clears L1 cache on deletion.",
-                  "**Ordered reachability sync & epoch fencing**: `walkCommitReachable` streams missing blocks bottom-up before commits; `syncDistributedReplica` verifies every block hash and full raw-store block closure before advancing a local branch head. `EpochSyncController` fences out stale pre-reconnect broadcast events (`isSyncEpochCurrent`) and deduplicates self-authored `requestId` echoes.",
-                  "**Reactive `OptimisticOverlay`, `lion://` refs, dependency tokens, and norms**: Local-first clients predict writes immediately with atomic per-transaction rollback on conflict and watermark supersession; `parseCrossDbRef` / `queryAcrossDatabases` federate across immutable snapshots; `DependencyTracker` exposes O(1) validity tokens; `ensureNorms` runs SHA-256 tamper-evident idempotent migrations.",
-                  "**Browser local-first REPL & cloud adapters**: `@lionlang/store/browser` exports zero-Node `IndexedDBObjectStore` and `S3ObjectStore` (WebCrypto SigV4), while `@lionlang/server/client` exposes `RemoteDistributedReplica` (`startStream()` over `GET /v1/dis/events/stream`). `@lionlang/repl` combines them in a Local-First DIS tab (offline commits, branching, time-travel snapshot queries, cryptographic `verifyCommitChain` audits, and live SSE sync) alongside an interactive DP Query Plan Explorer for `{ explain: true }` results."
-                ]
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "level": 2,
-                "text": "Cost-based DP planning, cooperative budgets, and bitemporal valid-time"
-              }
-            ]
-          ],
-          [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "items": [
-                  "**DP join planner, existential semi-join pushdown, streaming aggregates & static `EXPLAIN`**: `AdaptivePlanCache` orders multi-atom joins using exact `O(1)`/`O(log N)` cardinality counts, 64-row predicate sampling, bitmask DP (`<= 12` atoms), and 4× drift replanning, paired with zero-allocation fast probe operators, Yannakakis existential semi-join projection pushdown (`fast-semijoin.ts`), synchronous plain aggregate batching with O(k) linear `min`/`max` (`fast-aggregates.ts`), and `{ explain: true }` / `explainQuery` / `lion explain`.",
-                  "**Cooperative resource budgets**: Amortized 512-op tick checks and checked safe-integer slot accounting (`AbortSignal`, `maxSteps`, `maxSlots`, `maxDurationMs`) enforce bounds across joins, WCOJ, filters, and recursive strata with negligible hot-path overhead.",
-                  "**Bitemporal valid-time & derived pull**: Half-open `[validFrom, validTo)` intervals (`db/valid-at`, `db/valid-between`, `db/valid-during`, `db/history-view`) compose with `db/as-of`, `db/since`, `db/filter`, `why`, and `assuming`; `db/pull` and `db/pull-many` resolve both base and derived relations across direct and 2-column bridge foreign keys.",
-                  "**Seven verified formal kernels**: All pure boundary, ordering, window, expiry, status, and budget invariants are proved in `specs/{prolly,distributed,planner,resource,bitemporal,optimistic,reference}-kernel.lion.json` (30 kernel-checked theorems verified by `proof/valid?`), complemented by TLA+/BMC safety, liveness, refinement, live detached-GC trace proofs, and the Lean 4.21.0 Layer-B storage algebra proofs (`KERNEL.P4`: bitemporal commutation, physical excision, history-independent Prolly roots, 3-way CALM merge, and OCC/overlay isolation — see [Unified mathematical kernel foundation](#unified-mathematical-kernel))."
+                  "`@lionlang/server` mounts `DistributedStore` and `GcRootsStore` over `/v1/dis/*` HTTP routes and Server-Sent Events commit broadcasts (`DisHttpContext`, `tryHandleDisEventsSseStream`), paired with `RemoteDistributedReplica` (`openRemoteReplica`) for incremental pull/push synchronization. From the terminal, `lion dis` inspects branches, logs, diffs, merges, DAG audits, and GC roots against any local or remote store.",
+                  "For hands-on storage recipes, see [Storage and bitemporal history](#storage-and-history) and [Use the CLI](#use-the-cli). For the formal storage theorems proved in Lean 4.21.0, see [Unified mathematical kernel](#unified-mathematical-kernel) and [Guarantees](#guarantees)."
                 ]
               }
             ]

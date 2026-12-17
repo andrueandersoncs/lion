@@ -1,132 +1,42 @@
 <!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->
 
-# Effect and React Patterns
+# Kernel, Evaluator, and UI Patterns
 
 Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
-## Effect.js Patterns
+## Pure `Outcome<T, E>` Error Handling
 
-### Function Definitions
+`@lionlang/core` never throws for expected domain errors and never depends on Effect at runtime. Return typed `Outcome<T, string>` values (`ok(v)` / `err(msg)` from `packages/core/src/effect.ts`) and check `res.tag === "ok"` exhaustively:
+
 ```typescript
-// Pure functions
-const add = (a: number, b: number) => a + b;
+import { err, ok, type Outcome } from "./effect.ts";
 
-// Effect-returning functions
-const divide = (a: number, b: number) =>
-  b === 0 ? Effect.fail(new Error("Division by zero")) : Effect.succeed(a / b);
-
-// Dual functions (data-first/last)
-const dual = (args: unknown[], options?: Options) =>
-  Effect.succeed(process(args, options));
+const safeDiv = (a: bigint, b: bigint): Outcome<bigint, string> =>
+  b === 0n ? err("Division by zero") : ok(a / b);
 ```
 
-### Schema Validation
-```typescript
-const validateNumber = Schema.decodeUnknownEffect(Schema.Number);
-const validateTuple = Schema.decodeUnknownEffect(
-  Schema.Tuple([Schema.Number, Schema.Number])
-);
-```
+## Explicit-Frame CEK Trampoline (`eval-match.ts` / `eval.ts`)
 
-### Flow Composition
-```typescript
-export const operation = flow(
-  (...args: unknown[]) => args,
-  Schema.decodeUnknownEffect(SomeSchema),
-  Effect.map(processData)
-);
-```
+The Lisp + algebraic-effect evaluator executes in O(1) JavaScript stack depth using explicit continuation frames (`MComp<V>` / `MFrame`):
 
-### Compiled Evaluation
-Lion compiles an expression, in `packages/core/src/evaluation/`, to a function of the scope it runs in (`Compiled` in `evaluation/compiled.ts`). A lambda's body is compiled the first time the lambda is called and kept with it, so code that runs again runs compiled; nothing else keeps compiled code. A special form's compiler compiles its parts when it is compiled, and returns a function that runs in direct style:
+- Compose steps with `mPure`, `mDone`, `mBind`, and `mPerform`, and return `{ tag: "thunk", run: () => ... }` in tail position (`applyVal`) so arbitrarily deep tail recursion and `map`/`filter`/`fold` loops (`runIter`) never blow the JS stack.
+- Linear continuations (`handle` / `perform`) enforce one-shot consumption on both internal `k` values and external `evalComp` perform steps.
+- Exhaustively switch on `Val["tag"]` and `RuntimeVal["tag"]` with `const _exhaustive: never = v;` so adding a variant fails typecheck everywhere it must be handled.
 
-- It returns the form's value, or a `Pending` that holds the rest of the evaluation as an Effect. Return a `Pending` only where a node needs Effect: a host function's Effect that is not done yet, a question, a call that waits, an error. Never return an Effect as a value.
-- Go on from a part with `andThen(result, depth, next)` and run several in order with `runAll`, so a part that needs Effect makes only what follows it run in Effect. Call a function's result through `returned`, which takes a finished Effect's value right away and runs any other in the scope of the call.
-- Pass `depth` on unchanged. Only a call to a Lion function goes one deeper, and past `DEEPEST` it starts again at the bottom of the stack.
-- Give a part that is in tail position back as it is, without `andThen`, so a loop of tail calls keeps nothing.
-- A library function returns a finished Effect when it can. Build it with `over` or `combining`, which check the arguments with `decode(schema, then)`: a guard compiled from the schema's AST (`modules/lib/guard.ts`) passes arguments of the right kinds straight to `then`, and the schema's decoder runs only on the others, so the errors are the decoder's. An argument a call may leave out is a parameter past `over`'s `least`, given its default in `operate`. Combine anything after it with `Effect.flatMapEager` or `Effect.mapEager`.
-- Add the new form to the model in `evaluation/tests/interpreter.ts` too: the compiled evaluator is checked against it.
+## Capability Attenuation & Rule Safety
 
-## React/TypeScript Patterns
+- Every effectful form (`fact`, `retract`, `rule`, `query`, `truth`, `why`, `prove`, `store/*`, `bitemp/*`, `eval`) checks `requireCap(state.caps, cap)` before touching state.
+- Deferred `when` and `bind` rule expressions run inside `evalRuleSafeExpr` with `caps: PURE_RULE_INTERFACE`, `isSpeculative: true`, and an isolated empty `KernelState` sharing only the fuel meter.
+- Host functions registered via `makeHostFn(name, fn, requiredCap)` default to `"state"` (fail-closed) and must explicitly opt into `"pure"` only when truly deterministic and side-effect-free.
 
-### Component Definitions
-```typescript
-interface Props {
-  title: string;
-  onClick?: () => void;
-}
+## Canonical Data, Skolem Isolation & Proof Soundness
 
-function MyComponent({ title, onClick }: Props) {
-  return (
-    <div>
-      <h1>{title}</h1>
-      {onClick && <button onClick={onClick}>Click me</button>}
-    </div>
-  );
-}
-```
+- **Canonical values (`value.ts`):** Maintain `valCmp(a, b) === 0 <=> valEq(a, b) <=> valKey(a) === valKey(b)` across all 10 value tags, exact reduced rationals, and code-point-sorted deduplicated object fields (`canonFields`).
+- **Non-forgeable Skolems (`value.ts` / `datalog.ts`):** Mint existential Skolems exclusively through internal `vSkolem(id, brand)` backed by module-private `WeakMap`s (`SKOLEM_BRANDS`, `ENGINE_LINEAGES`) + `Object.freeze`, per-rule monotonic UIDs (`ruleUids`), and injective `JSON.stringify` keys. Never export `vSkolem` or `getSkolemBrand` from `packages/core/src/index.ts`, and never attach hidden provenance to plain `vStr` values.
+- **Untrusted solver / trusted checker (`proof-kernel.ts`):** Solvers (`solvers*.ts`) are untrusted; every `prove` result must pass `verifyProof` before registration, and `WfsCert` checks verify DB-version freshness.
 
-### Effect Integration
-```typescript
-// Using effects in components
-const [data, setData] = useState<unknown>(null);
+## Declarative `@lionlang/ui` Views
 
-useEffect(() => {
-  Effect.runPromise(operation())
-    .then(setData)
-    .catch(console.error);
-}, []);
-```
-
-## Error Handling
-
-### Effect.js Error Handling
-```typescript
-// Fail with specific errors
-const operation = (value: unknown) =>
-  typeof value === "number"
-    ? Effect.succeed(value * 2)
-    : Effect.fail(new TypeError("Expected number"));
-
-// Catch and handle errors
-const safeOperation = Effect.catch(operation, (error) =>
-  Effect.succeed(`Error: ${error.message}`)
-);
-```
-
-### React Error Boundaries
-```typescript
-class ErrorBoundary extends Component {
-  state = { hasError: false };
-
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-
-  componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error("Component error:", error, info);
-  }
-
-  render() {
-    return this.state.hasError ? <ErrorFallback /> : this.props.children;
-  }
-}
-```
-
-## `@lionlang/ui` Integration
-
-Interactive web surfaces (including `@lionlang/repl`) are built from declarative `@lionlang/ui` JSON views verified with `verifyUiTree` and `verifyUiStylesheet`, and mounted through `renderUi` / `createBrowserHostBridge` on plain Vite.
-
-## Performance Considerations
-
-- Use Effect.js for complex async operations and error handling
-- Keep interactive view trees declarative via `@lionlang/ui` and isolate stateful canvas/WebGL/ELK surfaces in framework-agnostic Custom Elements inside opaque `ui/island`
-- Profile layouts and UI invariants with browser DevTools and `@lionlang/ui/oracle`
-- Use Vite's fast HMR for development
-
-## Security Guidelines
-
-- Validate all inputs using Effect Schemas
-- Handle errors gracefully without exposing internal details
-- Use TypeScript's strict mode to catch type-related issues
-- Follow Effect.js patterns for safe computation
+- Build interactive web surfaces (including `@lionlang/repl` and `lionlang.dev` proof apps) from pure JSON `@lionlang/ui` trees verified with `verifyUiTree` and `verifyUiStylesheet` and mounted via `renderUi` / `createBrowserHostBridge`.
+- Isolate stateful canvas, ELK graph, or WebGL widgets inside framework-agnostic Custom Elements behind opaque `ui/island` boundaries.
+- Validate real desktop and narrow viewports with Playwright and `@lionlang/ui/oracle` (`verifyBrowserSnapshots`).

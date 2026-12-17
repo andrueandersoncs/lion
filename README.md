@@ -105,7 +105,7 @@ From a built checkout run `bun run packages/factory/src/cli.ts scout factory`. T
 
 ## Make this true
 
-After the workspace build, run `bun packages/examples/make-true.ts` or open **Make this true** in Factory Studio. Allow Bo to deploy without ever granting publishing access. Lion searches ordered edits, checks the cheapest safe sequence, and reports unfinished search separately. Try **Make this true** beside a why explanation or call `plan/make-true` with a quoted request. Inspect the full change list and check the proposal with `plan/verify?` before approving sandbox replay. Run `bun .lion/proofs/scale/bench.ts` for real Lion imports, a damaged Factory copy and generated workloads.
+After the workspace build, run `bun packages/examples/make-true.ts` or open **Make this true** in Factory Studio. Allow Bo to deploy without ever granting publishing access. Lion searches ordered edits, checks the cheapest safe sequence, and reports unfinished search separately. Try **Make this true** beside a why explanation or call `makeTrue`, `verifyChange`, and `approveChange` (`@lionlang/ui/why-answers`). Inspect the full change list and verify the proposal before approving sandbox replay. Run `bun .lion/proofs/scale/bench.ts` for real Lion imports, a damaged Factory copy and generated workloads.
 
 ## Workspace Packages
 
@@ -123,7 +123,7 @@ packages/
   typesafe-ai/  @lionlang/typesafe-ai — TypeSafe AI Jev algebraic-effect host bridge & Understudy shadow proxy
   examples/     runnable 5-in-1 Lion JSON studios & unified billing/contracts blueprint
   site-runtime/ Diátaxis docs compiler & Web Worker playground (lionlang.dev)
-  metrics/      benchmarks, mutation, policy, oracle, and release tools
+  metrics/      kernel scoreboard, policy checker, knowledge/decision verification, and release tools
 ```
 
 ## Documentation & Reference

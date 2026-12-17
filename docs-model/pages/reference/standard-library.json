@@ -5,11 +5,11 @@
     "doc_page",
     ["quote", "standard-library"],
     ["quote", "reference"],
-    3,
+    2,
     ["quote", "Standard library"],
     [
       "quote",
-      "All 50 canonical primitives of the unified 5-in-1 @lionlang/core kernel plus the 4 epistemic bilattice constants."
+      "Exhaustive reference for all 50 canonical primitives (PRIM_NAMES) and 4 epistemic bilattice constants of @lionlang/core@0.29.0."
     ]
   ],
   [
@@ -21,7 +21,7 @@
     [
       "quote",
       {
-        "name": "stdlib-numbers-booleans",
+        "name": "stdlib-arithmetic-booleans",
         "program": [
           "ui/prose",
           ["quote", {}],
@@ -31,7 +31,7 @@
               "quote",
               {
                 "text": [
-                  "The default environment `defaultEnv()` binds exactly 50 canonical primitives (`PRIM_NAMES`) and the 4 bilattice truth constants (`bel/T`, `bel/F`, `bel/U`, `bel/C`). There are zero synonym aliases."
+                  "The default kernel environment `defaultEnv()` binds exactly 50 canonical primitives (`PRIM_NAMES`) and 4 bilattice truth constants (`bel/T`, `bel/F`, `bel/U`, `bel/C`). Every primitive has one canonical name with zero synonym aliases. See [Special forms](#special-forms) and [TypeScript API](#typescript-api)."
                 ]
               }
             ]
@@ -41,10 +41,10 @@
             [
               "quote",
               {
-                "id": "module-number",
+                "id": "stdlib-arithmetic",
                 "inline": true,
                 "level": 2,
-                "text": "Exact arithmetic & comparison"
+                "text": "Exact rational arithmetic & ordering"
               }
             ]
           ],
@@ -53,11 +53,33 @@
             [
               "quote",
               {
-                "columns": ["Primitive", "Meaning"],
+                "columns": ["Primitive", "Arity", "Behavior"],
                 "inline": true,
                 "rows": [
-                  { "cells": ["`+`, `-`, `*`, `/`", "Exact arbitrary-precision rational arithmetic (division by zero returns `err`)."], "entry": "+" },
-                  { "cells": ["`=`, `<`, `<=`, `>`, `>=`", "Canonical structural equality (`=`) and exact rational ordering."], "entry": "=" }
+                  {
+                    "cells": ["`+`", "0+", "Exact arbitrary-precision rational sum (identity `0`)."],
+                    "entry": "+"
+                  },
+                  {
+                    "cells": ["`-`", "1+", "Unary rational negation (`[\"-\", x]`) or left-associative rational subtraction."],
+                    "entry": "-"
+                  },
+                  {
+                    "cells": ["`*`", "0+", "Exact arbitrary-precision rational product (identity `1`)."],
+                    "entry": "*"
+                  },
+                  {
+                    "cells": ["`/`", "2", "Exact rational quotient; division by zero returns an `err` outcome."],
+                    "entry": "/"
+                  },
+                  {
+                    "cells": ["`=`", "2", "Canonical extensional structural equality (`valEq`) over any two data values."],
+                    "entry": "="
+                  },
+                  {
+                    "cells": ["`<`, `<=`, `>`, `>=`", "2", "Exact rational ordering predicates returning a strict boolean."],
+                    "entry": "<"
+                  }
                 ]
               }
             ]
@@ -67,10 +89,10 @@
             [
               "quote",
               {
-                "id": "module-boolean",
+                "id": "stdlib-booleans",
                 "inline": true,
                 "level": 2,
-                "text": "Boolean logic"
+                "text": "Strict boolean logic"
               }
             ]
           ],
@@ -79,10 +101,21 @@
             [
               "quote",
               {
-                "columns": ["Primitive", "Meaning"],
+                "columns": ["Primitive", "Arity", "Behavior"],
                 "inline": true,
                 "rows": [
-                  { "cells": ["`and`, `or`, `not`", "Strict boolean conjunction, disjunction, and negation."], "entry": "and" }
+                  {
+                    "cells": ["`and`", "0+", "Strict boolean conjunction across evaluated arguments (identity `true`)."],
+                    "entry": "and"
+                  },
+                  {
+                    "cells": ["`or`", "0+", "Strict boolean disjunction across evaluated arguments (identity `false`)."],
+                    "entry": "or"
+                  },
+                  {
+                    "cells": ["`not`", "1", "Strict boolean negation."],
+                    "entry": "not"
+                  }
                 ]
               }
             ]
@@ -100,7 +133,7 @@
     [
       "quote",
       {
-        "name": "Arithmetic, comparison, and boolean primitives",
+        "name": "Arithmetic, ordering, and boolean primitives",
         "source": "{\n  \"add\": [\"+\", 1, 2, 3],\n  \"sub\": [\"-\", 10, 4],\n  \"mul\": [\"*\", 3, 7],\n  \"div\": [\"/\", 1, 3],\n  \"eq\": [\"=\", [\"+\", [\"/\", 1, 3], [\"/\", 2, 3]], 1],\n  \"cmp\": [\"and\", [\"<\", 1, 2], [\"<=\", 2, 2], [\">\", 5, 3], [\">=\", 5, 5]],\n  \"logic\": [\"or\", [\"not\", true], true]\n}"
       }
     ]
@@ -114,7 +147,7 @@
     [
       "quote",
       {
-        "name": "stdlib-collections",
+        "name": "stdlib-collections-records",
         "program": [
           "ui/prose",
           ["quote", {}],
@@ -123,10 +156,10 @@
             [
               "quote",
               {
-                "id": "module-array",
+                "id": "stdlib-collections",
                 "inline": true,
                 "level": 2,
-                "text": "Lists & higher-order functions"
+                "text": "Lists & higher-order collection transforms"
               }
             ]
           ],
@@ -135,11 +168,37 @@
             [
               "quote",
               {
-                "columns": ["Primitive", "Meaning"],
+                "columns": ["Primitive", "Arity", "Behavior"],
                 "inline": true,
                 "rows": [
-                  { "cells": ["`list`, `len`, `nth`, `concat`", "Construct arrays, measure length (array/string/object), index elements, concatenate arrays or strings."], "entry": "list" },
-                  { "cells": ["`map`, `filter`, `fold`", "Higher-order `[\"map\", fn, arr]`, `[\"filter\", pred, arr]`, `[\"fold\", fn, init, arr]`."], "entry": "map" }
+                  {
+                    "cells": ["`list`", "0+", "Constructs a canonical array from evaluated data arguments."],
+                    "entry": "list"
+                  },
+                  {
+                    "cells": ["`len`", "1", "Returns the exact integer length of an array, string, or record."],
+                    "entry": "len"
+                  },
+                  {
+                    "cells": ["`nth`", "2", "0-based integer index into an array (`[\"nth\", arr, i]`); out-of-bounds returns `err`."],
+                    "entry": "nth"
+                  },
+                  {
+                    "cells": ["`concat`", "0+", "Concatenates arrays or concatenates strings without mixing types (`[]` when empty)."],
+                    "entry": "concat"
+                  },
+                  {
+                    "cells": ["`map`", "2", "`[\"map\", fn, arr]` — fuel-metered O(1)-stack element transformation preserving effects."],
+                    "entry": "map"
+                  },
+                  {
+                    "cells": ["`filter`", "2", "`[\"filter\", pred, arr]` — keeps elements for which `pred` returns `true` (strict boolean required)."],
+                    "entry": "filter"
+                  },
+                  {
+                    "cells": ["`fold`", "3", "`[\"fold\", fn, init, arr]` — left fold over an array (use for sums, counts, and custom aggregations)."],
+                    "entry": "fold"
+                  }
                 ]
               }
             ]
@@ -149,7 +208,7 @@
             [
               "quote",
               {
-                "id": "module-object",
+                "id": "stdlib-records",
                 "inline": true,
                 "level": 2,
                 "text": "Canonical records (objects)"
@@ -161,35 +220,34 @@
             [
               "quote",
               {
-                "columns": ["Primitive", "Meaning"],
+                "columns": ["Primitive", "Arity", "Behavior"],
                 "inline": true,
                 "rows": [
-                  { "cells": ["`get`, `set`, `del`, `merge`, `keys`, `vals`", "Read (default `null`), update, delete, right-biased merge, and extract sorted keys/values."], "entry": "get" }
+                  {
+                    "cells": ["`get`", "2", "Reads `key` from a record, returning `null` if absent."],
+                    "entry": "get"
+                  },
+                  {
+                    "cells": ["`set`", "3", "Returns a new canonical record with `key` bound to a data value."],
+                    "entry": "set"
+                  },
+                  {
+                    "cells": ["`del`", "2", "Returns a new canonical record with `key` removed."],
+                    "entry": "del"
+                  },
+                  {
+                    "cells": ["`merge`", "2", "Right-biased canonical merge of two records (`[\"merge\", base, override]`)."],
+                    "entry": "merge"
+                  },
+                  {
+                    "cells": ["`keys`", "1", "Returns sorted record keys in canonical Unicode code-point order."],
+                    "entry": "keys"
+                  },
+                  {
+                    "cells": ["`vals`", "1", "Returns record values aligned to sorted key order."],
+                    "entry": "vals"
+                  }
                 ]
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "id": "module-func",
-                "inline": true,
-                "level": 3,
-                "text": "Higher-order functions (`fn`, `map`, `filter`, `fold`)"
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "id": "module-aggregate",
-                "inline": true,
-                "level": 3,
-                "text": "Aggregations with `fold`"
               }
             ]
           ]
@@ -207,7 +265,7 @@
       "quote",
       {
         "name": "Lists, higher-order transforms, and records",
-        "source": "[\n  \"let\",\n  [\n    [\"nums\", [\"list\", 1, 2, 3, 4]],\n    [\"rec\", [\"set\", { \"a\": 1, \"b\": 2 }, [\"quote\", \"c\"], 3]]\n  ],\n  {\n    \"len\": [\"len\", \"nums\"],\n    \"second\": [\"nth\", \"nums\", 1],\n    \"joined\": [\"concat\", \"nums\", [\"list\", 5]],\n    \"doubled\": [\"map\", [\"fn\", [\"x\"], [\"*\", \"x\", 2]], \"nums\"],\n    \"evens\": [\"filter\", [\"fn\", [\"x\"], [\"=\", [\"-\", \"x\", [\"*\", 2, [\"/\", \"x\", 2]]], 0]], [\"list\", 2, 4]],\n    \"sum\": [\"fold\", [\"fn\", [\"a\", \"x\"], [\"+\", \"a\", \"x\"]], 0, \"nums\"],\n    \"merged\": [\"merge\", [\"del\", \"rec\", [\"quote\", \"b\"]], { \"d\": 4 }],\n    \"got\": [\"get\", \"rec\", [\"quote\", \"a\"]],\n    \"keys\": [\"keys\", \"rec\"],\n    \"vals\": [\"vals\", \"rec\"]\n  }\n]"
+        "source": "[\n  \"let\",\n  [\n    [\"nums\", [\"list\", 1, 2, 3, 4]],\n    [\"rec\", [\"set\", { \"a\": 1, \"b\": 2 }, [\"quote\", \"c\"], 3]]\n  ],\n  {\n    \"len\": [\"len\", \"nums\"],\n    \"item1\": [\"nth\", \"nums\", 1],\n    \"joined\": [\"concat\", \"nums\", [\"list\", 5]],\n    \"doubled\": [\"map\", [\"fn\", [\"x\"], [\"*\", \"x\", 2]], \"nums\"],\n    \"gtTwo\": [\"filter\", [\"fn\", [\"x\"], [\">\", \"x\", 2]], \"nums\"],\n    \"sum\": [\"fold\", [\"fn\", [\"a\", \"x\"], [\"+\", \"a\", \"x\"]], 0, \"nums\"],\n    \"merged\": [\"merge\", [\"del\", \"rec\", [\"quote\", \"b\"]], { \"d\": 4 }],\n    \"got\": [\"get\", \"rec\", [\"quote\", \"a\"]],\n    \"keys\": [\"keys\", \"rec\"],\n    \"vals\": [\"vals\", \"rec\"]\n  }\n]"
       }
     ]
   ],
@@ -220,7 +278,7 @@
     [
       "quote",
       {
-        "name": "stdlib-strings-values-schemas",
+        "name": "stdlib-strings-schemas",
         "program": [
           "ui/prose",
           ["quote", {}],
@@ -229,10 +287,10 @@
             [
               "quote",
               {
-                "id": "module-string",
+                "id": "stdlib-strings-json",
                 "inline": true,
                 "level": 2,
-                "text": "Strings, JSON & hashing"
+                "text": "Strings, SHA-256 & lossless JSON wire codec"
               }
             ]
           ],
@@ -241,11 +299,41 @@
             [
               "quote",
               {
-                "columns": ["Primitive", "Meaning"],
+                "columns": ["Primitive", "Arity", "Behavior"],
                 "inline": true,
                 "rows": [
-                  { "cells": ["`str/join`, `str/split`, `str/trim`, `str/lower`, `str/includes?`", "Deterministic string manipulation primitives."], "entry": "str/join" },
-                  { "cells": ["`sha256`, `json/encode`, `json/decode`", "SHA-256 hex digest and lossless JSON wire encoding/decoding."], "entry": "sha256" }
+                  {
+                    "cells": ["`str/join`", "2", "Joins an array of strings with a separator (`[\"str/join\", arr, sep]`)."],
+                    "entry": "str/join"
+                  },
+                  {
+                    "cells": ["`str/split`", "2", "Splits a string on a separator into an array of strings."],
+                    "entry": "str/split"
+                  },
+                  {
+                    "cells": ["`str/trim`", "1", "Strips leading and trailing whitespace."],
+                    "entry": "str/trim"
+                  },
+                  {
+                    "cells": ["`str/lower`", "1", "Converts a string to lowercase."],
+                    "entry": "str/lower"
+                  },
+                  {
+                    "cells": ["`str/includes?`", "2", "Returns `true` iff the first string contains the substring."],
+                    "entry": "str/includes?"
+                  },
+                  {
+                    "cells": ["`sha256`", "1", "Computes the lowercase hex SHA-256 digest of a UTF-8 string."],
+                    "entry": "sha256"
+                  },
+                  {
+                    "cells": ["`json/encode`", "1", "Serializes canonical data via collision-safe `encodeWire` into a JSON string."],
+                    "entry": "json/encode"
+                  },
+                  {
+                    "cells": ["`json/decode`", "1", "Parses a JSON string via `decodeWire` back into canonical data."],
+                    "entry": "json/decode"
+                  }
                 ]
               }
             ]
@@ -255,22 +343,10 @@
             [
               "quote",
               {
-                "id": "module-value",
+                "id": "stdlib-schemas",
                 "inline": true,
                 "level": 2,
-                "text": "Values & schemas"
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "id": "module-schema",
-                "inline": true,
-                "level": 3,
-                "text": "Value-as-Schema (`fits?`, `subschema?`)"
+                "text": "Runtime tags & Value-as-Schema"
               }
             ]
           ],
@@ -279,11 +355,21 @@
             [
               "quote",
               {
-                "columns": ["Primitive", "Meaning"],
+                "columns": ["Primitive", "Arity", "Behavior"],
                 "inline": true,
                 "rows": [
-                  { "cells": ["`typeof`", "Returns the canonical runtime tag (`\"null\"`, `\"bool\"`, `\"rat\"`, `\"str\"`, `\"arr\"`, `\"obj\"`, `\"adt\"`, `\"hole\"`, `\"bel\"`, `\"closure\"`)."], "entry": "typeof" },
-                  { "cells": ["`fits?`, `subschema?`", "Check value membership in a schema (`[\"fits?\", val, schema]`) and semantic schema inclusion (`[\"subschema?\", sub, sup]`)."], "entry": "fits?" }
+                  {
+                    "cells": ["`typeof`", "1", "Returns the canonical runtime tag string (`\"null\"`, `\"bool\"`, `\"rat\"`, `\"str\"`, `\"arr\"`, `\"obj\"`, `\"adt\"`, `\"unknown\"`, `\"hole\"`, `\"bel\"`, `\"closure\"`, `\"prim\"`, `\"host\"`, `\"thunk\"`, or `\"resume\"`)."],
+                    "entry": "typeof"
+                  },
+                  {
+                    "cells": ["`fits?`", "2", "Checks value membership in a Value-as-Schema expression (`[\"fits?\", val, schema]`)."],
+                    "entry": "fits?"
+                  },
+                  {
+                    "cells": ["`subschema?`", "2", "Checks semantic schema inclusion (`[\"subschema?\", sub, sup]`)."],
+                    "entry": "subschema?"
+                  }
                 ]
               }
             ]
@@ -301,7 +387,7 @@
     [
       "quote",
       {
-        "name": "Strings, JSON, SHA-256, typeof, fits?, and subschema?",
+        "name": "Strings, SHA-256, JSON codec, typeof, fits?, and subschema?",
         "source": "{\n  \"joined\": [\"str/join\", [\"quote\", [\"a\", \"b\", \"c\"]], [\"quote\", \"-\"]],\n  \"parts\": [\"str/split\", [\"quote\", \"a,b,c\"], [\"quote\", \",\"]],\n  \"clean\": [\"str/lower\", [\"str/trim\", [\"quote\", \"  LION  \"]]],\n  \"has\": [\"str/includes?\", [\"quote\", \"lion-kernel\"], [\"quote\", \"kernel\"]],\n  \"hashLen\": [\"len\", [\"sha256\", [\"quote\", \"lion\"]]],\n  \"roundtrip\": [\"json/decode\", [\"json/encode\", { \"x\": 1 }]],\n  \"kind\": [\"typeof\", [\"quote\", \"hi\"]],\n  \"fitsInt\": [\"fits?\", 42, [\"quote\", \"int\"]],\n  \"sub\": [\"subschema?\", [\"quote\", \"int\"], [\"quote\", \"rat\"]]\n}"
       }
     ]
@@ -315,7 +401,7 @@
     [
       "quote",
       {
-        "name": "stdlib-bel-storage",
+        "name": "stdlib-bilattice-storage",
         "program": [
           "ui/prose",
           ["quote", {}],
@@ -324,7 +410,7 @@
             [
               "quote",
               {
-                "id": "module-proof",
+                "id": "stdlib-bilattice",
                 "inline": true,
                 "level": 2,
                 "text": "Epistemic bilattice (`bel/*`)"
@@ -336,12 +422,33 @@
             [
               "quote",
               {
-                "columns": ["Primitive", "Meaning"],
+                "columns": ["Symbol", "Arity", "Behavior"],
                 "inline": true,
                 "rows": [
-                  { "cells": ["`bel/T`, `bel/F`, `bel/U`, `bel/C`", "Four-valued bilattice constants (True, False, Unknown, Contradiction)."], "entry": "bel/T" },
-                  { "cells": ["`bel/and`, `bel/or`, `bel/not`", "Truth-order meet, join, and negation."], "entry": "bel/and" },
-                  { "cells": ["`bel/join-k`, `bel/meet-k`", "Knowledge-order join (consensus/conflict) and meet (common knowledge)."], "entry": "bel/join-k" }
+                  {
+                    "cells": ["`bel/T`, `bel/F`, `bel/U`, `bel/C`", "const", "Four-valued Belnap-Dunn bilattice constants: True, False, Unknown, Contradiction."],
+                    "entry": "bel/T"
+                  },
+                  {
+                    "cells": ["`bel/and`", "2", "Truth-order meet."],
+                    "entry": "bel/and"
+                  },
+                  {
+                    "cells": ["`bel/or`", "2", "Truth-order join."],
+                    "entry": "bel/or"
+                  },
+                  {
+                    "cells": ["`bel/not`", "1", "Truth-order negation (preserves `bel/U` and `bel/C`)."],
+                    "entry": "bel/not"
+                  },
+                  {
+                    "cells": ["`bel/join-k`", "2", "Knowledge-order join (combines evidence; yields `bel/C` on conflicting `bel/T` and `bel/F`)."],
+                    "entry": "bel/join-k"
+                  },
+                  {
+                    "cells": ["`bel/meet-k`", "2", "Knowledge-order meet (common knowledge; yields `bel/U` on disagreement)."],
+                    "entry": "bel/meet-k"
+                  }
                 ]
               }
             ]
@@ -351,10 +458,21 @@
             [
               "quote",
               {
-                "id": "module-graph",
+                "id": "stdlib-storage",
                 "inline": true,
                 "level": 2,
-                "text": "Layer-B storage algebras (`prolly-root`, `store/*`, `bitemp/*`, `merge-kv3`)"
+                "text": "Layer-B storage algebras"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Built-in pure and capability-gated storage algebra primitives. See [Storage and history](#storage-and-history) and [Distributed Index Space](#distributed-index-space)."
+                ]
               }
             ]
           ],
@@ -363,13 +481,45 @@
             [
               "quote",
               {
-                "columns": ["Primitive", "Meaning"],
+                "columns": ["Primitive", "Arity", "Behavior"],
                 "inline": true,
                 "rows": [
-                  { "cells": ["`prolly-root`", "History-independent SHA-256 Prolly Merkle root of a canonical object."], "entry": "prolly-root" },
-                  { "cells": ["`store/get`, `store/rev`, `store/commit`", "Optimistic-concurrency versioned key-value store."], "entry": "store/commit" },
-                  { "cells": ["`bitemp/append`, `bitemp/query`, `bitemp/excise`, `bitemp/audit-len`", "Bitemporal `(tx, valid)` log with GDPR physical excision and audit trail."], "entry": "bitemp/append" },
-                  { "cells": ["`merge-kv3`", "Three-way key-value merge returning `{ merged, conflicts }`."], "entry": "merge-kv3" }
+                  {
+                    "cells": ["`prolly-root`", "1", "History-independent SHA-256 Prolly Merkle root of a canonical record."],
+                    "entry": "prolly-root"
+                  },
+                  {
+                    "cells": ["`store/get`", "1", "`read-db` — reads `key` from the session `VersionedStore` (or `null` if absent)."],
+                    "entry": "store/get"
+                  },
+                  {
+                    "cells": ["`store/rev`", "0", "`read-db` — returns the current integer revision of the `VersionedStore`."],
+                    "entry": "store/rev"
+                  },
+                  {
+                    "cells": ["`store/commit`", "2", "`write-db` — optimistic-concurrency commit `[\"store/commit\", expectedRev, writesObj]` returning `{ ok, rev, root }` or `{ ok: false, expected, actual }`."],
+                    "entry": "store/commit"
+                  },
+                  {
+                    "cells": ["`bitemp/append`", "5–6", "`write-db` — appends `(key, val, tx, validFrom, validTo, weight?)` to the `BitemporalStore`."],
+                    "entry": "bitemp/append"
+                  },
+                  {
+                    "cells": ["`bitemp/query`", "3", "`read-db` — queries active values for `(key, tx, validTime)`."],
+                    "entry": "bitemp/query"
+                  },
+                  {
+                    "cells": ["`bitemp/excise`", "3", "`write-db` — physically removes all entries for `(key, reason, tx)`, appends an audit entry, and returns the updated audit log length."],
+                    "entry": "bitemp/excise"
+                  },
+                  {
+                    "cells": ["`bitemp/audit-len`", "0", "`read-db` — returns the number of recorded excision audit entries."],
+                    "entry": "bitemp/audit-len"
+                  },
+                  {
+                    "cells": ["`merge-kv3`", "3", "Pure 3-way record merge `[\"merge-kv3\", base, left, right]` returning `{ merged, conflicts }`."],
+                    "entry": "merge-kv3"
+                  }
                 ]
               }
             ]

@@ -1,0 +1,363 @@
+[
+  "begin",
+  [
+    "fact",
+    "doc_page",
+    [
+      "quote",
+      "query-and-explain"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    2,
+    [
+      "quote",
+      "Query and explain with WFS Datalog±"
+    ],
+    [
+      "quote",
+      "Declare typed relations, write recursive rules with negation, when/bind expressions, existential Skolems, and EGD equalities, and inspect truth values, why derivations, and non-mutating assuming branches."
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "query-and-explain"
+    ],
+    1,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "query-and-explain-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Lion's logic engine evaluates three-valued Well-Founded Semantics (WFS) Datalog± directly inside the 5-in-1 kernel. Every relation carries a column schema checked on insertion, base facts live in CALM Z-sets, and every derived answer carries causal `why` provenance."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Declare schemas, assert facts, and write recursive rules"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Use `rel` to declare column schemas (`\"str\"`, `\"int\"`, `\"rat\"`, `\"bool\"`, `\"any\"`, `[\"enum\", ...]`, `[\"range\", lo, hi]`), `fact` and `retract` to update base rows, and `rule` to derive tuples recursively. Quote string literals (`[\"quote\", \"api\"]`) because bare strings look up variables; prefix logic variables with `?` and use `?_` for anonymous wildcards."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Inside a rule or multi-goal `query`, use `not` for stratified or well-founded negation, `when` for pure boolean filters, and `bind` to compute derived column values with pure Lion expressions:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "query-and-explain"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Typed relations, retraction, recursion, negation, when, and bind",
+        "source": "[\n  \"begin\",\n  [\"rel\", \"edge\", [\"quote\", [\"str\", \"str\", [\"range\", 1, 100]]]],\n  [\"rel\", \"blocked\", [\"quote\", [\"str\"]]],\n  [\"rel\", \"reach\", [\"quote\", [\"str\", \"str\"]]],\n  [\"rel\", \"priced_hop\", [\"quote\", [\"str\", \"str\", \"int\"]]],\n  [\"fact\", \"edge\", [\"quote\", \"web\"], [\"quote\", \"api\"], 2],\n  [\"fact\", \"edge\", [\"quote\", \"api\"], [\"quote\", \"db\"], 5],\n  [\"fact\", \"edge\", [\"quote\", \"api\"], [\"quote\", \"legacy\"], 9],\n  [\"fact\", \"blocked\", [\"quote\", \"legacy\"]],\n  [\"fact\", \"edge\", [\"quote\", \"web\"], [\"quote\", \"temp\"], 1],\n  [\"retract\", \"edge\", [\"quote\", \"web\"], [\"quote\", \"temp\"], 1],\n  [\n    \"rule\",\n    \"r-reach-base\",\n    [\"reach\", \"?a\", \"?b\"],\n    [\"edge\", \"?a\", \"?b\", \"?_\"],\n    [\"not\", [\"blocked\", \"?b\"]]\n  ],\n  [\n    \"rule\",\n    \"r-reach-step\",\n    [\"reach\", \"?a\", \"?c\"],\n    [\"reach\", \"?a\", \"?b\"],\n    [\"edge\", \"?b\", \"?c\", \"?_\"],\n    [\"not\", [\"blocked\", \"?c\"]]\n  ],\n  [\n    \"rule\",\n    \"r-priced\",\n    [\"priced_hop\", \"?a\", \"?b\", \"?total\"],\n    [\"edge\", \"?a\", \"?b\", \"?cost\"],\n    [\"not\", [\"blocked\", \"?b\"]],\n    [\"when\", [\"<=\", \"?cost\", 6]],\n    [\"bind\", \"?total\", [\"+\", \"?cost\", 1]]\n  ],\n  {\n    \"reachable\": [\"query\", [\"reach\", [\"quote\", \"web\"], \"?to\"]],\n    \"priced\": [\"query\", [\"priced_hop\", \"?from\", \"?to\", \"?total\"]]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "query-and-explain"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "query-and-explain-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Invent witnesses with exists and merge terms with EGD ="
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Existential rules (`[\"exists\", [\"?w\"], [rel, ...]]`) run the Skolem chase: each distinct body binding invents a deterministic, non-forgeable Skolem witness (use `\"any\"` for columns that may hold Skolems). Equality-Generating Dependencies (`[\"=\", \"?a\", \"?b\"]` in a rule head) merge equivalent values via congruence closure—unifying an anonymous Skolem with a known ground value, or surfacing contradiction `bel/C` when two distinct ground constants are forced equal:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "query-and-explain"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Existential Skolem chase and EGD functional-key constraint",
+        "source": "[\n  \"begin\",\n  [\"rel\", \"team\", [\"quote\", [\"str\"]]],\n  [\"rel\", \"lead\", [\"quote\", [\"str\", \"any\"]]],\n  [\"fact\", \"team\", [\"quote\", \"core\"]],\n  [\"fact\", \"team\", [\"quote\", \"ui\"]],\n  [\"fact\", \"lead\", [\"quote\", \"core\"], [\"quote\", \"ada\"]],\n  [\n    \"rule\",\n    \"r-every-team-has-lead\",\n    [\"exists\", [\"?who\"], [\"lead\", \"?t\", \"?who\"]],\n    [\"team\", \"?t\"]\n  ],\n  [\n    \"rule\",\n    \"r-unique-lead\",\n    [\"=\", \"?a\", \"?b\"],\n    [\"lead\", \"?t\", \"?a\"],\n    [\"lead\", \"?t\", \"?b\"]\n  ],\n  {\n    \"leads\": [\"query\", [\"lead\", \"?team\", \"?who\"]],\n    \"coreAdaTruth\": [\"truth\", [\"lead\", [\"quote\", \"core\"], [\"quote\", \"ada\"]]],\n    \"conflictTruth\": [\n      \"assuming\",\n      [[\"lead\", [\"quote\", \"core\"], [\"quote\", \"grace\"]]],\n      [\"truth\", [\"lead\", [\"quote\", \"core\"], [\"quote\", \"ada\"]]]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "query-and-explain"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "query-and-explain-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Inspect 4-valued epistemic truth (bel/T, bel/F, bel/U, bel/C)"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`query` returns certainly-true (`bel/T`) rows. Use `truth` to ask for the full Belnap bilattice status of a ground atom: `bel/T` (true), `bel/F` (false), `bel/U` (undecided—for example in an odd negative cycle under WFS), or `bel/C` (contradiction from a rigid EGD conflict). Combine belief values with `bel/and`, `bel/or`, `bel/not`, `bel/join-k`, and `bel/meet-k`:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "query-and-explain"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Four-valued WFS truth and Belnap bilattice operators",
+        "source": "[\n  \"begin\",\n  [\"rel\", \"node\", [\"quote\", [\"str\"]]],\n  [\"rel\", \"ok\", [\"quote\", [\"str\"]]],\n  [\"rel\", \"paradox\", [\"quote\", [\"str\"]]],\n  [\"fact\", \"node\", [\"quote\", \"a\"]],\n  [\"fact\", \"ok\", [\"quote\", \"a\"]],\n  [\n    \"rule\",\n    \"r-paradox\",\n    [\"paradox\", \"?x\"],\n    [\"node\", \"?x\"],\n    [\"not\", [\"paradox\", \"?x\"]]\n  ],\n  {\n    \"isTrue\": [\"truth\", [\"ok\", [\"quote\", \"a\"]]],\n    \"isFalse\": [\"truth\", [\"ok\", [\"quote\", \"missing\"]]],\n    \"isUndecided\": [\"truth\", [\"paradox\", [\"quote\", \"a\"]]],\n    \"joinedConflict\": [\"bel/join-k\", \"bel/T\", \"bel/F\"],\n    \"meetKnowledge\": [\"bel/meet-k\", \"bel/T\", \"bel/U\"],\n    \"truthAnd\": [\"bel/and\", \"bel/T\", \"bel/U\"],\n    \"truthOr\": [\"bel/or\", \"bel/F\", \"bel/T\"],\n    \"truthNot\": [\"bel/not\", \"bel/F\"]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "query-and-explain"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "query-and-explain-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Explain answers with why and test hypotheticals with assuming"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`why` returns the causal derivation tree for any ground atom—either `base`, `derived` (with `ruleId`, recursive `premises`, and `absentNegs`), `absent`, or `undecided`. `assuming` forks an isolated speculative database, asserts temporary facts, evaluates its body, and discards the fork so the base database stays untouched:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "query-and-explain"
+    ],
+    8,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Provenance via why and isolated counterfactuals via assuming",
+        "source": "[\n  \"begin\",\n  [\"rel\", \"role\", [\"quote\", [\"str\", \"str\"]]],\n  [\"rel\", \"suspended\", [\"quote\", [\"str\"]]],\n  [\"rel\", \"can_deploy\", [\"quote\", [\"str\"]]],\n  [\"fact\", \"role\", [\"quote\", \"ada\"], [\"quote\", \"release\"]],\n  [\"fact\", \"suspended\", [\"quote\", \"bo\"]],\n  [\n    \"rule\",\n    \"r-deploy\",\n    [\"can_deploy\", \"?u\"],\n    [\"role\", \"?u\", [\"quote\", \"release\"]],\n    [\"not\", [\"suspended\", \"?u\"]]\n  ],\n  {\n    \"whyAda\": [\"why\", [\"can_deploy\", [\"quote\", \"ada\"]]],\n    \"whyBo\": [\"why\", [\"can_deploy\", [\"quote\", \"bo\"]]],\n    \"ifCaroPromoted\": [\n      \"assuming\",\n      [[\"role\", [\"quote\", \"caro\"], [\"quote\", \"release\"]]],\n      [\"query\", [\"can_deploy\", \"?u\"]]\n    ],\n    \"baseAfterAssuming\": [\"query\", [\"can_deploy\", \"?u\"]]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "query-and-explain"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "query-and-explain-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Related"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "[Prove and verify properties](#prove-and-verify) certifies WFS derivations and arithmetic/SAT claims through the De Bruijn proof kernel.",
+                  "[Special forms](#special-forms) documents the exact syntax of `rel`, `fact`, `retract`, `rule`, `query`, `truth`, `why`, and `assuming`.",
+                  "[WFS, Skolems, and proofs](#wfs-skolems-and-proofs) explains the mathematical semantics behind alternating fixpoints and congruence bridges."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ]
+]

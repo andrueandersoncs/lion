@@ -27,7 +27,7 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 ## When Reporting
 
 - **Separate verified, inferred, and unverified:** Explicitly distinguish what was verified on the final state, what is inferred, and what remains unchecked. Never imply unrun checks passed.
-- **Prove verification in Lion and keep chat concise:** Record verification commands, exit codes, metrics, and on-disk session transcript references (`transcript.jsonl` + task/evidence logs) in an executable Lion proof under `.lion/proofs/<slug>.lion.json` verified with `proof/prove` + `proof/valid?`. In chat, avoid walls of receipt prose — report `Verification: Complete - [proof.lion.json](file:///...)` and expand inline only when surfacing failures, blocks, regressions, or unverified gaps.
+- **Prove verification in Lion and keep chat concise:** Record verification commands, exit codes, metrics, and on-disk session transcript references (`transcript.jsonl` + task/evidence logs) in an executable Lion proof under `.lion/proofs/<slug>.lion.json` verified with `prove` + `verify` (and Lean 4 `kernel-v2` replays where applicable). In chat, avoid walls of receipt prose — report `Verification: Complete - [proof.lion.json](file:///...)` and expand inline only when surfacing failures, blocks, regressions, or unverified gaps.
 
 ## Factory evidence
 

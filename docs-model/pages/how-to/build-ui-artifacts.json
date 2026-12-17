@@ -11,14 +11,14 @@
       "quote",
       "how-to"
     ],
-    20,
+    5,
     [
       "quote",
-      "Build Graph-as-Code apps and shareable public HTML UI artifacts"
+      "Build declarative UI views and standalone HTML artifacts"
     ],
     [
       "quote",
-      "Declare schema, logic rules, counterfactual assuming branches, formal proofs, and interactive ui/* elements (including ui/prose, ui/playground, and DOM-free @lionlang/ui/ssr) in one Lion JSON program, test them live in the Playground, and export standalone HTML artifacts with lion artifact."
+      "Compose pure JSON @lionlang/ui views inside Lion programs, formally verify them with verifyUiTree and verifyUiUx, and export React TSX, DOM-free SSR HTML, or standalone single-file HTML artifacts."
     ]
   ],
   [
@@ -49,7 +49,7 @@
               "quote",
               {
                 "text": [
-                  "With `@lionlang/ui`, a single Lion JSON program can declare its governed data schema, recursive Datalog rules, counterfactual `assuming` branches, kernel-verified SMT/PDR proofs, and its entire interactive user interface — then compile into a standalone public HTML page with zero backend required.",
+                  "With `@lionlang/ui`, one Lion JSON program can declare its typed data schema, recursive WFS Datalog rules, counterfactual `assuming` branches, kernel-verified `prove` certificates, and entire declarative user interface—then verify and compile into React TSX, DOM-free SSR HTML, or a single-file offline HTML artifact.",
                   "{{ARTIFACT_CATALOG_HTML}}"
                 ]
               }
@@ -61,7 +61,7 @@
               "quote",
               {
                 "level": 2,
-                "text": "UI primitives ({{UI_PRIMITIVE_COUNT}} elements)"
+                "text": "UI primitives ({{UI_PRIMITIVE_COUNT}} bindings)"
               }
             ]
           ],
@@ -71,7 +71,7 @@
               "quote",
               {
                 "text": [
-                  "`@lionlang/ui` provides {{UI_PRIMITIVE_COUNT}} pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:"
+                  "`@lionlang/ui` exports {{UI_PRIMITIVE_COUNT}} pure JSON bindings (`makeUiBindings` and `makeUiKernelBindings`) producing plain `{ $ui, props, children }` nodes rendered by an XSS-safe, zero-dependency DOM and VDOM renderer:"
                 ]
               }
             ]
@@ -82,10 +82,10 @@
               "quote",
               {
                 "items": [
-                  "**Layout & Visual Hierarchy:** `ui/section` (numbered visual chapters), `ui/stack`, `ui/row`, `ui/grid`, `ui/split`, `ui/card`, `ui/hero`, `ui/tabs`, `ui/accordion`, `ui/divider`",
-                  "**Relational Data & Graphs:** `ui/graph` (clickable non-overlapping SVG with ego-network focus, skip-layer arcs, barycenter crossing minimization, nested `groupRegion` boxes, identical external-node bundling, minimal unique dotted-suffix labels, rule-violation badges, and zero-movement Before/After `strokeDashoffset` diff scrubbing), `ui/island` (opaque Custom Element host boundary preserving external DOM/Canvas islands across VDOM patches via `data` + `lion-island-action`), `ui/table` (clickable linked rows), `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/prose` (XSS-safe structured prose with inline code, bold, and italic), `ui/playground` (static/hydratable runnable Lion example blocks), `ui/text`, `ui/heading`, `ui/link` (set `title` for an optional hover hint), `ui/timeline`, `ui/source`",
-                  "**Interactive Controls:** `ui/button`, `ui/input`, `ui/textarea`, `ui/select`, `ui/toggle`, `ui/checkbox`, `ui/slider`",
-                  "**Logic & Verification:** `ui/why` (derivation provenance tree), `ui/proof` (live SMT counterexample models, `proof/optimize` witnesses, liveness lassos, and expandable DPLL(T)/PDR theory lemma cards), `ui/frame`"
+                  "**Layout and structure**: `ui/stack`, `ui/row`, `ui/grid`, `ui/split`, `ui/section`, `ui/card`, `ui/hero`, `ui/nav`, `ui/form`, `ui/dialog`, `ui/popover`, `ui/menu`, `ui/tooltip`, `ui/palette`, `ui/toast`, `ui/tabs`, `ui/accordion`, `ui/divider`, and opaque Custom Element `ui/island` boundaries.",
+                  "**Data, graphs, and rich text**: `ui/graph` (layered non-overlapping SVG with ego focus, group regions, rule-violation badges, and before/after diff scrubbing), `ui/table`, `ui/pagination`, `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/prose`, `ui/playground`, `ui/text`, `ui/heading`, `ui/link`, `ui/timeline`, `ui/source`, `ui/media`.",
+                  "**Interactive controls**: `ui/button`, `ui/input`, `ui/textarea`, `ui/number`, `ui/slider`, `ui/select`, `ui/toggle`, `ui/checkbox`.",
+                  "**Logic and verification**: `ui/why` (derivation provenance tree), `ui/proof` (kernel-verified SAT/LRA/LIA/SOS/WFS certificates and temporal counterexamples), plus `ui/node?`."
                 ]
               }
             ]
@@ -96,7 +96,7 @@
               "quote",
               {
                 "level": 2,
-                "text": "Build a pure Graph-as-Code logic + UI specification"
+                "text": "Compose a declarative logic + UI view in pure Lion"
               }
             ]
           ],
@@ -106,7 +106,7 @@
               "quote",
               {
                 "text": [
-                  "Every Lion UI artifact uses plain relations for state and a `view` function returning nested UI nodes. Because UI nodes are plain JSON objects, you can inspect and test them in pure Lion without a browser:"
+                  "Bind `makeUiKernelBindings()` into `createKernel` so `ui/*` constructors evaluate straight into canonical JSON `UiNode` trees alongside your Datalog rules, `why` provenance, and counterfactual `assuming` checks:"
                 ]
               }
             ]
@@ -130,8 +130,8 @@
     [
       "quote",
       {
-        "name": "Graph-as-Code entity reachability and counterfactual assuming branch",
-        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"entity\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"link\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"reach\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"entity\",\n    [\n      \"quote\",\n      \"svc-api\"\n    ],\n    [\n      \"quote\",\n      \"service\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"entity\",\n    [\n      \"quote\",\n      \"db-main\"\n    ],\n    [\n      \"quote\",\n      \"store\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"link\",\n    [\n      \"quote\",\n      \"svc-api\"\n    ],\n    [\n      \"quote\",\n      \"db-main\"\n    ],\n    [\n      \"quote\",\n      \"reads\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-base\",\n    [\n      \"reach\",\n      \"?a\",\n      \"?b\"\n    ],\n    [\n      \"link\",\n      \"?a\",\n      \"?b\",\n      \"?_\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-step\",\n    [\n      \"reach\",\n      \"?a\",\n      \"?c\"\n    ],\n    [\n      \"reach\",\n      \"?a\",\n      \"?b\"\n    ],\n    [\n      \"link\",\n      \"?b\",\n      \"?c\",\n      \"?_\"\n    ]\n  ],\n  {\n    \"now\": [\n      \"query\",\n      [\n        \"reach\",\n        [\n          \"quote\",\n          \"svc-api\"\n        ],\n        \"?to\"\n      ]\n    ],\n    \"counterfactual\": [\n      \"assuming\",\n      [\n        [\n          \"link\",\n          [\n            \"quote\",\n            \"db-main\"\n          ],\n          [\n            \"quote\",\n            \"warehouse\"\n          ],\n          [\n            \"quote\",\n            \"replicates\"\n          ]\n        ]\n      ],\n      [\n        \"query\",\n        [\n          \"reach\",\n          [\n            \"quote\",\n            \"svc-api\"\n          ],\n          \"?to\"\n        ]\n      ]\n    ]\n  }\n]"
+        "name": "Declarative @lionlang/ui card built from WFS reachability and why provenance",
+        "source": "[\n  \"begin\",\n  [\"rel\", \"link\", [\"quote\", [\"str\", \"str\"]]],\n  [\"rel\", \"reach\", [\"quote\", [\"str\", \"str\"]]],\n  [\"fact\", \"link\", [\"quote\", \"svc-api\"], [\"quote\", \"db-main\"]],\n  [\"rule\", \"r-base\", [\"reach\", \"?a\", \"?b\"], [\"link\", \"?a\", \"?b\"]],\n  [\n    \"rule\",\n    \"r-step\",\n    [\"reach\", \"?a\", \"?c\"],\n    [\"reach\", \"?a\", \"?b\"],\n    [\"link\", \"?b\", \"?c\"]\n  ],\n  [\n    \"let\",\n    [\n      [\"nowRows\", [\"query\", [\"reach\", [\"quote\", \"svc-api\"], \"?to\"]]],\n      [\n        \"ifReplicaRows\",\n        [\n          \"assuming\",\n          [[\"link\", [\"quote\", \"db-main\"], [\"quote\", \"warehouse\"]]],\n          [\"query\", [\"reach\", [\"quote\", \"svc-api\"], \"?to\"]]\n        ]\n      ],\n      [\"derivation\", [\"why\", [\"reach\", [\"quote\", \"svc-api\"], [\"quote\", \"db-main\"]]]]\n    ],\n    [\n      \"ui/card\",\n      { \"title\": [\"quote\", \"Service Blast Radius\"] },\n      [\n        \"ui/row\",\n        { \"gap\": [\"quote\", \"md\"] },\n        [\"ui/metric\", { \"label\": [\"quote\", \"Live targets\"], \"value\": [\"len\", \"nowRows\"] }],\n        [\"ui/metric\", { \"label\": [\"quote\", \"With warehouse link\"], \"value\": [\"len\", \"ifReplicaRows\"] }]\n      ],\n      [\"ui/why\", { \"title\": [\"quote\", \"Why svc-api reaches db-main\"] }, \"derivation\"]\n    ]\n  ]\n]"
       }
     ]
   ],
@@ -152,13 +152,31 @@
       {
         "name": "build-ui-artifacts-section-3",
         "program": [
-          "ui/heading",
+          "ui/prose",
           [
             "quote",
-            {
-              "level": 2,
-              "text": "Export a standalone public HTML artifact from the CLI"
-            }
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Verify UI trees and specs with verifyUiTree and verifyUiUx"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Import `verifyUiTree`, `verifyUiUx`, or `verifyUiProgram` from `@lionlang/ui/verify`. The verifier lowers the `UiNode` tree, design tokens, craft budgets, optional symbolic responsive layout, and optional finite interaction flow into `@lionlang/core`'s WFS Datalog, LIA, and fair-liveness checkers. Every violation carries a `why` provenance tree, and passing `{ sign: true }` seals the verdict in an Ed25519 `ProofEnvelope`:"
+                ]
+              }
+            ]
           ]
         ]
       }
@@ -179,8 +197,8 @@
     [
       "quote",
       {
-        "code": "lion artifact packages/examples/graph-as-code-agent-memory.json \\\n  --title \"Agent Knowledge Graph\" \\\n  --out agent-knowledge-graph.html\n\n# Or emit a compact (~30 KB) static graph/diff viewer or zero-server #deflate-raw share URL:\nlion artifact diff-payload.json --static-graph --out architecture-diff.html\nlion artifact diff-payload.json --link --viewer-url https://lionlang.org/view.html",
-        "lang": "shell"
+        "code": "import { createKernel, isDataVal, valToJson } from \"@lionlang/core\";\nimport { makeUiKernelBindings } from \"@lionlang/ui/bindings\";\nimport { isUiNode } from \"@lionlang/ui/types\";\nimport { DEFAULT_LION_UI_TOKENS, verifyUiTree, verifyUiUx } from \"@lionlang/ui/verify\";\n\nconst kernel = createKernel({ bindings: makeUiKernelBindings() });\nconst out = kernel.eval([\n  \"ui/stack\",\n  { gap: [\"quote\", \"md\"] },\n  [\"ui/heading\", { level: 2, text: [\"quote\", \"Release Status\"] }],\n  [\"ui/button\", { action: [\"quote\", \"approve\"], label: [\"quote\", \"Approve release\"] }],\n]);\n\nif (out.tag === \"ok\" && isDataVal(out.value)) {\n  const tree = valToJson(out.value);\n  if (isUiNode(tree)) {\n    const treeCheck = await verifyUiTree(tree, { id: \"release-card\", title: \"Release Status\" });\n    const fullCheck = await verifyUiUx(\n      {\n        id: \"release-card\",\n        title: \"Release Status\",\n        tokens: DEFAULT_LION_UI_TOKENS,\n        views: [{ id: \"main\", title: \"Main\", tree }],\n      },\n      { sign: true }\n    );\n    console.log({ treeOk: treeCheck.hardPassed, fullOk: fullCheck.hardPassed, signed: Boolean(fullCheck.envelope) });\n  }\n}",
+        "lang": "ts"
       }
     ]
   ],
@@ -199,20 +217,46 @@
     [
       "quote",
       {
-        "name": "DOM-free SSR and unified static rendering overview",
+        "name": "build-ui-artifacts-section-5",
         "program": [
           "ui/prose",
           [
             "quote",
-            {
-              "headingLevel": 2,
-              "lead": "Zero-JS server-side and static HTML rendering for Node, Bun, and static sites.",
-              "text": [
-                "Import `@lionlang/ui/ssr` (`renderUiToHtml`, `buildStaticPageHtml`) and `@lionlang/ui/bindings` (`makeUiBindings`, `makeUiKernelBindings`) from Node-only tooling with zero browser DOM globals.",
-                "`compileToHtml(\"static\")` delegates directly to `lowerUiToVNode` and `vnodeToHtml` across all `UI_KINDS`, while static pages on `lionlang.dev` emit zero-JS SEO/OpenGraph HTML hydrated only by lightweight DOM-only chrome scripts."
-              ],
-              "title": "DOM-free @lionlang/ui/ssr and unified static compilation"
-            }
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Compile to React TSX, DOM-free SSR HTML, and single-file HTML artifacts"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Three complementary emitters share the same verified `UiNode` tree and need zero browser DOM globals on the server:"
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "**DOM-free SSR (`@lionlang/ui/ssr`)**: `renderUiToHtml(node)` lowers every kind in `UI_KINDS` through `lowerUiToVNode` + `vnodeToHtml`, and `buildStaticPageHtml(options)` wraps it in a zero-JS-by-default HTML5 page with SEO, OpenGraph, and Twitter/X card metadata.",
+                  "**Proof-gated React & HTML compilers (`@lionlang/ui/compile`)**: `compileToReact(spec)` emits zero-Lion-runtime React TSX, a typed state-machine reducer, responsive CSS, and a proof manifest; `compileToHtml(spec, { mode: \"static\" | \"lion-runtime\" })` emits either standalone HTML/CSS/JS or a live Lion runtime artifact. Both reject unverified specs with `VerificationGateError`.",
+                  "**Standalone public artifacts (`@lionlang/ui/artifact`)**: `buildPublicArtifactHtml`, `buildStaticGraphArtifactHtml`, and `buildHostedFragmentViewerHtml` emit offline single-file HTML pages with zero CDN requests and zero-server `#deflate-raw` URL fragment decoding via `DecompressionStream(\"deflate-raw\")`."
+                ]
+              }
+            ]
           ]
         ]
       }
@@ -228,21 +272,61 @@
     6,
     [
       "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "import { writeFileSync } from \"node:fs\";\nimport { buildPublicArtifactHtml } from \"@lionlang/ui/artifact\";\nimport { compileToHtml, compileToReact } from \"@lionlang/ui/compile\";\nimport { buildStaticPageHtml, renderUiToHtml } from \"@lionlang/ui/ssr\";\nimport { DEFAULT_LION_UI_TOKENS, type UiUxSpec } from \"@lionlang/ui/verify\";\n\nconst tree = {\n  $ui: \"card\" as const,\n  props: { title: \"Service Health\" },\n  children: [{ $ui: \"badge\" as const, props: { tone: \"ok\" }, children: [\"All checks green\"] }],\n};\n\n// 1. DOM-free SSR fragment and full static HTML5 page\nconst fragmentHtml = renderUiToHtml(tree);\nconst staticPage = buildStaticPageHtml({\n  title: \"Service Health\",\n  body: tree,\n  theme: \"dark\",\n});\n\n// 2. Proof-gated React TSX + standalone HTML compilation\nconst spec: UiUxSpec = {\n  id: \"service-health\",\n  title: \"Service Health\",\n  tokens: DEFAULT_LION_UI_TOKENS,\n  views: [{ id: \"main\", title: \"Main\", tree }],\n};\nconst reactOut = await compileToReact(spec);\nconst staticOut = await compileToHtml(spec, { mode: \"static\" });\n\n// 3. Single-file interactive artifact HTML\nconst artifactHtml = buildPublicArtifactHtml({\n  title: \"Service Health Artifact\",\n  program: [\"ui/card\", { title: [\"quote\", \"Service Health\"] }, [\"ui/text\", [\"quote\", \"Live in-browser\"]]],\n});\n\nwriteFileSync(\"ServiceHealth.tsx\", reactOut.tsx);\nwriteFileSync(\"service-health.html\", staticOut.html);\nwriteFileSync(\"service-health-live.html\", artifactHtml);\nconsole.log({ fragmentBytes: fragmentHtml.length, staticBytes: staticPage.length });",
+        "lang": "ts"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "build-ui-artifacts"
+    ],
+    7,
+    [
+      "quote",
       "ui"
     ],
     [
       "quote",
       {
-        "name": "build-ui-artifacts-section-6",
+        "name": "build-ui-artifacts-section-7",
         "program": [
           "ui/prose",
           [
             "quote",
-            {
-              "text": [
-                "Open `agent-knowledge-graph.html` directly from disk or host it on any static file server (GitHub Pages, S3, Cloudflare Pages, Vercel) — standalone artifacts make zero external font or CDN requests, and zero-server `#deflate-raw` links decode locally in `docs/view.html` via native `DecompressionStream(\"deflate-raw\")` with strict allowlist validation."
-              ]
-            }
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Related"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "[Run Lion from TypeScript](#run-from-typescript) shows how `createKernel` hosts bindings like `makeUiKernelBindings`.",
+                  "[Query and explain with WFS Datalog±](#query-and-explain) covers `why` provenance trees rendered by `ui/why`.",
+                  "[Prove and verify properties](#prove-and-verify) covers `prove` and `check-system` certificates rendered by `ui/proof`.",
+                  "[Verify and run an Open Factory Spec software factory](#software-factory) shows how Factory Studio builds its operational console with `@lionlang/ui`."
+                ]
+              }
+            ]
           ]
         ]
       }

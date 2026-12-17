@@ -1,0 +1,364 @@
+[
+  "begin",
+  [
+    "fact",
+    "doc_page",
+    [
+      "quote",
+      "storage-and-history"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    4,
+    [
+      "quote",
+      "Work with storage, bitemporal history, and merging"
+    ],
+    [
+      "quote",
+      "Use OCC revision-guarded commits, bitemporal time-travel with physical excision, Prolly Merkle roots, 3-way merges, canonical snapshots, and durable @lionlang/store adapters."
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "storage-and-history"
+    ],
+    1,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "storage-and-history-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`@lionlang/core` includes pure in-memory Layer-B storage algebras mapped 1:1 to Lean 4.21.0 proofs: optimistic-concurrency commits (`store/*`), bitemporal logs with cryptographic physical excision (`bitemp/*`), history-independent SHA-256 Prolly roots (`prolly-root`), and explicit-conflict 3-way KV merges (`merge-kv3`). For durable disk, SQLite, S3, or browser persistence, pair them with `@lionlang/store`."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Commit key-value updates with optimistic concurrency control"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`store/rev` returns the current revision integer, `store/get` reads a key (or `null`), and `store/commit` applies a writes object only if `expectedRev` equals the live revision. A matching commit increments `rev` and returns the new Prolly `root`; a stale commit returns `{ ok: false, expected, actual }` without mutating state:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "storage-and-history"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "OCC revision-guarded store/commit, store/get, and store/rev",
+        "source": "[\n  \"let\",\n  [\n    [\"r0\", [\"store/rev\"]],\n    [\"c1\", [\"store/commit\", \"r0\", { \"theme\": [\"quote\", \"dark\"], \"limit\": 50 }]],\n    [\"stale\", [\"store/commit\", 0, { \"theme\": [\"quote\", \"light\"] }]],\n    [\"c2\", [\"store/commit\", [\"store/rev\"], { \"limit\": 75 }]]\n  ],\n  {\n    \"initialRev\": \"r0\",\n    \"firstCommit\": \"c1\",\n    \"staleRejected\": \"stale\",\n    \"secondCommit\": \"c2\",\n    \"theme\": [\"store/get\", [\"quote\", \"theme\"]],\n    \"limit\": [\"store/get\", [\"quote\", \"limit\"]],\n    \"finalRev\": [\"store/rev\"]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "storage-and-history"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "storage-and-history-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Track bitemporal history and run physical excision"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`bitemp/append` records `(key, val, tx, validFrom, validTo, [weight])` with half-open `[validFrom, validTo)` intervals. `bitemp/query` slices by `(tx, validTime)` (the two slices commute identically). When compliance requires forgetting a key completely, `bitemp/excise` physically removes every record for that key across all past and current coordinates while keeping other keys intact and appending a hashed receipt counted by `bitemp/audit-len`:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "storage-and-history"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Bitemporal append, time-travel query, and audit-logged physical excision",
+        "source": "[\n  \"begin\",\n  [\"bitemp/append\", [\"quote\", \"rate\"], [\"rat\", 1, 20], 1, 2025, 2026],\n  [\"bitemp/append\", [\"quote\", \"rate\"], [\"rat\", 3, 50], 2, 2026, 2027],\n  [\"bitemp/append\", [\"quote\", \"region\"], [\"quote\", \"eu\"], 1, 2025, 2030],\n  [\n    \"let\",\n    [\n      [\"asOf2025\", [\"bitemp/query\", [\"quote\", \"rate\"], 1, 2025]],\n      [\"asOf2026\", [\"bitemp/query\", [\"quote\", \"rate\"], 2, 2026]],\n      [\"auditAfterExcise\", [\"bitemp/excise\", [\"quote\", \"rate\"], [\"quote\", \"gdpr-erasure\"], 3]]\n    ],\n    {\n      \"beforeExcise2025\": \"asOf2025\",\n      \"beforeExcise2026\": \"asOf2026\",\n      \"afterExcise2025\": [\"bitemp/query\", [\"quote\", \"rate\"], 1, 2025],\n      \"regionPreserved\": [\"bitemp/query\", [\"quote\", \"region\"], 3, 2026],\n      \"auditCount\": [\"bitemp/audit-len\"],\n      \"exciseReturned\": \"auditAfterExcise\"\n    }\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "storage-and-history"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "storage-and-history-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Compute history-independent Prolly roots and 3-way merges"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`prolly-root` hashes an object canonically into a SHA-256 Prolly Merkle root regardless of key insertion order. `merge-kv3` performs a commutative 3-way merge of `(base, left, right)`, merging disjoint and convergent edits cleanly while returning any divergent keys explicitly in `conflicts`:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "storage-and-history"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Order-independent prolly-root and explicit-conflict merge-kv3",
+        "source": "[\n  \"let\",\n  [\n    [\"rootAB\", [\"prolly-root\", { \"a\": 1, \"b\": 2 }]],\n    [\"rootBA\", [\"prolly-root\", { \"b\": 2, \"a\": 1 }]],\n    [\"base\", { \"a\": 1, \"b\": 2, \"c\": 3 }],\n    [\"left\", { \"a\": 10, \"b\": 2, \"c\": 30 }],\n    [\"right\", { \"a\": 1, \"b\": 20, \"c\": 99 }]\n  ],\n  {\n    \"rootsMatch\": [\"=\", \"rootAB\", \"rootBA\"],\n    \"root\": \"rootAB\",\n    \"mergeResult\": [\"merge-kv3\", \"base\", \"left\", \"right\"]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "storage-and-history"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "storage-and-history-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Save snapshots and persist branches with @lionlang/store"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "For single-file persistence in Git, `saveDatabase(db)` emits a deterministic `[\"begin\", ...]` Lion JSON program, `snapshotDatabase(db)` reports its relation metadata, CALM monotonicity, and Prolly Merkle root, and `loadDatabase(expr)` restores it cleanly into a fresh `DatalogEngine`."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "When you need multi-branch history, CAS-fenced commits, diffing, CALM-guarded 3-way merges, cryptographic DAG audits, and mark-and-sweep GC with pinned roots, use `@lionlang/store`. It provides byte-level `ObjectStore` adapters (`MemoryObjectStore`, `FsObjectStore`, `SqliteObjectStore`, `SqlObjectStore`, `HttpObjectStore`, `S3ObjectStore`, and browser `IndexedDBObjectStore`) beneath one `DistributedStore` API:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "storage-and-history"
+    ],
+    8,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "import { createKernel, loadDatabase, saveDatabase, snapshotDatabase } from \"@lionlang/core\";\nimport { openStoreFromSpec } from \"@lionlang/store\";\n\nconst kernel = createKernel();\nkernel.eval([\n  \"begin\",\n  [\"rel\", \"service\", [\"quote\", [\"str\", \"str\"]]],\n  [\"fact\", \"service\", [\"quote\", \"api\"], [\"quote\", \"ready\"]],\n]);\n\n// Canonical single-file snapshot + Merkle summary\nconst program = saveDatabase(kernel.state.db);\nconst summary = snapshotDatabase(kernel.state.db);\nconst restored = loadDatabase(program);\n\n// Durable branch-aware DistributedStore (file://, sqlite://, or s3://)\nconst opened = await openStoreFromSpec(\"sqlite://./app-store.sqlite\");\ntry {\n  const c1 = await opened.distributed.commit(\"main\", program, {\n    message: \"initial catalog\",\n  });\n  await opened.distributed.createBranch(\"staging\", \"main\");\n  const audit = await opened.distributed.audit(\"main\", { deep: true });\n  console.log({ merkleRoot: summary.merkleRoot, commitId: c1.commitId, auditOk: audit.ok, restored: restored.tag });\n} finally {\n  opened.close?.();\n}",
+        "lang": "ts"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "storage-and-history"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "storage-and-history-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Related"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "[Distributed Index Space](#distributed-index-space) explains Prolly chunking, CAS branch fencing, GC root pinning, and replica sync.",
+                  "[Use the Lion CLI](#use-the-cli) shows `lion dis` commands for managing stores from the shell.",
+                  "[Run Lion from TypeScript](#run-from-typescript) covers embedding `createKernel` and `loadDatabase`.",
+                  "[Standard library](#standard-library) lists all storage primitives and signatures."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ]
+]

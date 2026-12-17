@@ -1,0 +1,335 @@
+[
+  "begin",
+  [
+    "fact",
+    "doc_page",
+    ["quote", "wfs-skolems-and-proofs"],
+    ["quote", "explanation"],
+    3,
+    ["quote", "Well-founded semantics, Skolems, and De Bruijn proofs"],
+    [
+      "quote",
+      "How Lion computes 3-valued Well-Founded Semantics with non-forgeable existential Skolems, EGD congruence closure, and 9-primitive De Bruijn proof verification."
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "wfs-skolems-and-proofs"],
+    1,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "wfs-skolems-and-proofs-section-1",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Lion's logic and proof engines are built around one epistemic rule: never confuse *unknown* with *false*, and never trust an unverified search heuristic. This page explains the three mechanisms that enforce that rule inside `@lionlang/core`: Van Gelder's alternating fixpoint over the 4-valued `Bel` bilattice, non-forgeable Skolem witnesses unified with EUF/EGD congruence closure, and the 9-primitive De Bruijn proof kernel."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "The 4-valued bilattice and Van Gelder alternating fixpoint"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Every epistemic truth value in Lion is a `(lo, hi)` pair in Belnap's 4-valued bilattice (`Bilattice.lean`): `bel/T = (true, true)` (definitely true), `bel/F = (false, false)` (definitely false), `bel/U = (false, true)` (unknown or undecided), and `bel/C = (true, false)` (contradiction). Truth-order primitives (`bel/and`, `bel/or`, `bel/not`) propagate logical connectives, while knowledge-order primitives (`bel/join-k`, `bel/meet-k`) merge independent evidence — joining `bel/T` with `bel/F` produces `bel/C` rather than picking a winner silently.",
+                  "To evaluate rules containing recursion and negation (`not`), `DatalogEngine` runs Van Gelder's alternating fixpoint. Starting from `lo = empty`, each round computes an upper bound `hi = T_P(lo)` (everything derivable when negations are blocked only by already-proved `lo` facts) and then a tighter lower bound `lo' = T_P(hi)` (everything derivable when negations are blocked by anything still possibly true in `hi`). When the sequence stabilizes:"
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Atoms in `lo` have truth `bel/T` and appear in `query` results.",
+                  "Atoms outside `hi` have truth `bel/F`.",
+                  "Atoms in `hi \\ lo` — such as an unstratified odd negation cycle `paradox(x) :- known(x), not paradox(x)` — settle cleanly to `bel/U` instead of oscillating or crashing.",
+                  "If a program exceeds its fixpoint round budget (`converged: false`), Lion fails closed: `query` emits no unverified rows, `truth` returns `bel/U`, and `prove` refuses to certify."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "wfs-skolems-and-proofs"],
+    2,
+    ["quote", "example"],
+    [
+      "quote",
+      {
+        "name": "Three-valued WFS and bilattice algebra",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"known\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"paradox\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"known\",\n    [\n      \"quote\",\n      \"ok\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-paradox\",\n    [\n      \"paradox\",\n      \"?x\"\n    ],\n    [\n      \"known\",\n      \"?x\"\n    ],\n    [\n      \"not\",\n      [\n        \"paradox\",\n        \"?x\"\n      ]\n    ]\n  ],\n  {\n    \"knownTruth\": [\n      \"truth\",\n      [\n        \"known\",\n        [\n          \"quote\",\n          \"ok\"\n        ]\n      ]\n    ],\n    \"missingTruth\": [\n      \"truth\",\n      [\n        \"known\",\n        [\n          \"quote\",\n          \"absent\"\n        ]\n      ]\n    ],\n    \"paradoxTruth\": [\n      \"truth\",\n      [\n        \"paradox\",\n        [\n          \"quote\",\n          \"ok\"\n        ]\n      ]\n    ],\n    \"conflictJoin\": [\n      \"bel/join-k\",\n      \"bel/T\",\n      \"bel/F\"\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "wfs-skolems-and-proofs"],
+    3,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "wfs-skolems-and-proofs-section-3",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Non-forgeable Skolem witnesses and EGD congruence"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Datalog+- extends plain Datalog with two head forms powered by a single proof-producing `CongruenceEngine` (`euf-chase.ts`, mapped to `ChaseEUF.lean`):"
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "**Existential rules (`exists`)**: `[\"rule\", id, [\"exists\", [\"?w\"], [head]], ...body]` invents a deterministic Skolem term `sk(ruleUid, ?w, bodyTerms)` guarded by a weak-acyclicity depth bound (`maxDepth = 8`). Internally, each database-minted Skolem carries a non-forgeable `WeakMap` brand scoped to that engine's lineage and canonical `FTerm` key. A user-supplied JSON literal `{ \"$unknown\": 1 }` lacks that brand and is treated strictly as a foreign data value — it can never impersonate a Skolem witness.",
+                  "**Equality-Generating Dependencies (EGDs)**: `[\"rule\", id, [\"=\", \"?a\", \"?b\"], ...body]` asserts equality inside the congruence closure engine. Equating a non-rigid Skolem witness with a concrete constant merges their equivalence classes and materializes explicit ground `$egd_cong` congruence-bridge rules so `why` derivations and `WfsCert` certificates stay 100% self-contained.",
+                  "**Rigid-constant conflict detection**: equating two distinct rigid constants (such as `\"alice\"` and `\"bob\"`) produces a verified `CongCert` contradiction, flips the database snapshot to inconsistent (`truth` → `bel/C`), and causes `query` to fail closed. Non-rigid chase nulls (`unknown`) and typed `hole` values are never treated as rigid constants, preventing spurious conflicts."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "wfs-skolems-and-proofs"],
+    4,
+    ["quote", "example"],
+    [
+      "quote",
+      {
+        "name": "Existential Skolem chase and EGD congruence",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"order\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"assigned\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"any\"\n      ]\n    ]\n  ],\n  [\n    \"rel\",\n    \"owner\",\n    [\n      \"quote\",\n      [\n        \"str\",\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"order\",\n    [\n      \"quote\",\n      \"ord-1\"\n    ]\n  ],\n  [\n    \"fact\",\n    \"owner\",\n    [\n      \"quote\",\n      \"ord-1\"\n    ],\n    [\n      \"quote\",\n      \"alice\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-needs-reviewer\",\n    [\n      \"exists\",\n      [\n        \"?w\"\n      ],\n      [\n        \"assigned\",\n        \"?o\",\n        \"?w\"\n      ]\n    ],\n    [\n      \"order\",\n      \"?o\"\n    ]\n  ],\n  [\n    \"rule\",\n    \"r-egd-owner\",\n    [\n      \"=\",\n      \"?w\",\n      \"?p\"\n    ],\n    [\n      \"assigned\",\n      \"?o\",\n      \"?w\"\n    ],\n    [\n      \"owner\",\n      \"?o\",\n      \"?p\"\n    ]\n  ],\n  {\n    \"assignedToAlice\": [\n      \"truth\",\n      [\n        \"assigned\",\n        [\n          \"quote\",\n          \"ord-1\"\n        ],\n        [\n          \"quote\",\n          \"alice\"\n        ]\n      ]\n    ],\n    \"conflictIfSecondOwner\": [\n      \"assuming\",\n      [\n        [\n          \"owner\",\n          [\n            \"quote\",\n            \"ord-1\"\n          ],\n          [\n            \"quote\",\n            \"bob\"\n          ]\n        ]\n      ],\n      [\n        \"truth\",\n        [\n          \"assigned\",\n          [\n            \"quote\",\n            \"ord-1\"\n          ],\n          [\n            \"quote\",\n            \"alice\"\n          ]\n        ]\n      ]\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "wfs-skolems-and-proofs"],
+    5,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "wfs-skolems-and-proofs-section-5",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "The 9-primitive De Bruijn proof kernel"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Solvers (CDCL SAT, rational Simplex, branch-and-bound LIA, SOS polynomial search, Tarjan SCC liveness search) are complex heuristics. Lion never trusts them. Instead, every solver emits an inspectable certificate checked by a tiny 9-primitive De Bruijn kernel (`proof-kernel.ts`, `proof-checkers.ts`, mapped 1:1 to `DeBruijnKernel.lean`). Zero search heuristics live inside `checkProof`:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "wfs-skolems-and-proofs"],
+    6,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "The 9 canonical De Bruijn proof primitives",
+        "program": [
+          "ui/stack",
+          ["quote", { "gap": "md" }],
+          [
+            "ui/table",
+            [
+              "quote",
+              {
+                "columns": ["Primitive", "Checker", "What It Mechanically Verifies"],
+                "rows": [
+                  [
+                    "1. derivation/wfs",
+                    "checkWfsCert",
+                    "Round-by-round hi closure and inductive WFS derivation tree down to base facts"
+                  ],
+                  [
+                    "2. rup",
+                    "checkRupCert",
+                    "LRAT-hinted Reverse Unit Propagation deriving the empty clause for SAT UNSAT"
+                  ],
+                  [
+                    "3. farkas/split",
+                    "checkFarkasSplitCert",
+                    "Exact-rational non-negative Farkas multipliers plus integer-only dichotomy splits (LRA/LIA)"
+                  ],
+                  [
+                    "4. congruence",
+                    "checkCongCert / checkCongConflictCert",
+                    "Reflexivity, symmetry, transitivity, congruence, and rigid-constant conflicts (EUF/EGD)"
+                  ],
+                  [
+                    "5. sos",
+                    "checkSosCert",
+                    "Exact-rational multivariate Sum-of-Squares polynomial non-negativity identity"
+                  ],
+                  [
+                    "6. invariant",
+                    "checkFinInvariant",
+                    "Non-vacuous serial inductive safety (init in inv, step(inv) in inv, inv in prop)"
+                  ],
+                  [
+                    "7. ranking",
+                    "checkFinRanking",
+                    "Non-vacuous act-subset-of-step well-founded BigInt ranking proving fair liveness"
+                  ],
+                  [
+                    "8. refinement",
+                    "checkFinRefinement",
+                    "Non-vacuous stuttering refinement map and safety-only symmetry quotient boundary"
+                  ],
+                  [
+                    "9. combine",
+                    "combineAnd / combineCases / dpllT",
+                    "Conjunction, case splits, and Nelson-Oppen DPLL(T) theory-lemma composition"
+                  ]
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "wfs-skolems-and-proofs"],
+    7,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "wfs-skolems-and-proofs-section-7",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Three non-vacuity rules protect every `prove` and `verify` call: `checkProof` rejects `vacuous` certificates and typed `hole` claims unconditionally; `prove` only registers a handle (`certId`) after `verifyProof` returns `ok: true`; and WFS certificates record `state.db.version`, so retracting or adding any fact immediately invalidates stale handles:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "wfs-skolems-and-proofs"],
+    8,
+    ["quote", "example"],
+    [
+      "quote",
+      {
+        "name": "Stale WFS proof invalidation",
+        "source": "[\n  \"begin\",\n  [\n    \"rel\",\n    \"permit\",\n    [\n      \"quote\",\n      [\n        \"str\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    \"permit\",\n    [\n      \"quote\",\n      \"ops\"\n    ]\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"cert\",\n        [\n          \"prove\",\n          {\n            \"kind\": [\n              \"quote\",\n              \"wfs\"\n            ],\n            \"rel\": [\n              \"quote\",\n              \"permit\"\n            ],\n            \"args\": [\n              \"quote\",\n              [\n                \"ops\"\n              ]\n            ]\n          }\n        ]\n      ],\n      [\n        \"cid\",\n        [\n          \"get\",\n          \"cert\",\n          [\n            \"quote\",\n            \"certId\"\n          ]\n        ]\n      ],\n      [\n        \"before\",\n        [\n          \"verify\",\n          \"cid\"\n        ]\n      ]\n    ],\n    [\n      \"begin\",\n      [\n        \"retract\",\n        \"permit\",\n        [\n          \"quote\",\n          \"ops\"\n        ]\n      ],\n      {\n        \"beforeRetract\": \"before\",\n        \"afterRetract\": [\n          \"verify\",\n          \"cid\"\n        ]\n      }\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "wfs-skolems-and-proofs"],
+    9,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "wfs-skolems-and-proofs-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {
+              "text": [
+                "For task-oriented recipes using `query`, `why`, `prove`, and `verify`, see [Query and explain data](#query-and-explain) and [Prove and verify claims](#prove-and-verify). To see how these algebras extend to persistent storage and multi-branch replication, read [Distributed Index Space](#distributed-index-space)."
+              ]
+            }
+          ]
+        ]
+      }
+    ]
+  ]
+]

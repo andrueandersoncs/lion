@@ -1,25 +1,20 @@
 # @lionlang/metrics
 
-Verified-kernel extraction, repository policy checking, release tooling, and language quality/benchmark/mutation/oracle instruments for Lion.
+Kernel health scoreboard, declarative Lion repository policy checker, knowledge/decision verification, and release tooling for the Lion monorepo (private package, not published).
 
 | Purpose | Command |
 | --- | --- |
-| Verify/extract `specs/*.lion.json` | `bun run extract [--changed\|--check\|--bootstrap]` |
-| Run repo Datalog policy invariants | `bun run policy [--attest <dir>]` |
-| Unified language scoreboard | `bun run scoreboard [--quick\|--json]` |
-| 6-cell quality proof & clone/cycle check | `bun run packages/metrics/quality.ts [--no-proof]` |
-| Core complexity & grid/message surface deltas | `bun run packages/metrics/measure.ts --against main` |
-| Side-by-side behavior / docs comparison | `bun run packages/metrics/compare.ts main [--docs]` |
-| Microbenchmarks | `bun run packages/metrics/bench.ts [--against main]` |
-| Empirical scaling workloads (`n^k`) | `bun run packages/metrics/scale.ts [--against main]` |
-| AST-reanchoring mutation suite | `bun run packages/metrics/mutate.ts` |
-| Capability & external verification suites | `bun run packages/metrics/capability.ts` |
-| Differential numeric + `metaEval` oracle | `bun run packages/metrics/oracle.ts` |
-| Repo-wide Datalog lint sweep | `bun run packages/metrics/variants.ts` |
-| Pairwise interop composition checks | `bun run packages/metrics/pairs.ts` |
-| Package release status & tarball checks | `bun run release <status\|verify [--attest <dir>]>` |
+| Full 17-check local verification gate | `bun run verify` |
+| Unified 9-gate `@lionlang/core` health scoreboard | `bun run scoreboard [--json]` |
+| Declarative Lion repo policy invariants | `bun run policy [--changed\|--files <csv>]` |
+| Lint & formatting gate (Ultracite / Biome) | `bun run check` / `bun run fix` |
+| Knowledge inventory & discrimination checks | `bun run knowledge [--check\|--challenge\|--predict]` |
+| File/topic context lookup | `bun run context <file-or-topic>` |
+| Decision discovery & detector controls | `bun run decisions:discover [--check\|--database]` |
+| Clean-context decision audit & calibration | `bun run decisions:audit [--base main]` / `bun run decisions:bench` / `bun run decisions:stats` |
+| Package release status & tarball verification | `bun run release <status\|verify [--attest <dir>]>` |
 
-Run commands from the repository root (`--against <commit>` checks out the baseline temporarily under `out/metrics/`). This package is private and not published.
+Run all commands from the repository root.
 
 ## Tests
 

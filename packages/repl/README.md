@@ -16,9 +16,9 @@ Open `http://localhost:3000`.
 Verification commands:
 
 ```bash
-bun run typecheck --filter=@lionlang/repl
-bun run test --filter=@lionlang/repl
-bun run build --filter=@lionlang/repl
+turbo typecheck --filter=@lionlang/repl
+turbo test --filter=@lionlang/repl
+turbo build --filter=@lionlang/repl
 bun run --filter=@lionlang/repl test:e2e
 ```
 
@@ -50,7 +50,7 @@ Unsaved edits are guarded before New/Open and page exit. An externally changed f
 - `src/editor/parse.ts`: strict JSON parsing, source ranges, diagnostics, and searchable projections
 - `src/editor/environment.ts`: what a run binds, which the analysis reads the program's strings by
 - `src/editor/editor.worker.ts`: revisioned semantic analysis and ELK layout off the main thread
-- `src/editor/semantic-graph.tsx`: bounded React Flow rendering, exact-JSON unfolding, and semantic edges
+- `src/editor/semantic-graph-element.ts`: bounded `<lion-semantic-graph>` Custom Element inside an opaque `ui/island` boundary with exact-JSON unfolding and semantic edges
 - `src/editor/use-editor.ts`: file, evaluation, selection, and worker orchestration
 
 The browser worker rejects stale revisions; invalid source keeps the last valid graph visibly stale. Graph edits compile to minimal `jsonc-parser` text edits, with exact subtree bytes preserved for reorder and move operations.

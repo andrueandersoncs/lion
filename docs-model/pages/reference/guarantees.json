@@ -3,53 +3,35 @@
   [
     "fact",
     "doc_page",
+    ["quote", "guarantees"],
+    ["quote", "reference"],
+    5,
+    ["quote", "Runtime guarantees and limits"],
     [
       "quote",
-      "guarantees"
-    ],
-    [
-      "quote",
-      "reference"
-    ],
-    11,
-    [
-      "quote",
-      "Runtime guarantees and limits"
-    ],
-    [
-      "quote",
-      "Code-checked durability, consistency, admission, error-contract, and storage limits enforced by Lion, alongside what is explicitly not yet measured."
+      "Kernel invariants and code-checked durability, consistency, admission, error-contract, and storage limits enforced by Lion, alongside what is explicitly not yet measured."
     ]
   ],
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "guarantees"
-    ],
+    ["quote", "guarantees"],
     1,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
         "name": "guarantees-section-1",
         "program": [
           "ui/prose",
-          [
-            "quote",
-            {}
-          ],
+          ["quote", {}],
           [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "The server defines request and response limits in `packages/server/src/http-utils.ts`. The policy check compares documented limit and error entries with code. The storage and recovery properties below have separate integration tests."
+                  "The unified 5-in-1 kernel invariants below map 1:1 to Lean 4.21.0 proofs in `.lion/proofs/kernel-v2/`. The server declares request and response limits in `packages/server/src/http-utils.ts`; repository policy statically compares every documented limit and error code below against source code. Storage and recovery properties are verified by dedicated integration tests."
                 ]
               }
             ]
@@ -59,8 +41,35 @@
             [
               "quote",
               {
+                "id": "guarantees-kernel",
                 "level": 2,
+                "text": "Unified 5-in-1 kernel guarantees"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "**Cooperative fuel metering & uncatchable steering.** Every evaluation step and function application decrements `FuelMeter` (default `100_000` in `KernelState`). Steering outcomes (`wait`, `outOfFuel`, `blocked`) propagate through `catch` and `catchOutcome` untouched; `catch` handles `err` only.",
+                  "**Pure rule isolation (`PURE_RULE_INTERFACE`).** Deferred `when` predicates and `bind` computations inside Datalog+- rules run on an isolated empty `KernelState` attenuated strictly to `PURE_RULE_INTERFACE` (`{\"pure\"}`), sharing only the fuel meter and blocking database writes, dynamic `eval`, and `prove`.",
+                  "**Non-forgeable Skolem isolation & EGD congruence.** Existential Skolem witnesses (`ftSkolem`) cannot be forged by user terms, enforce bounded chase depth (`skolemDepth`), and stay disjoint from rigid ground constants (`isRigidConstant`).",
+                  "**Leibniz extensionality & canonical data.** `canonVal` sorts record keys in Unicode code-point order, reduces exact `BigInt` rationals to lowest terms, and assigns every data value a unique key (`valKey`), preserving extensional equality across `=`, SHA-256 Prolly roots, and Datalog joins.",
+                  "**De Bruijn proof verification & DB-version staleness.** `prove` registers a `certId` handle only after the 9-primitive `verifyProof` checker accepts the solver certificate, and soundly refuses any specification containing a typed `hole`. `verify` independently re-runs `verifyProof` and flags `\"wfs\"` certificates as `ok: false, stale: true, truth: bel/U` whenever `state.db.version` changes after proof generation.",
+                  "**One-shot linear algebraic effects & cycle-safe thunks.** `handle` enforces at-most-once continuation resumption (`makeOneShotResume`); `delay`/`force` attenuates to creation capabilities, rejects re-entrant cycles, and never memoizes errors or steering signals."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
                 "id": "guarantees-durability",
+                "level": 2,
                 "text": "Durability and content integrity"
               }
             ]
@@ -71,15 +80,15 @@
               "quote",
               {
                 "items": [
-                  "**Publication and recovery.** Readers see the last acknowledged journal state while a write is pending. A batch needs atomic append support. After an ambiguous write, reopen the journal before retrying. A keyed no-op has a durable receipt and advances the journal revision.",
-                  "**Storage selection.** Use a local path, `file://`, `sqlite://`, or `s3://bucket/prefix`. For S3, pass `options.s3` or set the AWS access key, secret and region. Writable object stores must honor conditional creation. A failed capability probe blocks the writer. A replica needs read access only.",
-                  "**WAL migration.** Upgrade readers, projections and writers together. Readers follow the committed manifest across legacy revision keys and version 2 epoch-qualified keys. Unpublished chunks stay invisible. A checkout older than retained history fails.",
-                  "**Physical excision.** The memory journal and an exclusive unpinned memory object store can replace history atomically. Other adapters refuse this operation. Successful replacement retires old receipt keys and preserves the excision audit. Copies retained by other processes or backups remain outside this guarantee.",
-                  "**Proxy drift.** `createUnderstudyProxy` audits 25% of predictions by default. Once the window is full, more than two disagreements in the latest 20 audits cause demotion. Version 2 snapshots copy classifier state and ordered audit outcomes. Version 1 restores the classifier with a fresh window.",
-                  "**Contract comparisons.** FULL checks schema compatibility in both directions. Removing an HTTP method and path or narrowing a numeric bound fails. Changes to an existing operation or an unmodeled constraint can yield unknown compatibility. Inspect `unknownSchemaCount`, changes, findings and consumer impacts before approving.",
-                  "**SHA-256 block verification**: `ObjectStoreBlockStore.get(hash)` recomputes the SHA-256 digest of every Prolly block read from backing storage and fails with `LogicError` on any byte mismatch instead of returning corrupted state.",
-                  "**Signed summaries.** An Ed25519 signature authenticates a policy, quality or release report. A failed or empty report cannot approve a release. A successful summary counts as an attestation and contributes zero replayed proofs.",
-                  "**Grace-windowed garbage collection**: `ObjectStoreJournalStore.gc(options)` retires superseded objects in the manifest with `retiredAtMs`, waits for `graceMs` before deleting retired objects, protects unreferenced objects younger than `orphanGraceMs`, re-checks manifest version before physical deletion, and supports `dryRun: true`."
+                  "**Publication and recovery.** Readers observe the last acknowledged journal state while a write is pending. A batch requires atomic append support. After an ambiguous write, reopen the journal before retrying. A keyed no-op writes a durable receipt and advances the journal revision.",
+                  "**Storage selection.** Use a local path, `file://`, `sqlite://`, or `s3://bucket/prefix`. For S3, pass `options.s3` or set AWS credentials and region. Writable object stores must honor exclusive creation (`putIfAbsent` / `If-None-Match: *`). A failed capability probe (`probeObjectStoreConditionalWrites`) blocks writes; a replica needs read access only.",
+                  "**WAL migration.** Upgrade readers, projections, and writers together. Readers follow the committed manifest across legacy revision keys and version 2 epoch-qualified keys. Unpublished chunks remain invisible, and a checkout older than retained history fails.",
+                  "**Physical excision.** The memory journal, exclusive unpinned memory object stores, and in-kernel `BitemporalStore.excise` physically remove targeted history while preserving the excision audit log. Other adapters refuse in-place history replacement; copies retained by other processes or backups stay outside this guarantee.",
+                  "**Proxy drift.** `createUnderstudyProxy` audits 25% of predictions by default. Once the window fills, more than two disagreements in the latest 20 audits trigger demotion. Version 2 snapshots copy classifier state and ordered audit outcomes; version 1 restores the classifier with a fresh window.",
+                  "**Contract comparisons.** FULL compatibility checks schemas in both directions. Removing an HTTP method and path or narrowing a numeric bound fails. Unmodeled constraints yield unknown compatibility; inspect `unknownSchemaCount`, changes, findings, and consumer impacts before approving.",
+                  "**SHA-256 content & DAG verification.** `DistributedStore.audit(ref, { deep: true })` and storage decoders recompute commit and snapshot SHA-256 digests and Prolly Merkle roots, reporting integrity issues or throwing `StoreError` (`CORRUPT_DATA`) on tampered or malformed bytes instead of returning corrupted state.",
+                  "**Signed summaries.** An Ed25519 signature authenticates a policy, quality, or release report. A failed or empty report cannot approve a release; a successful summary counts as an attestation and contributes zero replayed proofs.",
+                  "**Garbage collection & pinned roots.** `DistributedStore.gc` and `GcRootsStore` protect all branch heads and pinned commit roots, support `dryRun: true`, and verify integrity before reclaiming unreachable objects."
                 ]
               }
             ]
@@ -89,8 +98,8 @@
             [
               "quote",
               {
-                "level": 2,
                 "id": "guarantees-consistency",
+                "level": 2,
                 "text": "Replica read consistency"
               }
             ]
@@ -102,7 +111,7 @@
               {
                 "items": [
                   "**`consistency: \"eventual\"` (default)**: serves directly from the replica's local hydrated snapshot with zero object-store round-trips, reporting `stalenessMs`.",
-                  "**Strong reads.** A strong read synchronizes through the committed manifest, reloads a newer checkpoint when necessary and verifies the remaining revision sequence. A gap or failed refresh blocks a strong answer.",
+                  "**Strong reads.** A strong read synchronizes through the committed manifest, reloads a newer checkpoint when necessary, and verifies the remaining revision sequence. A gap or failed refresh blocks a strong answer.",
                   "**`maxStalenessMs` & `minRevision`**: trigger a targeted `sync()` when local staleness exceeds `maxStalenessMs` or local revision trails `minRevision`.",
                   "**Graceful fallback**: setting `allowFallback: true` permits serving last-known-good local state when backing storage is unavailable or has not reached `minRevision`, explicitly surfacing `consistencyFallback: true` and `fallbackReason`."
                 ]
@@ -114,8 +123,8 @@
             [
               "quote",
               {
-                "level": 2,
                 "id": "guarantees-limits",
+                "level": 2,
                 "text": "Runtime defaults and hard limits"
               }
             ]
@@ -125,11 +134,8 @@
             [
               "quote",
               {
-                "columns": [
-                  "Constant",
-                  "Default",
-                  "Enforcement"
-                ],
+                "columns": ["Constant", "Default", "Enforcement"],
+                "inline": true,
                 "rows": [
                   {
                     "cells": [
@@ -153,8 +159,7 @@
                       "guaranteeValue": "1000"
                     }
                   }
-                ],
-                "inline": true
+                ]
               }
             ]
           ]
@@ -165,32 +170,23 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "guarantees"
-    ],
+    ["quote", "guarantees"],
     2,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
         "name": "guarantees-section-2",
         "program": [
           "ui/prose",
-          [
-            "quote",
-            {}
-          ],
+          ["quote", {}],
           [
             "ui/heading",
             [
               "quote",
               {
-                "level": 2,
                 "id": "guarantees-auth",
+                "level": 2,
                 "text": "Authentication and network safety"
               }
             ]
@@ -202,7 +198,7 @@
               {
                 "items": [
                   "**Fail-closed non-loopback bind & 4-predicate loopback guard**: `@lionlang/server` refuses to start on any host other than `127.0.0.1`, `localhost`, or `::1` when neither `--auth-token` nor `apiKeys` is configured, unless `--allow-insecure-no-auth` is explicitly passed; on loopback binds, Lion's verified 4-predicate guard (`classifyLoopbackHttpAdmission`) enforces exact `Host` pinning (`421 misdirected_request`), W3C `Sec-Fetch-Site: cross-site` and cross-origin rejection (`403`, zero wildcard `*` CORS; exact opt-in `corsOrigins` only), constant-time per-instance mode-`0600` bearer tokens (`401`), and bounded Slowloris timeouts (`headersTimeout = 5000`, `requestTimeout = 10000`).",
-                  "**Scoped tenant-bound API keys**: `ApiKeyRegistry` stores only SHA-256 hashes of secrets, enforces independent `read`, `write`, and `admin` scopes, optional tenant allow-lists, expiration, zero-downtime overlap rotation, and non-escalating delegation."
+                  "**Scoped tenant-bound API keys**: API key registries store only SHA-256 secret hashes and enforce independent `read`, `write`, and `admin` scopes, optional tenant allow-lists, expiration, overlap rotation, and non-escalating delegation."
                 ]
               }
             ]
@@ -212,8 +208,8 @@
             [
               "quote",
               {
-                "level": 2,
                 "id": "guarantees-errors",
+                "level": 2,
                 "text": "Machine-readable HTTP error contract"
               }
             ]
@@ -234,12 +230,8 @@
             [
               "quote",
               {
-                "columns": [
-                  "Code",
-                  "HTTP status",
-                  "Retryable",
-                  "Meaning"
-                ],
+                "columns": ["Code", "HTTP status", "Retryable", "Meaning"],
+                "inline": true,
                 "rows": [
                   {
                     "cells": [
@@ -259,7 +251,7 @@
                       "`unauthorized`",
                       "`401`",
                       "`false`",
-                      "Missing, invalid, revoked, or expired bearer token / API key."
+                      "Missing, invalid, revoked, or expired bearer token or API key."
                     ],
                     "data": {
                       "guaranteeError": "unauthorized",
@@ -397,8 +389,7 @@
                       "guaranteeRetryable": "false"
                     }
                   }
-                ],
-                "inline": true
+                ]
               }
             ]
           ],
@@ -407,8 +398,8 @@
             [
               "quote",
               {
-                "level": 2,
                 "id": "guarantees-not-measured",
+                "level": 2,
                 "text": "Explicitly not yet measured"
               }
             ]
@@ -419,7 +410,7 @@
               "quote",
               {
                 "text": [
-                  "Following Kosha's contract discipline, Lion explicitly distinguishes verified behavior from unmeasured claims. The following are **not yet measured** in this repository:"
+                  "Lion explicitly separates verified behavior from unmeasured claims. The following remain **not yet measured** in this repository:"
                 ]
               }
             ]
@@ -430,7 +421,7 @@
               "quote",
               {
                 "items": [
-                  "**Local persistence durability**: object-store persistence is verified against local filesystem, SQLite, and in-memory object stores."
+                  "**Production cloud object-store latency & multi-region durability**: object-store persistence is verified against local filesystem, SQLite, S3 protocol unit tests, and in-memory adapters, not live multi-region cloud failovers."
                 ]
               }
             ]

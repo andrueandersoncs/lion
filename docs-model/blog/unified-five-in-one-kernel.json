@@ -1,0 +1,151 @@
+[
+  "begin",
+  [
+    "fact",
+    "blog_post",
+    ["quote", "unified-five-in-one-kernel"],
+    ["quote", "Lion 0.29: Five Mathematical Engines in One Zero-Dependency Kernel"],
+    ["quote", "2026-12-17"],
+    [
+      "quote",
+      "We rewrote @lionlang/core from first principles: 230 files and 97,848 LOC down to 31 files and 11,839 LOC (-87.9%), zero runtime dependencies, zero self-hosting, and a 1:1 Lean 4.21.0 proof foundation."
+    ],
+    [
+      "quote",
+      [
+        "release",
+        "v0.29.0",
+        "kernel",
+        "lean-4",
+        "datalog",
+        "proof-kernel",
+        "tla-plus"
+      ]
+    ],
+    [
+      "quote",
+      [
+        {
+          "kind": "prose",
+          "text": [
+            "Lion 0.29.0 is a clean-slate rewrite of `@lionlang/core` and the entire monorepo around one unified mathematical model. Instead of maintaining a sprawling self-hosted compiler pipeline and separate ad-hoc subsystems, Lion is now a single zero-dependency TypeScript kernel mapped 1:1 to machine-checked Lean 4.21.0 proofs in `.lion/proofs/kernel-v2/`.",
+            "Every Lion program stays 100% valid JSON S-expressions (`[\"op\", ...args]`), while gaining five deeply unified engines sharing one exact value algebra."
+          ]
+        },
+        {
+          "kind": "metrics",
+          "items": [
+            {
+              "label": "@lionlang/core LOC",
+              "note": "Down from 97,848 LOC (-87.9%)",
+              "value": "11,839"
+            },
+            {
+              "label": "Core Source Files",
+              "note": "Down from 230 files (max 580/600 LOC)",
+              "value": "31"
+            },
+            {
+              "label": "Runtime Dependencies",
+              "note": "216.6 KiB raw / 59.2 KiB gzip ESM",
+              "value": "0"
+            },
+            {
+              "label": "Lean 4.21.0 Proofs",
+              "note": "Zero sorry · 22/22 mutations rejected",
+              "value": "4 / 4"
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "Why We Deleted Self-Hosting and Started From First Principles"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Across early iterations, `@lionlang/core` accumulated 230 files, 97,848 lines of TypeScript, a multi-stage self-hosting extraction pipeline, and dozens of overlapping syntax forms. Every new semantic capability paid a compounding bootstrap tax.",
+            "Starting from the mathematical foundation let us delete over 306,000 net lines across the monorepo, remove every runtime `effect` dependency, enforce **one canonical form per concept** (`28` special forms and `50` primitives), and verify the core semantics directly in Lean 4."
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "Five Engines Sharing One Canonical Value Algebra"
+        },
+        {
+          "kind": "table",
+          "columns": ["Engine", "Canonical Forms & Primitives", "Machine-Checked Guarantee"],
+          "rows": [
+            [
+              "**Lisp & Effects**",
+              "`let`, `fn`, `if`, `adt`, `match`, `rat`, `delay`, `force`, `handle`, `perform`, `raise`, `catch`, `hole`, `eval`",
+              "Exact arbitrary-precision rationals, O(1)-stack CEK trampoline, one-shot linear handlers, total-order `valCmp`/`valEq`/`valKey`."
+            ],
+            [
+              "**WFS Datalog±**",
+              "`rel`, `fact`, `retract`, `rule` (`exists`, `=`, `not`, `when`, `bind`), `query`, `truth`, `why`, `assuming`, `bel/*`",
+              "Van Gelder `(lo, hi)` alternating fixpoint over CALM Z-sets, non-forgeable lineage + rule-UID Skolems, EUF congruence, rigid conflicts (`bel/C`)."
+            ],
+            [
+              "**De Bruijn Proof Kernel**",
+              "`prove` (`sat`, `lra`, `lia`, `sos`, `wfs`), `verify`",
+              "Untrusted solvers separated from a 9-checker trusted kernel with DB-version staleness checks."
+            ],
+            [
+              "**TLA+ & Disambiguation**",
+              "`check-system` (safety, WF/SF fair liveness, stuttering refinement, symmetry), `disambiguate`",
+              "Explicit state-space exploration with Tarjan SCC fairness ranking certificates and minimax distinguishing probes."
+            ],
+            [
+              "**Layer-B Storage Algebras**",
+              "`store/*`, `bitemp/*`, `prolly-root`, `merge-kv3`",
+              "History-independent SHA-256 Prolly roots, bitemporal `(tx, valid)` excision with audit trails, and OCC commits."
+            ]
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "All Five Engines in One Runnable JSON Program"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Below is a single self-contained Lion program that defines a relation, derives a rule with a guarded `when` check, tests a counterfactual with `assuming`, proves an unsatisfiable SAT formula through the De Bruijn proof kernel, verifies the certificate, and computes a history-independent SHA-256 Prolly root:"
+          ]
+        },
+        {
+          "code": "[\n  \"begin\",\n  [\"rel\", \"ready\", [\"quote\", [\"str\"]]],\n  [\"rel\", \"approved\", [\"quote\", [\"str\"]]],\n  [\"rel\", \"score\", [\"quote\", [\"str\", \"rat\"]]],\n  [\"fact\", \"approved\", [\"quote\", \"ana\"]],\n  [\"fact\", \"score\", [\"quote\", \"ana\"], 90],\n  [\"fact\", \"score\", [\"quote\", \"bo\"], 95],\n  [\"rule\", \"r-ready\", [\"ready\", \"?p\"], [\"approved\", \"?p\"], [\"score\", \"?p\", \"?s\"], [\"when\", [\">=\", \"?s\", 80]]],\n  [\n    \"let\",\n    [\n      [\"now\", [\"query\", [\"ready\", \"?p\"]]],\n      [\"preview\", [\"assuming\", [[\"approved\", [\"quote\", \"bo\"]]], [\"query\", [\"ready\", \"?p\"]]]],\n      [\"pf\", [\"prove\", {\"kind\": [\"quote\", \"sat\"], \"cnf\": [\"quote\", [[1], [-1]]]}]],\n      [\"checked\", [\"verify\", [\"get\", \"pf\", [\"quote\", \"certId\"]]]],\n      [\"root\", [\"prolly-root\", {\"ana\": 1, \"bo\": 2}]]\n    ],\n    {\n      \"now\": [\"len\", \"now\"],\n      \"preview\": [\"len\", \"preview\"],\n      \"proofStatus\": [\"get\", \"pf\", [\"quote\", \"status\"]],\n      \"verified\": [\"get\", \"checked\", [\"quote\", \"ok\"]],\n      \"hasRoot\": [\">\", [\"len\", \"root\"], 0]\n    }\n  ]\n]",
+          "kind": "code",
+          "label": "Runnable 5-in-1 Lion JSON program (live-verified on every build)",
+          "lang": "json"
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "Zero-Dependency TypeScript Embedding"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Embedding `@lionlang/core` no longer requires Effect layers, subpath imports, or native binaries. One package exports the entire 5-in-1 kernel with pure `Outcome<T, string>` results:"
+          ]
+        },
+        {
+          "code": "import { createKernel, isDataVal, valToJson } from \"@lionlang/core\";\n\nconst kernel = createKernel();\nconst out = kernel.eval([\n  \"begin\",\n  [\"rel\", \"edge\", [\"quote\", [\"str\", \"str\"]]],\n  [\"rel\", \"reach\", [\"quote\", [\"str\", \"str\"]]],\n  [\"fact\", \"edge\", [\"quote\", \"a\"], [\"quote\", \"b\"]],\n  [\"fact\", \"edge\", [\"quote\", \"b\"], [\"quote\", \"c\"]],\n  [\"rule\", \"r-base\", [\"reach\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\"rule\", \"r-step\", [\"reach\", \"?x\", \"?z\"], [\"reach\", \"?x\", \"?y\"], [\"edge\", \"?y\", \"?z\"]],\n  [\"query\", [\"reach\", [\"quote\", \"a\"], \"?to\"]]\n]);\n\nif (out.tag === \"ok\" && isDataVal(out.value)) {\n  const rows = valToJson(out.value);\n  void rows;\n}\n",
+          "kind": "code",
+          "label": "TypeScript embedding with @lionlang/core@0.29.0 (typechecked on every test run)",
+          "lang": "ts"
+        },
+        {
+          "kind": "callout",
+          "text": "Every code block above is checked automatically by `packages/site-runtime/src/tests/docs-model.test.ts` — the Lion JSON runs through `createKernel().eval(...)` and the TypeScript compiles with `tsc --strict`.",
+          "title": "Verified Documentation",
+          "tone": "emerald"
+        }
+      ]
+    ]
+  ]
+]

@@ -37,7 +37,7 @@ AG.18 applies principles 2.4 and 3.4 to the choice of a study. Start with the hu
 Use the same outcome label for indistinguishable predictions. Query `research_partition(study, question, outcome, alternatives)` for the groups. In `research_agenda(study, id, question, selected, reason, worst)`, `worst` counts the largest group left by one outcome. Compare this count only across questions about the same alternatives. A small group does not establish decision value.
 
 ```bash
-bun run packages/cli/src/bin.ts --read-only --database factory/project.json -e '["query",["research_agenda","AGENDA.1","?id","?question","?selected","?reason","?worst"]]'
+bun run packages/cli/src/bin.ts --read-only --database factory/project.json -e '["query",["research_agenda",["quote","AGENDA.1"],"?id","?question","?selected","?reason","?worst"]]'
 ```
 
 ## Prior art before a research hypothesis
@@ -62,7 +62,7 @@ For a Factory task, supply the known target paths and inspect observed changes. 
 To inspect the next database milestone, its source and both acceptance criteria in a clean checkout, run
 
 ```bash
-bun run packages/cli/src/bin.ts --read-only --database factory/project.json -e '["query",["and",["agent_next","?id","?goal"],["agent_step","?id","?_","?source","?_","?_"],["specification","?source","?_","?_","?_","?request","?_","?_"],["specification_check","?id","?pass","?fail"]]]'
+bun run packages/cli/src/bin.ts --read-only --database factory/project.json -e '["query",["agent_next","?id","?goal"],["agent_step","?id","?_","?source","?_","?_"],["specification","?source","?_","?_","?_","?request","?_","?_"],["specification_check","?id","?pass","?fail"]]'
 ```
 
 ## Build, Lint, and Test Commands
@@ -94,13 +94,13 @@ turbo test --filter=@lionlang/<pkg>                    # package tests (or typec
 
 ## Verified exports, planning and the Factory scout
 
-- Every exported verified function needs an executable theorem that rejects its typed replacements. Errors, vacuous goals, missing assertions and unverified work never earn credit. Run `bun run packages/metrics/integrity.ts` to compare disk inventory and the Factory host boundaries in `policy/factory-boundaries.json`.
-- Run `bun packages/examples/make-true.ts` after building Factory. Use `plan/make-true`, `plan/verify?` and `plan/replay` for active database proposals. Studio’s `/plan/` previews permission changes and `/plan/workflow/` verifies projected route repairs. Check family certificates and ordered enumeration with `bun .lion/proofs/scale/oracle.ts`. Measure search and verification separately with `bun .lion/proofs/scale/bench.ts`. Revisit the prior art in `.lion/research/scale/` when a new workload exposes a limit and test new ideas against the ordered oracle. Verify each returned plan against a fresh revision and facts. Treat unfinished search as unknown. Only an explicitly approved optimum can produce a new snapshot. For concrete changes use realizeChange, verifyRealization and approveRealization. Bind every external dependency to the revision and use deterministic final-state checks. Run `bun .lion/proofs/realize/oracle.ts` to cross-check refinements and `bun .lion/proofs/realize/refactor.ts` to reproduce the approved core extraction from its pinned Git history.
+- Every exported verified kernel function maps to its Lean 4.21.0 proof in `.lion/proofs/kernel-v2/` and property tests that reject mutations. Errors, vacuous goals, missing assertions and unverified work never earn credit. Run `bun run scoreboard` and `bun run policy` to verify exact `api_spec/v2` export parity, Lean 4 replays, and Factory host boundaries.
+- Run `bun packages/examples/make-true.ts` after building Factory. Use `makeTrue`, `verifyChange` and `approveChange` (`@lionlang/ui/why-answers`) and `planHole`, `planProgram`, `verifyProgram` and `approveProgram` (`@lionlang/factory`) for active counterfactual proposals. Studio’s `/plan/` previews permission changes and `/plan/workflow/` verifies projected route repairs. Check family certificates and ordered enumeration with `bun .lion/proofs/scale/oracle.ts`. Measure search and verification separately with `bun .lion/proofs/scale/bench.ts`. Revisit the prior art in `.lion/research/scale/` when a new workload exposes a limit and test new ideas against the ordered oracle. Verify each returned plan against a fresh revision and facts. Treat unfinished search as unknown. Only an explicitly approved optimum can produce a new snapshot. For concrete changes use realizeChange, verifyRealization and approveRealization. Bind every external dependency to the revision and use deterministic final-state checks. Run `bun .lion/proofs/realize/oracle.ts` to cross-check refinements.
 - The local Factory health scout selects a scoped repair from live evidence. Read `.lion/factory/improvement.jsonl` for observed commits, hypotheses, allocations and later outcomes. Run `bun run packages/factory/src/cli.ts scout factory` to rebuild `.lion/factory/engineering.json`. Start with `follow_up`, resolve `blocked_by` in order and check `comparison` for missed forecasts. Treat a missing sample as unknown. Keep private cases outside the checkout.
 
 ## Rigor & Verification
 
-Scale verification effort to risk and irreversibility: stay light on trivial, reversible edits, and apply full rigor where mistakes are subtle, wide-reaching, or costly. See [Rigor and Verification](guidelines/rigor.md#rigor-and-verification).
+Scale verification effort to risk and irreversibility: stay light on trivial, reversible edits, and apply full rigor where mistakes are subtle, wide-reaching, or costly. See [Rigor and Verification](rigor.md#rigor-and-verification).
 
 - **Verify before trusting:** Follow `runtime output > source files > docs, comments, memory, user premises, or subagent summaries`. Check the underlying artifact before acting on secondhand claims.
 - **Map blast radius first:** Identify invariants, callers, and failure paths before changing shared behavior; check preconditions before irreversible or external actions, and clarify material ambiguity instead of guessing silently.
@@ -108,11 +108,11 @@ Scale verification effort to risk and irreversibility: stay light on trivial, re
 - **Never game checks or hide failures:** Do not weaken tests/assertions, loosen types/schemas, relax baselines, or add silent fallbacks just to turn a check green.
 - **Test the real claim and invalidate stale evidence:** Verify the actual acceptance criterion (including edge and failure cases), ensure checks fail without the change, and re-run affected verification *after* the final edit.
 - **Verify delegated work and survive compaction:** Treat subagent outputs as claims until grounded in concrete artifacts (diffs, command outputs, logs), and externalize key findings/invariants on long tasks.
-- **Report with Lion verification proofs:** Write verification receipts as an executable Lion proof in `.lion/proofs/<slug>.lion.json` (`proof/prove` + `proof/valid?` = `true`, referencing the session `transcript.jsonl` and logs on disk) instead of walls of verification text; in chat report concisely (`Verification: Complete - <link to lion proof>`), expanding only for failures, blocks, regressions, or unverified gaps.
+- **Report with Lion verification proofs:** Write verification receipts as an executable Lion proof in `.lion/proofs/<slug>.lion.json` (`prove` + `verify`, referencing the session `transcript.jsonl` and logs on disk) instead of walls of verification text; in chat report concisely (`Verification: Complete - <link to lion proof>`), expanding only for failures, blocks, regressions, or unverified gaps.
 
 ## Analytical Discipline
 
-Scale analytical depth to stakes—avoid both impulsive patching and analysis paralysis: move fast on trivial, reversible edits, and dissect structure, causes, and trade-offs on debugging, design, and cross-cutting work. See [Analytical Discipline](guidelines/analysis.md#analytical-discipline).
+Scale analytical depth to stakes—avoid both impulsive patching and analysis paralysis: move fast on trivial, reversible edits, and dissect structure, causes, and trade-offs on debugging, design, and cross-cutting work. See [Analytical Discipline](analysis.md#analytical-discipline).
 
 - **Frame and decompose before acting:** Separate the underlying goal, constraints, and load-bearing unknowns from the surface ask; split complex work into orthogonal parts and resolve the highest-risk unknown first.
 - **Optimize for information gain:** Avoid shotgun reads and unfocused searches. Hold competing models and pick the smallest probe, read, or experiment that discriminates between them.

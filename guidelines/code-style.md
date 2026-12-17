@@ -5,98 +5,46 @@
 Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
 ## TypeScript Configuration
-- **Target**: ESNext
-- **Module**: NodeNext
-- **JSX**: react-jsx
-- **Strict mode**: Enabled
-- **Key flags**:
-  - `exactOptionalPropertyTypes: true`
-  - `noFallthroughCasesInSwitch: true`
-  - `noUncheckedIndexedAccess: true`
-  - `noImplicitOverride: true`
-  - `verbatimModuleSyntax: true`
 
-## Biome Formatting/Linting
-- **Indentation**: two spaces, as the Ultracite preset sets them
-- **Quote style**: Double quotes (`"`)
-- **Import organization**: Automatic (enabled)
-- **Files to format**: `src/**/*`, `.vscode/**/*`, `index.html`, `vite.config.js`
-- **Ignored files**: `src/routeTree.gen.ts`, `src/styles.css`
+- **Target:** ESNext · **Module:** NodeNext · **Strict mode:** Enabled
+- **Key strict flags:** `exactOptionalPropertyTypes`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `verbatimModuleSyntax`.
+- **File size ceiling:** Every handwritten non-test `.ts` file must stay `<= 600` LOC (enforced by `bun run policy` and `bun run scoreboard`). Split cohesive helpers before approaching the limit.
+- **Zero runtime dependencies in `@lionlang/core`:** Never add runtime npm dependencies to `packages/core/package.json`, and never add `effect` / `@effect/*` to any package's runtime `dependencies`.
 
-## Import Organization
-Imports are automatically organized by Biome. Manual organization follows:
+## Formatting & Linting
+
+- Managed by **Ultracite / Biome** (`bun run check` / `bun run fix`): 2-space indent, double quotes (`"`), automatic import sorting, explicit `default:` in `switch`, `readonly` class fields where never reassigned, and `.ts` extensions on relative imports inside `src/`.
+
+## Import Order
+
+Biome sorts imports automatically:
+
 ```typescript
-// Effect imports first
-import { Effect, Schema, flow } from "effect";
-import { dual } from "effect/Function";
+// 1. Node built-ins (outer packages only; never in @lionlang/core)
+import { readFileSync } from "node:fs";
 
-// External dependencies
-import React from "react";
+// 2. Workspace packages
+import { createKernel, type JsonExpr } from "@lionlang/core";
 
-// Internal imports
-import { localModule } from "./localModule";
-
-// Type-only imports
-import type { SomeType } from "./types";
+// 3. Relative modules (explicit .ts extension)
+import { verifyProof } from "./proof-kernel.ts";
 ```
 
 ## Naming Conventions
 
-### Variables and Functions
-- **camelCase** for variables, functions, and methods
-- **PascalCase** for classes, interfaces, and type aliases
-- **SCREAMING_SNAKE_CASE** for constants
+- **Variables & functions:** `camelCase` · **Types, interfaces, classes:** `PascalCase` · **Constants:** `SCREAMING_SNAKE_CASE`.
+- **Files:** `kebab-case.ts` · barrel exports in `index.ts` · tests in `src/tests/*.test.ts`.
 
-### Files
-- **kebab-case** for file names: `user-profile.ts`, `auth-service.ts`
-- **index.ts** for barrel exports
-- Test files: `*.test.ts`
+## Workspace Layout
 
-## File Organization
-
-### Core Package Structure
-```
-packages/core/
-├── src/
-│   ├── evaluation/
-│   ├── modules/
-│   │   ├── tests/
-│   │   └── *.ts
-│   └── index.ts
-├── vitest.config.ts
-└── package.json
-```
-
-### Metrics Package Structure
-```
-packages/metrics/
-├── src/
-│   ├── tests/
-│   ├── grid-cases.ts   # the interop grid's rows, columns, and known exceptions
-│   ├── mutations.ts    # the breaks `bun run mutate` checks
-│   ├── benchmarks.ts   # the programs `bun run bench` times
-│   ├── workloads.ts    # the workloads `bun run scale` times at growing sizes
-│   ├── affected.json   # the Lion rules that pick the checks a change can reach
-│   ├── reach-trace.ts  # the setup file that records what each test file reaches
-│   └── *.ts
-├── measure.ts
-├── bench.ts
-├── scale.ts
-├── mutate.ts
-├── compare.ts
-├── affected.ts
-└── package.json
-```
-
-### REPL Package Structure
-```
-packages/repl/
-├── src/
-│   ├── routes/
-│   ├── components/
-│   ├── styles.css
-│   └── index.html
-├── biome.json
-├── vite.config.ts
-└── package.json
+```text
+packages/core/src/      # 31 flat zero-dep 5-in-1 kernel modules (<= 600 LOC each) + tests/
+packages/cli/src/       # 12-subcommand CLI, Web Worker bundle, 5-tool MCP server
+packages/ui/src/        # Declarative ui/* primitives, SSR/DOM renderer, formal UI verifier
+packages/store/src/     # Durable ObjectStore adapters (file, sqlite, http, s3, indexeddb)
+packages/server/src/    # HTTP/SSE/DIS server, Streamable MCP host, RemoteDistributedReplica
+packages/factory/src/   # Open Factory Spec v0.1 verifier, ACP runtime, project DB, Studio
+packages/repl/src/      # Factory Studio visual graph & proof inspector on Vite
+packages/site-runtime/  # Lion docs-model compiler, Amber Oracle landing page, Web Worker
+packages/metrics/       # Scoreboard, policy checker, knowledge/decision verification, release
 ```

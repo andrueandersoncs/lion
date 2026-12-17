@@ -11,14 +11,14 @@
       "quote",
       "how-to"
     ],
-    2,
+    6,
     [
       "quote",
-      "Run programs from the command line"
+      "Use the Lion CLI"
     ],
     [
       "quote",
-      "Evaluate Lion files with the lion command, keep a logic database in a file between runs, and open the graph editor."
+      "Evaluate files and databases with lion, and run all 12 subcommands: check, bundle, inspect, diff, fmt, worker, holes, schema, ingest, mcp, dis, and explain."
     ]
   ],
   [
@@ -49,7 +49,7 @@
               "quote",
               {
                 "text": [
-                  "This guide shows how to use the `lion` command from `@lionlang/cli`."
+                  "`@lionlang/cli` provides the root `lion` evaluator plus 12 subcommands covering static analysis, bundling, formatting, database inspection and semantic diffs, typed holes, constrained-decoding JSON Schema generation, declarative data ingestion, stdio MCP serving, Distributed Index Space (`dis`), static `explain` query plans, and browser Web Worker export."
                 ]
               }
             ]
@@ -60,7 +60,7 @@
               "quote",
               {
                 "level": 2,
-                "text": "Install the command"
+                "text": "Install the CLI"
               }
             ]
           ]
@@ -111,23 +111,12 @@
             {}
           ],
           [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "text": [
-                  "In a project, run it with `bun run lion`. Installed globally, it is just `lion`."
-                ]
-              }
-            ]
-          ],
-          [
             "ui/heading",
             [
               "quote",
               {
                 "level": 2,
-                "text": "Evaluate a file, inline expression, or standard input"
+                "text": "Evaluate programs and databases (lion)"
               }
             ]
           ],
@@ -137,7 +126,7 @@
               "quote",
               {
                 "text": [
-                  "Pass a JSON file, pass `--eval` (`-e`) for a quick one-liner, or pipe JSON into standard input (explicitly with `-` or implicitly when piped). Inject top-level JSON inputs with repeatable `--bind` (`-b`) or `--bind-file` flags, keeping exact numbers intact:"
+                  "Pass one or more JSON files (evaluated sequentially against one database), `-e` / `--eval` for an inline expression, or `-` to read stdin. Inject inputs with repeatable `-b` / `--bind` or `--bind-file`, bound execution with `--max-steps` / `--fuel` and `--max-ms`, inspect query profiles with `--profile-tree`, evaluate drafts with `--incomplete`, or format tables with `--format box|markdown|csv`:"
                 ]
               }
             ]
@@ -161,7 +150,7 @@
     [
       "quote",
       {
-        "code": "bun run lion add.json\nbun run lion -e '[\"number/add\", 1, 2]'\nbun run lion -b tax=0.07 --bind-file order=order.json price.json\necho '[\"number/add\", 1, 2]' | bun run lion -",
+        "code": "# Evaluate files, inline expressions, stdin, and exact JSON bindings\nlion -e '[\"+\", 1, 2]'\nlion -b tax=0.07 --bind-file order=order.json price.json\necho '[\"*\", 6, 7]' | lion -\n\n# Persist a logic database atomically or query it read-only\nlion 00-schema.json 01-facts.json --database store.json\nlion --read-only --database store.json -e '[\"query\", [\"edge\", [\"quote\", \"a\"], \"?to\"]]'\nlion --read-only --database store.json --format box --profile-tree -e '[\"query\", [\"reach\", [\"quote\", \"a\"], \"?to\"]]'\n\n# Bound execution budgets or evaluate a draft program containing typed holes\nlion --fuel 50000 --max-ms 500 program.json\nlion --incomplete draft.json",
         "lang": "shell"
       }
     ]
@@ -189,23 +178,12 @@
             {}
           ],
           [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "text": [
-                  "If the input is not valid JSON, or the program fails, `lion` prints the error and exits with status 1."
-                ]
-              }
-            ]
-          ],
-          [
             "ui/heading",
             [
               "quote",
               {
                 "level": 2,
-                "text": "Check a program without running it"
+                "text": "Check, format, bundle, and inspect typed holes (check, fmt, bundle, holes)"
               }
             ]
           ],
@@ -214,8 +192,11 @@
             [
               "quote",
               {
-                "text": [
-                  "`lion check` reports malformed forms, misspelled names, wrong-arity calls, invalid `relation`/`query`/`invariant` options, unsafe rule heads or `find` templates, logic variables in ground facts, unreachable or non-exhaustive `match` cases, unreachable `cond` branches after `else`, duplicate lambda parameters, near-miss bare call heads, and Lion lints with JSON pointers. Pass `--database` or `--bind`/`--bind-file` to validate against external relations, schemas, and inputs read-only:"
+                "items": [
+                  "`lion check` runs `@lionlang/core` static analysis and relation-arity checks without executing the program, reporting JSON pointers and caret snippets. Pass `--database` or `-b`/`--bind-file` to bring external relations and globals into scope.",
+                  "`lion fmt` canonically formats Lion JSON files with round-trip verification (`--check` exits non-zero in CI without touching disk; `--separate-evidence` splits `anchor` facts into sibling `evidence.json`).",
+                  "`lion bundle` statically resolves top-level `[\"import\", \"./dep.json\"]` forms with cycle detection and diamond deduplication into one self-contained program.",
+                  "`lion holes` lists every unfilled `[\"hole\", label]` with its pointer and lexical scope; pass `--live` to run `runIncomplete` and include the partial evaluation outcome."
                 ]
               }
             ]
@@ -239,7 +220,7 @@
     [
       "quote",
       {
-        "code": "bun run lion check program.json\nbun run lion check --database store.json -e '[\"query\", [\"edge\", \"a\", \"?to\"]]'\nbun run lion check --bind-file order=order.json price.json",
+        "code": "lion check program.json\nlion check --database store.json -e '[\"query\", [\"edge\", [\"quote\", \"a\"], \"?to\"]]'\n\nlion fmt --check model.json\nlion fmt --separate-evidence architecture.json\n\nlion bundle entry.json --pretty --out bundled.json\nlion holes --live draft.json",
         "lang": "shell"
       }
     ]
@@ -272,7 +253,7 @@
               "quote",
               {
                 "level": 2,
-                "text": "Keep and inspect a logic database in a file"
+                "text": "Inspect, diff, and explain databases (inspect, diff, explain)"
               }
             ]
           ],
@@ -281,8 +262,10 @@
             [
               "quote",
               {
-                "text": [
-                  "Add `--database` with a path. Pass multiple step files to run them atomically in one invocation, pass `--read-only` (`-r`) for exploratory runs without touching disk, or run `lion inspect` to summarize a database's relations, schemas, invariants, and counts without reading the raw snapshot:"
+                "items": [
+                  "`lion inspect` summarizes a saved database's relations, schemas, rules, Prolly Merkle root, and fact counts as JSON (`--derived` evaluates rules to include derived row counts).",
+                  "`lion diff` computes the semantic diff between two database files, against `--git-base <ref>`, or as an in-memory counterfactual preview using `--apply <file>` or `-e <json>`, in `json` or `markdown` format.",
+                  "`lion explain` prints the static cost-based join plan (index lookups, relation scans, anti-joins, CALM monotonicity, and Cartesian-join warnings) without running the query."
                 ]
               }
             ]
@@ -306,7 +289,7 @@
     [
       "quote",
       {
-        "code": "bun run lion 00-core.json 01-frame.json 02-facts.json --database store.json\nbun run lion checks.json --database store.json\nbun run lion --read-only --database store.json -e '[\"begin\", [\"fact\", [\"edge\", \"a\", \"z\"]], [\"find\", \"?x\", [\"path\", \"a\", \"?x\"]]]'\nbun run lion inspect store.json --derived",
+        "code": "lion inspect store.json --derived\n\nlion diff before.json after.json --derived --format markdown\nlion diff store.json --git-base main --derived\nlion diff store.json -e '[\"fact\", \"edge\", [\"quote\", \"a\"], [\"quote\", \"z\"]]' --derived\n\nlion explain --database store.json -e '[\"query\", [\"edge\", [\"quote\", \"a\"], \"?mid\"], [\"edge\", \"?mid\", \"?to\"]]'\nlion explain --database store.json --format json -e '[\"edge\", \"?a\", \"?b\"]'",
         "lang": "shell"
       }
     ]
@@ -334,27 +317,26 @@
             {}
           ],
           [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "items": [
-                  "A database file that does not exist yet starts empty.",
-                  "The file is a [snapshot](#save-and-load): an ordinary Lion program, one form and one fact per line, so it diffs well in version control.",
-                  "Read-only queries that make no committed changes do not rewrite an existing database file, so parallel queries stay fast and safe.",
-                  "If any program fails, for example because it would break an [invariant](#enforce-rules), the file is left as it was.",
-                  "Running the same setup again keeps one copy of each rule and invariant."
-                ]
-              }
-            ]
-          ],
-          [
             "ui/heading",
             [
               "quote",
               {
                 "level": 2,
-                "text": "Inspect graphs in Factory Studio"
+                "text": "Ingest data, generate JSON Schema, serve MCP, and export the browser worker (ingest, schema, mcp, worker)"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "`lion ingest` turns JSON, JSONL, CSV, or TSV inputs into canonical `rel` and `fact` forms (writing into `--database` or printing the generated program with `--program`).",
+                  "`lion schema` emits a Draft 2020-12 JSON Schema (`--mode full|query|mutation`, `--database`, `--strict`) for constrained LLM decoding.",
+                  "`lion mcp` runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio with optional `--fuel`, `--max-ms`, `--max-facts`, and `--read-only` limits.",
+                  "`lion worker` prints the browser Web Worker evaluator script to stdout for bundling into web apps."
+                ]
               }
             ]
           ]
@@ -377,7 +359,7 @@
     [
       "quote",
       {
-        "code": "bun run build\nbun run packages/factory/src/cli.ts start --manual",
+        "code": "lion ingest metrics.csv --relation metric_row --database store.json\nlion ingest manifest.json --root ./data --program\n\nlion schema --mode query --database store.json --strict > query-schema.json\nlion mcp --read-only --fuel 200000 --max-ms 2000\nlion worker > public/lion-worker.js",
         "lang": "shell"
       }
     ]
@@ -405,15 +387,71 @@
             {}
           ],
           [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Manage Distributed Index Space stores (dis)"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "Run these commands in the Lion repository. Open `http://127.0.0.1:4177/inspect/` and load a `.json` program. Use the Factory link to return to the run queue."
+                  "`lion dis` manages content-addressed branches, commits, structural diffs, CALM-guarded 3-way merges, cryptographic DAG audits, and mark-and-sweep GC against any `file://`, `sqlite://`, directory, or `.sqlite` `--store`:"
                 ]
               }
             ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "use-the-cli"
+    ],
+    12,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "lion dis commit --store ./app.sqlite --branch main --database store.json --message \"seed\"\nlion dis branches --store ./app.sqlite\nlion dis branch --store ./app.sqlite main feature-x\nlion dis commit --store ./app.sqlite --branch feature-x -e '[\"fact\", \"edge\", [\"quote\", \"b\"], [\"quote\", \"c\"]]'\nlion dis diff --store ./app.sqlite main feature-x\nlion dis merge --store ./app.sqlite feature-x main --conflict-strategy fail\nlion dis delete-branch --store ./app.sqlite feature-x\nlion dis audit --store ./app.sqlite main --deep\nlion dis gc --store ./app.sqlite --dry-run --max-history-depth 20",
+        "lang": "shell"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "use-the-cli"
+    ],
+    13,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "use-the-cli-section-13",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
           [
             "ui/heading",
@@ -431,8 +469,10 @@
               "quote",
               {
                 "items": [
-                  "[Command line](#cli) lists every command and flag.",
-                  "[Save and load a logic database](#save-and-load) shows the file format."
+                  "[Command line reference](#cli) lists every flag, exit code, and MCP tool.",
+                  "[Work with storage, bitemporal history, and merging](#storage-and-history) covers `saveDatabase`, `loadDatabase`, and `@lionlang/store`.",
+                  "[Run Lion from TypeScript](#run-from-typescript) shows how to embed the same kernel in code.",
+                  "[Verify and run an Open Factory Spec software factory](#software-factory) covers Factory Studio and the Factory CLI."
                 ]
               }
             ]

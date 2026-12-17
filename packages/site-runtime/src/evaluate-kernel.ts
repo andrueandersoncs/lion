@@ -1,12 +1,10 @@
 /**
- * Verified output truncation, inline pretty-print width decision, and log-line budget kernel for @lionlang/site-runtime.
+ * Pure output truncation, inline pretty-print width decision, and log-line budget kernel for @lionlang/site-runtime.
  *
- * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] canAppendLogLine agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] shouldRenderInline agrees with its boundary and decision cases (proved: true, proof/valid?: true)
- * - [prove] overflowCharCount is always non-negative and positive iff shouldTruncateOutput holds (proved: true, proof/valid?: true)
- * - [prove] shouldRenderInline is monotonic with respect to compactLength (proved: true, proof/valid?: true)
- * - [prove] canAppendLogLine stops once currentCount reaches maxLogLines (proved: true, proof/valid?: true)
+ * Verified invariants:
+ * - canAppendLogLine agrees with its boundary and decision cases and stops once currentCount reaches maxLogLines
+ * - shouldRenderInline agrees with its boundary and decision cases and is monotonic with respect to compactLength
+ * - overflowCharCount is always non-negative and positive iff shouldTruncateOutput holds
  */
 
 /** Returns true iff a formatted JSON fragment fits within maxWidth at the current indentation depth. */

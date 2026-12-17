@@ -3,19 +3,10 @@
   [
     "fact",
     "doc_page",
-    [
-      "quote",
-      "overview"
-    ],
-    [
-      "quote",
-      "overview"
-    ],
+    ["quote", "overview"],
+    ["quote", "overview"],
     0,
-    [
-      "quote",
-      "Lion documentation"
-    ],
+    ["quote", "Lion documentation"],
     [
       "quote",
       "Everything Lion can do, organized by what you need right now: to learn, to get a job done, to look something up, or to understand why."
@@ -24,15 +15,9 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "overview"
-    ],
+    ["quote", "overview"],
     1,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
@@ -42,8 +27,9 @@
           [
             "quote",
             {
-              "lead": "Lion is a small Lisp whose programs are JSON. It evaluates on Effect, edits as a graph, runs from the command line, and includes a Datalog-style logic database.",
+              "lead": "Lion is a unified 5-in-1 TypeScript kernel (`@lionlang/core@0.29.0`, zero runtime dependencies, zero self-hosting) whose programs are canonical JSON S-expressions mapped 1:1 to Lean 4.21.0 proofs in `.lion/proofs/kernel-v2/`.",
               "text": [
+                "One minimal kernel combines a functional Lisp with exact rational arithmetic and one-shot linear algebraic effects, a 3-valued Well-Founded Semantics Datalog+- engine, a 9-primitive De Bruijn proof kernel with SAT/LRA/LIA/SOS solvers, a TLA+/fairness state-machine checker, and Layer-B bitemporal and Prolly storage algebras.",
                 "These docs follow the [Diátaxis](https://diataxis.fr/) framework. There are four kinds of documentation, each written for a different need, and they are kept apart so each one can do its own job. Tutorials teach and how-to guides direct; both are practical. Reference and explanation inform; both are theoretical."
               ]
             }
@@ -55,60 +41,73 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "overview"
-    ],
+    ["quote", "overview"],
     2,
-    [
-      "quote",
-      "docs-map"
-    ],
-    [
-      "quote",
-      {}
-    ]
+    ["quote", "docs-map"],
+    ["quote", {}]
   ],
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "overview"
-    ],
+    ["quote", "overview"],
     3,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
         "name": "Live Diátaxis corpus summary",
         "program": [
           "ui/stack",
-          [
-            "quote",
-            {
-              "gap": "sm"
-            }
-          ],
+          ["quote", { "gap": "sm" }],
           [
             "ui/grid",
+            ["quote", { "columns": 5, "gap": "sm" }],
             [
-              "quote",
+              "ui/metric",
               {
-                "columns": 5,
-                "gap": "sm"
+                "label": ["quote", "Tutorials"],
+                "value": [
+                  "len",
+                  [
+                    "query",
+                    ["doc_page", "?p", ["quote", "tutorials"], "?_", "?_", "?_"]
+                  ]
+                ],
+                "hint": ["quote", "Learning-oriented"]
               }
             ],
             [
               "ui/metric",
               {
-                "label": [
-                  "quote",
-                  "Tutorials"
+                "label": ["quote", "How-to guides"],
+                "value": [
+                  "len",
+                  [
+                    "query",
+                    ["doc_page", "?p", ["quote", "how-to"], "?_", "?_", "?_"]
+                  ]
                 ],
+                "hint": ["quote", "Task-oriented"]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "label": ["quote", "Reference"],
+                "value": [
+                  "len",
+                  [
+                    "query",
+                    ["doc_page", "?p", ["quote", "reference"], "?_", "?_", "?_"]
+                  ]
+                ],
+                "hint": ["quote", "Information-oriented"]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "label": ["quote", "Explanation"],
                 "value": [
                   "len",
                   [
@@ -116,151 +115,34 @@
                     [
                       "doc_page",
                       "?p",
-                      [
-                        "quote",
-                        "tutorials"
-                      ],
+                      ["quote", "explanation"],
                       "?_",
                       "?_",
                       "?_"
                     ]
                   ]
                 ],
-                "hint": [
-                  "quote",
-                  "Learning-oriented"
-                ]
+                "hint": ["quote", "Understanding-oriented"]
               }
             ],
             [
               "ui/metric",
               {
-                "label": [
-                  "quote",
-                  "How-to guides"
-                ],
+                "label": ["quote", "Live examples"],
                 "value": [
                   "len",
                   [
                     "query",
-                    [
-                      "doc_page",
-                      "?p",
-                      [
-                        "quote",
-                        "how-to"
-                      ],
-                      "?_",
-                      "?_",
-                      "?_"
-                    ]
+                    ["doc_block", "?p", "?s", ["quote", "example"], "?_"]
                   ]
                 ],
-                "hint": [
-                  "quote",
-                  "Task-oriented"
-                ]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "label": [
-                  "quote",
-                  "Reference"
-                ],
-                "value": [
-                  "len",
-                  [
-                    "query",
-                    [
-                      "doc_page",
-                      "?p",
-                      [
-                        "quote",
-                        "reference"
-                      ],
-                      "?_",
-                      "?_",
-                      "?_"
-                    ]
-                  ]
-                ],
-                "hint": [
-                  "quote",
-                  "Information-oriented"
-                ]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "label": [
-                  "quote",
-                  "Explanation"
-                ],
-                "value": [
-                  "len",
-                  [
-                    "query",
-                    [
-                      "doc_page",
-                      "?p",
-                      [
-                        "quote",
-                        "explanation"
-                      ],
-                      "?_",
-                      "?_",
-                      "?_"
-                    ]
-                  ]
-                ],
-                "hint": [
-                  "quote",
-                  "Understanding-oriented"
-                ]
-              }
-            ],
-            [
-              "ui/metric",
-              {
-                "label": [
-                  "quote",
-                  "Live examples"
-                ],
-                "value": [
-                  "len",
-                  [
-                    "query",
-                    [
-                      "doc_block",
-                      "?p",
-                      "?s",
-                      [
-                        "quote",
-                        "example"
-                      ],
-                      "?_"
-                    ]
-                  ]
-                ],
-                "hint": [
-                  "quote",
-                  "Verified on every build"
-                ]
+                "hint": ["quote", "Verified on every build"]
               }
             ]
           ],
           [
             "ui/alert",
-            [
-              "quote",
-              {
-                "title": "Compiled from Lion",
-                "tone": "info"
-              }
-            ],
+            ["quote", { "title": "Compiled from Lion", "tone": "info" }],
             [
               "quote",
               "Every page, metric, guideline, and README is computed from Lion programs in docs-model/ and checked by Lion Datalog rules on every build."
@@ -273,58 +155,34 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "overview"
-    ],
+    ["quote", "overview"],
     4,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
         "name": "overview-section-4",
         "program": [
           "ui/prose",
-          [
-            "quote",
-            {}
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "level": 2,
-                "text": "Where to start"
-              }
-            ]
-          ],
+          ["quote", {}],
+          ["ui/heading", ["quote", { "level": 2, "text": "Where to start" }]],
           [
             "ui/prose",
             [
               "quote",
               {
                 "items": [
-                  "**New to Lion?** Take the tutorial [Your first Lion program](#first-program). It takes about ten minutes, and every step runs in your browser.",
-                  "**Have a job to do?** Pick a how-to guide, such as [Run Lion from TypeScript](#run-from-typescript), [Check the shape of data](#check-data), or [Enforce rules on your data](#enforce-rules).",
-                  "**Need an exact answer?** The reference describes every [special form](#special-forms), [logic form](#logic-forms), [standard library function](#standard-library), and [command](#cli).",
-                  "**Wondering why Lion works the way it does?** Start with [Why programs are JSON](#why-json), [How Lion's proof kernel and solvers fit together](#proof-kernel-and-solvers), or [Unified mathematical kernel foundation](#unified-mathematical-kernel)."
+                  "**New to Lion?** Start with [Your first Lion program](#first-program), move on to [Build a family tree](#family-tree), and bring all five engines together in [Build a verified workflow](#verified-workflow).",
+                  "**Have a job to do?** Pick a how-to guide: [Run Lion from TypeScript](#run-from-typescript), [Query and explain data](#query-and-explain), [Prove and verify claims](#prove-and-verify), [Storage and bitemporal history](#storage-and-history), [Build UI artifacts](#build-ui-artifacts), [Use the CLI](#use-the-cli), or [Software Factory](#software-factory).",
+                  "**Need an exact answer?** The reference catalogs all 28 [special forms](#special-forms), 50 [standard library primitives](#standard-library), the [TypeScript API](#typescript-api), the [CLI](#cli), formal [guarantees](#guarantees), and [releases](#releases).",
+                  "**Wondering why Lion works the way it does?** Read [Why programs are JSON](#why-json), [Unified mathematical kernel](#unified-mathematical-kernel), [Well-founded semantics, Skolems, and De Bruijn proofs](#wfs-skolems-and-proofs), and [Distributed Index Space](#distributed-index-space)."
                 ]
               }
             ]
           ],
           [
             "ui/heading",
-            [
-              "quote",
-              {
-                "level": 2,
-                "text": "Every example is live"
-              }
-            ]
+            ["quote", { "level": 2, "text": "Every example is live" }]
           ],
           [
             "ui/prose",
@@ -332,7 +190,7 @@
               "quote",
               {
                 "text": [
-                  "A program with a result under it is a live example. Edit the program and it runs again; press [[⌘]]/[[Ctrl]] + [[Enter]] to run it at once, or Reset to bring back the original."
+                  "A program with a result under it is a live example. Edit the JSON and it runs again; press [[⌘]]/[[Ctrl]] + [[Enter]] to run it at once, or Reset to restore the original."
                 ]
               }
             ]
@@ -344,28 +202,13 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "overview"
-    ],
+    ["quote", "overview"],
     5,
-    [
-      "quote",
-      "example"
-    ],
+    ["quote", "example"],
     [
       "quote",
       {
         "name": "Try it",
-        "program": [
-          "number/multiply",
-          [
-            "number/add",
-            1,
-            2
-          ],
-          4
-        ],
         "source": "[\n  \"*\",\n  [\n    \"+\",\n    1,\n    2\n  ],\n  4\n]"
       }
     ]
@@ -373,15 +216,9 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "overview"
-    ],
+    ["quote", "overview"],
     6,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
@@ -392,8 +229,8 @@
             "quote",
             {
               "text": [
-                "Examples run in your browser on the same evaluator as `@lionlang/core`. Each one starts from the standard library, a fresh environment, and an empty logic database, so examples never affect each other. The results printed on this page were computed by that evaluator when the docs were built.",
-                "Press [[/]] anywhere to search. Search finds documents, sections, and every form and function by name."
+                "Examples run in your browser on the same zero-dependency `@lionlang/core` evaluator. Each example starts with the 50 canonical primitives, a fresh environment, and an empty logic database, so examples never interfere with one another. The results printed on this page were computed directly by that kernel when the docs were built.",
+                "Press [[/]] anywhere to search documents, headings, special forms, and primitives by name."
               ]
             }
           ]

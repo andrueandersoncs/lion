@@ -4,64 +4,42 @@
 
 Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
-> **IMPORTANT**: Measure every change to `@lionlang/core` before you call it done, in the code and in the semantics, and aim for both to go down. Put the numbers in your final report and in the commit message, also when they went up.
+> **IMPORTANT**: Measure every change to `@lionlang/core` before calling it done—file count, non-test LOC, max file LOC (`<= 600`), raw/gzip bundle size, runtime dependencies (`0`), `api_spec/v2` export parity, Lean 4 replays, and property test timing—and report exact before/after numbers in your summary and commit message.
 
-`packages/metrics` holds the tools, and its README explains each number. Run them from the root. `--against` takes any commit: `main`, a tag, or a hash.
+## Measurement Commands
+
+Run all commands from the repository root:
 
 ```bash
-# Code and semantic complexity of the working tree, beside main
-bun run measure --against main
+# Unified 9-gate @lionlang/core health scoreboard (files, LOC, max LOC, bundle, deps, exports, Lean, tests)
+bun run scoreboard
 
-# The same with every file, or with the whole interop grid
-bun run measure --against main --files
-bun run measure --grid
+# Full 17-check local verification gate (lint, policy, knowledge, docs, build, typecheck, tests, packed consumers, Lean, Playwright)
+bun run verify
 
-# The messages grouped by the rule each states, and the rules stated in several wordings
-bun run measure --messages
+# Declarative Lion repo policy gate (600-LOC ceiling, shrink-only baselines, dead exports, CLI/docs parity, decision protocol)
+bun run policy [--changed|--files <csv>]
 
-# Whole-repo 6-cell redundancy, consistency, and cohesion scorecard with formal Lion proof
-bun run quality --proof
+# Lean 4.21.0 kernel-v2 proof & adversarial mutation replays (all 4 phases)
+bun .lion/proofs/kernel-v2/replay.mjs
+bun .lion/proofs/kernel-v2/phase2.mjs
+bun .lion/proofs/kernel-v2/phase3.mjs
+bun .lion/proofs/kernel-v2/phase4.mjs
 
-# Speed, beside main
-bun run bench --against main
-
-# How time and memory grow with the facts, beside main
-bun run scale --against main
-
-# Break the code in each listed place and check that the tests notice
-bun run mutate
-
-# Map what each test reaches, then run only the tests and mutations a change can reach
-bun run mutate --affected
-
-# Check that picking skips no test a listed mutation names, and what it would have run lately
-
-# Run the same programs on main and on the working tree
-
-# Run every program the docs show on main and on the working tree
-
-# Grade the capability corpus: how many tasks of each pillar Lion's reference programs pass
-bun run capability
-
-# Run a skill's frozen eval case with headless agents, and grade each run
-bun run skill-eval lion-research verifies-company-figures --runs 2
+# Knowledge inventory & negative-control discrimination checks
+bun run knowledge --check
 ```
 
-- **Code complexity** is counted from the source of `@lionlang/core` without its tests: code lines, functions, paths through functions, decisions weighted by how deep they nest, and `instanceof` tests of a value's kind.
-- **Semantic complexity** is how much a Lion programmer has to know: the special forms, library functions, and kinds of error; the distinct messages that tell a program it broke a rule; and the exceptions in the interop grid, the cells where an expression in some place does not give what plain code gives.
-- **Messages by rule** come from `packages/metrics/src/message-rules.json`, a Lion program that reads each message as the rule it states. When you add or reword a message, give it a reading there; `bun run measure --messages` lists the messages no reading covers, and the rules stated in several wordings that nothing keeps.
-- **Evidence and diagnostics** come from `bun run packages/metrics/integrity.ts --json` and `bun run packages/metrics/quality.ts`. The first enumerates verification inputs and stub exceptions. The second reports individual observations and proves coverage and arithmetic properties only. JSON parsing measures syntax. Exercise commands and installed consumers separately with `bun run verify`. The Factory evaluates pinned acceptance tests before landing changes. Record costs, rejected attempts and reversions alongside verified outcomes.
-- **Fast write-time mirrors & scoped git migration advice** come from `bun run mirrors --write` (and `bun run mirrors --check`), which runs off-loop 18-bit Laplace-smoothed IDF restatement detection across the four verified classes (`hand-list`, `exact-rule`, `structured-scalar`, `json-parser`) and LCA-scoped directional git-history import migration arrow mining (`>= 85%` directionality) to write a compact version-2 `.lion/advice.json` snapshot storing linear direct `importsOf` edges tagged with `HEAD` for sub-10ms advisory `PreToolUse` lookup in `@lionlang/cli`.
+## What the Scoreboard Tracks
 
-How to use the numbers:
+- **Structural footprint (`packages/core/src/`):** Non-test `.ts` file count, total non-test LOC, and maximum single-file LOC (hard ceiling: **600 LOC**; enforced by `bun run policy` and `bun run scoreboard`).
+- **Distribution footprint (`packages/core/dist/index.mjs`):** Raw and gzip bundle bytes and runtime dependency count (must remain **0**).
+- **API surface integrity:** Exact runtime export parity between `packages/core/dist/index.mjs`, `packages/core/src/index.ts`, and `api_spec/v2/modules/*.json` (no accidental leaks of internal helpers, no undocumented exports, no dead handwritten exports).
+- **Machine-checked soundness:** All four Lean 4.21.0 `kernel-v2` phases (`leanZeroSorry: true`) and their mutation suites (`missed: {}`).
+- **Shrink-only baselines:** `policy/file-size-baseline.json` and `policy/dead-handwritten-exports-baseline.json` may only shrink—never add entries or raise counts.
 
-- **Pay for what you add.** A feature usually adds code. Pay for it in the same change: find the rule that makes special cases redundant, and delete them. The waiting rule and the asking rule each replaced a list of cases this way.
-- **Keep the grid's exceptions at the documented ones.** A new exception fails the tests of `packages/metrics`. Fix the feature rather than add to `KNOWN`.
-- **Keep the solver and plain code agreeing.** `bun run oracle` asks the solver about goals on one number and runs them in plain code at decimals, a fraction, and integers past 2^53. A proof plain code contradicts is a disagreement; keep the count at 0.
-- **Keep pairs unsurprising.** `bun run pairs` writes each row of the grid inside every other, in every place. A pair's exception where neither row has one is a surprise: two features that fail together. Its count should stay at 0; fix the interaction that makes one.
-- **Never buy a lower number with a worse Lion.** Do not remove a feature, a test, or a message a user needs, and do not squeeze code until it is hard to read.
-- **Check the speed.** Run `bun run bench --against main` twice, since times move by a few percent between runs, and report any benchmark that got slower.
-- **Check the growth.** Run `bun run scale --against main`. A benchmark times one size, so it cannot show a step that reads everything again for each row. A workload should grow as its facts do, `n^1.0`; report any that grows faster, or that keeps more memory. Add a workload to `packages/metrics/src/workloads.ts` for a way of growing the list does not cover.
-- **Count what a change buys.** Complexity is judged per capability, so a change that lets Lion do more should show it in `bun run capability`. Add a task for what it makes possible to `packages/metrics/corpus/`, with its reference program; when Lion cannot express a task yet, record it as a gap rather than bend it.
-- **Check what you say about behavior.** Before you write that a change fixes, breaks, or keeps something, in a changelog or a report, put the program in a file and run `bun run packages/metrics/compare.ts main`.
-- **Go on working while `bun run mutate` runs.** It breaks copies of the working tree under `out/metrics/`, never the tree itself, so run it in the background. It checks the tree as it stood when the run began.
+## How to Use the Numbers
+
+- **Pay for what you add.** Look for the general semantic rule or algebraic structure that deletes ad-hoc special cases rather than stacking patches.
+- **Never buy a smaller number by weakening rigor.** Do not drop invariants, skip tests, obscure code readability, or loosen schemas just to trim lines.
+- **Report exact baselines and deltas.** Replace vague claims (`faster`, `smaller`, `cleaner`) with measured before/after counts, timings, and byte sizes.

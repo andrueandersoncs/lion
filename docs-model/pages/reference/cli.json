@@ -3,53 +3,35 @@
   [
     "fact",
     "doc_page",
+    ["quote", "cli"],
+    ["quote", "reference"],
+    4,
+    ["quote", "Command line"],
     [
       "quote",
-      "cli"
-    ],
-    [
-      "quote",
-      "reference"
-    ],
-    8,
-    [
-      "quote",
-      "Command line"
-    ],
-    [
-      "quote",
-      "The lion command from @lionlang/cli: evaluating files, keeping a database file, and printing Lion as a Web Worker."
+      "Reference for the lion CLI (12 subcommands), 5 stdio MCP tools, and 17 @lionlang/server HTTP, SSE, and Streamable MCP routes."
     ]
   ],
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     1,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
-        "name": "cli-section-1",
+        "name": "cli-intro",
         "program": [
           "ui/prose",
-          [
-            "quote",
-            {}
-          ],
+          ["quote", {}],
           [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "Install with `bun add --dev @lionlang/cli`. The package provides the `lion` command."
+                  "Install with `bun add --dev @lionlang/cli`. The package provides the zero-dependency `lion` command built directly on `@lionlang/core@0.29.0`. See [Use the CLI](#use-the-cli) for task walkthroughs."
                 ]
               }
             ]
@@ -59,9 +41,9 @@
             [
               "quote",
               {
-                "level": 2,
                 "id": "cli-evaluate",
                 "inline": true,
+                "level": 2,
                 "text": "`lion [<file>...]`"
               }
             ]
@@ -73,19 +55,13 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     2,
-    [
-      "quote",
-      "code"
-    ],
+    ["quote", "code"],
     [
       "quote",
       {
-        "code": "lion [--database <path>] [--read-only] [--max-steps <n>] [--max-ms <ms>] [--bind <name=json>]... [--bind-file <name=path>]... [--eval <json>] [<file>...]",
+        "code": "lion [--database <path>] [--read-only] [--max-steps <n>] [--fuel <n>] [--max-ms <ms>] [--bind <name=json>]... [--bind-file <name=path>]... [--incomplete] [--eval <json>] [<file>...]",
         "lang": "shell"
       }
     ]
@@ -93,32 +69,23 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     3,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
-        "name": "cli-section-3",
+        "name": "cli-eval-flags",
         "program": [
           "ui/prose",
-          [
-            "quote",
-            {}
-          ],
+          ["quote", {}],
           [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "Reads one or more Lion programs as JSON from `file`s (evaluated sequentially against one database, each with a fresh top-level environment), `--eval` (`-e`), or standard input (when `file` is `-` or omitted while stdin is piped), evaluates them with the standard library and any `--bind` / `--bind-file` bindings, and prints the final result as JSON indented by two spaces."
+                  "Reads one or more Lion JSON programs from `file`s (evaluated sequentially against one `DatalogEngine`, each with a fresh top-level environment), `--eval` (`-e`), or stdin (when `file` is `-` or omitted while stdin is piped), evaluates them with all 50 canonical primitives and any `--bind` / `--bind-file` bindings, and prints the final result."
                 ]
               }
             ]
@@ -128,50 +95,41 @@
             [
               "quote",
               {
-                "columns": [
-                  "Argument or flag",
-                  "Meaning"
-                ],
+                "columns": ["Argument or flag", "Meaning"],
+                "inline": true,
                 "rows": [
                   {
                     "cells": [
                       "`file...`",
-                      "One or more paths to Lion programs in JSON (run in order against one database), or `-` to read from standard input. Optional when `--eval` is passed or stdin is piped."
+                      "One or more paths to Lion JSON programs (run in order against one database), or `-` to read from stdin. Optional when `--eval` is passed or stdin is piped."
                     ],
                     "entry": "lion file"
                   },
                   {
                     "cells": [
                       "`--eval <json>`, `-e <json>`",
-                      "Evaluate a Lion program written directly on the command line instead of reading files."
+                      "Evaluate a Lion JSON program written directly on the command line."
                     ],
                     "entry": "--eval"
                   },
                   {
                     "cells": [
-                      "`--format <json|box|markdown|csv>`",
-                      "Format evaluation results as raw JSON (default), DuckBox Unicode terminal table (`box` with middle-elision, type subtitles, and large-number footers), GitHub-flavored Markdown (`markdown`), or RFC 4180 CSV (`csv`). Raw JSON remains unconditional whenever stdout is non-TTY/piped unless `--format` is passed explicitly."
+                      "`--database <path>`",
+                      "Path to a canonical Lion database snapshot (`[\"begin\", ...]`) loaded before running and saved atomically afterwards only if the file did not exist or the database changed. Never written on failure. See [Storage and history](#storage-and-history)."
                     ],
-                    "entry": "--format"
+                    "entry": "--database"
                   },
                   {
                     "cells": [
-                      "`--tty-box`, `--max-rows <n>`, `--max-width <n>`, `--large-numbers <none|footer|all>`",
-                      "Interactive TTY DuckBox opt-in (`--tty-box`, ignored on non-TTY pipes), middle-elision row/width caps, and single-row human-readable large-number footer rendering."
+                      "`--read-only`, `-r`",
+                      "Load `--database` without writing changes back to disk."
                     ],
-                    "entry": "--tty-box"
-                  },
-                  {
-                    "cells": [
-                      "`--profile-tree`, `--no-fold`, `--progress`",
-                      "Render `query(..., { stats: true })` output as a framed Unicode query-stats tree with timing-heat classification and low-heat folding (`--no-fold` expands all clauses), and display a monotonic progress bar on stderr (`--progress`)."
-                    ],
-                    "entry": "--profile-tree"
+                    "entry": "--read-only"
                   },
                   {
                     "cells": [
                       "`--bind <name=json>`, `-b <name=json>`",
-                      "Bind a top-level name to a JSON value, preserving exact decimals and large integers. Repeatable; overrides `--bind-file` for the same name."
+                      "Bind a top-level name to a JSON value, preserving exact rationals and large integers. Repeatable; overrides `--bind-file` for the same name."
                     ],
                     "entry": "--bind"
                   },
@@ -184,34 +142,40 @@
                   },
                   {
                     "cells": [
-                      "`--database <path>`",
-                      "A JSON file that holds the logic database. It is loaded before the programs run; if it does not exist, the database starts empty. After all programs succeed, the database is saved back as a [snapshot](#form-snapshot) (one form and one fact per line) only if the file did not exist or the database changed. If any program fails, the file is not written."
-                    ],
-                    "entry": "--database"
-                  },
-                  {
-                    "cells": [
-                      "`--read-only`, `-r`",
-                      "Load `--database` without ever writing changes back to disk, even if the program asserts or retracts facts or rules."
-                    ],
-                    "entry": "--read-only"
-                  },
-                  {
-                    "cells": [
                       "`--incomplete`",
-                      "Evaluate an incomplete Lion program containing typed holes (`func/hole`, `\"?\"`, or invalid subexpressions) via `@lionlang/core/evaluation"
+                      "Partially evaluate an incomplete program containing typed holes (`[\"hole\", label]`) via `runIncomplete` from `@lionlang/core`."
                     ],
                     "entry": "--incomplete"
                   },
                   {
                     "cells": [
-                      "`--max-steps <n>`, `--max-ms <ms>`",
-                      "Bound evaluation fuel (`maxSteps`) and wall-clock duration (`maxMs`) to prevent runaway execution."
+                      "`--max-steps <n>`, `--fuel <n>`, `--max-ms <ms>`",
+                      "Bound cooperative evaluation fuel (`maxSteps` / `fuel`) and wall-clock time (`maxMs`)."
                     ],
                     "entry": "--max-steps"
+                  },
+                  {
+                    "cells": [
+                      "`--format <json|box|markdown|csv>`",
+                      "Format evaluation results as raw JSON (default), DuckBox Unicode terminal table (`box`), GitHub-flavored Markdown (`markdown`), or RFC 4180 CSV (`csv`). Raw JSON is always emitted on non-TTY pipes unless `--format` is passed explicitly."
+                    ],
+                    "entry": "--format"
+                  },
+                  {
+                    "cells": [
+                      "`--tty-box`, `--max-rows <n>`, `--max-width <n>`, `--large-numbers <none|footer|all>`",
+                      "Interactive TTY DuckBox opt-in (`--tty-box`, ignored on non-TTY pipes), middle-elision row and width caps, and human-readable large-number footer formatting."
+                    ],
+                    "entry": "--tty-box"
+                  },
+                  {
+                    "cells": [
+                      "`--profile-tree`, `--no-fold`, `--progress`",
+                      "Render a framed Unicode query-stats tree (`--no-fold` expands low-heat clauses) and display a monotonic progress bar on stderr (`--progress`)."
+                    ],
+                    "entry": "--profile-tree"
                   }
-                ],
-                "inline": true
+                ]
               }
             ]
           ],
@@ -220,9 +184,9 @@
             [
               "quote",
               {
-                "level": 2,
                 "id": "cli-inspect",
                 "inline": true,
+                "level": 2,
                 "text": "`lion inspect [<file>]`"
               }
             ]
@@ -234,15 +198,9 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     4,
-    [
-      "quote",
-      "code"
-    ],
+    ["quote", "code"],
     [
       "quote",
       {
@@ -254,32 +212,23 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     5,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
-        "name": "cli-section-5",
+        "name": "cli-inspect-check",
         "program": [
           "ui/prose",
-          [
-            "quote",
-            {}
-          ],
+          ["quote", {}],
           [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "Loads a saved database read-only and prints a concise JSON summary of its ontology: every relation (columns, key, merge, base fact count, rule count, and optionally total derived row count with `--derived`), every named schema and its shape, every invariant, and summary totals."
+                  "Loads a saved Lion database read-only and prints a JSON summary of its relations (schemas, arity, base fact counts, rule counts, and optional derived row counts with `--derived`), CALM monotonicity, and SHA-256 Prolly Merkle root."
                 ]
               }
             ]
@@ -289,27 +238,24 @@
             [
               "quote",
               {
-                "columns": [
-                  "Argument or flag",
-                  "Meaning"
-                ],
+                "columns": ["Argument or flag", "Meaning"],
+                "inline": true,
                 "rows": [
                   {
                     "cells": [
                       "`file` / `--database <path>`",
                       "Path to the saved Lion database file to inspect. Never modified."
                     ],
-                    "entry": "lion inspect file"
+                    "entry": "lion inspect"
                   },
                   {
                     "cells": [
                       "`--derived`, `-d`",
-                      "Also evaluate rules and include total row counts (`rows`) for each relation."
+                      "Evaluate WFS rules and include derived row counts per relation."
                     ],
                     "entry": "lion inspect --derived"
                   }
-                ],
-                "inline": true
+                ]
               }
             ]
           ],
@@ -318,9 +264,9 @@
             [
               "quote",
               {
-                "level": 2,
                 "id": "cli-check",
                 "inline": true,
+                "level": 2,
                 "text": "`lion check [<file>]`"
               }
             ]
@@ -332,15 +278,9 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     6,
-    [
-      "quote",
-      "code"
-    ],
+    ["quote", "code"],
     [
       "quote",
       {
@@ -352,32 +292,23 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     7,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
-        "name": "cli-section-7",
+        "name": "cli-check-details",
         "program": [
           "ui/prose",
-          [
-            "quote",
-            {}
-          ],
+          ["quote", {}],
           [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "Reads a program without running it and prints a JSON list of diagnostics and warnings, each with its JSON pointer in `at`: malformed forms, misspelled namespaced names, wrong-arity calls to known functions, relations, schemas, or lambdas, invalid `relation`/`query`/`invariant` options, unsafe rule heads or `find` templates, logic variables in ground `fact`s, unreachable or non-exhaustive `match` cases, unreachable `cond` branches after `else`, duplicate lambda parameters, near-miss bare call heads, and Lion lints such as lists written as bare arrays inside rules or queries and `proxy-length-rule` warnings on rules classifying solely by large `string/length` thresholds (&ge; 100) without content checks. Exits with status `1` when any `error` is found."
+                  "Statically analyzes a Lion JSON program without running it via `analyze` from `@lionlang/core` plus relation-arity checks across inline and `--database` `rel` declarations. Prints JSON diagnostics (`{ at, code, error | warning }`) with RFC 6901 JSON pointers and caret excerpts for unbound symbols, malformed special forms (`quote`, `hole`, `let`, `fn`), and relation arity mismatches in `fact`, `retract`, `rule`, `query`, `truth`, `why`, and `assuming`. Exits with status `1` when any error is found."
                 ]
               }
             ]
@@ -387,55 +318,38 @@
             [
               "quote",
               {
-                "columns": [
-                  "Argument or flag",
-                  "Meaning"
-                ],
+                "columns": ["Argument or flag", "Meaning"],
+                "inline": true,
                 "rows": [
                   {
                     "cells": [
-                      "`file`",
-                      "Path to a Lion program in JSON, or `-` to read from standard input. Optional when `--eval` is passed or stdin is piped."
+                      "`file` / `--eval <json>` (`-e`)",
+                      "Path to a Lion JSON program (`-` for stdin) or inline JSON expression."
                     ],
-                    "entry": "lion check file"
-                  },
-                  {
-                    "cells": [
-                      "`--eval <json>`, `-e <json>`",
-                      "Check a Lion program written directly on the command line."
-                    ],
-                    "entry": "lion check --eval"
-                  },
-                  {
-                    "cells": [
-                      "`--bind <name=json>`, `-b <name=json>`",
-                      "Declare a top-level binding while checking the program. Repeatable."
-                    ],
-                    "entry": "lion check --bind"
-                  },
-                  {
-                    "cells": [
-                      "`--bind-file <name=path>`",
-                      "Declare a top-level binding from a JSON file while checking the program. Repeatable."
-                    ],
-                    "entry": "lion check --bind-file"
+                    "entry": "lion check"
                   },
                   {
                     "cells": [
                       "`--database <path>`",
-                      "Load a saved database read-only before checking, so calls to its declared relations and schemas are recognized and checked for arity without modifying the file."
+                      "Load a saved database read-only so its declared relations are checked for arity."
                     ],
                     "entry": "lion check --database"
                   },
                   {
                     "cells": [
+                      "`--bind <name=json>`, `--bind-file <name=path>`",
+                      "Declare top-level bindings in scope while checking."
+                    ],
+                    "entry": "lion check --bind"
+                  },
+                  {
+                    "cells": [
                       "`--claims`",
-                      "Warn on informal invariant claims (such as &ldquo;never negative&rdquo; or &ldquo;always unique&rdquo;) in relation descriptions that lack a formal invariant. Also reports unclosed resources and TOCTOU shared-state races."
+                      "Enable additional claim and lint warning checks."
                     ],
                     "entry": "lion check --claims"
                   }
-                ],
-                "inline": true
+                ]
               }
             ]
           ],
@@ -444,9 +358,9 @@
             [
               "quote",
               {
-                "level": 2,
                 "id": "cli-factory-inspector",
                 "inline": true,
+                "level": 2,
                 "text": "Factory graph and proof inspector"
               }
             ]
@@ -458,15 +372,9 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     8,
-    [
-      "quote",
-      "code"
-    ],
+    ["quote", "code"],
     [
       "quote",
       {
@@ -478,57 +386,24 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     9,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
-        "name": "cli-section-9",
+        "name": "cli-server-http",
         "program": [
           "ui/prose",
-          [
-            "quote",
-            {}
-          ],
+          ["quote", {}],
           [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "From the Lion repository, open the local Factory Studio address and choose Inspect Lion graph & proofs. The inspector is served at `/inspect/` on the same loopback port. The manual option disables automatic merging."
+                  "From the Lion repository, start Factory Studio (`--manual` disables automatic merging) and open `/inspect/` on the loopback port (`--port`, default `4177`). See [Software Factory](#software-factory)."
                 ]
-              }
-            ]
-          ],
-          [
-            "ui/table",
-            [
-              "quote",
-              {
-                "columns": [
-                  "Flag",
-                  "Default",
-                  "Meaning"
-                ],
-                "rows": [
-                  {
-                    "cells": [
-                      "`--port`",
-                      "`4177`",
-                      "Port to listen on, from 1 to 65535."
-                    ],
-                    "entry": "--port"
-                  }
-                ],
-                "inline": true
               }
             ]
           ],
@@ -537,10 +412,10 @@
             [
               "quote",
               {
-                "level": 2,
-                "id": "lion-server-http",
+                "id": "cli-http-server",
                 "inline": true,
-                "text": "HTTP + SSE + MCP Server (`@lionlang/server`)"
+                "level": 2,
+                "text": "HTTP + SSE + Streamable MCP Server (`@lionlang/server`)"
               }
             ]
           ]
@@ -551,52 +426,69 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     10,
-    [
-      "quote",
-      "code"
-    ],
+    ["quote", "code"],
     [
       "quote",
       {
         "code": "import { startLionServer, LionClient } from \"@lionlang/server\";\nimport { openStoreFromSpec } from \"@lionlang/store\";",
-        "lang": "typescript"
+        "lang": "ts"
       }
     ]
   ],
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     11,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
-        "name": "cli-section-11",
+        "name": "cli-http-routes-and-mcp",
         "program": [
           "ui/prose",
-          [
-            "quote",
-            {}
-          ],
+          ["quote", {}],
           [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "`@lionlang/server` runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database (backed optionally by `@lionlang/store`). Exposes `GET /health`, `GET /v1/inspect`, `GET /v1/schema`, `GET /v1/calm`, `GET /v1/merkle`, `GET/POST /v1/delta`, `GET /v1/diff`, `GET /v1/audit`, `POST /v1/check`, `POST /v1/eval`, `POST /v1/commit` (accepting `idempotencyKey` or an `Idempotency-Key` header), `GET /v1/commits/:key`, `POST /v1/branches`, `POST /v1/sync`, `POST /v1/sync/peer`, `POST /v1/gc`, `POST /v1/checkpoint`, `POST /v1/watch`, and `POST /v1/mcp`."
+                  "`@lionlang/server` runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database backed optionally by `@lionlang/store`. See [Runtime guarantees and limits](#guarantees) for admission, auth, body limits, and error codes."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/table",
+            [
+              "quote",
+              {
+                "columns": ["Route", "Purpose"],
+                "inline": true,
+                "rows": [
+                  {
+                    "cells": ["`GET /v1/inspect`, `GET /v1/schema`, `GET /v1/calm`, `GET /v1/merkle`", "Inspect relations, export constrained-decoding JSON Schema, check CALM monotonicity, and read the Prolly Merkle root."],
+                    "entry": "/v1/inspect"
+                  },
+                  {
+                    "cells": ["`POST /v1/check`, `POST /v1/eval`, `POST /v1/commit`", "Statically analyze programs, evaluate read-only expressions, and execute idempotent database commits (`Idempotency-Key` / `idempotencyKey`, inspectable via `GET /v1/commits/:key`)."],
+                    "entry": "/v1/eval"
+                  },
+                  {
+                    "cells": ["`GET/POST /v1/delta`, `GET /v1/diff`, `GET /v1/audit`", "Read or apply monotonic deltas, compute structural diffs, and run cryptographic Merkle DAG audits."],
+                    "entry": "/v1/delta"
+                  },
+                  {
+                    "cells": ["`POST /v1/branches`, `POST /v1/sync`, `POST /v1/sync/peer`", "Manage DIS branches and synchronize with backing storage or peer replicas."],
+                    "entry": "/v1/branches"
+                  },
+                  {
+                    "cells": ["`POST /v1/gc`, `POST /v1/checkpoint`, `POST /v1/watch`, `POST /v1/mcp`", "Run garbage collection, write checkpoints, stream live SSE updates, and serve Streamable JSON-RPC MCP."],
+                    "entry": "/v1/mcp"
+                  }
                 ]
               }
             ]
@@ -606,9 +498,9 @@
             [
               "quote",
               {
-                "level": 2,
                 "id": "cli-mcp",
                 "inline": true,
+                "level": 2,
                 "text": "`lion mcp`"
               }
             ]
@@ -620,19 +512,13 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     12,
-    [
-      "quote",
-      "code"
-    ],
+    ["quote", "code"],
     [
       "quote",
       {
-        "code": "lion mcp [--read-only] [--max-steps <n>] [--max-facts <n>] [--max-ms <ms>] [--scope-domain <name>]",
+        "code": "lion mcp [--read-only] [--max-steps <n>] [--fuel <n>] [--max-facts <n>] [--max-ms <ms>] [--scope-domain <name>]",
         "lang": "shell"
       }
     ]
@@ -640,32 +526,55 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     13,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
-        "name": "cli-section-13",
+        "name": "cli-mcp-and-diff",
         "program": [
           "ui/prose",
-          [
-            "quote",
-            {}
-          ],
+          ["quote", {}],
           [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing the lean 5-tool Lion MCP surface: `lion_eval`, `lion_check`, `lion_query` (with optional `explain: true` for static DP query plans), `lion_why`, and `lion_inspect` (with optional `dis: true` for attached DistributedStore branch metadata). Every tool schema sets `additionalProperties: false` and rejects unknown argument keys before dispatch with `InvalidArgumentsError`, serializes responses as compact JSON, and attaches explicit `data_not_instructions` untrusted-data framing to database payloads."
+                  "Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing Lion's 5-tool surface. Every tool schema sets `additionalProperties: false`, validates declared boolean flags before dispatch, serializes compact JSON, and attaches `data_not_instructions` framing to database payloads."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/table",
+            [
+              "quote",
+              {
+                "columns": ["MCP tool", "Behavior"],
+                "inline": true,
+                "rows": [
+                  {
+                    "cells": ["`lion_eval`", "Evaluate a read-only Lion JSON S-expression, `prove`/`verify`/`check-system`/`disambiguate` goal, or `assuming` counterfactual (with optional `branch` and `incomplete: true`)."],
+                    "entry": "lion_eval"
+                  },
+                  {
+                    "cells": ["`lion_check`", "Statically analyze and lint a Lion JSON S-expression without running it, returning diagnostics, bindings, effect tier, and typed holes."],
+                    "entry": "lion_check"
+                  },
+                  {
+                    "cells": ["`lion_query`", "Execute a canonical `[\"query\", ...]` form or relation goal against the session database, or return a static cost-based EXPLAIN plan with `explain: true`."],
+                    "entry": "lion_query"
+                  },
+                  {
+                    "cells": ["`lion_why`", "Explain why a ground fact or derived goal holds, fails, or is undecided via WFS provenance."],
+                    "entry": "lion_why"
+                  },
+                  {
+                    "cells": ["`lion_inspect`", "Inspect relations, rules, fact counts, Prolly Merkle root, CALM monotonicity, and optional DIS branch metadata (`dis: true`)."],
+                    "entry": "lion_inspect"
+                  }
                 ]
               }
             ]
@@ -675,10 +584,10 @@
             [
               "quote",
               {
-                "level": 2,
                 "id": "cli-diff",
                 "inline": true,
-                "text": "`lion diff <left> <right>`"
+                "level": 2,
+                "text": "`lion diff <before> [<after>]`"
               }
             ]
           ]
@@ -689,19 +598,13 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     14,
-    [
-      "quote",
-      "code"
-    ],
+    ["quote", "code"],
     [
       "quote",
       {
-        "code": "lion diff [--derived] [--format json|markdown] [--git-base <ref>] [--apply <file>] [--eval <json>] <left> [<right>]",
+        "code": "lion diff [--derived] [--format json|markdown] [--git-base <ref>] [--apply <file>] [--eval <json>] [--bind <name=json>] [--bind-file <name=path>] <before> [<after>]",
         "lang": "shell"
       }
     ]
@@ -709,32 +612,23 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     15,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
-        "name": "cli-section-15",
+        "name": "cli-diff-and-schema",
         "program": [
           "ui/prose",
-          [
-            "quote",
-            {}
-          ],
+          ["quote", {}],
           [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "Compare two snapshots, or preview a program with `--apply` or `--eval`. The diff includes persisted definitions, relation metadata, facts, schemas, rules and invariants. Use `--derived` to compare derived rows. With `--git-base`, an absent path at a verified commit starts empty. An invalid revision or unreadable object stops the comparison."
+                  "Compares two canonical Lion databases (relations, base facts, rules, and optionally `--derived` rows), previews an in-memory program via `--apply` or `--eval`, or diffs a file against `--git-base <ref>` in JSON or Markdown without modifying disk."
                 ]
               }
             ]
@@ -744,9 +638,9 @@
             [
               "quote",
               {
-                "level": 2,
                 "id": "cli-schema",
                 "inline": true,
+                "level": 2,
                 "text": "`lion schema`"
               }
             ]
@@ -758,15 +652,9 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     16,
-    [
-      "quote",
-      "code"
-    ],
+    ["quote", "code"],
     [
       "quote",
       {
@@ -778,70 +666,35 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
+    ["quote", "cli"],
     17,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "ui"],
     [
       "quote",
       {
-        "name": "cli-section-17",
+        "name": "cli-schema-and-worker",
         "program": [
           "ui/prose",
-          [
-            "quote",
-            {}
-          ],
+          ["quote", {}],
           [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "Emits Draft 2020-12 JSON Schema for valid Lion programs or for a specific saved database's relations and arities, suitable for structured LLM tool outputs."
+                  "Emits a Draft 2020-12 JSON Schema for valid Lion programs via `lionProgramJsonSchema`, optionally narrowed with `--strict` and relations from `--database` for structured LLM decoding."
                 ]
               }
             ]
-          ]
-        ]
-      }
-    ]
-  ],
-  [
-    "fact",
-    "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
-    18,
-    [
-      "quote",
-      "ui"
-    ],
-    [
-      "quote",
-      {
-        "name": "cli-section-18",
-        "program": [
-          "ui/prose",
-          [
-            "quote",
-            {}
           ],
           [
             "ui/heading",
             [
               "quote",
               {
-                "level": 2,
                 "id": "cli-worker",
                 "inline": true,
+                "level": 2,
                 "text": "`lion worker`"
               }
             ]
@@ -853,15 +706,9 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
-    22,
-    [
-      "quote",
-      "code"
-    ],
+    ["quote", "cli"],
+    18,
+    ["quote", "code"],
     [
       "quote",
       {
@@ -873,32 +720,23 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
-    23,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "cli"],
+    19,
+    ["quote", "ui"],
     [
       "quote",
       {
-        "name": "cli-section-23",
+        "name": "cli-worker-details",
         "program": [
           "ui/prose",
-          [
-            "quote",
-            {}
-          ],
+          ["quote", {}],
           [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "Prints the command's own Lion as a Web Worker script, for a page that runs Lion in a browser. The worker holds one logic database. Each message posted to it has an `id`, and each answer it posts back has the same `id`, `ok`, the value as JSON text in `json` or the reason in `error`, and `ms`, how long it took."
+                  "Prints the bundled `@lionlang/core` Web Worker script for running Lion in a browser. The worker holds one `DatalogEngine`; each request carries an `id` and receives `{ id, ok, json | error, ms }`."
                 ]
               }
             ]
@@ -908,37 +746,23 @@
             [
               "quote",
               {
-                "columns": [
-                  "Message",
-                  "Meaning"
-                ],
+                "columns": ["Message", "Meaning"],
+                "inline": true,
                 "rows": [
                   {
                     "cells": [
-                      "`{\"type\": \"load\", \"snapshot\": saved}`",
-                      "Loads a database from a saved one, as `--database` loads its file, in place of the one the worker held."
+                      "`{\"id\": 1, \"type\": \"load\", \"snapshot\": saved}`",
+                      "Loads a canonical `[\"begin\", ...]` database snapshot via `loadDatabase`, replacing the worker's current database."
                     ],
-                    "entry": "load"
+                    "entry": "worker-load"
                   },
                   {
                     "cells": [
-                      "`{\"type\": \"run\", \"program\": program}`",
-                      "Runs a program against the database, as `lion <file> --database` does. A program can change the database."
+                      "`{\"id\": 2, \"type\": \"run\", \"program\": expr}`",
+                      "Evaluates a canonical 5-in-1 Lion JSON S-expression against the worker's database."
                     ],
-                    "entry": "run"
+                    "entry": "worker-run"
                   }
-                ],
-                "inline": true
-              }
-            ]
-          ],
-          [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "text": [
-                  "These are the answers the worker gives to a database of edges and the paths they make, and two programs run against it, without `ms`:"
                 ]
               }
             ]
@@ -950,19 +774,13 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
-    24,
-    [
-      "quote",
-      "code"
-    ],
+    ["quote", "cli"],
+    20,
+    ["quote", "code"],
     [
       "quote",
       {
-        "code": "{\"id\":1,\"type\":\"load\",\"snapshot\":[\"begin\",\n  [\"relation\",\"edge\",[\"from\",\"to\"]],[\"relation\",\"path\",[\"from\",\"to\"]],\n  [\"fact\",[\"edge\",\"a\",\"b\"],[\"edge\",\"b\",\"c\"]],\n  [\"rule\",[\"path\",\"?x\",\"?y\"],[\"edge\",\"?x\",\"?y\"]],\n  [\"rule\",[\"path\",\"?x\",\"?z\"],[\"path\",\"?x\",\"?y\"],[\"edge\",\"?y\",\"?z\"]]]}\n  answers {\"id\":1,\"ok\":true,\"json\":\"null\"}\n{\"id\":2,\"type\":\"run\",\"program\":[\"find\",\"?to\",[\"path\",\"a\",\"?to\"]]}\n  answers {\"id\":2,\"ok\":true,\"json\":\"[\\\"b\\\",\\\"c\\\"]\"}\n{\"id\":3,\"type\":\"run\",\"program\":[\"path\",\"a\"]}\n  answers {\"id\":3,\"ok\":false,\"error\":\"\\\"path\\\" takes 2 arguments (from, to) but got 1.\"}",
+        "code": "{\"id\":1,\"type\":\"load\",\"snapshot\":[\"begin\",\n  [\"rel\",\"edge\",[\"quote\",[\"str\",\"str\"]]],\n  [\"rel\",\"path\",[\"quote\",[\"str\",\"str\"]]],\n  [\"fact\",\"edge\",[\"quote\",\"a\"],[\"quote\",\"b\"]],\n  [\"fact\",\"edge\",[\"quote\",\"b\"],[\"quote\",\"c\"]],\n  [\"rule\",\"r-base\",[\"path\",\"?x\",\"?y\"],[\"edge\",\"?x\",\"?y\"]],\n  [\"rule\",\"r-step\",[\"path\",\"?x\",\"?z\"],[\"path\",\"?x\",\"?y\"],[\"edge\",\"?y\",\"?z\"]]]}\n-> {\"id\":1,\"ok\":true,\"json\":\"null\"}\n{\"id\":2,\"type\":\"run\",\"program\":[\"query\",[\"path\",[\"quote\",\"a\"],\"?to\"]]}\n-> {\"id\":2,\"ok\":true,\"json\":\"[{\\\"?to\\\":\\\"b\\\"},{\\\"?to\\\":\\\"c\\\"}]\"}",
         "lang": "text"
       }
     ]
@@ -970,44 +788,24 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
-    25,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "cli"],
+    21,
+    ["quote", "ui"],
     [
       "quote",
       {
-        "name": "cli-section-25",
+        "name": "cli-ingest-heading",
         "program": [
           "ui/prose",
-          [
-            "quote",
-            {}
-          ],
-          [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "text": [
-                  "A page that carries the script runs the Lion of the command that printed it, so running the page's programs with that command checks the page."
-                ]
-              }
-            ]
-          ],
+          ["quote", {}],
           [
             "ui/heading",
             [
               "quote",
               {
-                "level": 2,
                 "id": "cli-ingest",
                 "inline": true,
+                "level": 2,
                 "text": "`lion ingest <manifest>`"
               }
             ]
@@ -1019,15 +817,9 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
-    26,
-    [
-      "quote",
-      "code"
-    ],
+    ["quote", "cli"],
+    22,
+    ["quote", "code"],
     [
       "quote",
       {
@@ -1039,32 +831,23 @@
   [
     "fact",
     "doc_block",
-    [
-      "quote",
-      "cli"
-    ],
-    27,
-    [
-      "quote",
-      "ui"
-    ],
+    ["quote", "cli"],
+    23,
+    ["quote", "ui"],
     [
       "quote",
       {
-        "name": "cli-section-27",
+        "name": "cli-ast-dis-global",
         "program": [
           "ui/prose",
-          [
-            "quote",
-            {}
-          ],
+          ["quote", {}],
           [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "Ingest JSON, JSONL, CSV or TSV with a manifest, or use a standalone CSV or TSV file. Values are data, including strings that look like variable or function names. Use `--program` to inspect the generated Lion forms. For API compatibility checks, use `diffContracts` from `@lionlang/contracts`."
+                  "Ingests JSON, JSONL, CSV, or TSV sources into canonical Lion `rel` and `fact` forms. All ingested strings are quoted as data, including strings resembling variable or primitive names. Pass `--program` to print the generated Lion JSON program."
                 ]
               }
             ]
@@ -1074,9 +857,10 @@
             [
               "quote",
               {
+                "id": "cli-structural-dis",
+                "inline": true,
                 "level": 2,
-                "id": "cli-ast-tools",
-                "text": "Structural AST, verification, and onboarding commands"
+                "text": "Holes, formatting, bundling, DIS & query EXPLAIN"
               }
             ]
           ],
@@ -1085,48 +869,45 @@
             [
               "quote",
               {
-                "columns": [
-                  "Command",
-                  "Meaning"
-                ],
+                "columns": ["Command", "Meaning"],
+                "inline": true,
                 "rows": [
                   {
                     "cells": [
                       "`lion holes <file> [--live]`",
-                      "Lists all unfilled typed (`func/hole`), pending-refactor (`pending_N`), and merge-conflict (`conflict_N`) holes with JSON pointers. Pass `--live` to run `@lionlang/core/evaluation"
+                      "Lists every unfilled typed hole (`[\"hole\", label]`) with structural paths, RFC 6901 JSON pointers, and lexical scope via `extractHoles`. Pass `--live` to also run `runIncomplete` from `@lionlang/core`."
                     ],
                     "entry": "lion holes"
                   },
                   {
                     "cells": [
                       "`lion fmt [--check] [--separate-evidence] <file...>`",
-                      "Reformat whitespace while preserving evaluation order and exact numbers. Use `--check` for a dry run. With `--separate-evidence`, anchor facts move to a sibling evidence.json. A conflicting destination stops the operation before the source is replaced."
+                      "Canonically formats Lion JSON programs via `formatLionProgram` while preserving exact numbers and evaluation order. `--check` performs a dry run; `--separate-evidence` splits `anchor` / `known_anchor` facts into a sibling `evidence.json`."
                     ],
                     "entry": "lion fmt"
                   },
                   {
                     "cells": [
                       "`lion bundle <entry> [--out <path>] [--pretty]`",
-                      "Statically resolves top-level `[\"import\", ...]` forms across files into one self-contained Lion JSON program (preserving exact numbers and deduplicating diamond imports). `lion <file>` and `lion check <file>` also resolve top-level imports automatically."
+                      "Statically resolves top-level `[\"import\", \"./path.json\"]` forms into one self-contained Lion program with cycle detection and diamond deduplication. `lion <file>` and `lion check <file>` also resolve top-level imports automatically."
                     ],
                     "entry": "lion bundle"
                   },
                   {
                     "cells": [
                       "`lion dis <branches|commit|branch|delete-branch|diff|merge|audit|gc> --store <spec>`",
-                      "Use the command for the required branch, commit, diff, merge, audit or garbage collection operation. Run `lion dis <command> --help` to inspect its store and revision flags."
+                      "Manages Distributed Index Space branches, commits, structural diffs, CALM-guarded 3-way merges, cryptographic DAG audits, and pinned mark-and-sweep GC (`file://`, `sqlite://`, or local path). See [Distributed Index Space](#distributed-index-space)."
                     ],
                     "entry": "lion dis"
                   },
                   {
                     "cells": [
-                      "`lion explain [file] [-e <json>] [--database <path>] [--format text|json]`",
-                      "Prints the static DP cost-based EXPLAIN plan (join order, physical operators, index usage, estimated rows/cost, and warnings) for a Lion `query`, `find`, or goal expression without executing it."
+                      "`lion explain [file] [--eval <json>] [--database <path>] [--format text|json]`",
+                      "Prints the static cost-based EXPLAIN plan (join order, physical operators, index lookups, estimated rows/cost, and CALM status) for a Lion `query` or relation goal without executing it."
                     ],
                     "entry": "lion explain"
                   }
-                ],
-                "inline": true
+                ]
               }
             ]
           ],
@@ -1135,9 +916,10 @@
             [
               "quote",
               {
-                "level": 2,
                 "id": "cli-global",
-                "text": "Global flags"
+                "inline": true,
+                "level": 2,
+                "text": "Global flags & exit status"
               }
             ]
           ],
@@ -1146,59 +928,18 @@
             [
               "quote",
               {
-                "columns": [
-                  "Flag",
-                  "Meaning"
-                ],
+                "columns": ["Flag", "Meaning"],
+                "inline": true,
                 "rows": [
                   {
-                    "cells": [
-                      "`--help`, `-h`",
-                      "Show help for the command or subcommand."
-                    ],
+                    "cells": ["`--help`, `-h`", "Show help for `lion` or any subcommand."],
                     "entry": "--help"
                   },
                   {
-                    "cells": [
-                      "`--version`, `-v`",
-                      "Show the version."
-                    ],
+                    "cells": ["`--version`, `-v`", "Print the `@lionlang/cli` version."],
                     "entry": "--version"
-                  },
-                  {
-                    "cells": [
-                      "`--wizard`",
-                      "Build the command interactively."
-                    ],
-                    "entry": "--wizard"
-                  },
-                  {
-                    "cells": [
-                      "`--completions <shell>`",
-                      "Print a completion script for `bash`, `zsh`, `fish`, `powershell`, `sh`, or `pwsh`."
-                    ],
-                    "entry": "--completions"
-                  },
-                  {
-                    "cells": [
-                      "`--log-level <level>`",
-                      "Minimum log level: `all`, `trace`, `debug`, `info`, `warn`, `error`, `fatal`, or `none`."
-                    ],
-                    "entry": "--log-level"
                   }
-                ],
-                "inline": true
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "level": 2,
-                "id": "cli-exit",
-                "text": "Exit status"
+                ]
               }
             ]
           ],
@@ -1208,7 +949,7 @@
               "quote",
               {
                 "text": [
-                  "`0` when the program succeeds. `1` when the file cannot be read or parsed, the program fails, or the database cannot be loaded or saved; the error is printed."
+                  "Exit status is `0` on success and `1` when input cannot be parsed, static checking reports an error, evaluation fails or runs out of fuel, or a database/store operation fails."
                 ]
               }
             ]

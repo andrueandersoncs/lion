@@ -1,0 +1,433 @@
+[
+  "begin",
+  [
+    "fact",
+    "doc_page",
+    [
+      "quote",
+      "prove-and-verify"
+    ],
+    [
+      "quote",
+      "how-to"
+    ],
+    3,
+    [
+      "quote",
+      "Prove and verify properties"
+    ],
+    [
+      "quote",
+      "Certify SAT, exact-rational LRA/LIA, sum-of-squares polynomials, and WFS derivations with prove and verify, check safety, fair liveness, refinement, and symmetry with check-system, and pick optimal probes with disambiguate."
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-and-verify"
+    ],
+    1,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-and-verify-section-1",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Every proof solver in Lion is untrusted until its certificate passes the tiny 9-primitive De Bruijn proof kernel (`verifyProof`). Only a kernel-verified certificate receives a `certId` handle and epistemic truth `bel/T`. Any specification containing a typed `hole` is rejected automatically (`status: \"unproved\"`, `truth: bel/U`)."
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Prove and re-verify SAT claims"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Pass `{ kind: \"sat\", cnf: [[lit, ...], ...] }` to `prove`, where positive integers assert a boolean variable and negative integers negate it. Satisfiable formulas return a concrete `model`; unsatisfiable formulas emit a RUP proof checked by the kernel and registered as a `certId` you can independently re-check with `verify`:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-and-verify"
+    ],
+    2,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "SAT unsatisfiability certificate with verify and satisfiable model",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"unsatRes\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\"quote\", \"sat\"],\n          \"cnf\": [\"quote\", [[1, 2], [-1, 2], [1, -2], [-1, -2]]]\n        }\n      ]\n    ],\n    [\n      \"satRes\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\"quote\", \"sat\"],\n          \"cnf\": [\"quote\", [[1, 2], [-1, 2]]]\n        }\n      ]\n    ]\n  ],\n  {\n    \"unsat\": \"unsatRes\",\n    \"verified\": [\"verify\", [\"get\", \"unsatRes\", [\"quote\", \"certId\"]]],\n    \"sat\": \"satRes\"\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-and-verify"
+    ],
+    3,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-and-verify-section-3",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Certify exact-rational LRA, LIA, and sum-of-squares (SOS)"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Linear arithmetic specs (`lra` over rationals, `lia` over integers) take an array of inequalities `{ coeffs, rhs, strict? }` representing `sum(coeffs[i] * x_i) <= rhs` (or `< rhs` when `strict: true`). Sum-of-squares (`sos`) takes a polynomial map `{ monomialKey: coeff }` (for example `\"\"` for the constant term, `\"x:1\"` for `x`, `\"x:2\"` for `x^2`) and proves global non-negativity via exact rational Gram factorization:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-and-verify"
+    ],
+    4,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Exact-Q LRA Farkas, LIA branch-and-bound, and SOS polynomial proofs",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"lraRes\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\"quote\", \"lra\"],\n          \"sys\": [\n            \"list\",\n            { \"coeffs\": [\"quote\", [-1]], \"rhs\": -1 },\n            { \"coeffs\": [\"quote\", [1]], \"rhs\": [\"rat\", 1, 2] }\n          ]\n        }\n      ]\n    ],\n    [\n      \"liaRes\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\"quote\", \"lia\"],\n          \"sys\": [\n            \"quote\",\n            [\n              { \"coeffs\": [-2], \"rhs\": -1 },\n              { \"coeffs\": [2], \"rhs\": 1 }\n            ]\n          ]\n        }\n      ]\n    ],\n    [\n      \"sosRes\",\n      [\n        \"prove\",\n        {\n          \"kind\": [\"quote\", \"sos\"],\n          \"poly\": [\"quote\", { \"\": 2, \"x:1\": -2, \"x:2\": 1 }]\n        }\n      ]\n    ]\n  ],\n  {\n    \"lra\": \"lraRes\",\n    \"lraOk\": [\"verify\", [\"get\", \"lraRes\", [\"quote\", \"certId\"]]],\n    \"lia\": \"liaRes\",\n    \"liaOk\": [\"verify\", [\"get\", \"liaRes\", [\"quote\", \"certId\"]]],\n    \"sos\": \"sosRes\",\n    \"sosOk\": [\"verify\", [\"get\", \"sosRes\", [\"quote\", \"certId\"]]]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-and-verify"
+    ],
+    5,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-and-verify-section-5",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Certify WFS derivations and detect stale database snapshots"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`{ kind: \"wfs\", rel, args }` compiles a kernel-checkable derivation certificate for a certainly-true (`bel/T`) Datalog atom and binds it to the current database version. If the database mutates afterward, `verify` rejects the stale certificate with `stale: true` and `truth: bel/U`:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-and-verify"
+    ],
+    6,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "WFS proof certificate and automatic staleness invalidation on mutation",
+        "source": "[\n  \"begin\",\n  [\"rel\", \"edge\", [\"quote\", [\"str\", \"str\"]]],\n  [\"rel\", \"reach\", [\"quote\", [\"str\", \"str\"]]],\n  [\"fact\", \"edge\", [\"quote\", \"a\"], [\"quote\", \"b\"]],\n  [\"fact\", \"edge\", [\"quote\", \"b\"], [\"quote\", \"c\"]],\n  [\"rule\", \"r-base\", [\"reach\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\n    \"rule\",\n    \"r-step\",\n    [\"reach\", \"?x\", \"?z\"],\n    [\"reach\", \"?x\", \"?y\"],\n    [\"edge\", \"?y\", \"?z\"]\n  ],\n  [\n    \"let\",\n    [\n      [\n        \"cert\",\n        [\n          \"prove\",\n          {\n            \"kind\": [\"quote\", \"wfs\"],\n            \"rel\": [\"quote\", \"reach\"],\n            \"args\": [\"quote\", [\"a\", \"c\"]]\n          }\n        ]\n      ],\n      [\"cid\", [\"get\", \"cert\", [\"quote\", \"certId\"]]],\n      [\"beforeMutation\", [\"verify\", \"cid\"]]\n    ],\n    [\n      \"begin\",\n      [\"fact\", \"edge\", [\"quote\", \"c\"], [\"quote\", \"d\"]],\n      {\n        \"proved\": \"cert\",\n        \"beforeMutation\": \"beforeMutation\",\n        \"afterMutation\": [\"verify\", \"cid\"]\n      }\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-and-verify"
+    ],
+    7,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-and-verify-section-7",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Check state machines with check-system"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`check-system` verifies finite-state TLA+ specifications (`{ states, init, step }`) across four modes:"
+                ]
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "`safety` — proves every reachable state stays inside `prop` (or returns a minimal counterexample `trace`).",
+                  "`liveness` — proves every fair infinite trace reaches `goal` under Weak Fairness (`WF`) or Strong Fairness (`SF`) constraints via Tarjan SCC analysis (or returns a `prefix` + `cycle` lasso).",
+                  "`refinement` — verifies a stuttering-invariant refinement mapping `map` from a concrete system `conc` to an abstract system `abs`.",
+                  "`symmetry` — verifies quotient safety reduction under canonicalizer `canon` in `mode: \"safety\"`, and explicitly rejects `mode: \"liveness\"` because symmetry quotients are unsound for fair liveness."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-and-verify"
+    ],
+    8,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "TLA+ safety, WF fair liveness, stuttering refinement, and safety-only symmetry",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"safety\",\n      [\n        \"check-system\",\n        {\n          \"kind\": [\"quote\", \"safety\"],\n          \"sys\": [\n            \"quote\",\n            {\n              \"states\": [\"idle\", \"work\", \"done\"],\n              \"init\": [\"idle\"],\n              \"step\": { \"idle\": [\"work\"], \"work\": [\"done\"], \"done\": [\"done\"] }\n            }\n          ],\n          \"prop\": [\"quote\", [\"idle\", \"work\", \"done\"]]\n        }\n      ]\n    ],\n    [\n      \"liveness\",\n      [\n        \"check-system\",\n        {\n          \"kind\": [\"quote\", \"liveness\"],\n          \"sys\": [\n            \"quote\",\n            {\n              \"states\": [\"wait\", \"done\"],\n              \"init\": [\"wait\"],\n              \"step\": { \"wait\": [\"wait\", \"done\"], \"done\": [\"done\"] }\n            }\n          ],\n          \"goal\": [\"quote\", [\"done\"]],\n          \"fairness\": [\n            \"quote\",\n            [\n              {\n                \"name\": \"advance\",\n                \"kind\": \"WF\",\n                \"act\": { \"wait\": [\"done\"] }\n              }\n            ]\n          ]\n        }\n      ]\n    ],\n    [\n      \"refinement\",\n      [\n        \"check-system\",\n        {\n          \"kind\": [\"quote\", \"refinement\"],\n          \"conc\": [\n            \"quote\",\n            {\n              \"states\": [\"s0\", \"s1\", \"s2\"],\n              \"init\": [\"s0\"],\n              \"step\": { \"s0\": [\"s1\"], \"s1\": [\"s2\"], \"s2\": [\"s2\"] }\n            }\n          ],\n          \"abs\": [\n            \"quote\",\n            {\n              \"states\": [\"a0\", \"a1\"],\n              \"init\": [\"a0\"],\n              \"step\": { \"a0\": [\"a1\"], \"a1\": [\"a1\"] }\n            }\n          ],\n          \"map\": [\"quote\", { \"s0\": \"a0\", \"s1\": \"a0\", \"s2\": \"a1\" }]\n        }\n      ]\n    ],\n    [\n      \"symSafety\",\n      [\n        \"check-system\",\n        {\n          \"kind\": [\"quote\", \"symmetry\"],\n          \"mode\": [\"quote\", \"safety\"],\n          \"sys\": [\n            \"quote\",\n            {\n              \"states\": [\"p1\", \"p2\"],\n              \"init\": [\"p1\", \"p2\"],\n              \"step\": { \"p1\": [\"p2\"], \"p2\": [\"p1\"] }\n            }\n          ],\n          \"canon\": [\"quote\", { \"p1\": \"p1\", \"p2\": \"p1\" }],\n          \"prop\": [\"quote\", [\"p1\", \"p2\"]]\n        }\n      ]\n    ],\n    [\n      \"symLiveness\",\n      [\n        \"check-system\",\n        {\n          \"kind\": [\"quote\", \"symmetry\"],\n          \"mode\": [\"quote\", \"liveness\"],\n          \"sys\": [\n            \"quote\",\n            {\n              \"states\": [\"p1\", \"p2\"],\n              \"init\": [\"p1\"],\n              \"step\": { \"p1\": [\"p2\"], \"p2\": [\"p1\"] }\n            }\n          ],\n          \"canon\": [\"quote\", { \"p1\": \"p1\", \"p2\": \"p1\" }]\n        }\n      ]\n    ]\n  ],\n  {\n    \"safety\": \"safety\",\n    \"safetyVerified\": [\"verify\", [\"get\", \"safety\", [\"quote\", \"certId\"]]],\n    \"liveness\": \"liveness\",\n    \"refinement\": \"refinement\",\n    \"symSafety\": \"symSafety\",\n    \"symLiveness\": \"symLiveness\"\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-and-verify"
+    ],
+    9,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-and-verify-section-9",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Pick the highest-leverage probe with disambiguate"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "When multiple models or diagnoses fit the evidence so far, `disambiguate` takes `{ hypotheses, probes, observations }` and selects the minimax probe that minimizes `worstCaseRemaining` hypotheses—or reports `resolved`, `indistinguishable`, or `inconsistent`:"
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-and-verify"
+    ],
+    10,
+    [
+      "quote",
+      "example"
+    ],
+    [
+      "quote",
+      {
+        "name": "Active disambiguation probe selection and resolution",
+        "source": "[\n  \"let\",\n  [\n    [\n      \"hyps\",\n      [\n        \"quote\",\n        {\n          \"h-cache\": { \"p-health\": \"ok\", \"p-token\": \"ok\" },\n          \"h-db\": { \"p-health\": \"fail\", \"p-token\": \"ok\" },\n          \"h-auth\": { \"p-health\": \"ok\", \"p-token\": \"fail\" }\n        }\n      ]\n    ],\n    [\"probes\", [\"quote\", [\"p-health\", \"p-token\"]]]\n  ],\n  {\n    \"nextProbe\": [\n      \"disambiguate\",\n      {\n        \"hypotheses\": \"hyps\",\n        \"probes\": \"probes\",\n        \"observations\": [\"quote\", []]\n      }\n    ],\n    \"afterHealthFail\": [\n      \"disambiguate\",\n      {\n        \"hypotheses\": \"hyps\",\n        \"probes\": \"probes\",\n        \"observations\": [\"quote\", [{ \"probe\": \"p-health\", \"outcome\": \"fail\" }]]\n      }\n    ]\n  }\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "prove-and-verify"
+    ],
+    11,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "prove-and-verify-section-11",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Related"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "[Formal guarantees](#guarantees) lists the Lean 4.21.0 theorems backing every checker in `.lion/proofs/kernel-v2/`.",
+                  "[Special forms](#special-forms) documents `prove`, `verify`, `check-system`, and `disambiguate`.",
+                  "[WFS, Skolems, and proofs](#wfs-skolems-and-proofs) explains why the De Bruijn checker stays small and trustworthy."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ]
+]

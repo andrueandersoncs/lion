@@ -3,7 +3,7 @@
  *
  * Compiles a pure-JSON `UiUxSpec` into production UI code **only after**
  * Lion's formal verifier (`verifyUiUx`) passes every hard obligation and every
- * certificate checks out under `proof/valid?`.
+ * proof certificate checks out under `verifyProof`.
  *
  * Two backends share one verified IR:
  * 1. `compileToReact`: zero-Lion-runtime React TSX + TypeScript state-machine

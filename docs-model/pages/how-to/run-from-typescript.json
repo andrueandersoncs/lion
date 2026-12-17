@@ -18,7 +18,7 @@
     ],
     [
       "quote",
-      "Evaluate Lion programs inside your own application, give them your values and functions, and handle their results and errors."
+      "Embed @lionlang/core in a TypeScript or JavaScript application, register host functions, inspect 5-way Outcomes, evaluate typed holes, and save or reload logic databases."
     ]
   ],
   [
@@ -49,7 +49,7 @@
               "quote",
               {
                 "text": [
-                  "This guide shows how to evaluate Lion from a TypeScript or JavaScript project with `@lionlang/core`. It assumes you know the basics of [Effect](https://effect.website); every evaluation is an Effect you run."
+                  "`@lionlang/core` (`0.29.0`) is pure strict TypeScript with zero runtime dependencies and a single entrypoint. Every evaluation runs synchronously in memory and returns a discriminated `Outcome<RuntimeVal, string>`."
                 ]
               }
             ]
@@ -83,7 +83,7 @@
     [
       "quote",
       {
-        "code": "bun add @lionlang/core effect",
+        "code": "bun add @lionlang/core",
         "lang": "shell"
       }
     ]
@@ -116,7 +116,7 @@
               "quote",
               {
                 "level": 2,
-                "text": "Evaluate a program"
+                "text": "Evaluate a standalone program"
               }
             ]
           ],
@@ -126,7 +126,7 @@
               "quote",
               {
                 "text": [
-                  "Pass the program and an environment to `run`. The standard library, `stdlib`, is the usual environment. A program can be any JSON value, so it can come straight from `JSON.parse`, a database, or a request body."
+                  "Import `evaluate`, `isDataVal`, and `valToJson` directly from `@lionlang/core`. Because Lion programs are plain JSON values, they can arrive straight from `JSON.parse`, a database, or an HTTP body:"
                 ]
               }
             ]
@@ -150,7 +150,7 @@
     [
       "quote",
       {
-        "code": "import { Effect } from \"effect\";\nimport { run } from \"@lionlang/core/evaluation\";\nimport { stdlib } from \"@lionlang/core/modules\";\n\nconst program = JSON.parse('[\"number/add\", 1, 2]');\nconst result = await Effect.runPromise(run(program, stdlib));\n// => 3",
+        "code": "import { evaluate, isDataVal, valToJson, type JsonExpr } from \"@lionlang/core\";\n\nconst program = JSON.parse('[\"*\", 120, [\"+\", 1, [\"rat\", 2, 25]]]') as JsonExpr;\nconst outcome = evaluate(program);\n\nif (outcome.tag === \"ok\" && isDataVal(outcome.value)) {\n  console.log(valToJson(outcome.value));\n  // => { \"$rat\": \"648/5\" } (exact rational 129.6)\n}",
         "lang": "ts"
       }
     ]
@@ -165,40 +165,13 @@
     5,
     [
       "quote",
-      "ui"
+      "example"
     ],
     [
       "quote",
       {
-        "name": "run-from-typescript-section-5",
-        "program": [
-          "ui/prose",
-          [
-            "quote",
-            {}
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "level": 2,
-                "text": "Give programs your own values and functions"
-              }
-            ]
-          ],
-          [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "text": [
-                  "Spread `stdlib` into an object and add names. Any value can be bound. A function can return a plain value or an Effect; Lion waits for an Effect to finish."
-                ]
-              }
-            ]
-          ]
-        ]
+        "name": "Exact-rational pricing calculation in canonical Lion",
+        "source": "[\n  \"let\",\n  [\n    [\"price\", 120],\n    [\"tax\", [\"rat\", 2, 25]]\n  ],\n  [\"*\", \"price\", [\"+\", 1, \"tax\"]]\n]"
       }
     ]
   ],
@@ -212,13 +185,40 @@
     6,
     [
       "quote",
-      "code"
+      "ui"
     ],
     [
       "quote",
       {
-        "code": "const env = {\n  ...stdlib,\n  taxRate: 0.08,\n  \"shop/price\": (sku: string) => Effect.succeed(sku === \"lamp\" ? 120 : 35),\n};\n\nawait Effect.runPromise(\n  run([\"number/multiply\", [\"shop/price\", \"lamp\"], [\"number/add\", 1, \"taxRate\"]], env)\n);\n// => 129.6",
-        "lang": "ts"
+        "name": "run-from-typescript-section-6",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Create a stateful session and register host functions"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Use `createKernel({ bindings, fuelBudget })` when you want a persistent `KernelSession` (`{ env, state, eval }`) across multiple evaluations or custom host functions. Wrap TypeScript callbacks with `makeHostFn(name, fn, requiredCap?)`, converting values at the boundary with `valToJson` and `valFromJson`:"
+                ]
+              }
+            ]
+          ]
+        ]
       }
     ]
   ],
@@ -232,51 +232,13 @@
     7,
     [
       "quote",
-      "ui"
+      "code"
     ],
     [
       "quote",
       {
-        "name": "run-from-typescript-section-7",
-        "program": [
-          "ui/prose",
-          [
-            "quote",
-            {}
-          ],
-          [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "text": [
-                  "Prefix your names with a module, as the standard library does, so they never collide with Lion's names or with strings in your data."
-                ]
-              }
-            ]
-          ],
-          [
-            "ui/heading",
-            [
-              "quote",
-              {
-                "level": 2,
-                "text": "Handle errors"
-              }
-            ]
-          ],
-          [
-            "ui/prose",
-            [
-              "quote",
-              {
-                "text": [
-                  "A failed evaluation is a typed failure, not a thrown exception. Run with `Effect.runPromiseExit`, or catch by tag:"
-                ]
-              }
-            ]
-          ]
-        ]
+        "code": "import {\n  createKernel,\n  err,\n  isDataVal,\n  makeHostFn,\n  ok,\n  valFromJson,\n  valToJson,\n} from \"@lionlang/core\";\n\nconst catalog: Record<string, number> = { lamp: 120, desk: 350 };\n\nconst kernel = createKernel({\n  fuelBudget: 50_000,\n  bindings: {\n    taxRate: valFromJson(0.08),\n    \"shop/price\": makeHostFn(\n      \"shop/price\",\n      (args) => {\n        const first = args[0];\n        if (first?.tag !== \"str\") {\n          return err(\"shop/price: expected string SKU\");\n        }\n        return ok(valFromJson(catalog[first.value] ?? 35));\n      },\n      \"pure\"\n    ),\n  },\n});\n\nconst out = kernel.eval([\n  \"*\",\n  [\"shop/price\", [\"quote\", \"lamp\"]],\n  [\"+\", 1, \"taxRate\"],\n]);\n\nif (out.tag === \"ok\" && isDataVal(out.value)) {\n  console.log(valToJson(out.value)); // => { \"$rat\": \"648/5\" } (exact rational 129.6)\n}",
+        "lang": "ts"
       }
     ]
   ],
@@ -290,32 +252,12 @@
     8,
     [
       "quote",
-      "code"
-    ],
-    [
-      "quote",
-      {
-        "code": "const safe = run([\"number/add\", \"one\", 2], stdlib).pipe(\n  Effect.catchTag(\"LogicError\", (error) => Effect.succeed(`Bad input: ${error.message}`))\n);",
-        "lang": "ts"
-      }
-    ]
-  ],
-  [
-    "fact",
-    "doc_block",
-    [
-      "quote",
-      "run-from-typescript"
-    ],
-    9,
-    [
-      "quote",
       "ui"
     ],
     [
       "quote",
       {
-        "name": "run-from-typescript-section-9",
+        "name": "run-from-typescript-section-8",
         "program": [
           "ui/prose",
           [
@@ -328,7 +270,7 @@
               "quote",
               {
                 "text": [
-                  "See [Errors](#errors) for every error a program can fail with."
+                  "Passing `\"pure\"` as the third argument to `makeHostFn` marks the binding as side-effect-free so Datalog `when` and `bind` clauses may call it. Omit it (defaults to `\"state\"`) for stateful host functions so declarative rules cannot invoke them."
                 ]
               }
             ]
@@ -339,7 +281,7 @@
               "quote",
               {
                 "level": 2,
-                "text": "Keep a logic database between runs"
+                "text": "Handle all five Outcome tags"
               }
             ]
           ],
@@ -349,7 +291,7 @@
               "quote",
               {
                 "text": [
-                  "Each `run` starts with an empty logic database. To keep relations, facts, rules, and invariants across runs, create a `LogicDatabase` and pass it to each run:"
+                  "Lion never throws on program errors or budget exhaustion. Every call returns a 5-way `Outcome<RuntimeVal, string>`: `ok`, catchable `err`, or one of three uncatchable steering outcomes (`wait`, `outOfFuel`, `blocked`):"
                 ]
               }
             ]
@@ -365,7 +307,7 @@
       "quote",
       "run-from-typescript"
     ],
-    10,
+    9,
     [
       "quote",
       "code"
@@ -373,8 +315,55 @@
     [
       "quote",
       {
-        "code": "import { LogicDatabase } from \"@lionlang/core/logic\";\n\nconst database = new LogicDatabase();\nawait Effect.runPromise(run([\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"]]], stdlib, { database }));\n\nawait Effect.runPromise(run([\"query\", [\"edge\", \"a\", \"?to\"]], stdlib, { database }));\n// => [{ to: \"b\" }]",
+        "code": "import { evaluate, isDataVal, valToJson, type Outcome, type RuntimeVal } from \"@lionlang/core\";\n\nfunction unwrapResult(outcome: Outcome<RuntimeVal, string>): unknown {\n  switch (outcome.tag) {\n    case \"ok\":\n      return isDataVal(outcome.value) ? valToJson(outcome.value) : `<${outcome.value.tag}>`;\n    case \"err\":\n      throw new Error(`Program error: ${outcome.error}`);\n    case \"outOfFuel\":\n      throw new Error(\"Fuel budget exhausted\");\n    case \"blocked\":\n      throw new Error(`Missing capability: ${outcome.capability}`);\n    case \"wait\":\n      throw new Error(`Suspended: ${outcome.reason}`);\n  }\n}\n\nconst res = evaluate([\"+\", [\"quote\", \"one\"], 2]);\n// res.tag === \"err\" -> \"+: expected rational\"",
         "lang": "ts"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "run-from-typescript"
+    ],
+    10,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "run-from-typescript-section-10",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
+          ],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Inspect incomplete programs with typed holes"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Use `runIncomplete(expr, env?, state?)` to evaluate a draft program containing `[\"hole\", label]` placeholders. It returns `{ complete, holes, outcome }`, recording each hole's path, JSON pointer, and visible lexical scope:"
+                ]
+              }
+            ]
+          ]
+        ]
       }
     ]
   ],
@@ -388,12 +377,32 @@
     11,
     [
       "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "import { runIncomplete } from \"@lionlang/core\";\n\nconst draft = [\n  \"let\",\n  [[\"subtotal\", 100]],\n  [\"if\", true, \"subtotal\", [\"hole\", \"discount:rat\"]],\n] as const;\n\nconst report = runIncomplete(draft);\n// report.complete === false\n// report.holes === [{ label: \"discount:rat\", path: [2, 3], pointer: \"/2/3\", scope: [\"subtotal\"] }]\n// report.outcome.tag === \"ok\"",
+        "lang": "ts"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "run-from-typescript"
+    ],
+    12,
+    [
+      "quote",
       "ui"
     ],
     [
       "quote",
       {
-        "name": "run-from-typescript-section-11",
+        "name": "run-from-typescript-section-12",
         "program": [
           "ui/prose",
           [
@@ -401,15 +410,71 @@
             {}
           ],
           [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Persist and reload a logic database"
+              }
+            ]
+          ],
+          [
             "ui/prose",
             [
               "quote",
               {
                 "text": [
-                  "Later runs see the database's relations by name, so they can query `edge` without declaring it again. Names you bind in the environment win over relations with the same name."
+                  "A `KernelSession` keeps its `DatalogEngine` on `kernel.state.db`. Serialize its relations, active facts, and rules into a canonical `[\"begin\", ...]` JSON program with `saveDatabase`, and restore it into a fresh engine with `loadDatabase`:"
                 ]
               }
             ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "run-from-typescript"
+    ],
+    13,
+    [
+      "quote",
+      "code"
+    ],
+    [
+      "quote",
+      {
+        "code": "import {\n  createKernel,\n  defaultEnv,\n  evaluate,\n  isDataVal,\n  KernelState,\n  loadDatabase,\n  saveDatabase,\n  valToJson,\n} from \"@lionlang/core\";\n\nconst kernel = createKernel();\nkernel.eval([\n  \"begin\",\n  [\"rel\", \"edge\", [\"quote\", [\"str\", \"str\"]]],\n  [\"fact\", \"edge\", [\"quote\", \"a\"], [\"quote\", \"b\"]],\n]);\n\nconst snapshotJson = saveDatabase(kernel.state.db);\nconst reloaded = loadDatabase(snapshotJson);\nif (reloaded.tag === \"ok\") {\n  const queryOut = evaluate(\n    [\"query\", [\"edge\", [\"quote\", \"a\"], \"?to\"]],\n    defaultEnv(),\n    new KernelState({ db: reloaded.value })\n  );\n  if (queryOut.tag === \"ok\" && isDataVal(queryOut.value)) {\n    console.log(valToJson(queryOut.value)); // => [{ \"?to\": \"b\" }]\n  }\n}",
+        "lang": "ts"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    [
+      "quote",
+      "run-from-typescript"
+    ],
+    14,
+    [
+      "quote",
+      "ui"
+    ],
+    [
+      "quote",
+      {
+        "name": "run-from-typescript-section-14",
+        "program": [
+          "ui/prose",
+          [
+            "quote",
+            {}
           ],
           [
             "ui/heading",
@@ -427,9 +492,10 @@
               "quote",
               {
                 "items": [
-                  "[TypeScript API](#typescript-api) lists every export and option.",
-                  "[Add your own functions and algorithms](#extend-with-host-code) covers functions that work inside rules.",
-                  "[Names, scope, and environments](#names-and-scope) explains how lookups work."
+                  "[TypeScript API](#typescript-api) documents every export from `@lionlang/core`.",
+                  "[Query and explain with WFS Datalog±](#query-and-explain) covers relations, recursive rules, `truth`, `why`, and `assuming`.",
+                  "[Work with storage, bitemporal history, and merging](#storage-and-history) covers snapshots and `@lionlang/store`.",
+                  "[Unified mathematical kernel](#unified-mathematical-kernel) explains the 5-in-1 architecture and Lean 4.21.0 correspondence."
                 ]
               }
             ]
