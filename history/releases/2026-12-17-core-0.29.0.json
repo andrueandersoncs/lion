@@ -1,0 +1,37 @@
+{
+  "ships": [
+    {
+      "name": "@lionlang/core",
+      "version": "0.29.0"
+    },
+    {
+      "name": "@lionlang/cli",
+      "version": "0.29.0"
+    },
+    {
+      "name": "@lionlang/ui",
+      "version": "0.6.0"
+    },
+    {
+      "name": "@lionlang/typesafe-ai",
+      "version": "0.3.0"
+    },
+    {
+      "name": "@lionlang/store",
+      "version": "0.2.0"
+    },
+    {
+      "name": "@lionlang/contracts",
+      "version": "0.2.0"
+    },
+    {
+      "name": "@lionlang/server",
+      "version": "0.2.0"
+    },
+    {
+      "name": "@lionlang/factory",
+      "version": "0.2.0"
+    }
+  ],
+  "summary": "Ships `@lionlang/core` 0.29.0, `@lionlang/cli` 0.29.0, `@lionlang/ui` 0.6.0, `@lionlang/typesafe-ai` 0.3.0, `@lionlang/store` 0.2.0, `@lionlang/contracts` 0.2.0, `@lionlang/server` 0.2.0, and `@lionlang/factory` 0.2.0: clean-slate rewrite of `@lionlang/core` into a unified 5-in-1 zero-dependency TypeScript kernel (31 modules, 11,839 LOC, zero self-hosting, 28 canonical special forms, 50 canonical primitives, 201 `api_spec/v2` exports) mapped 1:1 to four replayable phases of Lean 4.21.0 proofs (`leanZeroSorry: true`, 22/22 adversarial mutations rejected); removes all runtime `effect` dependencies across the monorepo; upgrades `@lionlang/ui` 0.6.0 with native v2 `ui/why` proof-tree lowering and strict pure-async `UiSession`; upgrades `@lionlang/cli` 0.29.0 (26 `api_spec/v2` symbols, 12 subcommands, 5 stdio MCP tools); migrates `@lionlang/store`, `@lionlang/contracts`, `@lionlang/server`, `@lionlang/factory`, and `@lionlang/typesafe-ai` onto `@lionlang/core@0.29.0`; and launches the rebuilt `lionlang.dev` documentation (21 Diátaxis pages) and 3-tab Everyday Oracle hero."
+}

@@ -237,34 +237,9 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
             await task.locator(".lion-ui-why-trigger").first().press("Enter");
             await task.getByText(/Derived by rule r-all-safe/).waitFor();
             expect(await task.textContent()).not.toContain('"absentNegs"');
-            {
-              const scrollWidth = await page.evaluate(
-                "document.documentElement.scrollWidth"
-              );
-              const offenders =
-                scrollWidth === testWidth
-                  ? ""
-                  : await page.evaluate((vw) => {
-                      const out: string[] = [];
-                      const term = document.querySelector(".oracle-terminal");
-                      const tr = term?.getBoundingClientRect().right ?? vw;
-                      for (const el of document.querySelectorAll(
-                        ".oracle-terminal *"
-                      )) {
-                        const r = el.getBoundingClientRect();
-                        if (
-                          r.right > tr + 0.5 ||
-                          el.scrollWidth > el.clientWidth + 1
-                        ) {
-                          out.push(
-                            `${el.tagName.toLowerCase()}.${el.className || ""}[${el.getAttribute("data-ui-key") ?? ""}] l=${Math.round(r.left)} r=${Math.round(r.right)} cw=${el.clientWidth} sw=${el.scrollWidth} ox=${getComputedStyle(el).overflowX}`
-                          );
-                        }
-                      }
-                      return out.slice(0, 12).join("; ");
-                    }, testWidth);
-              expect(scrollWidth, offenders).toBe(testWidth);
-            }
+            expect(
+              await page.evaluate("document.documentElement.scrollWidth")
+            ).toBe(testWidth);
             await action.press("Space");
             await task.getByText("Allergy risk · Sam").waitFor();
             expect(await light()).toBe(resting);
@@ -286,34 +261,9 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
               .getByText(/0 lockouts across all reachable states/)
               .waitFor();
             expect(await light()).not.toBe(resting);
-            {
-              const scrollWidth = await page.evaluate(
-                "document.documentElement.scrollWidth"
-              );
-              const offenders =
-                scrollWidth === testWidth
-                  ? ""
-                  : await page.evaluate((vw) => {
-                      const out: string[] = [];
-                      const term = document.querySelector(".oracle-terminal");
-                      const tr = term?.getBoundingClientRect().right ?? vw;
-                      for (const el of document.querySelectorAll(
-                        ".oracle-terminal *"
-                      )) {
-                        const r = el.getBoundingClientRect();
-                        if (
-                          r.right > tr + 0.5 ||
-                          el.scrollWidth > el.clientWidth + 1
-                        ) {
-                          out.push(
-                            `${el.tagName.toLowerCase()}.${el.className || ""}[${el.getAttribute("data-ui-key") ?? ""}] l=${Math.round(r.left)} r=${Math.round(r.right)} cw=${el.clientWidth} sw=${el.scrollWidth} ox=${getComputedStyle(el).overflowX}`
-                          );
-                        }
-                      }
-                      return out.slice(0, 12).join("; ");
-                    }, testWidth);
-              expect(scrollWidth, offenders).toBe(testWidth);
-            }
+            expect(
+              await page.evaluate("document.documentElement.scrollWidth")
+            ).toBe(testWidth);
           }
         } finally {
           await page.close();

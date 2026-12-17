@@ -31,6 +31,7 @@
               "quote",
               {
                 "data": {
+                  "cliRelease": "0.29.0",
                   "release": "0.29.0"
                 },
                 "id": "release-0-29",
@@ -45,7 +46,7 @@
               "quote",
               {
                 "text": [
-                  "`@lionlang/core@0.29.0` consolidates Lion into a single pure strict TypeScript, zero-runtime-dependency, zero-self-hosting 5-in-1 kernel (28 canonical special forms, 50 canonical primitives, 201 exports) mapped 1:1 to Lean 4.21.0 proofs in `.lion/proofs/kernel-v2/`. Five engines share one canonical JSON S-expression algebra: exact-Q Lisp with linear algebraic effects, three-valued WFS Datalog+- with Skolem chase and EGD congruence, a 9-primitive De Bruijn proof kernel (`prove`, `verify`), TLA+ safety/liveness/refinement and minimax disambiguation (`check-system`, `disambiguate`), and Layer-B bitemporal, Prolly, and OCC storage algebras. See [Unified mathematical kernel](#unified-mathematical-kernel) and [Special forms](#special-forms)."
+                  "`@lionlang/core@0.29.0` (shipping alongside `@lionlang/cli@0.29.0`, `@lionlang/ui@0.6.0`, `@lionlang/typesafe-ai@0.3.0`, and `@lionlang/{store,contracts,server,factory}@0.2.0`) consolidates Lion into a single pure strict TypeScript, zero-runtime-dependency, zero-self-hosting 5-in-1 kernel (28 canonical special forms, 50 canonical primitives, 201 exports) mapped 1:1 to Lean 4.21.0 proofs in `.lion/proofs/kernel-v2/`. Five engines share one canonical JSON S-expression algebra: exact-Q Lisp with linear algebraic effects, three-valued WFS Datalog+- with Skolem chase and EGD congruence, a 9-primitive De Bruijn proof kernel (`prove`, `verify`), TLA+ safety/liveness/refinement and minimax disambiguation (`check-system`, `disambiguate`), and Layer-B bitemporal, Prolly, and OCC storage algebras. See [Unified mathematical kernel](#unified-mathematical-kernel) and [Special forms](#special-forms)."
                 ]
               }
             ]

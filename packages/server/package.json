@@ -1,6 +1,6 @@
 {
   "name": "@lionlang/server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "HTTP + SSE server, typed LionClient SDK, and durable WAL projections for Lion.",
   "license": "MIT",

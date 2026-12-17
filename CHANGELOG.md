@@ -4,6 +4,8 @@ All notable changes to Lion are documented here. (Pre-rewrite `0.1.0`–`0.28.0`
 
 ## [0.29.0] — Unified 5-in-1 Kernel Rewrite
 
+Ships `@lionlang/core@0.29.0`, `@lionlang/cli@0.29.0`, `@lionlang/ui@0.6.0`, `@lionlang/typesafe-ai@0.3.0`, `@lionlang/store@0.2.0`, `@lionlang/contracts@0.2.0`, `@lionlang/server@0.2.0`, and `@lionlang/factory@0.2.0`.
+
 ### Added
 - **Unified 5-in-1 `@lionlang/core` (31 strict TS modules, 11,839 LOC, 0 runtime dependencies, 201/201 `api_spec/v2` exports)**:
   - **Lisp Core**: Exact arbitrary-precision rationals (`rat`), canonical total-order values (`valCmp`/`valEq`/`valKey`), ADTs (`adt`, `match`), O(1)-stack CEK trampoline for tail recursion and `map`/`filter`/`fold`, one-shot linear algebraic effects (`handle`, `perform`, `raise`, `catch`), cycle-safe thunks (`delay`, `force`), typed holes (`hole`), and capability-gated `eval`.
