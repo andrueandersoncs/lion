@@ -11,7 +11,6 @@ import {
   negateSym,
   normExpr,
   type SymIneq,
-  solveLinear,
   subNorm,
   substNorm,
   symToWpIneq,
@@ -29,6 +28,14 @@ import {
   type WpVerifyResult,
   ZERO_NORM,
 } from "./effect-wp-ir.ts";
+import {
+  isIntegralNorm,
+  makeEnv,
+  preparePre,
+  pushEqVcs,
+  pushIneqVcs,
+  validateWpScope,
+} from "./effect-wp-scope.ts";
 
 export type {
   HoleObligation,
@@ -47,6 +54,7 @@ export { evalWpIneq, fillWpHole, runEffectFuel } from "./effect-wp-runtime.ts";
 
 interface LeafResult {
   readonly assumptions: readonly SymIneq[];
+  readonly error?: string;
   readonly kind: "ok" | "err" | "wait" | "outOfFuel" | "blocked";
   readonly result?: NormExpr;
   readonly state: ReadonlyMap<string, NormExpr>;
@@ -54,9 +62,12 @@ interface LeafResult {
 
 interface CollectCtx {
   readonly domain: WpDomain;
+  readonly entryLocals: ReadonlyMap<string, NormExpr>;
+  readonly freshPrefix: string;
   readonly holeObligations: HoleObligation[];
   readonly initState: ReadonlyMap<string, NormExpr>;
   readonly inputVar?: string;
+  invalidReason?: string;
   readonly mode: WpMode;
   nextFresh: number;
   readonly ranking?: WpExpr;
@@ -67,58 +78,18 @@ interface CollectCtx {
   readonly vcs: VcItem[];
 }
 
-const makeEnv = (
-  state: ReadonlyMap<string, NormExpr>,
-  locals: ReadonlyMap<string, NormExpr>,
-  initState: ReadonlyMap<string, NormExpr>,
-  result?: NormExpr
-): Map<string, NormExpr> => {
-  const env = new Map<string, NormExpr>();
-  for (const [k, v] of initState) {
-    env.set(`${k}@0`, v);
-  }
-  for (const [k, v] of state) {
-    env.set(k, v);
-  }
-  for (const [k, v] of locals) {
-    env.set(k, v);
-  }
-  if (result !== undefined) {
-    env.set("result", result);
-  }
-  return env;
-};
-
-const pushIneqVcs = (
-  vcs: VcItem[],
-  prefix: string,
-  ineqs: readonly WpIneq[],
-  env: ReadonlyMap<string, NormExpr>,
-  assumptions: readonly SymIneq[]
+const requireIntegral = (
+  ctx: CollectCtx,
+  expr: NormExpr,
+  site: string
 ): void => {
-  for (let i = 0; i < ineqs.length; i += 1) {
-    for (const g of toSymIneqs(ineqs[i] as WpIneq, env)) {
-      vcs.push({ label: `${prefix}[${i}]`, assumptions, goal: g });
-    }
+  if (
+    ctx.domain === "int" &&
+    ctx.invalidReason === undefined &&
+    !isIntegralNorm(expr)
+  ) {
+    ctx.invalidReason = `domain "int" requires integer-preserving linear expression in ${site}`;
   }
-};
-
-const pushEqVcs = (
-  vcs: VcItem[],
-  label: string,
-  a: NormExpr,
-  b: NormExpr,
-  assumptions: readonly SymIneq[]
-): void => {
-  const d = subNorm(a, b);
-  vcs.push(
-    { label: `${label}-le`, assumptions, goal: { expr: d, strict: false } },
-    {
-      label: `${label}-ge`,
-      assumptions,
-      goal: { expr: subNorm(ZERO_NORM, d), strict: false },
-    }
-  );
 };
 
 const collectLeaves = (
@@ -158,22 +129,21 @@ const collectLeaves = (
         assumptions,
         ctx
       );
-    case "put":
+    case "put": {
+      const nextVal = substNorm(normExpr(stmt.expr), env);
+      requireIntegral(ctx, nextVal, `put(${stmt.stateVar})`);
       return collectLeaves(
         stmt.body,
-        new Map([
-          ...state,
-          [stmt.stateVar, substNorm(normExpr(stmt.expr), env)],
-        ]),
+        new Map([...state, [stmt.stateVar, nextVal]]),
         locals,
         assumptions,
         ctx
       );
+    }
     case "assuming": {
-      const edited = new Map([
-        ...state,
-        [stmt.stateVar, substNorm(normExpr(stmt.expr), env)],
-      ]);
+      const editVal = substNorm(normExpr(stmt.expr), env);
+      requireIntegral(ctx, editVal, `assuming(${stmt.stateVar})`);
+      const edited = new Map([...state, [stmt.stateVar, editVal]]);
       const out: LeafResult[] = [];
       for (const leaf of collectLeaves(
         stmt.body,
@@ -246,7 +216,7 @@ const collectLeaves = (
       return out;
     }
     case "raise":
-      return [{ kind: "err", state, assumptions }];
+      return [{ kind: "err", error: stmt.error, state, assumptions }];
     case "steer":
       return [{ kind: stmt.kind, state, assumptions }];
     case "catch": {
@@ -277,14 +247,19 @@ const collectLeaves = (
     case "recCall": {
       ctx.sawRecCall = true;
       const argVal = substNorm(normExpr(stmt.arg), env);
-      const callEnv = makeEnv(state, locals, state);
+      requireIntegral(ctx, argVal, "recCall.arg");
+      const recLocs = new Map<string, NormExpr>();
       if (ctx.inputVar !== undefined) {
-        callEnv.set(ctx.inputVar, argVal);
+        recLocs.set(ctx.inputVar, argVal);
       }
+      const callEnv = makeEnv(state, recLocs, state);
       pushIneqVcs(ctx.vcs, "recCall:pre", ctx.recPre, callEnv, assumptions);
       if (ctx.ranking !== undefined) {
-        const curR = substNorm(normExpr(ctx.ranking), env);
+        const curEnv = makeEnv(ctx.initState, ctx.entryLocals, ctx.initState);
+        const curR = substNorm(normExpr(ctx.ranking), curEnv);
         const nxtR = substNorm(normExpr(ctx.ranking), callEnv);
+        requireIntegral(ctx, curR, "ranking");
+        requireIntegral(ctx, nxtR, "ranking");
         ctx.vcs.push(
           {
             label: "recCall:rank-nonneg-cur",
@@ -304,15 +279,12 @@ const collectLeaves = (
         );
       }
       const id = ctx.nextFresh++;
-      const freshVar = varExpr(`_rec_${id}`);
+      const freshVar = varExpr(`${ctx.freshPrefix}_rec_${id}`);
       const postSt = new Map(state);
       for (const sv of ctx.stateVars) {
-        postSt.set(sv, varExpr(`_rec_${id}_${sv}`));
+        postSt.set(sv, varExpr(`${ctx.freshPrefix}_rec_${id}_${sv}`));
       }
-      const postEnv = makeEnv(postSt, locals, state, freshVar);
-      if (ctx.inputVar !== undefined) {
-        postEnv.set(ctx.inputVar, argVal);
-      }
+      const postEnv = makeEnv(postSt, recLocs, state, freshVar);
       return collectLeaves(
         stmt.body,
         postSt,
@@ -336,10 +308,13 @@ const collectLeaves = (
         promisedPost: stmt.post,
       });
       const id = ctx.nextFresh++;
-      const freshVar = varExpr(`_hole_${stmt.id}_${id}`);
+      const freshVar = varExpr(`${ctx.freshPrefix}_hole_${stmt.id}_${id}`);
       const postSt = new Map(state);
       for (const sv of stmt.modifies ?? []) {
-        postSt.set(sv, varExpr(`_hole_${stmt.id}_${id}_${sv}`));
+        postSt.set(
+          sv,
+          varExpr(`${ctx.freshPrefix}_hole_${stmt.id}_${id}_${sv}`)
+        );
       }
       const postEnv = makeEnv(postSt, locals, state, freshVar);
       return collectLeaves(
@@ -357,26 +332,20 @@ const collectLeaves = (
   }
 };
 
-const preparePre = (
-  stateVars: readonly string[],
-  pre: readonly WpIneq[],
-  domain: WpDomain,
-  inputVar?: string
-) => {
-  const initState = new Map(stateVars.map((v) => [v, varExpr(`${v}@0`)]));
-  const locals = new Map<string, NormExpr>(
-    inputVar === undefined ? [] : [[inputVar, varExpr(inputVar)]]
-  );
-  const preAssumptions = pre.flatMap((p) =>
-    toSymIneqs(p, makeEnv(initState, locals, initState))
-  );
-  const nonVac = solveLinear(preAssumptions, domain);
-  return { initState, locals, preAssumptions, nonVac };
-};
-
 /** Verifies an effectful, recursive, or mixed-hole program via WP + `verifyProof`. */
 export const verifyEffectWp = (spec: WpSpec): WpVerifyResult => {
   const mode: WpMode = spec.mode ?? "must";
+  const scope = validateWpScope({
+    stateVars: spec.stateVars,
+    pre: spec.pre,
+    post: spec.post,
+    stmts: [spec.program],
+    ...(spec.inputVar === undefined ? {} : { inputVar: spec.inputVar }),
+    ...(spec.ranking === undefined ? {} : { ranking: spec.ranking }),
+  });
+  if (scope.error !== undefined) {
+    return { status: "unknown", reason: scope.error };
+  }
   const { initState, locals, preAssumptions, nonVac } = preparePre(
     spec.stateVars,
     spec.pre,
@@ -399,6 +368,8 @@ export const verifyEffectWp = (spec: WpSpec): WpVerifyResult => {
   const witness = modelToRecord(nonVac.vars, nonVac.res.model);
   const ctx: CollectCtx = {
     domain: spec.domain,
+    entryLocals: locals,
+    freshPrefix: scope.freshPrefix,
     mode,
     initState,
     stateVars: spec.stateVars,
@@ -418,6 +389,9 @@ export const verifyEffectWp = (spec: WpSpec): WpVerifyResult => {
     preAssumptions,
     ctx
   );
+  if (ctx.invalidReason !== undefined) {
+    return { status: "unknown", reason: ctx.invalidReason };
+  }
   if (ctx.sawRecCall && mode === "must" && spec.ranking === undefined) {
     return {
       status: "unknown",
@@ -477,6 +451,14 @@ export const verifyEffectWp = (spec: WpSpec): WpVerifyResult => {
 export const checkEffectRefinement = (spec: WpRefineSpec): WpRefineResult => {
   const mode: WpMode = spec.mode ?? "must";
   const equivalence = spec.equivalence ?? true;
+  const scope = validateWpScope({
+    stateVars: spec.stateVars,
+    pre: spec.pre,
+    stmts: [spec.progA, spec.progB],
+  });
+  if (scope.error !== undefined) {
+    return { status: "unknown", reason: scope.error };
+  }
   const { initState, locals, preAssumptions, nonVac } = preparePre(
     spec.stateVars,
     spec.pre,
@@ -497,6 +479,8 @@ export const checkEffectRefinement = (spec: WpRefineSpec): WpRefineResult => {
   const witness = modelToRecord(nonVac.vars, nonVac.res.model);
   const mkCtx = (): CollectCtx => ({
     domain: spec.domain,
+    entryLocals: locals,
+    freshPrefix: scope.freshPrefix,
     mode,
     initState,
     stateVars: spec.stateVars,
@@ -523,6 +507,12 @@ export const checkEffectRefinement = (spec: WpRefineSpec): WpRefineResult => {
     preAssumptions,
     ctxB
   );
+  if (ctxA.invalidReason !== undefined || ctxB.invalidReason !== undefined) {
+    return {
+      status: "unknown",
+      reason: (ctxA.invalidReason ?? ctxB.invalidReason) as string,
+    };
+  }
   if (
     ctxA.holeObligations.length > 0 ||
     ctxB.holeObligations.length > 0 ||
@@ -541,13 +531,21 @@ export const checkEffectRefinement = (spec: WpRefineSpec): WpRefineResult => {
       const lb = leavesB[j] as LeafResult;
       const joint = [...la.assumptions, ...lb.assumptions];
       if (la.kind !== lb.kind) {
-        if (!(!equivalence && la.kind !== "ok" && lb.kind === "ok")) {
+        if (!(!equivalence && mode === "partial" && la.kind === "outOfFuel")) {
           vcs.push({
             label: `pair[${i},${j}]:outcome-${la.kind}-vs-${lb.kind}`,
             assumptions: joint,
             goal: "false",
           });
         }
+        continue;
+      }
+      if (la.kind === "err" && la.error !== lb.error) {
+        vcs.push({
+          label: `pair[${i},${j}]:err-${la.error ?? ""}-vs-${lb.error ?? ""}`,
+          assumptions: joint,
+          goal: "false",
+        });
         continue;
       }
       if (la.kind === "ok") {
@@ -558,15 +556,15 @@ export const checkEffectRefinement = (spec: WpRefineSpec): WpRefineResult => {
           lb.result as NormExpr,
           joint
         );
-        for (const v of spec.stateVars) {
-          pushEqVcs(
-            vcs,
-            `pair[${i},${j}]:state(${v})`,
-            la.state.get(v) ?? varExpr(`${v}@0`),
-            lb.state.get(v) ?? varExpr(`${v}@0`),
-            joint
-          );
-        }
+      }
+      for (const v of spec.stateVars) {
+        pushEqVcs(
+          vcs,
+          `pair[${i},${j}]:state(${v})`,
+          la.state.get(v) ?? varExpr(`${v}@0`),
+          lb.state.get(v) ?? varExpr(`${v}@0`),
+          joint
+        );
       }
     }
   }

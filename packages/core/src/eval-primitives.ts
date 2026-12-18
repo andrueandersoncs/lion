@@ -451,6 +451,9 @@ export const applyPrimitive = (
       if (weight.tag !== "ok") {
         return done(weight);
       }
+      if (vTo.value !== null && vFrom.value > vTo.value) {
+        return done(err("bitemp/append: validFrom must be <= validTo"));
+      }
       state.bitemp = state.bitemp.append({
         key: key.value,
         val: val.value,

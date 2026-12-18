@@ -428,6 +428,15 @@ export class DistributedStore {
       (targetRef.headCommitId === null || lca === targetRef.headCommitId) &&
       !opts.noFastForward
     ) {
+      if (
+        opts.maxFacts !== undefined &&
+        sourceCommit.baseFactCount > opts.maxFacts
+      ) {
+        throw new StoreError(
+          `Database fact count (${sourceCommit.baseFactCount}) exceeds configured maxFacts limit (${opts.maxFacts}).`,
+          "INVALID_SPEC"
+        );
+      }
       await this.advanceBranch(
         targetRef.branch,
         targetRef.epoch + 1,
@@ -462,6 +471,15 @@ export class DistributedStore {
         status: "conflict",
       };
     }
+    if (
+      opts.maxFacts !== undefined &&
+      (merged.baseFactCount ?? 0) > opts.maxFacts
+    ) {
+      throw new StoreError(
+        `Database fact count (${merged.baseFactCount ?? 0}) exceeds configured maxFacts limit (${opts.maxFacts}).`,
+        "INVALID_SPEC"
+      );
+    }
     const parents =
       targetRef.headCommitId === null
         ? [sourceRef.headCommitId]
@@ -470,6 +488,7 @@ export class DistributedStore {
       expectedParent: targetRef.headCommitId,
       message:
         opts.message ?? `Merge ${sourceRef.branch} into ${targetRef.branch}`,
+      ...(opts.metadata === undefined ? {} : { metadata: opts.metadata }),
       parents,
       ...(opts.timestampMs === undefined
         ? {}

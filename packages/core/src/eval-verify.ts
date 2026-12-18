@@ -19,6 +19,7 @@ import {
 } from "./temporal.ts";
 import {
   BEL_T,
+  BEL_U,
   objGet,
   V_TRUE,
   type Val,
@@ -31,6 +32,21 @@ import {
 } from "./value.ts";
 
 export { evalProve, evalVerify } from "./eval-prove.ts";
+
+const containsHoleVal = (v: Val): boolean => {
+  switch (v.tag) {
+    case "hole":
+      return true;
+    case "arr":
+      return v.items.some(containsHoleVal);
+    case "obj":
+      return v.fields.some(([, fv]) => containsHoleVal(fv));
+    case "adt":
+      return v.args.some(containsHoleVal);
+    default:
+      return false;
+  }
+};
 
 const parseStrList = (v: Val | undefined): Outcome<string[], string> => {
   if (v?.tag !== "arr") {
@@ -91,6 +107,18 @@ export const evalCheckSystem = (
   spec: Val,
   state: KernelState
 ): Outcome<Val, string> => {
+  if (containsHoleVal(spec)) {
+    return ok(
+      vObj([
+        ["status", vStr("unproved")],
+        ["truth", vBel(BEL_U)],
+        [
+          "reason",
+          vStr("check-system refused: specification contains a typed hole"),
+        ],
+      ])
+    );
+  }
   if (spec.tag !== "obj") {
     return err("check-system: expected specification object");
   }
@@ -257,9 +285,12 @@ export const evalCheckSystem = (
       }
       const canonMap = new Map<string, string>();
       for (const [k, cv] of canonObj.fields) {
-        if (cv.tag === "str") {
-          canonMap.set(k, cv.value);
+        if (cv.tag !== "str") {
+          return err(
+            `check-system symmetry: canon["${k}"] must be a string, got "${cv.tag}"`
+          );
         }
+        canonMap.set(k, cv.value);
       }
       const canon = (s: string) => canonMap.get(s) ?? s;
       if (modeVal.value !== "safety" && modeVal.value !== "liveness") {

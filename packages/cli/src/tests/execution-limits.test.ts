@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { LionRuntimeSession } from "@lionlang/server";
+import { MemoryObjectStore } from "@lionlang/store/browser";
 import { Effect, Schema } from "effect";
 import {
   buildExecutionLimits,
@@ -171,6 +172,100 @@ describe("CLI execution-limits-kernel and cooperative --max-ms / --fuel enforcem
           ["fib", 28],
         ];
         expect(() => session.evalReadOnly(heavy)).toThrow(/duration/i);
+      }),
+    { arbitrary: { runs: 4 } }
+  );
+
+  it.effect.prop(
+    "enforces atomic maxFacts on branch merge, transient eval maxFacts, and real scopeDomain storage + metadata isolation",
+    { maxFacts: intRange(2, 4) },
+    ({ maxFacts }) =>
+      Effect.promise(async () => {
+        // 1. Atomic branch merge maxFacts rejection leaves target branch & source branch unchanged
+        const mergeSess = await LionRuntimeSession.create({
+          maxFacts,
+          scopeDomain: "merge-scope",
+        });
+        await mergeSess.commit([
+          "begin",
+          ["rel", "item", ["quote", ["int"]]],
+          ["fact", "item", 1],
+        ]);
+        const baseHead = mergeSess.headCommitId;
+        await mergeSess.manageBranch({ action: "fork", name: "exp" });
+        // Add maxFacts - 1 facts on main (total = maxFacts) and maxFacts - 1 distinct facts on exp (total = maxFacts)
+        for (let i = 2; i <= maxFacts; i++) {
+          await mergeSess.commit(["fact", "item", i]);
+          await mergeSess.commit(["fact", "item", 100 + i], { branch: "exp" });
+        }
+        const mainHeadBefore = mergeSess.headCommitId;
+        expect(mainHeadBefore).not.toBe(baseHead);
+        await expect(
+          mergeSess.manageBranch({
+            action: "merge",
+            name: "exp",
+            target: "main",
+          })
+        ).rejects.toThrow(/maxFacts/);
+        // Main branch head & baseFactCount MUST remain unchanged on rejected merge
+        expect(mergeSess.headCommitId).toBe(mainHeadBefore);
+        expect(mergeSess.merkle("main").baseFactCount).toBe(maxFacts);
+        // Source branch MUST NOT have been deleted on failed merge
+        const branches = (await mergeSess.manageBranch({ action: "list" }))
+          .branches as readonly { readonly name: string }[];
+        expect(branches.some((b) => b.name === "exp")).toBe(true);
+
+        // 2. Transient maxFacts violation inside a single eval (assert past limit then retract) is rejected!
+        const transientSess = await LionRuntimeSession.create({ maxFacts });
+        const transientProg = [
+          "begin",
+          ["rel", "t", ["quote", ["int"]]],
+          ...Array.from({ length: maxFacts + 1 }, (_, i) => ["fact", "t", i]),
+          ["retract", "t", 0],
+        ];
+        await expect(transientSess.commit(transientProg)).rejects.toThrow(
+          /maxFacts/
+        );
+
+        // 3. scopeDomain physically isolates sessions sharing one ObjectStore, stamps metadata, and rejects spoofing/invalid format
+        await expect(
+          LionRuntimeSession.create({ scopeDomain: "../escape" })
+        ).rejects.toThrow(/scopeDomain/);
+        await expect(
+          LionRuntimeSession.create({ scopeDomain: "" })
+        ).rejects.toThrow(/scopeDomain/);
+
+        const sharedObjStore = new MemoryObjectStore();
+        const sessA = await LionRuntimeSession.create({
+          objectStore: sharedObjStore,
+          scopeDomain: "tenant-a",
+        });
+        const sessB = await LionRuntimeSession.create({
+          objectStore: sharedObjStore,
+          scopeDomain: "tenant-b",
+        });
+        const cA = await sessA.commit([
+          "begin",
+          ["rel", "secret", ["quote", ["int"]]],
+          ["fact", "secret", maxFacts],
+        ]);
+        const commitRec = await sessA.distributedStore.getCommit(
+          cA.commitId as string
+        );
+        expect(commitRec?.metadata?.scopeDomain).toBe("tenant-a");
+        // Re-opening tenant-b against the same ObjectStore MUST NOT see tenant-a's data!
+        const sessBReopened = await LionRuntimeSession.create({
+          objectStore: sharedObjStore,
+          scopeDomain: "tenant-b",
+        });
+        expect(sessB.merkle("main").baseFactCount).toBe(0);
+        expect(sessBReopened.merkle("main").baseFactCount).toBe(0);
+        // Conflicting commit metadata scopeDomain MUST be rejected!
+        await expect(
+          sessA.commit(["fact", "secret", maxFacts + 1], {
+            meta: { scopeDomain: "tenant-b" },
+          })
+        ).rejects.toThrow(/scopeDomain/);
       }),
     { arbitrary: { runs: 4 } }
   );

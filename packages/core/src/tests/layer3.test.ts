@@ -440,4 +440,39 @@ describe("Layer 3: Decision #10 Active Disambiguation", () => {
     },
     { arbitrary: { runs: 25 } }
   );
+
+  it.prop(
+    "does not collide or crash on plain JS objects mimicking Val tags (`{ tag: 'null', secret }` or `{ tag: 'arr', data }`)",
+    { a: intRange(1, 50), b: intRange(51, 100) },
+    ({ a, b }) => {
+      const spoofNull: Hypothesis<
+        string,
+        { readonly secret: number; readonly tag: string }
+      >[] = [
+        { id: "h1", predict: () => ({ secret: a, tag: "null" }) },
+        { id: "h2", predict: () => ({ secret: b, tag: "null" }) },
+      ];
+      const r1 = findDistinguishingProbe(spoofNull, ["p"], []);
+      expect(r1.status).toBe("probe");
+      if (r1.status === "probe") {
+        expect(r1.probe).toBe("p");
+        expect(r1.worstCaseRemaining).toBe(1);
+      }
+
+      const spoofArr: Hypothesis<
+        string,
+        { readonly data: number; readonly tag: string }
+      >[] = [
+        { id: "h1", predict: () => ({ data: a, tag: "arr" }) },
+        { id: "h2", predict: () => ({ data: b, tag: "arr" }) },
+      ];
+      const r2 = findDistinguishingProbe(spoofArr, ["p"], []);
+      expect(r2.status).toBe("probe");
+      if (r2.status === "probe") {
+        expect(r2.probe).toBe("p");
+        expect(r2.worstCaseRemaining).toBe(1);
+      }
+    },
+    { arbitrary: { runs: 20 } }
+  );
 });

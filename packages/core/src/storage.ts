@@ -142,6 +142,11 @@ export class BitemporalStore {
   }
 
   append(record: BiRecord): BitemporalStore {
+    if (record.validTo !== null && record.validFrom > record.validTo) {
+      throw new RangeError(
+        `BitemporalStore.append: validFrom (${record.validFrom}) must be <= validTo (${record.validTo})`
+      );
+    }
     return new BitemporalStore(
       [...this.records, { ...record, val: canonVal(record.val) }],
       this.auditLog

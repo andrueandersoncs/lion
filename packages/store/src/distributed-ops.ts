@@ -97,7 +97,9 @@ export interface MergeConflict {
 
 export interface MergeOptions {
   readonly conflictStrategy?: "fail" | "ours" | "theirs";
+  readonly maxFacts?: number;
   readonly message?: string;
+  readonly metadata?: Readonly<Record<string, unknown>>;
   readonly noFastForward?: boolean;
   readonly timestampMs?: number;
 }
@@ -454,6 +456,7 @@ export const mergeDatabases3Way = (
   sourceDb: DatalogEngine,
   strategy: "fail" | "ours" | "theirs"
 ): {
+  readonly baseFactCount?: number;
   readonly conflicts: readonly MergeConflict[];
   readonly program?: JsonExpr;
 } => {
@@ -536,5 +539,11 @@ export const mergeDatabases3Way = (
       ],
     };
   }
-  return { conflicts: [], program };
+  let baseFactCount = 0;
+  for (const w of check.value.baseFacts.values()) {
+    if (w > 0n) {
+      baseFactCount += 1;
+    }
+  }
+  return { baseFactCount, conflicts: [], program };
 };

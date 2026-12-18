@@ -22,6 +22,7 @@ import {
 import { ApiError } from "./http-utils.ts";
 import {
   applyMonotonicDeltaToDb,
+  assertCommitScopeDomain,
   assertWithinFactBudget,
   type BranchRuntimeState,
   createSessionFuel,
@@ -29,8 +30,10 @@ import {
   type EvalReadOnlyOptions,
   forbiddenWriteError,
   type MonotonicDeltaPayload,
+  mapFactBudgetError,
   outcomeToApiError,
   receiptObjectKey,
+  resolveScopedMetadata,
   type SessionBranchArgs,
   type SessionCommitOptions,
   type SessionCommitReceipt,
@@ -162,10 +165,17 @@ export const fetchPeerDelta = async (
 
 export const hydrateSessionBranches = async (
   store: DistributedStore,
-  branchMap: Map<string, BranchRuntimeState>
+  branchMap: Map<string, BranchRuntimeState>,
+  scopeDomain?: string
 ): Promise<void> => {
   const refs = await store.listBranches();
   for (const ref of refs) {
+    if (ref.headCommitId !== null && scopeDomain !== undefined) {
+      assertCommitScopeDomain(
+        scopeDomain,
+        await store.getCommit(ref.headCommitId)
+      );
+    }
     const db =
       ref.headCommitId === null
         ? new DatalogEngine()
@@ -274,7 +284,9 @@ export const executeSessionCommit = async (
     );
   }
 
+  const metadata = resolveScopedMetadata(ctx.scopeDomain, options.meta);
   const stagedDb = branch.db.clone();
+  stagedDb.maxBaseFacts = ctx.maxFacts;
   const bounded = createSessionFuel(ctx.fuelBudget, ctx.maxDurationMs);
   const state = new KernelState({
     caps: ctx.writeCaps,
@@ -306,7 +318,7 @@ export const executeSessionCommit = async (
         ? {}
         : { idempotencyKey: options.idempotencyKey }),
       ...(options.message === undefined ? {} : { message: options.message }),
-      ...(options.meta === undefined ? {} : { metadata: options.meta }),
+      ...(metadata === undefined ? {} : { metadata }),
     });
     const headRef = await ctx.distributedStore.getBranchHead(branch.name);
     nextRevision = headRef?.epoch ?? branch.revision + 1;
@@ -379,6 +391,7 @@ export const executeSessionMergeDelta = async (
     });
   }
   const staged = branch.db.clone();
+  staged.maxBaseFacts = ctx.maxFacts;
   const { addedFacts, addedRelations } = applyMonotonicDeltaToDb(staged, delta);
   assertWithinFactBudget(staged, ctx.maxFacts);
   if (addedFacts === 0 && addedRelations === 0) {
@@ -390,10 +403,13 @@ export const executeSessionMergeDelta = async (
       revision: branch.revision,
     };
   }
+  const metadata = resolveScopedMetadata(ctx.scopeDomain, {
+    source: "calm-delta",
+  });
   const record = await ctx.distributedStore.commit(branch.name, staged, {
     expectedParent: branch.headCommitId,
     message: "CALM monotonic delta merge",
-    metadata: { source: "calm-delta" },
+    ...(metadata === undefined ? {} : { metadata }),
   });
   const headRef = await ctx.distributedStore.getBranchHead(branch.name);
   const nextRevision = headRef?.epoch ?? branch.revision + 1;
@@ -425,6 +441,12 @@ export const executeSessionSyncReplica = async (
       existing.revision === ref.epoch
     ) {
       continue;
+    }
+    if (ref.headCommitId !== null && ctx.scopeDomain !== undefined) {
+      assertCommitScopeDomain(
+        ctx.scopeDomain,
+        await ctx.distributedStore.getCommit(ref.headCommitId)
+      );
     }
     const db =
       ref.headCommitId === null
@@ -497,11 +519,19 @@ export const executeSessionManageBranch = async (
         target.headCommitId ?? undefined
       );
     }
-    const merged = await ctx.distributedStore.merge(targetName, name, {
-      ...(args.conflictStrategy === undefined
-        ? {}
-        : { conflictStrategy: args.conflictStrategy }),
-    });
+    const mergeMetadata = resolveScopedMetadata(ctx.scopeDomain, undefined);
+    let merged: Awaited<ReturnType<DistributedStore["merge"]>>;
+    try {
+      merged = await ctx.distributedStore.merge(targetName, name, {
+        ...(args.conflictStrategy === undefined
+          ? {}
+          : { conflictStrategy: args.conflictStrategy }),
+        ...(ctx.maxFacts === undefined ? {} : { maxFacts: ctx.maxFacts }),
+        ...(mergeMetadata === undefined ? {} : { metadata: mergeMetadata }),
+      });
+    } catch (err) {
+      throw mapFactBudgetError(err, ctx.maxFacts);
+    }
     if (merged.status === "conflict") {
       throw new ConflictError(
         `Merge conflict merging "${name}" into "${targetName}".`,

@@ -6,13 +6,15 @@ import ReferenceCore
 /- KERNEL.P6 (ExtendedCore).
    Extends Phase 4's executable fuel-bounded Layer-A semantics (`ReferenceCore`)
    to formally model the remaining runtime mechanisms implemented in `@lionlang/core`:
-     1. Lexical closures (`eFn`), application (`eApp`), and recursive bindings (`eLetRec`).
-     2. Algebraic effects (`ePerform`) and one-shot linear handlers (`eHandle`) with
-        explicit heap-enforced linearity flags AND optional return clauses.
+     1. Lexical closures (`eFn`), application (`eApp`), and mutual recursive bindings (`eLetRec`).
+     2. Algebraic effects (`ePerform`) and DEEP one-shot linear handlers (`eHandle`) that
+        reinstall both the handler and its optional return clause around every resumed
+        continuation, with explicit heap-enforced one-shot linearity flags.
      3. Memoized cycle-detecting thunks (`eDelay`/`eForce`) proving single evaluation,
         re-entrant cycle rejection, and non-memoization of errors & steering signals.
-     4. Structural pattern matching (`eMatch`) with ADT destructuring, `as`, `or`,
-        non-linear duplicate-variable equality, and `when` guard fallthrough.
+     4. Structural pattern matching (`eMatch`) with canonical key-order-invariant object
+        equality, ADT destructuring, `as`, `or`, non-linear duplicate-variable equality,
+        and `when` guard fallthrough.
      5. Datalog ground rule evaluation (`eRule`) and counterfactual `eAssuming`
         world isolation.
    Fully constructive: 0 `sorryAx`, 0 `Classical.choice`. -/
@@ -41,7 +43,7 @@ inductive ExtExpr where
   | eIf (cond tBranch eBranch : ExtExpr)
   | eLet (name : String) (rhs body : ExtExpr)
   | eFn (param : String) (body : ExtExpr)
-  | eLetRec (fnName param : String) (fnBody body : ExtExpr)
+  | eLetRec (fns : List (String × String × ExtExpr)) (body : ExtExpr)
   | eApp (fn arg : ExtExpr)
   | eAdt (tag : String) (args : List ExtExpr)
   | eMatch (scrut : ExtExpr) (arms : List (EPat × Option ExtExpr × ExtExpr))
@@ -61,9 +63,12 @@ inductive ExtExpr where
 inductive EVal where
   | data (v : Val)
   | closure (param : String) (body : ExtExpr) (env : List (String × EVal))
-  | recClosure (self param : String) (body : ExtExpr) (env : List (String × EVal))
+  | mutClosure (fns : List (String × String × ExtExpr))
+      (param : String) (body : ExtExpr) (env : List (String × EVal))
   | thunkRef (addr : Nat)
-  | oneShotCont (shotId : Nat) (kVar : String) (kBody : ExtExpr) (env : List (String × EVal))
+  | oneShotCont (shotId : Nat) (kVar : String) (kBody : ExtExpr) (kEnv : List (String × EVal))
+      (opTag argVar hKVar : String) (opBody : ExtExpr)
+      (retClause : Option (String × ExtExpr)) (hEnv : List (String × EVal))
 
 abbrev EEnv := List (String × EVal)
 
@@ -72,6 +77,9 @@ def lookupEnv (x : String) : EEnv → Option EVal
   | (k, v) :: rest => if x == k then some v else lookupEnv x rest
 
 def bindEEnv (env : EEnv) (x : String) (v : EVal) : EEnv := (x, v) :: env
+
+def bindMutRec (fns : List (String × String × ExtExpr)) (baseEnv : EEnv) : EEnv :=
+  (fns.map fun (fnName, param, fnBody) => (fnName, EVal.mutClosure fns param fnBody baseEnv)) ++ baseEnv
 
 structure ThunkSlot where
   state : ThunkState EVal
@@ -116,12 +124,123 @@ def ExtOutcome.toEffectOutcome : ExtOutcome → Outcome EVal String
   | .blocked => .blocked
   | .eff tag _ _ _ _ => .err ("unhandled:" ++ tag)
 
-/-! ## 2. Structural Pattern Matching (Non-Linear Duplicate-Var Equality, `as`, `or`, ADT) -/
+/-! ## 2. Canonical Structural Equality & Pattern Matching (0 `Classical.choice`) -/
+
+-- Canonicalizes object key order & deduplication via `canonFields` while comparing
+-- rationals with exact cross-multiplication (`QRat.eqB`), avoiding `QRat.reduce`
+-- so the entire equality relation remains constructive (0 `Classical.choice`).
+mutual
+def canonValNoReduce : Val → Val
+  | .null => .null
+  | .bool b => .bool b
+  | .rat q => .rat q
+  | .str s => .str s
+  | .arr xs => .arr (canonValNoReduceList xs)
+  | .obj fs => .obj (canonFields (canonFieldNoReduceList fs))
+  | .adt tag xs => .adt tag (canonValNoReduceList xs)
+  | .unknown i => .unknown i
+
+def canonValNoReduceList : List Val → List Val
+  | [] => []
+  | x :: xs => canonValNoReduce x :: canonValNoReduceList xs
+
+def canonFieldNoReduceList : List (String × Val) → List (String × Val)
+  | [] => []
+  | (k, v) :: fs => (k, canonValNoReduce v) :: canonFieldNoReduceList fs
+end
+
+def canonValEqB (a b : Val) : Bool :=
+  rawValEqB (canonValNoReduce a) (canonValNoReduce b)
+
+mutual
+def valDepth : Val → Nat
+  | .arr xs => valListDepth xs + 1
+  | .obj fs => fieldListDepth fs + 1
+  | .adt _ xs => valListDepth xs + 1
+  | _ => 1
+
+def valListDepth : List Val → Nat
+  | [] => 0
+  | x :: xs => valDepth x + valListDepth xs + 1
+
+def fieldListDepth : List (String × Val) → Nat
+  | [] => 0
+  | (_, v) :: fs => valDepth v + fieldListDepth fs + 1
+end
+
+private theorem rawValEqB_refl_aux : ∀ n : Nat,
+    (∀ v : Val, valDepth v ≤ n → rawValEqB v v = true) ∧
+    (∀ xs : List Val, valListDepth xs ≤ n → rawValListEqB xs xs = true) ∧
+    (∀ fs : List (String × Val), fieldListDepth fs ≤ n → rawFieldListEqB fs fs = true)
+  | 0 => by
+    refine ⟨?_, ?_, ?_⟩
+    · intro v hv
+      cases v <;> exact absurd hv (Nat.not_succ_le_zero _)
+    · intro xs hxs
+      cases xs with
+      | nil => rfl
+      | cons _ _ => exact absurd hxs (Nat.not_succ_le_zero _)
+    · intro fs hfs
+      cases fs with
+      | nil => rfl
+      | cons kv _ =>
+        rcases kv with ⟨_, _⟩
+        exact absurd hfs (Nat.not_succ_le_zero _)
+  | n + 1 => by
+    have ⟨ihV, ihL, ihF⟩ := rawValEqB_refl_aux n
+    refine ⟨?_, ?_, ?_⟩
+    · intro v hv
+      cases v with
+      | null => rfl
+      | bool b => cases b <;> rfl
+      | rat q => exact decide_eq_true rfl
+      | str s =>
+        change decide (s = s) = true
+        exact decide_eq_true rfl
+      | arr xs => exact ihL xs (Nat.le_of_succ_le_succ hv)
+      | obj fs => exact ihF fs (Nat.le_of_succ_le_succ hv)
+      | adt t xs =>
+        change (decide (t = t) && rawValListEqB xs xs) = true
+        rw [decide_eq_true (rfl : t = t), ihL xs (Nat.le_of_succ_le_succ hv)]
+        rfl
+      | unknown i =>
+        change decide (i = i) = true
+        exact decide_eq_true rfl
+    · intro xs hxs
+      cases xs with
+      | nil => rfl
+      | cons x rest =>
+        have hx : valDepth x ≤ n := Nat.le_trans (Nat.le_add_right _ _) (Nat.le_of_succ_le_succ hxs)
+        have hr : valListDepth rest ≤ n := Nat.le_trans (Nat.le_add_left _ _) (Nat.le_of_succ_le_succ hxs)
+        change (rawValEqB x x && rawValListEqB rest rest) = true
+        rw [ihV x hx, ihL rest hr]
+        rfl
+    · intro fs hfs
+      cases fs with
+      | nil => rfl
+      | cons kv rest =>
+        rcases kv with ⟨k, v⟩
+        have hv : valDepth v ≤ n := Nat.le_trans (Nat.le_add_right _ _) (Nat.le_of_succ_le_succ hfs)
+        have hr : fieldListDepth rest ≤ n := Nat.le_trans (Nat.le_add_left _ _) (Nat.le_of_succ_le_succ hfs)
+        change (decide (k = k) && rawValEqB v v && rawFieldListEqB rest rest) = true
+        rw [decide_eq_true (rfl : k = k), ihV v hv, ihF rest hr]
+        rfl
+
+theorem rawFieldListEqB_refl (fs : List (String × Val)) : rawFieldListEqB fs fs = true :=
+  (rawValEqB_refl_aux (fieldListDepth fs)).2.2 fs (Nat.le_refl _)
 
 def evalValEq : EVal → EVal → Bool
-  | .data a, .data b => rawValEqB a b
+  | .data a, .data b => canonValEqB a b
   | .thunkRef a, .thunkRef b => a == b
   | _, _ => false
+
+theorem evalValEq_obj_key_order_invariant {k1 k2 : String} (v1 v2 : Val) (hne : k1 ≠ k2) :
+    evalValEq (.data (.obj [(k1, v1), (k2, v2)])) (.data (.obj [(k2, v2), (k1, v1)])) = true := by
+  change rawFieldListEqB
+    (canonFields [(k1, canonValNoReduce v1), (k2, canonValNoReduce v2)])
+    (canonFields [(k2, canonValNoReduce v2), (k1, canonValNoReduce v1)]) = true
+  rw [canonFields_swap_distinct (canonValNoReduce v1) (canonValNoReduce v2) hne]
+  exact rawFieldListEqB_refl _
 
 mutual
 def matchEPat (bindings : EEnv) : EPat → EVal → Option EEnv
@@ -130,7 +249,7 @@ def matchEPat (bindings : EEnv) : EPat → EVal → Option EEnv
     match lookupEnv name bindings with
     | none => some ((name, v) :: bindings)
     | some prev => if evalValEq prev v then some bindings else none
-  | .pLit target, .data v => if rawValEqB v target then some bindings else none
+  | .pLit target, .data v => if canonValEqB v target then some bindings else none
   | .pAdt tag pats, .data (.adt vtag args) =>
     if tag == vtag then matchEPatList bindings pats args else none
   | .pAs name inner, v =>
@@ -192,6 +311,32 @@ def evalExtArms (step : ExtState → EEnv → ExtExpr → ExtOutcome × ExtState
         | (.ok _, sNext) => (.err "guard-not-bool", sNext)
         | (other, sNext) => (other, sNext)
 
+-- Deep handler completion/dispatch helper: used BOTH for the initial `eHandle` body
+-- AND whenever a captured one-shot continuation `k` is resumed!
+def finishHandle (step : ExtState → EEnv → ExtExpr → ExtOutcome × ExtState)
+    (opTag argVar kVar : String) (opBody : ExtExpr)
+    (retClause : Option (String × ExtExpr)) (hEnv : EEnv)
+    (res : ExtOutcome × ExtState) : ExtOutcome × ExtState :=
+  match res with
+  | (.ok v, st1) =>
+    match retClause with
+    | none => (.ok v, st1)
+    | some (retVar, retBody) => step st1 (bindEEnv hEnv retVar v) retBody
+  | (.eff tag argVal contVar contBody contEnv, st1) =>
+    if tag == opTag then
+      let shotId := st1.shotsUsed.length
+      let st2 : ExtState := { st1 with shotsUsed := st1.shotsUsed ++ [false] }
+      let kVal : EVal :=
+        .oneShotCont shotId contVar contBody contEnv opTag argVar kVar opBody retClause hEnv
+      let opEnv := bindEEnv (bindEEnv hEnv argVar argVal) kVar kVal
+      step st2 opEnv opBody
+    else
+      (.eff tag argVal contVar contBody contEnv, st1)
+  | (.err msg, st1) => (.err msg, st1)
+  | (.wait, st1) => (.wait, st1)
+  | (.outOfFuel, st1) => (.outOfFuel, st1)
+  | (.blocked, st1) => (.blocked, st1)
+
 def evalExt : Nat → LogicWorld → ExtState → EEnv → ExtExpr → ExtOutcome × ExtState
   | 0, _, st, _, _ => (.outOfFuel, st)
   | _ + 1, _, st, _, .eLit v => (.ok (.data v), st)
@@ -227,9 +372,8 @@ def evalExt : Nat → LogicWorld → ExtState → EEnv → ExtExpr → ExtOutcom
     | (other, st1) => (other, st1)
   | _ + 1, _, st, env, .eFn param body =>
     (.ok (.closure param body env), st)
-  | fuel + 1, w, st, env, .eLetRec fnName param fnBody body =>
-    let clo : EVal := .recClosure fnName param fnBody env
-    evalExt fuel w st (bindEEnv env fnName clo) body
+  | fuel + 1, w, st, env, .eLetRec fns body =>
+    evalExt fuel w st (bindMutRec fns env) body
   | fuel + 1, w, st, env, .eApp fnExpr argExpr =>
     match evalExt fuel w st env fnExpr with
     | (.ok fnVal, st1) =>
@@ -238,14 +382,16 @@ def evalExt : Nat → LogicWorld → ExtState → EEnv → ExtExpr → ExtOutcom
         match fnVal with
         | .closure p body cEnv =>
           evalExt fuel w st2 (bindEEnv cEnv p argVal) body
-        | .recClosure self p body cEnv =>
-          let recEnv := bindEEnv (bindEEnv cEnv self fnVal) p argVal
+        | .mutClosure fns p body cEnv =>
+          let recEnv := bindEEnv (bindMutRec fns cEnv) p argVal
           evalExt fuel w st2 recEnv body
-        | .oneShotCont shotId kVar kBody kEnv =>
+        | .oneShotCont shotId kVar kBody kEnv opTag argVar hKVar opBody retClause hEnv =>
           match listGet? st2.shotsUsed shotId with
           | some false =>
             let st3 : ExtState := { st2 with shotsUsed := listSet st2.shotsUsed shotId true }
-            evalExt fuel w st3 (bindEEnv kEnv kVar argVal) kBody
+            finishHandle (fun s eEnv e => evalExt fuel w s eEnv e)
+              opTag argVar hKVar opBody retClause hEnv
+              (evalExt fuel w st3 (bindEEnv kEnv kVar argVal) kBody)
           | some true => (.err "linear-continuation-reused", st2)
           | none => (.err "invalid-continuation", st2)
         | _ => (.err "not-a-function", st2)
@@ -287,24 +433,9 @@ def evalExt : Nat → LogicWorld → ExtState → EEnv → ExtExpr → ExtOutcom
     | (.ok argVal, st1) => (.eff tag argVal kVar kBody env, st1)
     | (other, st1) => (other, st1)
   | fuel + 1, w, st, env, .eHandle body opTag argVar kVar opBody retClause =>
-    match evalExt fuel w st env body with
-    | (.ok v, st1) =>
-      match retClause with
-      | none => (.ok v, st1)
-      | some (retVar, retBody) => evalExt fuel w st1 (bindEEnv env retVar v) retBody
-    | (.eff tag argVal contVar contBody contEnv, st1) =>
-      if tag == opTag then
-        let shotId := st1.shotsUsed.length
-        let st2 : ExtState := { st1 with shotsUsed := st1.shotsUsed ++ [false] }
-        let kVal : EVal := .oneShotCont shotId contVar contBody contEnv
-        let hEnv := bindEEnv (bindEEnv env argVar argVal) kVar kVal
-        evalExt fuel w st2 hEnv opBody
-      else
-        (.eff tag argVal contVar contBody contEnv, st1)
-    | (.err msg, st1) => (.err msg, st1)
-    | (.wait, st1) => (.wait, st1)
-    | (.outOfFuel, st1) => (.outOfFuel, st1)
-    | (.blocked, st1) => (.blocked, st1)
+    finishHandle (fun s eEnv e => evalExt fuel w s eEnv e)
+      opTag argVar kVar opBody retClause env
+      (evalExt fuel w st env body)
   | _ + 1, _, st, _, .eRaise msg => (.err msg, st)
   | fuel + 1, w, st, env, .eCatch body handler =>
     match evalExt fuel w st env body with
@@ -332,20 +463,23 @@ theorem evalExt_deterministic (fuel : Nat) (w : LogicWorld) (st : ExtState) (env
     (h1 : evalExt fuel w st env e = r1) (h2 : evalExt fuel w st env e = r2) : r1 = r2 :=
   h1.symm.trans h2
 
--- Uncatchable steering isolation holds for BOTH `eCatch` AND `eHandle`!
+-- Arbitrary-body uncatchable steering isolation for BOTH `eCatch` AND deep `eHandle`!
 theorem evalExt_catch_preserves_steering (fuel : Nat) (w : LogicWorld) (st : ExtState) (env : EEnv)
-    (handler : ExtExpr) :
-    (evalExt (fuel + 2) w st env (.eCatch .eWait handler)).1 = .wait ∧
-    (evalExt (fuel + 2) w st env (.eCatch .eBlocked handler)).1 = .blocked ∧
-    (evalExt 1 w st env (.eCatch .eWait handler)).1 = .outOfFuel :=
-  ⟨rfl, rfl, rfl⟩
+    (body handler : ExtExpr) (o : ExtOutcome) (st1 : ExtState)
+    (hBody : evalExt fuel w st env body = (o, st1))
+    (hSteer : o.isSteering = true) :
+    evalExt (fuel + 1) w st env (.eCatch body handler) = (o, st1) := by
+  cases o <;> simp [ExtOutcome.isSteering] at hSteer
+  all_goals simp [evalExt, hBody]
 
 theorem evalExt_handle_preserves_steering (fuel : Nat) (w : LogicWorld) (st : ExtState) (env : EEnv)
-    (opTag argVar kVar : String) (opBody : ExtExpr) (retClause : Option (String × ExtExpr)) :
-    (evalExt (fuel + 2) w st env (.eHandle .eWait opTag argVar kVar opBody retClause)).1 = .wait ∧
-    (evalExt (fuel + 2) w st env (.eHandle .eBlocked opTag argVar kVar opBody retClause)).1 = .blocked ∧
-    (evalExt 1 w st env (.eHandle .eWait opTag argVar kVar opBody retClause)).1 = .outOfFuel :=
-  ⟨rfl, rfl, rfl⟩
+    (body : ExtExpr) (opTag argVar kVar : String) (opBody : ExtExpr)
+    (retClause : Option (String × ExtExpr)) (o : ExtOutcome) (st1 : ExtState)
+    (hBody : evalExt fuel w st env body = (o, st1))
+    (hSteer : o.isSteering = true) :
+    evalExt (fuel + 1) w st env (.eHandle body opTag argVar kVar opBody retClause) = (o, st1) := by
+  cases o <;> simp [ExtOutcome.isSteering] at hSteer
+  all_goals simp [evalExt, finishHandle, hBody]
 
 -- Handler return clause runs on normal `.ok` completion!
 theorem evalExt_handle_return_clause (fuel : Nat) (w : LogicWorld) (st : ExtState) (env : EEnv)
@@ -393,44 +527,63 @@ theorem evalExt_thunk_error_not_memoized (fuel : Nat) (w : LogicWorld) (msg : St
     r.1 = .err msg ∧ (listGet? r.2.thunks 0).map ThunkSlot.state = some .unforced :=
   ⟨rfl, rfl⟩
 
-/-! ## 6. Concrete Executable Controls (One-Shot Linearity, `letrec`, Non-Linear `match`, Guards) -/
+/-! ## 6. Concrete Executable Controls (Deep One-Shot, Mutual `letrec`, Non-Linear `match`, Guards) -/
 
 namespace Controls
 
 def emptyW : LogicWorld := ⟨0, fun _ => false, []⟩
 
--- Control 1: One-shot linear handler succeeds on single resume and REJECTS double resume!
-def askProg : ExtExpr :=
-  .ePerform "ask" (.eLit (.rat (QRat.ofInt 5))) "r" (.eAddInt (.eVar "r") (.eLit (.rat (QRat.ofInt 1))))
+-- Control 1: Deep one-shot handler intercepts MULTIPLE performs AND applies `retClause`
+-- on final completion, while rejecting double-resume of the same continuation!
+def doubleAskProg : ExtExpr :=
+  .ePerform "ask" (.eLit (.rat (QRat.ofInt 5))) "r1"
+    (.ePerform "ask" (.eLit (.rat (QRat.ofInt 7))) "r2"
+      (.eAddInt (.eVar "r1") (.eVar "r2")))
 
-def oneShotHandler : ExtExpr :=
-  .eHandle askProg "ask" "x" "k"
+def deepMultiHandler : ExtExpr :=
+  .eHandle doubleAskProg "ask" "x" "k"
     (.eApp (.eVar "k") (.eAddInt (.eVar "x") (.eLit (.rat (QRat.ofInt 10)))))
-    none
+    (some ("v", .eAddInt (.eVar "v") (.eLit (.rat (QRat.ofInt 100)))))
 
 def doubleShotHandler : ExtExpr :=
-  .eHandle askProg "ask" "x" "k"
+  .eHandle
+    (.ePerform "ask" (.eLit (.rat (QRat.ofInt 5))) "r" (.eVar "r"))
+    "ask" "x" "k"
     (.eLet "first" (.eApp (.eVar "k") (.eVar "x"))
       (.eApp (.eVar "k") (.eVar "x")))
     none
 
 theorem oneshot_resume_succeeds_and_doubleshot_rejected :
-    (evalExt 10 emptyW ExtState.empty [] oneShotHandler).1 =
-      .ok (.data (.rat (QRat.add (QRat.add (QRat.ofInt 5) (QRat.ofInt 10)) (QRat.ofInt 1)))) ∧
+    (evalExt 20 emptyW ExtState.empty [] deepMultiHandler).1 =
+      .ok (.data (.rat
+        (QRat.add
+          (QRat.add
+            (QRat.add (QRat.ofInt 5) (QRat.ofInt 10))
+            (QRat.add (QRat.ofInt 7) (QRat.ofInt 10)))
+          (QRat.ofInt 100)))) ∧
     (evalExt 10 emptyW ExtState.empty [] doubleShotHandler).1 =
       .err "linear-continuation-reused" := by
   exact ⟨rfl, rfl⟩
 
--- Control 2: Recursive `eLetRec` computes `countdown(3) = 0`!
-def countdownProg : ExtExpr :=
-  .eLetRec "loop" "n"
-    (.eIf (.eEq (.eVar "n") (.eLit (.rat (QRat.ofInt 0))))
-      (.eLit (.rat (QRat.ofInt 0)))
-      (.eApp (.eVar "loop") (.eAddInt (.eVar "n") (.eLit (.rat (QRat.ofInt (-1)))))))
-    (.eApp (.eVar "loop") (.eLit (.rat (QRat.ofInt 3))))
+-- Control 2: Mutual recursive `eLetRec` (`isEven` / `isOdd`)!
+def evenOddFns : List (String × String × ExtExpr) :=
+  [ ("isEven", "n",
+      .eIf (.eEq (.eVar "n") (.eLit (.rat (QRat.ofInt 0))))
+        (.eLit (.bool true))
+        (.eApp (.eVar "isOdd") (.eAddInt (.eVar "n") (.eLit (.rat (QRat.ofInt (-1))))))),
+    ("isOdd", "n",
+      .eIf (.eEq (.eVar "n") (.eLit (.rat (QRat.ofInt 0))))
+        (.eLit (.bool false))
+        (.eApp (.eVar "isEven") (.eAddInt (.eVar "n") (.eLit (.rat (QRat.ofInt (-1))))))) ]
 
-theorem letrec_countdown_terminates :
-    (evalExt 30 emptyW ExtState.empty [] countdownProg).1 = .ok (.data (.rat (QRat.ofInt 0))) := rfl
+theorem letrec_mutual_even_odd_terminates :
+    (evalExt 30 emptyW ExtState.empty [] (.eLetRec evenOddFns (.eApp (.eVar "isEven") (.eLit (.rat (QRat.ofInt 4)))))).1 =
+      .ok (.data (.bool true)) ∧
+    (evalExt 30 emptyW ExtState.empty [] (.eLetRec evenOddFns (.eApp (.eVar "isOdd") (.eLit (.rat (QRat.ofInt 4)))))).1 =
+      .ok (.data (.bool false)) ∧
+    (evalExt 30 emptyW ExtState.empty [] (.eLetRec evenOddFns (.eApp (.eVar "isOdd") (.eLit (.rat (QRat.ofInt 3)))))).1 =
+      .ok (.data (.bool true)) :=
+  ⟨rfl, rfl, rfl⟩
 
 -- Control 3: Non-linear duplicate-variable pattern `Pair(x, x)` + `when` guard fallthrough!
 def dupVarMatch (a b : Int) : ExtExpr :=
@@ -458,6 +611,7 @@ theorem handle_return_clause_transforms_result :
 
 end Controls
 
+#print axioms evalValEq_obj_key_order_invariant
 #print axioms evalExt_zero_fuel
 #print axioms evalExt_deterministic
 #print axioms evalExt_catch_preserves_steering
@@ -469,7 +623,7 @@ end Controls
 #print axioms evalExt_thunk_memo_once
 #print axioms evalExt_thunk_error_not_memoized
 #print axioms Controls.oneshot_resume_succeeds_and_doubleshot_rejected
-#print axioms Controls.letrec_countdown_terminates
+#print axioms Controls.letrec_mutual_even_odd_terminates
 #print axioms Controls.nonlinear_pattern_and_guard_fallthrough
 #print axioms Controls.handle_return_clause_transforms_result
 

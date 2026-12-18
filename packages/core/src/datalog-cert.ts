@@ -510,6 +510,9 @@ const verifyGroundRuleAgainstDb = (
   return false;
 };
 
+const groundRuleSignature = (gr: GroundRuleInstance): string =>
+  `${gr.ruleId}|${gr.head}|${[...gr.posBody].sort().join(",")}|${[...gr.negBody].sort().join(",")}`;
+
 /** Independently verifies a `LogicWorld` against actual DB base facts, schemas, and rules. */
 export const verifyWfsWorld = (
   rules: readonly DatalogRule[],
@@ -535,7 +538,37 @@ export const verifyWfsWorld = (
       return false;
     }
   }
-  return world.groundRules.every((gr) =>
-    verifyGroundRuleAgainstDb(gr, rules, schemas, snap, valToTerm)
-  );
+  const univ = new Set(world.universe);
+  for (const k of activeBaseKeys) {
+    if (!univ.has(k)) {
+      return false;
+    }
+  }
+  for (const k of snap.atomsByKey.keys()) {
+    if (!univ.has(k)) {
+      return false;
+    }
+  }
+  const worldRuleSigs = new Set<string>();
+  for (const gr of world.groundRules) {
+    if (
+      !(
+        univ.has(gr.head) &&
+        gr.posBody.every((p) => univ.has(p)) &&
+        gr.negBody.every((n) => univ.has(n))
+      )
+    ) {
+      return false;
+    }
+    if (!verifyGroundRuleAgainstDb(gr, rules, schemas, snap, valToTerm)) {
+      return false;
+    }
+    worldRuleSigs.add(groundRuleSignature(gr));
+  }
+  for (const expected of snap.groundedByKey.values()) {
+    if (!worldRuleSigs.has(groundRuleSignature(expected))) {
+      return false;
+    }
+  }
+  return true;
 };

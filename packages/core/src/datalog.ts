@@ -100,6 +100,7 @@ export class DatalogEngine {
   private nextSkolemId = 1;
   private readonly skolemTerms = new Map<number, FTerm>();
   private readonly skolemVals = new Map<number, Val>();
+  maxBaseFacts: number | undefined;
   version = 0;
 
   declareRelation(name: string, cols: readonly Schema[]): void {
@@ -120,9 +121,24 @@ export class DatalogEngine {
       };
     }
     const k = atomKey(rel, args);
-    this.atomTable.set(k, { rel, args });
     const map = this.baseFacts as Map<string, bigint>;
-    const nextW = (map.get(k) ?? 0n) + weight;
+    const prevW = map.get(k) ?? 0n;
+    const nextW = prevW + weight;
+    if (this.maxBaseFacts !== undefined && prevW <= 0n && nextW > 0n) {
+      let activeCount = 0;
+      for (const w of map.values()) {
+        if (w > 0n) {
+          activeCount += 1;
+        }
+      }
+      if (activeCount >= this.maxBaseFacts) {
+        return {
+          tag: "err",
+          error: `Database fact count (${activeCount + 1}) exceeds configured maxFacts limit (${this.maxBaseFacts}).`,
+        };
+      }
+    }
+    this.atomTable.set(k, { rel, args });
     if (nextW === 0n) {
       map.delete(k);
     } else {
@@ -189,6 +205,7 @@ export class DatalogEngine {
     for (const [id, val] of this.skolemVals) {
       copy.skolemVals.set(id, val);
     }
+    copy.maxBaseFacts = this.maxBaseFacts;
     copy.version = this.version;
     return copy;
   }

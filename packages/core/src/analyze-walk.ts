@@ -305,8 +305,26 @@ export const walkExpr = (
         }
         for (let i = 0; i < binds.length; i++) {
           const pair = binds[i];
-          if (Array.isArray(pair) && typeof pair[0] === "string") {
-            visit(pair[1] as JsonExpr, [...path, 1, i, 1], nextScope);
+          if (
+            Array.isArray(pair) &&
+            pair.length === 2 &&
+            typeof pair[0] === "string"
+          ) {
+            const rhs = pair[1];
+            if (
+              !Array.isArray(rhs) ||
+              rhs.length !== 3 ||
+              rhs[0] !== "fn" ||
+              !Array.isArray(rhs[1])
+            ) {
+              pushDiag(
+                ctx,
+                "invalid-letrec-rhs",
+                `letrec binding "${pair[0]}" must be a ["fn", [params...], body] literal`,
+                [...path, 1, i, 1]
+              );
+            }
+            visit(rhs as JsonExpr, [...path, 1, i, 1], nextScope);
           }
         }
       } else {
@@ -318,8 +336,17 @@ export const walkExpr = (
           pointer
         );
       }
-      for (let i = 2; i < expr.length; i++) {
-        visit(expr[i] as JsonExpr, [...path, i], nextScope);
+      if (expr.length !== 3) {
+        pushDiag(
+          ctx,
+          "invalid-letrec-arity",
+          'letrec expects ["letrec", bindings, body]',
+          path,
+          pointer
+        );
+      }
+      if (expr[2] !== undefined) {
+        visit(expr[2] as JsonExpr, [...path, 2], nextScope);
       }
       return sfNode(head, path, pointer, tier, children);
     }
@@ -372,6 +399,13 @@ export const walkExpr = (
             guard.length === 2
           ) {
             visit(guard[1] as JsonExpr, [...path, i, 1, 1], armScope);
+          } else {
+            pushDiag(
+              ctx,
+              "invalid-match-guard",
+              'match guard must be ["when", predicate]',
+              [...path, i, 1]
+            );
           }
           visit(arm[2] as JsonExpr, [...path, i, 2], armScope);
         }

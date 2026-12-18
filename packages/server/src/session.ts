@@ -56,6 +56,7 @@ import {
   type SessionCommitReceipt,
   type SessionProgramSchemaOptions,
   unknownBranchError,
+  validateScopeDomain,
   type WatchDelta,
   type WatchSubscription,
 } from "./session-helpers.ts";
@@ -113,19 +114,21 @@ export class LionRuntimeSession {
   private writeChain: Promise<unknown> = Promise.resolve();
 
   private constructor(params: {
-    readonly authToken?: string;
-    readonly bindings?: Readonly<Record<string, RuntimeVal>>;
-    readonly capabilities?: CapInterface;
+    readonly authToken?: string | undefined;
+    readonly bindings?: Readonly<Record<string, RuntimeVal>> | undefined;
+    readonly capabilities?: CapInterface | undefined;
     readonly distributedStore: DistributedStore;
-    readonly enableEpochListChanged?: boolean;
+    readonly enableEpochListChanged?: boolean | undefined;
     readonly fuelBudget: number;
-    readonly initialToolState?: string;
-    readonly maxDurationMs?: number;
-    readonly maxFacts?: number;
+    readonly initialToolState?: string | undefined;
+    readonly maxDurationMs?: number | undefined;
+    readonly maxFacts?: number | undefined;
     readonly readOnly: boolean;
     readonly replica: boolean;
-    readonly scopeDomain?: string;
-    readonly toolInterfaceStates?: Readonly<Record<string, readonly string[]>>;
+    readonly scopeDomain?: string | undefined;
+    readonly toolInterfaceStates?:
+      | Readonly<Record<string, readonly string[]>>
+      | undefined;
   }) {
     this.authToken = params.authToken;
     this.bindings = params.bindings;
@@ -159,44 +162,40 @@ export class LionRuntimeSession {
   static async create(
     options: LionMcpOptions = {}
   ): Promise<LionRuntimeSession> {
+    const scopeDomain = validateScopeDomain(options.scopeDomain);
+    const storePrefix =
+      options.prefix ??
+      (scopeDomain === undefined
+        ? undefined
+        : `scopes/${encodeURIComponent(scopeDomain)}/`);
     const distributedStore =
       options.distributedStore ??
       openDistributedStore(options.objectStore ?? new MemoryObjectStore(), {
-        ...(options.prefix === undefined ? {} : { prefix: options.prefix }),
+        ...(storePrefix === undefined ? {} : { prefix: storePrefix }),
       });
     const session = new LionRuntimeSession({
-      ...(options.authToken === undefined
-        ? {}
-        : { authToken: options.authToken }),
-      ...(options.bindings === undefined ? {} : { bindings: options.bindings }),
-      ...(options.capabilities === undefined
-        ? {}
-        : { capabilities: options.capabilities }),
+      authToken: options.authToken,
+      bindings: options.bindings,
+      capabilities: options.capabilities,
       distributedStore,
-      ...(options.enableEpochListChanged === undefined
-        ? {}
-        : { enableEpochListChanged: options.enableEpochListChanged }),
+      enableEpochListChanged: options.enableEpochListChanged,
       fuelBudget: Math.max(
         1,
         Math.floor(options.fuelBudget ?? DEFAULT_FUEL_BUDGET)
       ),
-      ...(options.initialToolState === undefined
-        ? {}
-        : { initialToolState: options.initialToolState }),
-      ...(options.maxDurationMs === undefined
-        ? {}
-        : { maxDurationMs: options.maxDurationMs }),
-      ...(options.maxFacts === undefined ? {} : { maxFacts: options.maxFacts }),
+      initialToolState: options.initialToolState,
+      maxDurationMs: options.maxDurationMs,
+      maxFacts: options.maxFacts,
       readOnly: options.readOnly === true,
       replica: options.replica === true,
-      ...(options.scopeDomain === undefined
-        ? {}
-        : { scopeDomain: options.scopeDomain }),
-      ...(options.toolInterfaceStates === undefined
-        ? {}
-        : { toolInterfaceStates: options.toolInterfaceStates }),
+      scopeDomain,
+      toolInterfaceStates: options.toolInterfaceStates,
     });
-    await hydrateSessionBranches(session.distributedStore, session.branchMap);
+    await hydrateSessionBranches(
+      session.distributedStore,
+      session.branchMap,
+      session.scopeDomain
+    );
     return session;
   }
 

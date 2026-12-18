@@ -174,6 +174,13 @@ export const outcomeToApiError = (
         tag: "EvalError",
       });
     case "err":
+      if (FACT_LIMIT_ERR_RE.test(outcome.error)) {
+        return new ApiError({
+          code: "rate_limited",
+          message: outcome.error,
+          tag: "ResourceLimitError",
+        });
+      }
       return new ApiError({
         code: "bad_request",
         message: outcome.error,
@@ -390,6 +397,90 @@ export const durationExceededError = (
     message: `Evaluation exceeded cooperative duration limit of ${String(maxDurationMs)}ms.`,
     tag: "ResourceLimitError",
   });
+
+const FACT_LIMIT_ERR_RE = /exceeds configured maxFacts limit/;
+const SCOPE_DOMAIN_RE = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/;
+
+export const validateScopeDomain = (
+  scopeDomain: string | undefined
+): string | undefined => {
+  if (scopeDomain === undefined) {
+    return undefined;
+  }
+  if (!SCOPE_DOMAIN_RE.test(scopeDomain) || scopeDomain.includes("..")) {
+    throw new ApiError({
+      code: "bad_request",
+      details: { scopeDomain },
+      message: `Invalid scopeDomain "${scopeDomain}": expected 1-128 chars matching [A-Za-z0-9][A-Za-z0-9._:/-]* without "..".`,
+      tag: "ValidationError",
+    });
+  }
+  return scopeDomain;
+};
+
+export const resolveScopedMetadata = (
+  scopeDomain: string | undefined,
+  meta: Readonly<Record<string, unknown>> | undefined
+): Readonly<Record<string, unknown>> | undefined => {
+  if (scopeDomain === undefined) {
+    return meta;
+  }
+  if (meta?.scopeDomain !== undefined && meta.scopeDomain !== scopeDomain) {
+    throw new ApiError({
+      code: "forbidden",
+      details: { actual: meta.scopeDomain, expected: scopeDomain },
+      message: `Commit metadata scopeDomain "${String(meta.scopeDomain)}" does not match session scopeDomain "${scopeDomain}".`,
+      tag: "PermissionError",
+    });
+  }
+  return { ...(meta ?? {}), scopeDomain };
+};
+
+export const assertCommitScopeDomain = (
+  scopeDomain: string | undefined,
+  commit:
+    | {
+        readonly commitId: string;
+        readonly metadata?: Readonly<Record<string, unknown>>;
+      }
+    | undefined
+): void => {
+  if (scopeDomain === undefined || commit === undefined) {
+    return;
+  }
+  const commitScope = commit.metadata?.scopeDomain;
+  if (commitScope !== undefined && commitScope !== scopeDomain) {
+    throw new ApiError({
+      code: "forbidden",
+      details: {
+        actual: commitScope,
+        commitId: commit.commitId,
+        expected: scopeDomain,
+      },
+      message: `Commit "${commit.commitId}" belongs to scopeDomain "${String(commitScope)}", not "${scopeDomain}".`,
+      tag: "PermissionError",
+    });
+  }
+};
+
+export const mapFactBudgetError = (
+  err: unknown,
+  maxFacts: number | undefined
+): unknown => {
+  if (err instanceof ApiError) {
+    return err;
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  if (maxFacts !== undefined && FACT_LIMIT_ERR_RE.test(msg)) {
+    return new ApiError({
+      code: "rate_limited",
+      details: { maxFacts },
+      message: msg,
+      tag: "ResourceLimitError",
+    });
+  }
+  return err;
+};
 
 export const assertWithinFactBudget = (
   db: DatalogEngine,

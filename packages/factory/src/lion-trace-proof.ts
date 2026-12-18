@@ -4,9 +4,9 @@
  *
  * Non-tautological safety invariant: `prop` contains ONLY state digests whose concrete
  * step satisfies strict temporal ordering, revision binding, per-state Factory safety
- * invariants, and exact state-machine transition rules (plus pinned policy replay when
- * `spec.policy` is bound to `revision`). Any violating step is excluded from `prop`,
- * causing `checkSafety` and `verifyProof` to reject the trace as unsafe.
+ * invariants, and exact pinned policy replay (`spec.policy` bound to `revision`). Any
+ * missing policy, unpinned policy, or violating step is excluded from `prop`, causing
+ * `checkSafety` and `verifyProof` to reject the trace as unsafe.
  */
 
 import {
@@ -44,7 +44,7 @@ export interface TraceProofCertificate {
   readonly matchedActions: readonly string[];
   readonly revision: string;
   readonly spec: {
-    readonly policy?: TracePolicySpec;
+    readonly policy: TracePolicySpec;
     readonly trace: readonly ["quote", readonly unknown[]];
   };
   readonly stateDigests: readonly string[];
@@ -283,98 +283,14 @@ const replayPolicyTransition = (
     : null;
 };
 
-const checkGenericTransition = (
-  prior: ConcreteTaskState | undefined,
-  cur: ConcreteTaskState,
-  event: NonNullable<ConcreteTraceEnvelope["event"]>
-): boolean => {
-  switch (event.action) {
-    case "init":
-      return (
-        prior === undefined &&
-        cur.stage === "triage" &&
-        cur.retries === 0 &&
-        cur.status === "running" &&
-        !cur.gateApproved &&
-        !cur.reviewPassed
-      );
-    case "open_gate":
-      return (
-        prior !== undefined &&
-        prior.status === "running" &&
-        prior.gateRequired &&
-        !prior.gateApproved &&
-        cur.status === "waiting_gate"
-      );
-    case "approve_gate":
-      if (
-        !prior ||
-        prior.status !== "waiting_gate" ||
-        !prior.gateRequired ||
-        event.headSha !== prior.headSha
-      ) {
-        return false;
-      }
-      if (event.decision === "approved") {
-        return (
-          cur.gateApproved &&
-          cur.status === "running" &&
-          cur.retries === prior.retries
-        );
-      }
-      return (
-        event.decision === "revise" &&
-        !cur.gateApproved &&
-        cur.retries === prior.retries + 1
-      );
-    case "record_review":
-      return (
-        prior !== undefined &&
-        prior.status === "running" &&
-        (!prior.gateRequired || prior.gateApproved) &&
-        event.headSha === prior.headSha &&
-        typeof event.verdict === "string" &&
-        VALID_VERDICTS.has(event.verdict)
-      );
-    case "dispatch_stage":
-      return (
-        prior !== undefined &&
-        prior.status === "running" &&
-        (!prior.gateRequired || prior.gateApproved) &&
-        prior.stage !== "handoff" &&
-        typeof event.result === "string" &&
-        VALID_RESULTS.has(event.result)
-      );
-    case "emit_handoff":
-      return (
-        prior !== undefined &&
-        prior.status === "running" &&
-        prior.stage === "handoff" &&
-        prior.reviewPassed &&
-        (!prior.gateRequired || prior.gateApproved) &&
-        cur.status === "completed"
-      );
-    case "retry_reset":
-      return (
-        prior !== undefined &&
-        prior.status === "failed" &&
-        cur.status === "running" &&
-        cur.retries === 0 &&
-        !cur.gateApproved
-      );
-    default:
-      return false;
-  }
-};
-
-/** Evaluates non-tautological Factory safety + transition conformance for every trace step. */
+/** Evaluates non-tautological Factory safety + pinned policy transition conformance for every trace step. */
 const evaluateTraceSafety = (
   concrete: readonly { readonly action?: string; readonly state?: unknown }[],
   matchedActions: readonly string[],
   revision: string,
   policy?: TracePolicySpec
 ): readonly boolean[] => {
-  if (policy !== undefined && !isValidPolicySpec(policy, revision)) {
+  if (policy === undefined || !isValidPolicySpec(policy, revision)) {
     return concrete.map(() => false);
   }
   const taskStates = new Map<string, ConcreteTaskState>();
@@ -419,16 +335,10 @@ const evaluateTraceSafety = (
       continue;
     }
     const prior = taskStates.get(env.taskId as string);
+    const expected = replayPolicyTransition(policy, prior, ev);
     const stepOk =
-      policy === undefined
-        ? checkGenericTransition(prior, curState, ev)
-        : (() => {
-            const expected = replayPolicyTransition(policy, prior, ev);
-            return (
-              expected !== null &&
-              canonicalSortedJson(expected) === canonicalSortedJson(curState)
-            );
-          })();
+      expected !== null &&
+      canonicalSortedJson(expected) === canonicalSortedJson(curState);
     if (stepOk) {
       prevSeq = env.seq as number;
       taskStates.set(env.taskId as string, curState);
@@ -498,6 +408,7 @@ export const buildTraceProof = (params: {
   readonly revision: string;
 }): TraceProofCertificate | null => {
   if (
+    params.policy === undefined ||
     params.concrete.length < 2 ||
     params.matchedActions.length !== params.concrete.length - 1
   ) {
@@ -528,7 +439,7 @@ export const buildTraceProof = (params: {
     matchedActions: [...params.matchedActions],
     revision: params.revision,
     spec: {
-      ...(params.policy === undefined ? {} : { policy: params.policy }),
+      policy: params.policy,
       trace: ["quote", params.concrete],
     },
     stateDigests,
@@ -550,6 +461,7 @@ export const verifyTraceProof = (proof: unknown): boolean => {
     !Array.isArray(p.stateDigests) ||
     !p.stateDigests.every((d) => typeof d === "string") ||
     !p.spec ||
+    p.spec.policy === undefined ||
     !Array.isArray(p.spec.trace) ||
     p.spec.trace[0] !== "quote" ||
     !Array.isArray(p.spec.trace[1]) ||

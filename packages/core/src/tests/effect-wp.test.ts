@@ -786,4 +786,251 @@ describe("Lion S-expression `prove wp` / `prove refine` / `verify` integration",
     },
     { arbitrary: { runs: 15 } }
   );
+
+  it.prop(
+    "Adversarial regressions: integer-domain fractional rejection, recCall scope/undeclared stateVar, refinement error/state/mode soundness, reserved names",
+    { n: posInt, val: posInt },
+    ({ n, val }) => {
+      // 1. Blocker 1: fractional recCall(n * 1/2) under domain:"int" MUST NEVER certify false postcondition or divergence!
+      const halfExpr: WpExpr = { terms: { n: rat(1n, 2n) } };
+      const fracFalseProg: WpStmt = {
+        tag: "if",
+        cond: le(v("n"), lit(0)),
+        thenBranch: { tag: "ret", expr: lit(0) },
+        elseBranch: {
+          tag: "if",
+          cond: ge(v("n"), lit(1)),
+          thenBranch: {
+            tag: "recCall",
+            arg: halfExpr,
+            bind: "r",
+            body: { tag: "ret", expr: v("r") },
+          },
+          elseBranch: { tag: "ret", expr: lit(999) },
+        },
+      };
+      const fracFalseRes = verifyEffectWp({
+        domain: "int",
+        mode: "partial",
+        inputVar: "n",
+        stateVars: [],
+        pre: [ge(v("n"), lit(0))],
+        post: [eq(v("result"), lit(0))],
+        program: fracFalseProg,
+      });
+      expect(fracFalseRes.status).toBe("unknown");
+      // Runtime confirms 999 is reachable from integer n = 1 via 1/2!
+      expect(
+        runEffectFuel(fracFalseProg, {}, 10, {
+          inputVar: "n",
+          inputVal: rat(1n),
+        }).outcome
+      ).toEqual({ tag: "ok", value: rat(999n) });
+
+      // Fractional diverging recursion under mode:"must" MUST return unknown (never proved!)
+      const fracDivProg: WpStmt = {
+        tag: "if",
+        cond: le(v("n"), lit(0)),
+        thenBranch: { tag: "ret", expr: lit(0) },
+        elseBranch: {
+          tag: "recCall",
+          arg: halfExpr,
+          bind: "r",
+          body: { tag: "ret", expr: v("r") },
+        },
+      };
+      expect(
+        verifyEffectWp({
+          domain: "int",
+          mode: "must",
+          inputVar: "n",
+          stateVars: [],
+          pre: [ge(v("n"), lit(0))],
+          post: [eq(v("result"), lit(0))],
+          ranking: v("n"),
+          program: fracDivProg,
+        }).status
+      ).toBe("unknown");
+
+      // Fractional put & ranking under domain:"int" MUST return unknown
+      expect(
+        verifyEffectWp({
+          domain: "int",
+          stateVars: ["x"],
+          pre: [ge(v("x"), lit(0))],
+          post: [ge(v("result"), lit(0))],
+          program: {
+            tag: "put",
+            stateVar: "x",
+            expr: { terms: { x: rat(1n, 2n) } },
+            body: {
+              tag: "get",
+              stateVar: "x",
+              bind: "r",
+              body: { tag: "ret", expr: v("r") },
+            },
+          },
+        }).status
+      ).toBe("unknown");
+
+      // 2. Blocker 2a: caller local `let x = 100` shadowing stateVar `x` MUST NOT leak into recCall precondition!
+      const shadowProg: WpStmt = {
+        tag: "if",
+        cond: le(v("n"), lit(0)),
+        thenBranch: {
+          tag: "get",
+          stateVar: "x",
+          bind: "v",
+          body: { tag: "ret", expr: v("v") },
+        },
+        elseBranch: {
+          tag: "let",
+          name: "x",
+          expr: lit(100),
+          body: {
+            tag: "recCall",
+            arg: v("n", 1, -1),
+            bind: "r",
+            body: { tag: "ret", expr: v("r") },
+          },
+        },
+      };
+      const shadowRes = verifyEffectWp({
+        domain: "int",
+        mode: "partial",
+        inputVar: "n",
+        stateVars: ["x"],
+        pre: [ge(v("n"), lit(0)), ge(v("x"), lit(0))],
+        post: [ge(v("result"), lit(10))],
+        program: shadowProg,
+      });
+      expect(shadowRes.status).toBe("counterexample");
+      expect(
+        runEffectFuel(shadowProg, { x: rat(0n) }, 10, {
+          inputVar: "n",
+          inputVal: rat(1n),
+        }).outcome
+      ).toEqual({ tag: "ok", value: rat(0n) });
+
+      // 3. Blocker 2b: undeclared stateVar in put/get/assuming/specHole.modifies MUST be rejected as unknown!
+      const undeclProg: WpStmt = {
+        tag: "put",
+        stateVar: "y",
+        expr: lit(val + 1),
+        body: {
+          tag: "get",
+          stateVar: "y",
+          bind: "r",
+          body: { tag: "ret", expr: v("r") },
+        },
+      };
+      expect(
+        verifyEffectWp({
+          domain: "int",
+          stateVars: ["x"],
+          pre: [ge(v("x"), lit(0))],
+          post: [eq(v("result"), lit(1))],
+          program: undeclProg,
+        }).status
+      ).toBe("unknown");
+
+      // 4. Risk 5: reserved stateVar names (`result`, `x@0`) and `inputVar ∈ stateVars` rejected!
+      expect(
+        verifyEffectWp({
+          domain: "int",
+          stateVars: ["result"],
+          pre: [],
+          post: [],
+          program: { tag: "ret", expr: lit(0) },
+        }).status
+      ).toBe("unknown");
+      expect(
+        verifyEffectWp({
+          domain: "int",
+          inputVar: "x",
+          stateVars: ["x"],
+          pre: [],
+          post: [],
+          program: { tag: "ret", expr: lit(0) },
+        }).status
+      ).toBe("unknown");
+
+      // 5. Blocker 3: checkEffectRefinement MUST check error tags, err final states, equivalence:false, and mode!
+      const errA: WpStmt = {
+        tag: "put",
+        stateVar: "x",
+        expr: lit(val),
+        body: { tag: "raise", error: "A" },
+      };
+      const errB: WpStmt = {
+        tag: "put",
+        stateVar: "x",
+        expr: lit(val + 10),
+        body: { tag: "raise", error: "B" },
+      };
+      const errASameTagDiffState: WpStmt = {
+        tag: "put",
+        stateVar: "x",
+        expr: lit(val + 10),
+        body: { tag: "raise", error: "A" },
+      };
+      expect(
+        checkEffectRefinement({
+          domain: "int",
+          equivalence: true,
+          pre: [],
+          progA: errA,
+          progB: errB,
+          stateVars: ["x"],
+        }).status
+      ).toBe("counterexample");
+      expect(
+        checkEffectRefinement({
+          domain: "int",
+          equivalence: true,
+          pre: [],
+          progA: errA,
+          progB: errASameTagDiffState,
+          stateVars: ["x"],
+        }).status
+      ).toBe("counterexample");
+
+      // `raise` MUST NEVER refine `ret` even under `equivalence: false` and `mode: "partial"`!
+      expect(
+        checkEffectRefinement({
+          domain: "int",
+          equivalence: false,
+          mode: "partial",
+          pre: [],
+          progA: { tag: "raise", error: "boom" },
+          progB: { tag: "ret", expr: lit(val) },
+          stateVars: [],
+        }).status
+      ).toBe("counterexample");
+
+      // `outOfFuel` refines `ret` ONLY under `equivalence: false` + `mode: "partial"`, NEVER under `mode: "must"`!
+      expect(
+        checkEffectRefinement({
+          domain: "int",
+          equivalence: false,
+          mode: "must",
+          pre: [],
+          progA: { tag: "steer", kind: "outOfFuel" },
+          progB: { tag: "ret", expr: lit(n) },
+          stateVars: [],
+        }).status
+      ).toBe("counterexample");
+      const partialOom = checkEffectRefinement({
+        domain: "int",
+        equivalence: false,
+        mode: "partial",
+        pre: [],
+        progA: { tag: "steer", kind: "outOfFuel" },
+        progB: { tag: "ret", expr: lit(n) },
+        stateVars: [],
+      });
+      expect(partialOom.status).toBe("proved");
+    },
+    { arbitrary: { runs: 15 } }
+  );
 });

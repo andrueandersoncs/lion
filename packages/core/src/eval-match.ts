@@ -53,6 +53,7 @@ export type MFrame =
   | {
       readonly tag: "thunk_exit";
       readonly activeState: KernelState;
+      readonly alreadyForced?: boolean;
       readonly prevCaps: CapInterface;
       readonly thunk: LazyThunk;
     };
@@ -239,7 +240,7 @@ const unwindThunkFrames = (slice: readonly MFrame[]): void => {
     const f = slice[i] as MFrame;
     if (f.tag === "thunk_exit") {
       f.activeState.caps = f.prevCaps;
-      if (f.thunk.state.tag === "forcing") {
+      if (!f.alreadyForced && f.thunk.state.tag === "forcing") {
         f.thunk.state = { tag: "unforced" };
       }
     }
@@ -382,6 +383,7 @@ export const drainMComp = (
       continue;
     }
     if (cur.tag === "reinstall") {
+      const pushedBase = frames.length;
       let cycleHit = false;
       const reentered: Extract<MFrame, { tag: "thunk_exit" }>[] = [];
       for (const f of cur.captured) {
@@ -391,11 +393,15 @@ export const drainMComp = (
             break;
           }
           const savedCaps = f.activeState.caps;
-          f.thunk.state = { tag: "forcing" };
+          const alreadyForced = f.thunk.state.tag === "forced";
+          if (!alreadyForced) {
+            f.thunk.state = { tag: "forcing" };
+          }
           f.activeState.caps = attenuate(savedCaps, f.thunk.ownerCaps.allowed);
           const nextFrame: Extract<MFrame, { tag: "thunk_exit" }> = {
             tag: "thunk_exit",
             activeState: f.activeState,
+            alreadyForced,
             prevCaps: savedCaps,
             thunk: f.thunk,
           };
@@ -407,7 +413,7 @@ export const drainMComp = (
       }
       if (cycleHit) {
         unwindThunkFrames(reentered);
-        frames.length -= cur.captured.length;
+        frames.length = pushedBase;
         cur = mDone(err("Thunk cycle detected"));
         continue;
       }
@@ -431,13 +437,15 @@ export const drainMComp = (
           cur = evalFn(frame.returnClause.body, rEnv, frame.state);
         } else if (frame.tag === "thunk_exit") {
           frame.activeState.caps = frame.prevCaps;
-          if (frame.activeState.isSpeculative) {
-            frame.thunk.state = { tag: "unforced" };
-          } else {
-            frame.thunk.state = {
-              tag: "forced",
-              value: cur.outcome.value as RuntimeVal,
-            };
+          if (!frame.alreadyForced) {
+            if (frame.activeState.isSpeculative) {
+              frame.thunk.state = { tag: "unforced" };
+            } else if (frame.thunk.state.tag === "forcing") {
+              frame.thunk.state = {
+                tag: "forced",
+                value: cur.outcome.value as RuntimeVal,
+              };
+            }
           }
         }
         continue;
@@ -445,7 +453,9 @@ export const drainMComp = (
       if (cur.outcome.tag === "err") {
         if (frame.tag === "thunk_exit") {
           frame.activeState.caps = frame.prevCaps;
-          frame.thunk.state = { tag: "unforced" };
+          if (!frame.alreadyForced && frame.thunk.state.tag === "forcing") {
+            frame.thunk.state = { tag: "unforced" };
+          }
         } else if (frame.tag === "catch") {
           cur = frame.h(cur.outcome.error);
         }
@@ -454,7 +464,9 @@ export const drainMComp = (
       // Steering signals (`wait`/`outOfFuel`/`blocked`) are strictly uncatchable.
       if (frame.tag === "thunk_exit") {
         frame.activeState.caps = frame.prevCaps;
-        frame.thunk.state = { tag: "unforced" };
+        if (!frame.alreadyForced && frame.thunk.state.tag === "forcing") {
+          frame.thunk.state = { tag: "unforced" };
+        }
       }
       unwindThunkFrames(frames);
       return {

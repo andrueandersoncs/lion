@@ -1045,6 +1045,80 @@ theorem dpllT_euf_lemma_valid {D : Type} (varEq : Nat → FTerm × FTerm)
       cases h0 : σ v <;> simp [h0] at hvFalse ⊢
     exact (hCon v).mp hvTrue
 
+-- Theory-Lemma Instantiation C: Integer Linear Arithmetic (`checkFarkasSplitRat` / `linSplit`) conflict clause.
+theorem dpllT_farkasSplit_lemma_valid (varIneq : Nat → RatLinIneq)
+    (conflict : List Lit) (cert : RatFarkasSplitCert)
+    (hCheck : checkFarkasSplitRat (conflict.map (litToRatIneq varIneq)) cert = true) :
+    TheoryValid
+      (fun (x : Nat → Int) v => SatRatIneq (intValToRat x) (varIneq v))
+      (conflict.map negLit) := by
+  intro x σ hCon
+  cases hcl : evalClause σ (conflict.map negLit) with
+  | true => rfl
+  | false =>
+    exfalso
+    apply checkFarkasSplitRat_sound cert _ hCheck x
+    intro q hq
+    rcases List.mem_map.mp hq with ⟨l, hlMem, rfl⟩
+    have hlNegFalse : evalLit σ (negLit l) = false := by
+      cases he : evalLit σ (negLit l) with
+      | false => rfl
+      | true =>
+        have hSat : evalClause σ (conflict.map negLit) = true := by
+          unfold evalClause
+          exact List.any_eq_true.mpr ⟨negLit l, List.mem_map.mpr ⟨l, hlMem, rfl⟩, he⟩
+        rw [hcl] at hSat; cases hSat
+    have hlTrue : evalLit σ l = true := by
+      rw [evalLit_neg] at hlNegFalse
+      cases h0 : evalLit σ l <;> simp [h0] at hlNegFalse ⊢
+    have hHold := (evalLit_iff_theory hCon l).mp hlTrue
+    unfold litToRatIneq
+    cases hp : l.2 with
+    | true => simp only [hp, ↓reduceIte] at hHold ⊢; exact hHold
+    | false =>
+      simp only [hp, Bool.false_eq_true, ↓reduceIte] at hHold ⊢
+      exact (not_satRatIneq_iff_neg (intValToRat x) (varIneq l.1)).mp hHold
+
+-- Theory-Lemma Instantiation D: ChaseEUF positive equality propagation (`congEq`) clause
+-- `¬(e_1) ∨ ... ∨ ¬(e_k) ∨ (u = v)`, matching `@lionlang/core` `eval-prove-smt.ts` `congEq`.
+theorem dpllT_euf_eq_lemma_valid {D : Type} (varEq : Nat → FTerm × FTerm)
+    (eqVars : List Nat) (conclVar : Nat) (cert : CongCert)
+    (hCheck : checkCong (eqVars.map varEq) cert (varEq conclVar).1 (varEq conclVar).2 = true) :
+    TheoryValid
+      (fun (I : Interp D) v => evalTerm I (varEq v).1 = evalTerm I (varEq v).2)
+      ((conclVar, true) :: eqVars.map (fun v => (v, false))) := by
+  intro I σ hCon
+  cases hcl : evalClause σ ((conclVar, true) :: eqVars.map (fun v => (v, false))) with
+  | true => rfl
+  | false =>
+    exfalso
+    have hCong := checkCong_sound (eqVars.map varEq) cert (varEq conclVar).1 (varEq conclVar).2 hCheck
+    have hConclFalse : σ conclVar = false := by
+      cases hc : σ conclVar with
+      | false => rfl
+      | true =>
+        have hSat : evalClause σ ((conclVar, true) :: eqVars.map (fun v => (v, false))) = true := by
+          unfold evalClause
+          exact List.any_eq_true.mpr ⟨(conclVar, true), .head _, by simp [evalLit, hc]⟩
+        rw [hcl] at hSat; cases hSat
+    have hPremises : ∀ p, p ∈ eqVars.map varEq → evalTerm I p.1 = evalTerm I p.2 := by
+      intro p hp
+      rcases List.mem_map.mp hp with ⟨v, hvMem, rfl⟩
+      have hvTrue : σ v = true := by
+        cases hv : σ v with
+        | true => rfl
+        | false =>
+          have hSat : evalClause σ ((conclVar, true) :: eqVars.map (fun w => (w, false))) = true := by
+            unfold evalClause
+            exact List.any_eq_true.mpr
+              ⟨(v, false), .tail _ (List.mem_map.mpr ⟨v, hvMem, rfl⟩), by simp [evalLit, hv]⟩
+          rw [hcl] at hSat; cases hSat
+      exact (hCon v).mp hvTrue
+    have hEq := cong_sound I (eqVars.map varEq) hPremises hCong
+    have hShouldTrue := (hCon conclVar).mpr hEq
+    rw [hConclFalse] at hShouldTrue
+    cases hShouldTrue
+
 /-! ## 4. Executable O(k) `checkFinKInduction` Soundness -/
 
 def stepImage (fs : FinSys) (S : Nat → Bool) : Nat → Bool :=
@@ -1428,6 +1502,8 @@ end Controls
 #print axioms checkDpllT_sound
 #print axioms dpllT_farkas_lemma_valid
 #print axioms dpllT_euf_lemma_valid
+#print axioms dpllT_farkasSplit_lemma_valid
+#print axioms dpllT_euf_eq_lemma_valid
 #print axioms checkFinKInduction_sound
 #print axioms sf_ranking_liveness
 #print axioms ValidLasso.toRun

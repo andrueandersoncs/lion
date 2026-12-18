@@ -6,7 +6,6 @@
 
 import type http from "node:http";
 import {
-  createFuel,
   createKernel,
   DatalogEngine,
   HOST_INTERFACE,
@@ -22,7 +21,15 @@ import {
   tryHandleDisEventsSseStream,
 } from "./distributed-context.ts";
 import { type ErrorCode, mapErrorToApiError } from "./http-utils.ts";
-import { DEFAULT_FUEL_BUDGET, outcomeToApiError } from "./session-helpers.ts";
+import {
+  assertWithinFactBudget,
+  createSessionFuel,
+  DEFAULT_FUEL_BUDGET,
+  durationExceededError,
+  mapFactBudgetError,
+  outcomeToApiError,
+  resolveScopedMetadata,
+} from "./session-helpers.ts";
 import { liftWireExpr } from "./wire.ts";
 
 export type {
@@ -238,20 +245,30 @@ const stageDisCommitDb = async (
     staged = new DatalogEngine();
   }
   if (program === undefined) {
+    assertWithinFactBudget(staged, host.maxFacts);
     return staged;
   }
+  staged.maxBaseFacts = host.maxFacts;
   const seed = createKernel(
     host.bindings === undefined ? undefined : { bindings: host.bindings }
+  );
+  const bounded = createSessionFuel(
+    host.fuelBudget ?? DEFAULT_FUEL_BUDGET,
+    host.maxDurationMs
   );
   const state = new KernelState({
     caps: host.writeCaps ?? HOST_INTERFACE,
     db: staged,
-    fuel: createFuel(host.fuelBudget ?? DEFAULT_FUEL_BUDGET),
+    fuel: bounded.fuel,
   });
   const outcome = runEval(liftWireExpr(program), seed.env, state);
   if (outcome.tag !== "ok") {
+    if (outcome.tag === "outOfFuel" && bounded.didExceedDuration()) {
+      throw durationExceededError(host.maxDurationMs);
+    }
     throw outcomeToApiError(outcome);
   }
+  assertWithinFactBudget(staged, host.maxFacts);
   return staged;
 };
 
@@ -274,12 +291,13 @@ const handleDisCommitPost = (
         : typeof body.expectedParent === "string"
           ? body.expectedParent
           : undefined;
-    const metadata =
+    const rawMetadata =
       typeof body.metadata === "object" && body.metadata !== null
         ? (body.metadata as Readonly<Record<string, unknown>>)
         : typeof body.meta === "object" && body.meta !== null
           ? (body.meta as Readonly<Record<string, unknown>>)
           : undefined;
+    const metadata = resolveScopedMetadata(host.scopeDomain, rawMetadata);
     const stagedDb = await stageDisCommitDb(ctx, host, branch, body.program);
     const commit = await ctx.store.commit(branch, stagedDb, {
       ...(expectedParent === undefined ? {} : { expectedParent }),
@@ -391,11 +409,19 @@ const handleDisPost = async (
           ? body.conflictStrategy
           : undefined;
       const message = asString(body.message);
-      const result = await ctx.store.merge(target, source, {
-        ...(strategy === undefined ? {} : { conflictStrategy: strategy }),
-        ...(message === undefined ? {} : { message }),
-        ...(body.noFastForward === true ? { noFastForward: true } : {}),
-      });
+      const mergeMetadata = resolveScopedMetadata(host.scopeDomain, undefined);
+      let result: Awaited<ReturnType<DisHttpContext["store"]["merge"]>>;
+      try {
+        result = await ctx.store.merge(target, source, {
+          ...(strategy === undefined ? {} : { conflictStrategy: strategy }),
+          ...(host.maxFacts === undefined ? {} : { maxFacts: host.maxFacts }),
+          ...(message === undefined ? {} : { message }),
+          ...(mergeMetadata === undefined ? {} : { metadata: mergeMetadata }),
+          ...(body.noFastForward === true ? { noFastForward: true } : {}),
+        });
+      } catch (err) {
+        throw mapFactBudgetError(err, host.maxFacts);
+      }
       if (result.status === "conflict") {
         return {
           body: {

@@ -291,7 +291,7 @@ export const evalLetRec = (
 ): MComp<RuntimeVal> => {
   const bindings = expr[1];
   const body = expr[2];
-  if (!Array.isArray(bindings) || body === undefined) {
+  if (expr.length !== 3 || !Array.isArray(bindings) || body === undefined) {
     return {
       tag: "done",
       outcome: err(
@@ -322,6 +322,7 @@ export const evalLetRec = (
     const rhs = pair[1];
     if (
       !Array.isArray(rhs) ||
+      rhs.length !== 3 ||
       rhs[0] !== "fn" ||
       !Array.isArray(rhs[1]) ||
       !rhs[1].every((p) => typeof p === "string") ||

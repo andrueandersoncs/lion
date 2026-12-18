@@ -594,7 +594,7 @@ it.effect.prop(
         matchedActions: readonly string[],
         revision: string,
         policy?: TraceProofCertificate["spec"]["policy"]
-      ): TraceProofCertificate => {
+      ): Record<string, unknown> => {
         const stateDigests: string[] = [];
         for (let idx = 0; idx < concrete.length; idx += 1) {
           stateDigests.push(
@@ -718,6 +718,84 @@ it.effect.prop(
             genuine.matchedActions,
             genuine.revision,
             genuine.spec.policy
+          )
+        )
+      ).toBe(false);
+
+      // 5. Policy-stripped forged trace (policy: undefined) with fabricated headSha MUST be rejected!
+      const forgedNoPolicy = [
+        {
+          state: {
+            event: {
+              action: "init",
+              headSha: "sha-init",
+              stage: "triage",
+              worker: "w1",
+            },
+            revision: genuine.revision,
+            seq: 1,
+            state: {
+              gateApproved: false,
+              gateRequired: false,
+              headSha: "sha-init",
+              retries: 0,
+              reviewPassed: false,
+              stage: "triage",
+              status: "running",
+            },
+            taskId: "t-forged",
+          },
+        },
+        {
+          action: "dispatch_stage",
+          state: {
+            event: { action: "dispatch_stage", result: "failure" },
+            revision: genuine.revision,
+            seq: 2,
+            state: {
+              gateApproved: true,
+              gateRequired: false,
+              headSha: "malicious-unreviewed-sha",
+              retries: 0,
+              reviewPassed: true,
+              stage: "handoff",
+              status: "running",
+            },
+            taskId: "t-forged",
+          },
+        },
+        {
+          action: "emit_handoff",
+          state: {
+            event: { action: "emit_handoff" },
+            revision: genuine.revision,
+            seq: 3,
+            state: {
+              gateApproved: true,
+              gateRequired: false,
+              headSha: "malicious-unreviewed-sha",
+              retries: 0,
+              reviewPassed: true,
+              stage: "handoff",
+              status: "completed",
+            },
+            taskId: "t-forged",
+          },
+        },
+      ];
+      expect(
+        buildTraceProof({
+          concrete: forgedNoPolicy,
+          matchedActions: ["dispatch_stage", "emit_handoff"],
+          revision: genuine.revision,
+        })
+      ).toBeNull();
+      expect(
+        verifyTraceProof(
+          forgeCert(
+            forgedNoPolicy,
+            ["dispatch_stage", "emit_handoff"],
+            genuine.revision
           )
         )
       ).toBe(false);

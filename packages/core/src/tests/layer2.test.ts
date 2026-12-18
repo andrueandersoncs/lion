@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import { atomKey, DatalogEngine } from "../datalog.ts";
+import { verifyWfsWorld } from "../datalog-cert.ts";
 import { ftApp } from "../euf-chase.ts";
 import {
   type Clause,
@@ -481,5 +482,95 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       }
     },
     { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "verifyWfsWorld rejects omitted ground rules / shrunk universe, and semi-naive join keeps canonical posBody order",
+    { n: intRange(1, 20) },
+    ({ n }) => {
+      const db = new DatalogEngine();
+      const vn = vRat(rat(BigInt(n)));
+      db.assertFact("p", [vn]);
+      db.assertFact("q", [vn]);
+      db.addRule({
+        id: "join_r",
+        head: { rel: "r", args: [{ tag: "var", name: "x" }] },
+        body: [
+          {
+            tag: "pos",
+            goal: { rel: "p", args: [{ tag: "var", name: "x" }] },
+          },
+          {
+            tag: "pos",
+            goal: { rel: "q", args: [{ tag: "var", name: "x" }] },
+          },
+        ],
+      });
+      const rKey = atomKey("r", [vn]);
+      const pKey = atomKey("p", [vn]);
+      const qKey = atomKey("q", [vn]);
+      const snap = db.evaluateWFS();
+      const joinInstances = [...snap.groundedByKey.values()].filter(
+        (g) => g.ruleId === "join_r" && g.head === rKey
+      );
+      expect(joinInstances.length).toBe(1);
+      expect(joinInstances[0]?.posBody).toEqual([pKey, qKey]);
+
+      const cert = db.emitWfsCert("r", [vn], snap);
+      expect(cert).toBeDefined();
+      if (cert !== undefined) {
+        const activeBase = new Set<string>();
+        for (const [k, w] of db.baseFacts) {
+          if (w > 0n) {
+            activeBase.add(k);
+          }
+        }
+        expect(
+          verifyWfsWorld(
+            db.rules,
+            db.schemas,
+            activeBase,
+            db.valToTerm,
+            {
+              baseFacts: cert.baseFacts,
+              groundRules: cert.groundRules,
+              universe: cert.universe,
+            },
+            snap
+          )
+        ).toBe(true);
+        // Omitting a ground rule MUST be rejected by verifyWfsWorld!
+        expect(
+          verifyWfsWorld(
+            db.rules,
+            db.schemas,
+            activeBase,
+            db.valToTerm,
+            {
+              baseFacts: cert.baseFacts,
+              groundRules: [],
+              universe: cert.universe,
+            },
+            snap
+          )
+        ).toBe(false);
+        // Dropping an active atom from universe MUST be rejected!
+        expect(
+          verifyWfsWorld(
+            db.rules,
+            db.schemas,
+            activeBase,
+            db.valToTerm,
+            {
+              baseFacts: cert.baseFacts,
+              groundRules: cert.groundRules,
+              universe: cert.universe.filter((a) => a !== rKey),
+            },
+            snap
+          )
+        ).toBe(false);
+      }
+    },
+    { arbitrary: { runs: 20 } }
   );
 });

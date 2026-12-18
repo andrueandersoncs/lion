@@ -19,14 +19,15 @@ import Orbits
      2. dialogue/Dialogue.lean -> Effect.Comp (exact query-tree & log replay equivalence)
      3. reopen/Reopen.lean     -> Effect.Outcome.wait (wait-triggered guard reopening)
      4. cuts/Cuts.lean         -> Temporal.inductive_invariant_sound (CEGIS cut soundness)
-     5. optima/Optima.lean     -> Evidence optimality certification (`rich` = all optima)
-     6. trace/Trace.lean       -> ReferenceCore deterministic stack/budget verification
-     7. orbits/Orbits.lean     -> Refinement finite orbit-representative completeness -/
+     5. optima/Optima.lean     -> Evidence.ProofKernel (sound/complete optimality kernel)
+     6. trace/Trace.lean       -> Effect.Outcome.outOfFuel (budget-cut steering & replay)
+     7. orbits/Orbits.lean     -> ReferenceCore.findDistinguishingProbe (orbit completeness) -/
 namespace Lion.KernelV2.BridgeRemaining
 
 open Lion
 open Lion.KernelV2
 open Lion.KernelV2.Effect
+open Lion.KernelV2.Evidence
 open Lion.KernelV2.Temporal
 open Lion.KernelV2.Refinement
 open Lion.KernelV2.ReferenceCore
@@ -132,19 +133,55 @@ theorem bridge4_cuts_valid_is_always_invariant {P E : Type}
   · intro _ h
     exact h
 
-/-! ## Bridge 5: `optima/Optima.lean` -> Exact Minimum-Cost Optimality Certification -/
+/-! ## Bridge 5: `optima/Optima.lean` -> `Evidence.ProofKernel` Optimality Kernel -/
+
+def optimaInterface (ps : List Nat) : Interface where
+  World := Optima.Diagram ps
+  Cmd := Empty
+  Reply := Empty.elim
+  step c _ _ _ := Empty.elim c
+
+-- Genuine `Evidence.ProofKernel` instance certifying minimum-cost optimality
+-- with explicit price certificate `Cert := Nat` and non-vacuous price binding.
+def optimaProofKernel (ps : List Nat) (hPos : ∀ p ∈ ps, 0 < p) :
+    ProofKernel (optimaInterface ps) where
+  Claim := List Bool
+  Cert := Nat
+  Holds := fun t xs => Optima.Best t xs
+  NonVacuous := fun t xs => (Optima.rich t).price = some (Optima.cost ps xs)
+  check := fun t c xs => (Optima.rich t).member xs && decide ((Optima.rich t).price = some c)
+  sound := by
+    intro t c xs hOk
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hOk
+    have hBest : Optima.Best t xs := (Optima.positivePrices t hPos xs).mp hOk.1
+    have hPrice : (Optima.rich t).price = some (Optima.cost ps xs) := by
+      rw [Optima.projection t]
+      exact ((Optima.scalarBest t xs).mp hBest).2
+    exact ⟨hBest, hPrice⟩
 
 theorem bridge5_optima_certifies_all_best {ps : List Nat}
-    (t : Optima.Diagram ps) (hPos : ∀ p ∈ ps, 0 < p) (xs : List Bool) :
-    (Optima.rich t).member xs = true ↔
-      (Optima.Best t xs ∧ (Optima.rich t).price = some (Optima.cost ps xs)) := by
-  rw [Optima.positivePrices t hPos xs, Optima.projection t]
+    (hPos : ∀ p ∈ ps, 0 < p) (t : Optima.Diagram ps) (c : Nat) (xs : List Bool) :
+    ((optimaProofKernel ps hPos).check t c xs = true →
+      Optima.Best t xs ∧ c = Optima.cost ps xs) ∧
+    (Optima.Best t xs → (optimaProofKernel ps hPos).check t (Optima.cost ps xs) xs = true) := by
   constructor
+  · intro hOk
+    have hSnd := (optimaProofKernel ps hPos).sound t c xs hOk
+    simp only [optimaProofKernel, Bool.and_eq_true, decide_eq_true_eq] at hOk
+    have hEq : some c = some (Optima.cost ps xs) := hOk.2.symm.trans hSnd.2
+    exact ⟨hSnd.1, Option.some.inj hEq⟩
   · intro hBest
-    exact ⟨hBest, ((Optima.scalarBest t xs).mp hBest).2⟩
-  · exact And.left
+    have hMem : (Optima.rich t).member xs = true := (Optima.positivePrices t hPos xs).mpr hBest
+    have hPrice : (Optima.rich t).price = some (Optima.cost ps xs) := by
+      rw [Optima.projection t]
+      exact ((Optima.scalarBest t xs).mp hBest).2
+    simp [optimaProofKernel, hMem, hPrice]
 
-/-! ## Bridge 6: `trace/Trace.lean` -> Deterministic Stack Replay & Budget Soundness -/
+/-! ## Bridge 6: `trace/Trace.lean` -> `Effect.Outcome.outOfFuel` Steering & Stack Replay -/
+
+def traceResultToOutcome {P E : Type} (r : Trace.Result P E) :
+    Outcome (Option P × List (Trace.Visit P E)) Empty :=
+  if r.cut then .outOfFuel else .ok (r.best, r.visits)
 
 theorem bridge6_trace_verify_and_budget {P E : Type}
     (cost : P → Nat) (measure check : Trace.Oracle P E) (budget : Nat)
@@ -152,24 +189,57 @@ theorem bridge6_trace_verify_and_budget {P E : Type}
     (visits : List (Trace.Visit P E)) (answer : Trace.Result P E) :
     (Trace.verify cost check budget f visits answer ↔
       answer = Trace.search cost measure budget f Trace.start ∧ visits = answer.visits) ∧
-    ((Trace.search cost measure budget f Trace.start).cut = true ↔
-      budget < (Trace.unlimited cost measure f Trace.start).visits.length) :=
-  ⟨Trace.checked cost measure check budget hSame f visits answer,
-   Trace.cutExactly cost measure budget f⟩
+    (traceResultToOutcome (Trace.search cost measure budget f Trace.start) = .outOfFuel ↔
+      budget < (Trace.unlimited cost measure f Trace.start).visits.length) ∧
+    ((traceResultToOutcome (Trace.search cost measure budget f Trace.start)).isSteering = true ↔
+      budget < (Trace.unlimited cost measure f Trace.start).visits.length) := by
+  have hCut := Trace.cutExactly cost measure budget f
+  refine ⟨Trace.checked cost measure check budget hSame f visits answer, ?_, ?_⟩
+  · unfold traceResultToOutcome
+    cases hc : (Trace.search cost measure budget f Trace.start).cut with
+    | true =>
+      simp only [↓reduceIte, true_iff]
+      exact hCut.mp hc
+    | false =>
+      simp only [Bool.false_eq_true, ↓reduceIte, reduceCtorEq, false_iff]
+      intro hLt
+      have ht := hCut.mpr hLt
+      rw [hc] at ht
+      cases ht
+  · unfold traceResultToOutcome
+    cases hc : (Trace.search cost measure budget f Trace.start).cut with
+    | true =>
+      simp only [↓reduceIte, Outcome.isSteering, true_iff]
+      exact hCut.mp hc
+    | false =>
+      simp only [Bool.false_eq_true, ↓reduceIte, Outcome.isSteering, Bool.false_eq_true, false_iff]
+      intro hLt
+      have ht := hCut.mpr hLt
+      rw [hc] at ht
+      cases ht
 
-/-! ## Bridge 7: `orbits/Orbits.lean` -> Finite Orbit-Representative Completeness -/
+/-! ## Bridge 7: `orbits/Orbits.lean` -> `ReferenceCore.findDistinguishingProbe` Completeness -/
 
--- Any finite representative suite covering every order-isomorphic orbit (`Orbits.Same`)
--- certifies equality across the entire (possibly infinite) domain!
+def orbitsValueDecEq : ∀ (t : Orbits.Ty), DecidableEq (Orbits.Value Int t)
+  | .num => inferInstanceAs (DecidableEq Int)
+  | .bit => inferInstanceAs (DecidableEq Bool)
+
+-- Composes `ReferenceCore.active_disambig_none_iff` with `Orbits.complete`:
+-- Active disambiguation over a finite orbit-representative probe suite returns `none`
+-- if and only if the two expressions agree on the entire (possibly infinite) domain!
 theorem bridge7_orbits_representative_completeness {I C B : Type} {t : Orbits.Ty}
     (literal : C → Int) (domain : Orbits.Env I B → Prop)
     (reps : List (Orbits.Env I B))
     (hValid : ∀ p, p ∈ reps → domain p)
     (hCover : ∀ p, domain p → ∃ q, q ∈ reps ∧ Orbits.Same (Orbits.extend literal q) (Orbits.extend literal p))
     (a b : Orbits.Expr (I ⊕ C) B t) :
-    (∀ p, p ∈ reps → Orbits.read (Orbits.extend literal p) a = Orbits.read (Orbits.extend literal p) b) ↔
-    (∀ p, domain p → Orbits.read (Orbits.extend literal p) a = Orbits.read (Orbits.extend literal p) b) :=
-  Orbits.complete literal domain (fun p => p ∈ reps) hValid hCover a b
+    @ReferenceCore.findDistinguishingProbe
+      (Orbits.Expr (I ⊕ C) B t) (Orbits.Env I B) (Orbits.Value Int t) (orbitsValueDecEq t)
+      (fun p e => Orbits.read (Orbits.extend literal p) e) reps a b = none ↔
+    (∀ p, domain p → Orbits.read (Orbits.extend literal p) a = Orbits.read (Orbits.extend literal p) b) := by
+  letI : DecidableEq (Orbits.Value Int t) := orbitsValueDecEq t
+  rw [ReferenceCore.active_disambig_none_iff]
+  exact Orbits.complete literal domain (fun p => p ∈ reps) hValid hCover a b
 
 #print axioms bridge1_judgment_blocked_stops_and_steers
 #print axioms bridge1_judgment_failure_short_circuits

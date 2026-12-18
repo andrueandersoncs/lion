@@ -6,25 +6,81 @@
 import { canonicalSortedJson } from "./format.ts";
 import { type Val, valKey } from "./value.ts";
 
-const VAL_TAGS = new Set([
-  "null",
-  "bool",
-  "rat",
-  "str",
-  "arr",
-  "obj",
-  "adt",
-  "hole",
-  "bel",
-  "unknown",
-]);
-
-const isCanonValLike = (x: unknown): x is Val =>
-  typeof x === "object" &&
-  x !== null &&
-  "tag" in x &&
-  typeof (x as { readonly tag?: unknown }).tag === "string" &&
-  VAL_TAGS.has((x as { readonly tag: string }).tag);
+const isCanonVal = (x: unknown): x is Val => {
+  if (typeof x !== "object" || x === null || Array.isArray(x)) {
+    return false;
+  }
+  const o = x as Record<string, unknown>;
+  const keys = Object.keys(o);
+  switch (o.tag) {
+    case "null":
+      return keys.length === 1;
+    case "bool":
+      return keys.length === 2 && typeof o.value === "boolean";
+    case "str":
+      return keys.length === 2 && typeof o.value === "string";
+    case "rat": {
+      if (
+        keys.length !== 2 ||
+        typeof o.value !== "object" ||
+        o.value === null
+      ) {
+        return false;
+      }
+      const r = o.value as Record<string, unknown>;
+      return (
+        Object.keys(r).length === 2 &&
+        typeof r.num === "bigint" &&
+        typeof r.den === "bigint" &&
+        r.den > 0n
+      );
+    }
+    case "arr":
+      return (
+        keys.length === 2 && Array.isArray(o.items) && o.items.every(isCanonVal)
+      );
+    case "obj":
+      return (
+        keys.length === 2 &&
+        Array.isArray(o.fields) &&
+        o.fields.every(
+          (f) =>
+            Array.isArray(f) &&
+            f.length === 2 &&
+            typeof f[0] === "string" &&
+            isCanonVal(f[1])
+        )
+      );
+    case "adt":
+      return (
+        keys.length === 3 &&
+        typeof o.ctor === "string" &&
+        Array.isArray(o.args) &&
+        o.args.every(isCanonVal)
+      );
+    case "hole":
+      return keys.length === 2 && typeof o.id === "string";
+    case "bel": {
+      if (
+        keys.length !== 2 ||
+        typeof o.value !== "object" ||
+        o.value === null
+      ) {
+        return false;
+      }
+      const b = o.value as Record<string, unknown>;
+      return (
+        Object.keys(b).length === 2 &&
+        typeof b.lo === "boolean" &&
+        typeof b.hi === "boolean"
+      );
+    }
+    case "unknown":
+      return keys.length === 2 && typeof o.id === "number";
+    default:
+      return false;
+  }
+};
 
 const outcomeKey = (o: unknown): string => {
   if (o === null) {
@@ -46,7 +102,7 @@ const outcomeKey = (o: unknown): string => {
   if (t === "undefined") {
     return "undef";
   }
-  if (isCanonValLike(o)) {
+  if (isCanonVal(o)) {
     return `v:${valKey(o)}`;
   }
   return `j:${canonicalSortedJson(o)}`;

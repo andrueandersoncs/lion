@@ -1,9 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
+  analyze,
   BEL_F,
   BEL_T,
   BEL_U,
+  BitemporalStore,
   createKernel,
   evaluate,
   type JsonExpr,
@@ -853,6 +855,254 @@ describe("Layer 5: Unified 5-in-1 JSON S-Expression Language", () => {
       if (disStruct.tag === "ok" && disStruct.value.tag === "obj") {
         expect(objGet(disStruct.value, "probe")).toEqual(vStr("p1"));
       }
+    },
+    { arbitrary: { runs: 15 } }
+  );
+
+  it.prop(
+    "Adversarial regressions: CEK reinstall cycle/memo safety, symmetry hole/non-string rejection, letrec arity, bitemp inverted interval",
+    { n: intRange(1, 30), extra: intRange(1, 20) },
+    ({ n, extra }) => {
+      // 1. CEK reinstall early cycleHit (2-thunk capture): never throws RangeError,
+      // outer catch catches cleanly, and NEITHER thunk is left stuck in forcing!
+      const makeCycleReinstall = (): JsonExpr => [
+        "let",
+        [
+          ["t", ["delay", [["perform", "ask", n], 0]]],
+          ["u", ["delay", ["force", "t"]]],
+        ],
+        [
+          "handle",
+          ["force", "u"],
+          [
+            [
+              "ask",
+              "v1",
+              "k1",
+              [
+                "handle",
+                ["force", "t"],
+                [
+                  [
+                    "ask",
+                    "v2",
+                    "k2",
+                    [
+                      "k2",
+                      ["fn", ["_"], ["k1", ["fn", ["_"], ["+", "v1", 99]]]],
+                    ],
+                  ],
+                ],
+              ],
+            ],
+          ],
+        ],
+      ];
+      const cycleProg: JsonExpr = [
+        "let",
+        [
+          ["t", ["delay", [["perform", "ask", n], 0]]],
+          ["u", ["delay", ["force", "t"]]],
+          [
+            "r1",
+            [
+              "catch",
+              [
+                "handle",
+                ["force", "u"],
+                [
+                  [
+                    "ask",
+                    "v1",
+                    "k1",
+                    [
+                      "handle",
+                      ["force", "t"],
+                      [
+                        [
+                          "ask",
+                          "v2",
+                          "k2",
+                          [
+                            "k2",
+                            [
+                              "fn",
+                              ["_"],
+                              ["k1", ["fn", ["_"], ["+", "v1", 99]]],
+                            ],
+                          ],
+                        ],
+                      ],
+                    ],
+                  ],
+                ],
+              ],
+              "e",
+              ["quote", "caught-cycle"],
+            ],
+          ],
+          [
+            "r2",
+            [
+              "handle",
+              ["force", "u"],
+              [["ask", "v", "k", ["k", ["fn", ["_"], ["+", "v", extra]]]]],
+            ],
+          ],
+        ],
+        ["list", "r1", "r2"],
+      ];
+      const cycRes = evaluate(cycleProg);
+      expect(cycRes).toEqual({
+        tag: "ok",
+        value: {
+          tag: "arr",
+          items: [vStr("caught-cycle"), vRat(rat(BigInt(n + extra)))],
+        },
+      });
+
+      // Uncaught cycle inside reinstall also returns clean `err` (no RangeError)
+      const uncaughtCycle = evaluate(makeCycleReinstall());
+      expect(uncaughtCycle.tag).toBe("err");
+      if (uncaughtCycle.tag === "err") {
+        expect(uncaughtCycle.error).toMatch(/cycle/i);
+      }
+
+      // 2. Already-forced thunk MUST NOT have its memoized value overwritten when outer k resumes!
+      const memoOverwriteProg: JsonExpr = [
+        "let",
+        [
+          ["t", ["delay", ["+", ["perform", "ask", n], 1]]],
+          [
+            "first",
+            [
+              "handle",
+              ["force", "t"],
+              [
+                [
+                  "ask",
+                  "v",
+                  "k",
+                  [
+                    "let",
+                    [
+                      [
+                        "a",
+                        [
+                          "handle",
+                          ["force", "t"],
+                          [["ask", "v2", "k2", ["k2", ["+", "v2", 100]]]],
+                        ],
+                      ],
+                    ],
+                    ["list", "a", ["k", ["+", "v", 200]]],
+                  ],
+                ],
+              ],
+            ],
+          ],
+        ],
+        ["list", ["nth", "first", 0], ["nth", "first", 1], ["force", "t"]],
+      ];
+      const memoRes = evaluate(memoOverwriteProg);
+      const expectedMemo = vRat(rat(BigInt(n + 101)));
+      expect(memoRes).toEqual({
+        tag: "ok",
+        value: {
+          tag: "arr",
+          items: [expectedMemo, vRat(rat(BigInt(n + 201))), expectedMemo],
+        },
+      });
+
+      // 3. check-system symmetry MUST reject typed holes anywhere in spec and reject non-string canon entries!
+      const k = createKernel();
+      const symHole = k.eval([
+        "check-system",
+        {
+          kind: ["quote", "symmetry"],
+          sys: [
+            "quote",
+            {
+              states: ["a", "b"],
+              init: ["a"],
+              step: { a: ["b"], b: ["b"] },
+            },
+          ],
+          prop: ["quote", ["a", "b"]],
+          canon: { a: ["hole", "h"], b: ["quote", "a"] },
+        },
+      ]);
+      expect(symHole.tag).toBe("ok");
+      if (symHole.tag === "ok" && symHole.value.tag === "obj") {
+        expect(objGet(symHole.value, "status")).toEqual(vStr("unproved"));
+        expect(objGet(symHole.value, "truth")).toEqual(vBel(BEL_U));
+      }
+
+      const symBadCanon = k.eval([
+        "check-system",
+        {
+          kind: ["quote", "symmetry"],
+          sys: [
+            "quote",
+            {
+              states: ["a", "b"],
+              init: ["a"],
+              step: { a: ["b"], b: ["b"] },
+            },
+          ],
+          prop: ["quote", ["a", "b"]],
+          canon: ["quote", { a: n, b: "a" }],
+        },
+      ]);
+      expect(symBadCanon.tag).toBe("err");
+
+      // 4. letrec rejects extra body forms and non-fn/extra-body rhs at both eval and static analysis
+      const badLetRecArity: JsonExpr = [
+        "letrec",
+        [["f", ["fn", ["x"], "x"]]],
+        n,
+        extra,
+      ];
+      expect(evaluate(badLetRecArity).tag).toBe("err");
+      expect(
+        analyze(badLetRecArity).diagnostics.some(
+          (d) => d.code === "invalid-letrec-arity"
+        )
+      ).toBe(true);
+
+      const badLetRecRhs: JsonExpr = [
+        "letrec",
+        [["f", ["fn", ["x"], "x", extra]]],
+        ["f", n],
+      ];
+      expect(evaluate(badLetRecRhs).tag).toBe("err");
+      expect(
+        analyze(badLetRecRhs).diagnostics.some(
+          (d) => d.code === "invalid-letrec-rhs"
+        )
+      ).toBe(true);
+
+      // 5. bitemp/append rejects inverted validFrom > validTo intervals
+      const badBitemp = k.eval([
+        "bitemp/append",
+        ["quote", "invKey"],
+        n,
+        1,
+        n + extra,
+        n,
+      ]);
+      expect(badBitemp.tag).toBe("err");
+      const log = new BitemporalStore();
+      expect(() =>
+        log.append({
+          key: "k",
+          tx: 1n,
+          val: vRat(rat(BigInt(n))),
+          validFrom: BigInt(n + extra),
+          validTo: BigInt(n),
+          weight: 1n,
+        })
+      ).toThrow(RangeError);
     },
     { arbitrary: { runs: 15 } }
   );

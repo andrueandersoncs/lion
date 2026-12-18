@@ -538,6 +538,14 @@ export const parseWpRefineVal = (spec: Val): Outcome<WpRefineSpec, string> => {
   if (eqVal !== undefined && eqVal.tag !== "bool") {
     return err("prove refine: equivalence must be bool");
   }
+  const modeVal = objGet(spec, "mode");
+  if (
+    modeVal !== undefined &&
+    (modeVal.tag !== "str" ||
+      (modeVal.value !== "must" && modeVal.value !== "partial"))
+  ) {
+    return err('prove refine: mode must be "must" or "partial"');
+  }
   return ok({
     domain: domain.value,
     stateVars: stateVars.value,
@@ -545,6 +553,7 @@ export const parseWpRefineVal = (spec: Val): Outcome<WpRefineSpec, string> => {
     progA: progA.value,
     progB: progB.value,
     ...(eqVal?.tag === "bool" ? { equivalence: eqVal.value } : {}),
+    ...(modeVal?.tag === "str" ? { mode: modeVal.value as WpMode } : {}),
   });
 };
 

@@ -35,7 +35,10 @@ export interface DisHttpHost {
   readonly bindings?: Readonly<Record<string, RuntimeVal>>;
   readonly fuelBudget?: number;
   readonly getDb: (branch?: string) => DatalogEngine;
+  readonly maxDurationMs?: number;
+  readonly maxFacts?: number;
   readonly readOnly?: boolean;
+  readonly scopeDomain?: string;
   readonly writeCaps?: CapInterface;
 }
 
@@ -127,7 +130,10 @@ export const createSessionDisHost = (session: {
   readonly bindings: Readonly<Record<string, RuntimeVal>> | undefined;
   readonly database: DatalogEngine;
   readonly fuelBudget: number;
+  readonly maxDurationMs?: number | undefined;
+  readonly maxFacts?: number | undefined;
   readonly readOnly: boolean;
+  readonly scopeDomain?: string | undefined;
   readonly writeCaps: CapInterface;
 }): DisHttpHost => ({
   applyCommittedBranchState: (branchName, db, commitId, epoch) =>
@@ -135,7 +141,14 @@ export const createSessionDisHost = (session: {
   ...(session.bindings === undefined ? {} : { bindings: session.bindings }),
   fuelBudget: session.fuelBudget,
   getDb: () => session.database,
+  ...(session.maxDurationMs === undefined
+    ? {}
+    : { maxDurationMs: session.maxDurationMs }),
+  ...(session.maxFacts === undefined ? {} : { maxFacts: session.maxFacts }),
   readOnly: session.readOnly,
+  ...(session.scopeDomain === undefined
+    ? {}
+    : { scopeDomain: session.scopeDomain }),
   writeCaps: session.writeCaps,
 });
 

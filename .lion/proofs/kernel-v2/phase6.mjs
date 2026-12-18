@@ -182,8 +182,8 @@ try {
     ),
     rejectMutation(
       `${base}/ExtendedCore.lean`,
-      "    | (.wait, st1) => (.wait, st1)\n    | (.outOfFuel, st1) => (.outOfFuel, st1)\n    | (.blocked, st1) => (.blocked, st1)\n  | _ + 1, _, st, _, .eRaise",
-      "    | (.wait, st1) => (.ok (.data .null), st1)\n    | (.outOfFuel, st1) => (.outOfFuel, st1)\n    | (.blocked, st1) => (.blocked, st1)\n  | _ + 1, _, st, _, .eRaise",
+      "  | (.wait, st1) => (.wait, st1)\n  | (.outOfFuel, st1) => (.outOfFuel, st1)\n  | (.blocked, st1) => (.blocked, st1)",
+      "  | (.wait, st1) => (.ok (.data .null), st1)\n  | (.outOfFuel, st1) => (.outOfFuel, st1)\n  | (.blocked, st1) => (.blocked, st1)",
       "handle_swallows_wait_steering"
     ),
     rejectMutation(
@@ -236,8 +236,8 @@ try {
 
   const results = {
     leanZeroSorry:
-      countThms(chkLines) === 17 &&
-      countThms(extLines) === 14 &&
+      countThms(chkLines) === 19 &&
+      countThms(extLines) === 15 &&
       countThms(brLines) === 9 &&
       [...chkLines, ...extLines, ...brLines].every(
         (l) => !l.includes("sorryAx")
@@ -256,6 +256,8 @@ try {
       hasSym(chkLines, "checkDpllT_sound") &&
       hasSym(chkLines, "dpllT_farkas_lemma_valid") &&
       hasSym(chkLines, "dpllT_euf_lemma_valid") &&
+      hasSym(chkLines, "dpllT_farkasSplit_lemma_valid") &&
+      hasSym(chkLines, "dpllT_euf_eq_lemma_valid") &&
       hasSym(chkLines, "checkFinKInduction_sound") &&
       hasSym(chkLines, "sf_ranking_liveness") &&
       hasSym(chkLines, "ValidLasso.toRun") &&
@@ -264,6 +266,7 @@ try {
       hasSym(chkLines, "Controls.sf_solves_intermittent_toggle") &&
       hasSym(chkLines, "Controls.forged_lasso_rejected"),
     extendedCoreSemanticsProved:
+      hasSym(extLines, "evalValEq_obj_key_order_invariant") &&
       hasSym(extLines, "evalExt_zero_fuel") &&
       hasSym(extLines, "evalExt_deterministic") &&
       hasSym(extLines, "evalExt_catch_preserves_steering") &&
@@ -278,7 +281,7 @@ try {
         extLines,
         "Controls.oneshot_resume_succeeds_and_doubleshot_rejected"
       ) &&
-      hasSym(extLines, "Controls.letrec_countdown_terminates") &&
+      hasSym(extLines, "Controls.letrec_mutual_even_odd_terminates") &&
       hasSym(extLines, "Controls.nonlinear_pattern_and_guard_fallthrough") &&
       hasSym(extLines, "Controls.handle_return_clause_transforms_result"),
     sevenPriorBridgesUnified:
