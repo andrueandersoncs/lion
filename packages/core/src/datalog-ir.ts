@@ -2,7 +2,7 @@
  * Datalog+- AST, WFS De Bruijn certificate types, and Lisp-in-Logic
  * deferral-aware goal matching (`Outcome.wait` until variables are bound).
  */
-import { isSteering, type Outcome, wait } from "./effect.ts";
+import { type Outcome, wait } from "./effect.ts";
 import type { CongruenceEngine, FTerm } from "./euf-chase.ts";
 import { type Bel, type Val, valEq, valKey } from "./value.ts";
 
@@ -340,32 +340,30 @@ const stepGoal = (
       }
       case "filter": {
         const res = g.evalFn(st.env);
-        if (isSteering(res)) {
+        if (res.tag !== "ok") {
           return { states: [], steering: res as Outcome<never, string> };
         }
-        if (res.tag === "ok" && res.value) {
+        if (res.value) {
           next.push(st);
         }
         break;
       }
       case "compute": {
         const res = g.evalFn(st.env);
-        if (isSteering(res)) {
+        if (res.tag !== "ok") {
           return { states: [], steering: res as Outcome<never, string> };
         }
-        if (res.tag === "ok") {
-          const existing = st.env.get(g.targetVar);
-          if (existing === undefined) {
-            const nextEnv = new Map(st.env);
-            nextEnv.set(g.targetVar, res.value);
-            next.push({
-              env: nextEnv,
-              posKeys: st.posKeys,
-              negKeys: st.negKeys,
-            });
-          } else if (valEq(existing, res.value)) {
-            next.push(st);
-          }
+        const existing = st.env.get(g.targetVar);
+        if (existing === undefined) {
+          const nextEnv = new Map(st.env);
+          nextEnv.set(g.targetVar, res.value);
+          next.push({
+            env: nextEnv,
+            posKeys: st.posKeys,
+            negKeys: st.negKeys,
+          });
+        } else if (valEq(existing, res.value)) {
+          next.push(st);
         }
         break;
       }
@@ -424,7 +422,10 @@ export const matchBody = (
       }
     }
   }
-  return { states: pending.length > 0 ? [] : states };
+  if (pending.length > 0) {
+    return { states: [], steering: wait("unschedulable-goal") };
+  }
+  return { states };
 };
 
 /** Helper to wrap an evaluator into a deferred filter goal returning `Outcome.wait` if unbound. */

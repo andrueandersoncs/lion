@@ -104,42 +104,11 @@ export const realizeChange = async (
     }
 
     const obs = finalObservedOf(proposal.witness);
-    const checkRecords: RefinementCheckRecord[] = [];
-    let failedCut: {
-      readonly check: string;
-      readonly cut: CutClause;
-      readonly evidence: Readonly<Record<string, unknown>>;
-    } | null = null;
-    let unknownFound = false;
-
-    for (const req of checks) {
-      const readIndices = new Set<number>();
-      const read = (i: number): boolean => {
-        if (i < 0 || i >= obs.length) {
-          throw new Error(`Observation index ${i} out of bounds`);
-        }
-        readIndices.add(i);
-        return obs[i] as boolean;
-      };
-      const res = await req.inspect(read);
-      checkRecords.push({
-        evidence: res.evidence,
-        name: req.name,
-        verdict: res.verdict,
-        version: req.version,
-      });
-      if (res.verdict === "fail") {
-        const cut: CutClause = [...readIndices]
-          .sort((a, b) => a - b)
-          .map((idx) => [idx, obs[idx] as boolean] as const);
-        failedCut = { check: req.name, cut, evidence: res.evidence };
-        break;
-      }
-      if (res.verdict === "unknown") {
-        unknownFound = true;
-        break;
-      }
-    }
+    const {
+      failedCut,
+      records: checkRecords,
+      unknownFound,
+    } = await evalChecksOnObs(checks, obs);
 
     if (failedCut !== null) {
       cuts.push(failedCut.cut);
@@ -191,7 +160,68 @@ export const realizeChange = async (
   throw new Error("Exceeded maximum CEGIS refinement rounds");
 };
 
-/** Independently verifies a `Realization` proposal against `problem` and live `checks`. */
+const evalChecksOnObs = async (
+  checks: readonly Requirement[],
+  obs: readonly boolean[]
+): Promise<{
+  readonly failedCut: {
+    readonly check: string;
+    readonly cut: CutClause;
+    readonly evidence: Readonly<Record<string, unknown>>;
+  } | null;
+  readonly records: readonly RefinementCheckRecord[];
+  readonly unknownFound: boolean;
+}> => {
+  const records: RefinementCheckRecord[] = [];
+  for (const req of checks) {
+    const readIndices = new Set<number>();
+    const read = (i: number): boolean => {
+      if (i < 0 || i >= obs.length) {
+        throw new Error(`Observation index ${i} out of bounds`);
+      }
+      readIndices.add(i);
+      return obs[i] as boolean;
+    };
+    const res = await req.inspect(read);
+    records.push({
+      evidence: res.evidence,
+      name: req.name,
+      verdict: res.verdict,
+      version: req.version,
+    });
+    if (res.verdict === "fail") {
+      const cut: CutClause = [...readIndices]
+        .sort((a, b) => a - b)
+        .map((idx) => [idx, obs[idx] as boolean] as const);
+      return {
+        failedCut: { check: req.name, cut, evidence: res.evidence },
+        records,
+        unknownFound: false,
+      };
+    }
+    if (res.verdict === "unknown") {
+      return { failedCut: null, records, unknownFound: true };
+    }
+  }
+  return { failedCut: null, records, unknownFound: false };
+};
+
+const checkRecordsMatch = (
+  expected: readonly RefinementCheckRecord[],
+  actual: readonly RefinementCheckRecord[]
+): boolean =>
+  expected.length === actual.length &&
+  expected.every((exp, i) => {
+    const got = actual[i];
+    return (
+      got !== undefined &&
+      got.name === exp.name &&
+      got.version === exp.version &&
+      got.verdict === exp.verdict
+    );
+  });
+
+/** Independently verifies a `Realization` proposal and every CEGIS cut against `problem` and live `checks`. */
 export const verifyRealization = async (
   problem: MakeTrueProblem,
   checks: readonly Requirement[],
@@ -202,7 +232,9 @@ export const verifyRealization = async (
       typeof submitted !== "object" ||
       submitted === null ||
       Array.isArray(submitted) ||
-      !submitted.refinement
+      !submitted.refinement ||
+      !Array.isArray(submitted.refinement.previous) ||
+      !Array.isArray(submitted.refinement.checks)
     ) {
       return false;
     }
@@ -210,27 +242,72 @@ export const verifyRealization = async (
     if (gotDigest !== computeRealizationDigest(problem, checks, rest)) {
       return false;
     }
-    const cuts = submitted.refinement.previous.map((p) => p.cut);
-    const baseProposal = makeTrueInternal(problem, cuts);
-    if (
-      baseProposal.status !== submitted.status ||
-      baseProposal.cost !== submitted.cost ||
-      canonicalSortedJson(baseProposal.witness) !==
-        canonicalSortedJson(submitted.witness)
-    ) {
-      return false;
-    }
-    if (submitted.status !== "optimal" || submitted.witness === null) {
-      return true;
-    }
-    const obs = finalObservedOf(submitted.witness);
-    for (const req of checks) {
-      const res = await req.inspect((i) => obs[i] as boolean);
-      if (res.verdict !== "pass") {
+    // Independently replay every CEGIS cut round from scratch: no forged cuts may be injected.
+    const verifiedCuts: CutClause[] = [];
+    for (const prev of submitted.refinement.previous) {
+      const expectedProp = makeTrueInternal(problem, verifiedCuts);
+      if (
+        expectedProp.status !== "optimal" ||
+        expectedProp.witness === null ||
+        prev.proposal.status !== expectedProp.status ||
+        prev.proposal.cost !== expectedProp.cost ||
+        prev.proposal.digest !== expectedProp.digest ||
+        canonicalSortedJson(prev.proposal.witness) !==
+          canonicalSortedJson(expectedProp.witness)
+      ) {
         return false;
       }
+      const roundEval = await evalChecksOnObs(
+        checks,
+        finalObservedOf(expectedProp.witness)
+      );
+      if (
+        roundEval.failedCut === null ||
+        roundEval.unknownFound ||
+        roundEval.failedCut.check !== prev.check ||
+        canonicalSortedJson(roundEval.failedCut.cut) !==
+          canonicalSortedJson(prev.cut)
+      ) {
+        return false;
+      }
+      verifiedCuts.push(roundEval.failedCut.cut);
     }
-    return true;
+
+    const baseProposal = makeTrueInternal(problem, verifiedCuts);
+    if (baseProposal.status !== "optimal" || baseProposal.witness === null) {
+      return (
+        baseProposal.status === submitted.status &&
+        baseProposal.cost === submitted.cost &&
+        canonicalSortedJson(baseProposal.witness) ===
+          canonicalSortedJson(submitted.witness) &&
+        submitted.refinement.checks.length === 0
+      );
+    }
+    const finalEval = await evalChecksOnObs(
+      checks,
+      finalObservedOf(baseProposal.witness)
+    );
+    if (finalEval.failedCut !== null) {
+      return false;
+    }
+    if (finalEval.unknownFound) {
+      return (
+        submitted.status === "incomplete" &&
+        submitted.cost === null &&
+        submitted.witness === null &&
+        submitted.coverage === null &&
+        checkRecordsMatch(finalEval.records, submitted.refinement.checks)
+      );
+    }
+    return (
+      submitted.status === "optimal" &&
+      submitted.cost === baseProposal.cost &&
+      canonicalSortedJson(baseProposal.witness) ===
+        canonicalSortedJson(submitted.witness) &&
+      canonicalSortedJson(submitted.coverage?.cuts?.nodes ?? []) ===
+        canonicalSortedJson(verifiedCuts) &&
+      checkRecordsMatch(finalEval.records, submitted.refinement.checks)
+    );
   } catch {
     return false;
   }

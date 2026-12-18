@@ -137,6 +137,12 @@
                     "KERNEL.P4",
                     "Bitemporal commutation & audit-preserving excision (BitemporalStorage.lean), history-independent Prolly/Merkle roots & 3-way merge (ProllyMerge.lean), OCC/overlays, executable 5-in-1 reference core (ReferenceCore.lean), active disambiguation, and 4 island bridges",
                     "phase4.mjs — Lean 4.21.0, 0 sorry, 23 modules compiled, 6/6 adversarial mutations rejected"
+                  ],
+                  [
+                    "Phase 5 — Effect Predicate Transformers, Recursion & Specification Holes",
+                    "KERNEL.P5",
+                    "5-outcome handler-indexed WP soundness, Core/Fiber/Bilattice bridges, relational state & Plotkin–Power laws, fuel-bounded & well-founded ranking recursion, and universe-safe MixComp specification holes with forward residual refinement (EffectWP.lean)",
+                    "effect-wp.mjs — Lean 4.21.0, 0 sorry, 0 Classical.choice, all 36 modules compiled together, 7/7 adversarial mutations rejected"
                   ]
                 ]
               }

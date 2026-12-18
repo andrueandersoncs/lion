@@ -4,7 +4,15 @@
  * failed-cert non-registration, and stale-DB detection for WFS certificates.
  */
 import { atomKey } from "./datalog.ts";
+import { verifyWfsWorld } from "./datalog-cert.ts";
 import { err, type Outcome, ok } from "./effect.ts";
+import { checkEffectRefinement, verifyEffectWp } from "./effect-wp.ts";
+import {
+  holeObligationsToVal,
+  parseWpRefineVal,
+  parseWpSpecVal,
+  ratRecordToVal,
+} from "./effect-wp-runtime.ts";
 import type { KernelState } from "./eval-context.ts";
 import {
   type Clause,
@@ -16,10 +24,11 @@ import {
   type ProofClaim,
   verifyProof,
 } from "./proof-kernel.ts";
-import type { rat } from "./rational.ts";
+import { rat } from "./rational.ts";
 import { solveLIA, solveLRA, solveSOS } from "./solvers-arith.ts";
 import { solveSat } from "./solvers-sat.ts";
 import {
+  BEL_F,
   BEL_U,
   containsHole,
   objGet,
@@ -159,6 +168,29 @@ export const evalProve = (
         groundRules: cert.groundRules,
         universe: cert.universe,
       };
+      const activeBase = new Set<string>();
+      for (const [k, w] of state.db.baseFacts) {
+        if (w > 0n) {
+          activeBase.add(k);
+        }
+      }
+      if (
+        !verifyWfsWorld(
+          state.db.rules,
+          state.db.schemas,
+          activeBase,
+          state.db.valToTerm,
+          world,
+          snap
+        )
+      ) {
+        return ok(
+          vObj([
+            ["status", vStr("unproved")],
+            ["truth", vBel(BEL_U)],
+          ])
+        );
+      }
       const claim: ProofClaim = {
         tag: "deriv",
         world,
@@ -324,6 +356,113 @@ export const evalProve = (
           ["status", vStr("proved")],
           ["truth", vBel(verdict.truth)],
           ["certId", vStr(certId)],
+        ])
+      );
+    }
+    case "wp": {
+      const parsed = parseWpSpecVal(spec);
+      if (parsed.tag !== "ok") {
+        return parsed;
+      }
+      const res = verifyEffectWp(parsed.value);
+      if (res.status === "proved") {
+        const verdict = verifyProof(res.cert, res.claim);
+        if (!verdict.ok) {
+          return ok(
+            vObj([
+              ["status", vStr("unproved")],
+              ["truth", vBel(verdict.truth)],
+            ])
+          );
+        }
+        const certId = state.registerCert(res.cert, res.claim);
+        return ok(
+          vObj([
+            ["status", vStr("proved")],
+            ["truth", vBel(verdict.truth)],
+            ["certId", vStr(certId)],
+            ["mode", vStr(res.mode)],
+            ["isExecutable", V_TRUE],
+            ["vcCount", vRat(rat(BigInt(res.vcCount)))],
+            ["witness", ratRecordToVal(res.witness)],
+          ])
+        );
+      }
+      if (res.status === "incomplete") {
+        return ok(
+          vObj([
+            ["status", vStr("incomplete")],
+            ["truth", vBel(BEL_U)],
+            ["mode", vStr(res.mode)],
+            ["isExecutable", V_FALSE],
+            ["vcCount", vRat(rat(BigInt(res.vcCount)))],
+            ["holes", holeObligationsToVal(res.holeObligations)],
+          ])
+        );
+      }
+      if (res.status === "counterexample") {
+        return ok(
+          vObj([
+            ["status", vStr("counterexample")],
+            ["truth", vBel(BEL_F)],
+            ["failedVc", vStr(res.failedVc)],
+            ["reason", vStr(res.reason)],
+            ["model", ratRecordToVal(res.counterexample)],
+          ])
+        );
+      }
+      return ok(
+        vObj([
+          ["status", vStr(res.status)],
+          ["truth", vBel(BEL_U)],
+          ["reason", vStr(res.reason)],
+        ])
+      );
+    }
+    case "refine": {
+      const parsed = parseWpRefineVal(spec);
+      if (parsed.tag !== "ok") {
+        return parsed;
+      }
+      const res = checkEffectRefinement(parsed.value);
+      if (res.status === "proved") {
+        const verdict = verifyProof(res.cert, res.claim);
+        if (!verdict.ok) {
+          return ok(
+            vObj([
+              ["status", vStr("unproved")],
+              ["truth", vBel(verdict.truth)],
+            ])
+          );
+        }
+        const certId = state.registerCert(res.cert, res.claim);
+        return ok(
+          vObj([
+            ["status", vStr("proved")],
+            ["truth", vBel(verdict.truth)],
+            ["certId", vStr(certId)],
+            ["equivalence", vBool(res.equivalence)],
+            ["vcCount", vRat(rat(BigInt(res.vcCount)))],
+            ["witness", ratRecordToVal(res.witness)],
+          ])
+        );
+      }
+      if (res.status === "counterexample") {
+        return ok(
+          vObj([
+            ["status", vStr("counterexample")],
+            ["truth", vBel(BEL_F)],
+            ["failedVc", vStr(res.failedVc)],
+            ["reason", vStr(res.reason)],
+            ["model", ratRecordToVal(res.counterexample)],
+          ])
+        );
+      }
+      return ok(
+        vObj([
+          ["status", vStr(res.status)],
+          ["truth", vBel(BEL_U)],
+          ["reason", vStr(res.reason)],
         ])
       );
     }

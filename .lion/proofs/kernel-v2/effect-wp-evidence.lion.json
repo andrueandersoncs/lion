@@ -1,0 +1,358 @@
+[
+  "let",
+  [
+    [
+      "stateRel",
+      [
+        "prove",
+        {
+          "kind": ["quote", "wp"],
+          "domain": ["quote", "int"],
+          "stateVars": ["quote", ["flag"]],
+          "pre": ["quote", []],
+          "post": [
+            "quote",
+            [
+              {
+                "lhs": { "terms": { "result": 1 } },
+                "op": "=",
+                "rhs": { "terms": { "flag@0": 1 } }
+              },
+              {
+                "lhs": { "terms": { "flag": 1 } },
+                "op": "=",
+                "rhs": { "const": 0 }
+              }
+            ]
+          ],
+          "program": [
+            "quote",
+            {
+              "tag": "get",
+              "stateVar": "flag",
+              "bind": "old",
+              "body": {
+                "tag": "put",
+                "stateVar": "flag",
+                "expr": { "const": 0 },
+                "body": { "tag": "ret", "expr": { "terms": { "old": 1 } } }
+              }
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "wrongState",
+      [
+        "prove",
+        {
+          "kind": ["quote", "wp"],
+          "domain": ["quote", "int"],
+          "stateVars": ["quote", ["flag"]],
+          "pre": ["quote", []],
+          "post": [
+            "quote",
+            [
+              {
+                "lhs": { "terms": { "result": 1 } },
+                "op": "=",
+                "rhs": { "terms": { "flag@0": 1 } }
+              }
+            ]
+          ],
+          "program": [
+            "quote",
+            {
+              "tag": "put",
+              "stateVar": "flag",
+              "expr": { "const": 0 },
+              "body": {
+                "tag": "get",
+                "stateVar": "flag",
+                "bind": "old",
+                "body": { "tag": "ret", "expr": { "terms": { "old": 1 } } }
+              }
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "putGet",
+      [
+        "prove",
+        {
+          "kind": ["quote", "refine"],
+          "domain": ["quote", "real"],
+          "stateVars": ["quote", ["s"]],
+          "pre": ["quote", []],
+          "progA": [
+            "quote",
+            {
+              "tag": "put",
+              "stateVar": "s",
+              "expr": { "const": 7 },
+              "body": {
+                "tag": "get",
+                "stateVar": "s",
+                "bind": "v",
+                "body": {
+                  "tag": "ret",
+                  "expr": { "const": 3, "terms": { "v": 1 } }
+                }
+              }
+            }
+          ],
+          "progB": [
+            "quote",
+            {
+              "tag": "put",
+              "stateVar": "s",
+              "expr": { "const": 7 },
+              "body": { "tag": "ret", "expr": { "const": 10 } }
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "f91",
+      [
+        "prove",
+        {
+          "kind": ["quote", "wp"],
+          "domain": ["quote", "int"],
+          "mode": ["quote", "partial"],
+          "inputVar": ["quote", "i"],
+          "stateVars": ["quote", []],
+          "pre": [
+            "quote",
+            [{ "lhs": { "terms": { "i": 1 } }, "op": ">=", "rhs": { "const": 0 } }]
+          ],
+          "post": [
+            "quote",
+            [
+              {
+                "lhs": { "terms": { "result": 1 } },
+                "op": ">=",
+                "rhs": { "const": 91 }
+              },
+              {
+                "lhs": { "terms": { "result": 1 } },
+                "op": ">=",
+                "rhs": { "const": -10, "terms": { "i": 1 } }
+              }
+            ]
+          ],
+          "program": [
+            "quote",
+            {
+              "tag": "if",
+              "cond": { "lhs": { "terms": { "i": 1 } }, "op": ">", "rhs": { "const": 100 } },
+              "thenBranch": {
+                "tag": "ret",
+                "expr": { "const": -10, "terms": { "i": 1 } }
+              },
+              "elseBranch": {
+                "tag": "recCall",
+                "arg": { "const": 11, "terms": { "i": 1 } },
+                "bind": "inner",
+                "body": {
+                  "tag": "recCall",
+                  "arg": { "terms": { "inner": 1 } },
+                  "bind": "outer",
+                  "body": { "tag": "ret", "expr": { "terms": { "outer": 1 } } }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "totalDouble",
+      [
+        "prove",
+        {
+          "kind": ["quote", "wp"],
+          "domain": ["quote", "int"],
+          "mode": ["quote", "must"],
+          "inputVar": ["quote", "i"],
+          "stateVars": ["quote", []],
+          "pre": [
+            "quote",
+            [{ "lhs": { "terms": { "i": 1 } }, "op": ">=", "rhs": { "const": 0 } }]
+          ],
+          "post": [
+            "quote",
+            [
+              {
+                "lhs": { "terms": { "result": 1 } },
+                "op": "=",
+                "rhs": { "terms": { "i": 2 } }
+              }
+            ]
+          ],
+          "ranking": ["quote", { "terms": { "i": 1 } }],
+          "program": [
+            "quote",
+            {
+              "tag": "if",
+              "cond": { "lhs": { "terms": { "i": 1 } }, "op": "=", "rhs": { "const": 0 } },
+              "thenBranch": { "tag": "ret", "expr": { "const": 0 } },
+              "elseBranch": {
+                "tag": "recCall",
+                "arg": { "const": -1, "terms": { "i": 1 } },
+                "bind": "sub",
+                "body": {
+                  "tag": "ret",
+                  "expr": { "const": 2, "terms": { "sub": 1 } }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "uncatchableFuel",
+      [
+        "prove",
+        {
+          "kind": ["quote", "wp"],
+          "domain": ["quote", "int"],
+          "mode": ["quote", "must"],
+          "stateVars": ["quote", []],
+          "pre": ["quote", []],
+          "post": [
+            "quote",
+            [{ "lhs": { "terms": { "result": 1 } }, "op": "=", "rhs": { "const": 0 } }]
+          ],
+          "program": [
+            "quote",
+            {
+              "tag": "catch",
+              "body": { "tag": "steer", "kind": "outOfFuel" },
+              "handler": { "tag": "ret", "expr": { "const": 0 } }
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "vacuousPre",
+      [
+        "prove",
+        {
+          "kind": ["quote", "wp"],
+          "domain": ["quote", "int"],
+          "stateVars": ["quote", ["x"]],
+          "pre": [
+            "quote",
+            [
+              { "lhs": { "terms": { "x": 1 } }, "op": ">=", "rhs": { "const": 1 } },
+              { "lhs": { "terms": { "x": 1 } }, "op": "<=", "rhs": { "const": 0 } }
+            ]
+          ],
+          "post": [
+            "quote",
+            [{ "lhs": { "terms": { "result": 1 } }, "op": "=", "rhs": { "const": 999 } }]
+          ],
+          "program": ["quote", { "tag": "ret", "expr": { "const": 0 } }]
+        }
+      ]
+    ],
+    [
+      "holeMembrane",
+      [
+        "prove",
+        {
+          "kind": ["quote", "wp"],
+          "domain": ["quote", "int"],
+          "stateVars": ["quote", ["x"]],
+          "pre": [
+            "quote",
+            [{ "lhs": { "terms": { "x": 1 } }, "op": ">=", "rhs": { "const": 0 } }]
+          ],
+          "post": [
+            "quote",
+            [{ "lhs": { "terms": { "result": 1 } }, "op": ">=", "rhs": { "const": 5 } }]
+          ],
+          "program": [
+            "quote",
+            {
+              "tag": "put",
+              "stateVar": "x",
+              "expr": { "const": 2, "terms": { "x": 1 } },
+              "body": {
+                "tag": "specHole",
+                "id": "h1",
+                "pre": [{ "lhs": { "terms": { "x": 1 } }, "op": ">=", "rhs": { "const": 2 } }],
+                "post": [
+                  {
+                    "lhs": { "terms": { "result": 1 } },
+                    "op": ">=",
+                    "rhs": { "const": 3, "terms": { "x": 1 } }
+                  }
+                ],
+                "bind": "r",
+                "body": { "tag": "ret", "expr": { "terms": { "r": 1 } } }
+              }
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "holeFilled",
+      [
+        "prove",
+        {
+          "kind": ["quote", "wp"],
+          "domain": ["quote", "int"],
+          "stateVars": ["quote", ["x"]],
+          "pre": [
+            "quote",
+            [{ "lhs": { "terms": { "x": 1 } }, "op": ">=", "rhs": { "const": 0 } }]
+          ],
+          "post": [
+            "quote",
+            [{ "lhs": { "terms": { "result": 1 } }, "op": ">=", "rhs": { "const": 5 } }]
+          ],
+          "program": [
+            "quote",
+            {
+              "tag": "put",
+              "stateVar": "x",
+              "expr": { "const": 2, "terms": { "x": 1 } },
+              "body": {
+                "tag": "get",
+                "stateVar": "x",
+                "bind": "cur",
+                "body": {
+                  "tag": "ret",
+                  "expr": { "const": 3, "terms": { "cur": 1 } }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    ]
+  ],
+  {
+    "stateRelVerified": ["get", ["verify", ["get", "stateRel", ["quote", "certId"]]], ["quote", "ok"]],
+    "wrongStateStatus": ["get", "wrongState", ["quote", "status"]],
+    "wrongStateTruth": ["get", "wrongState", ["quote", "truth"]],
+    "putGetVerified": ["get", ["verify", ["get", "putGet", ["quote", "certId"]]], ["quote", "ok"]],
+    "f91Verified": ["get", ["verify", ["get", "f91", ["quote", "certId"]]], ["quote", "ok"]],
+    "totalDoubleVerified": ["get", ["verify", ["get", "totalDouble", ["quote", "certId"]]], ["quote", "ok"]],
+    "uncatchableFuelStatus": ["get", "uncatchableFuel", ["quote", "status"]],
+    "vacuousPreStatus": ["get", "vacuousPre", ["quote", "status"]],
+    "holeStatus": ["get", "holeMembrane", ["quote", "status"]],
+    "holeExecutable": ["get", "holeMembrane", ["quote", "isExecutable"]],
+    "holeTruth": ["get", "holeMembrane", ["quote", "truth"]],
+    "holeFilledVerified": ["get", ["verify", ["get", "holeFilled", ["quote", "certId"]]], ["quote", "ok"]]
+  }
+]

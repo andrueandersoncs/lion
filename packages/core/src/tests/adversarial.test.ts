@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
+import { verifyWfsWorld } from "../datalog-cert.ts";
 import {
   BEL_C,
   BEL_F,
@@ -34,8 +35,10 @@ import {
   objGet,
   ok,
   outOfFuel,
+  PURE_RULE_INTERFACE,
   parseWire,
   prollyRoot,
+  RULE_SAFE_INTERFACE,
   rat,
   ratFromNumber,
   saveDatabase,
@@ -3281,5 +3284,281 @@ describe("Adversarial Regressions B1–B10", () => {
       ).toBeUndefined();
     },
     { arbitrary: { runs: 2 } }
+  );
+
+  it.prop(
+    "Priority 1 soundness fixes: Skolem depth truncation fails closed, assuming enforces read-db cap, verifyWfsWorld rejects forged groundRules, and Datalog propagates errors/unschedulable/schema/EGD CALM",
+    { n: intRange(1, 20) },
+    ({ n }) => {
+      // Fix #2: Cyclic existential Skolem chase hitting depth 8 NEVER reports converged=true or certifies `not` as BEL_T!
+      const cycDb = new DatalogEngine();
+      cycDb.assertFact("node", [vRat(rat(BigInt(n)))]);
+      cycDb.addRule({
+        id: "r_inf_skolem",
+        existsVars: ["?next"],
+        head: { rel: "node", args: [{ tag: "var", name: "?next" }] },
+        body: [
+          {
+            tag: "pos",
+            goal: { rel: "node", args: [{ tag: "var", name: "?cur" }] },
+          },
+        ],
+      });
+      cycDb.addRule({
+        id: "r_safe_via_neg",
+        head: { rel: "safe", args: [] },
+        body: [{ tag: "neg", goal: { rel: "never_derived", args: [] } }],
+      });
+      const cycSnap = cycDb.evaluateWFS();
+      expect(cycSnap.converged).toBe(false);
+      expect(cycDb.truthOf("safe", [], cycSnap)).toEqual(BEL_U);
+      expect(cycDb.emitWfsCert("safe", [], cycSnap)).toBeUndefined();
+
+      // Fix #3: `assuming` strictly requires `read-db` capability (blocked under PURE_RULE_INTERFACE and inside `when`).
+      const pureState = new KernelState({ caps: PURE_RULE_INTERFACE });
+      const blockedAssuming = evaluate(
+        ["assuming", [["p", n]], ["+", n, 1]],
+        defaultEnv(),
+        pureState
+      );
+      expect(blockedAssuming).toEqual({
+        tag: "blocked",
+        capability: "read-db",
+      });
+      const ruleSafeState = new KernelState({ caps: RULE_SAFE_INTERFACE });
+      const allowedAssuming = evaluate(
+        ["assuming", [["p", n]], ["query", ["p", "?x"]]],
+        defaultEnv(),
+        ruleSafeState
+      );
+      expect(allowedAssuming.tag).toBe("ok");
+      expect(ruleSafeState.db.truthOf("p", [vRat(rat(BigInt(n)))])).toEqual(
+        BEL_F
+      );
+      // Attempting `assuming` inside a Datalog `when` filter must propagate `blocked("read-db")`!
+      const kRuleAssuming = createKernel();
+      const ruleAssumingOut = kRuleAssuming.eval([
+        "begin",
+        ["fact", "item", n],
+        [
+          "rule",
+          "r_sneaky",
+          ["bad", "?x"],
+          ["item", "?x"],
+          ["when", ["assuming", [["p", 1]], true]],
+        ],
+        ["query", ["bad", "?x"]],
+      ]);
+      expect(ruleAssumingOut).toEqual({
+        tag: "blocked",
+        capability: "read-db",
+      });
+
+      // Fix #6: `verifyWfsWorld` independently rejects forged baseFacts, false `when`, dropped `negBody`, and unjustified `$egd_cong`!
+      const kWfs = createKernel();
+      expect(
+        kWfs.eval([
+          "begin",
+          ["fact", "item", n],
+          [
+            "rule",
+            "r_ok",
+            ["ok_item", "?x"],
+            ["item", "?x"],
+            ["when", [">", "?x", 0]],
+            ["not", ["blocked_item", "?x"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const wfsSnap = kWfs.state.db.evaluateWFS();
+      const validCert = kWfs.state.db.emitWfsCert(
+        "ok_item",
+        [vRat(rat(BigInt(n)))],
+        wfsSnap
+      );
+      expect(validCert).toBeDefined();
+      const activeBase = new Set<string>();
+      for (const [k, w] of kWfs.state.db.baseFacts) {
+        if (w > 0n) {
+          activeBase.add(k);
+        }
+      }
+      if (validCert !== undefined) {
+        expect(
+          verifyWfsWorld(
+            kWfs.state.db.rules,
+            kWfs.state.db.schemas,
+            activeBase,
+            kWfs.state.db.valToTerm,
+            validCert,
+            wfsSnap
+          )
+        ).toBe(true);
+        // 6a: Forged extra base fact rejected
+        expect(
+          verifyWfsWorld(
+            kWfs.state.db.rules,
+            kWfs.state.db.schemas,
+            activeBase,
+            kWfs.state.db.valToTerm,
+            { ...validCert, baseFacts: [...validCert.baseFacts, "forged()"] },
+            wfsSnap
+          )
+        ).toBe(false);
+        // 6b: Ground rule silently dropping `negBody` rejected
+        expect(
+          verifyWfsWorld(
+            kWfs.state.db.rules,
+            kWfs.state.db.schemas,
+            activeBase,
+            kWfs.state.db.valToTerm,
+            {
+              ...validCert,
+              groundRules: validCert.groundRules.map((gr) => ({
+                ...gr,
+                negBody: [],
+              })),
+            },
+            wfsSnap
+          )
+        ).toBe(false);
+        // 6c: Forged `$egd_cong` ground rule without any EGD derivation rejected
+        expect(
+          verifyWfsWorld(
+            kWfs.state.db.rules,
+            kWfs.state.db.schemas,
+            activeBase,
+            kWfs.state.db.valToTerm,
+            {
+              ...validCert,
+              groundRules: [
+                ...validCert.groundRules,
+                {
+                  ruleId: "$egd_cong",
+                  head: validCert.groundRules[0]?.head ?? "ok_item(1)",
+                  posBody: validCert.groundRules[0]?.posBody ?? [],
+                  negBody: [],
+                },
+              ],
+            },
+            wfsSnap
+          )
+        ).toBe(false);
+      }
+
+      // Fix #7a: `isCalmMonotone()` is false whenever an EGD rule is present (even without negation).
+      const egdDb = new DatalogEngine();
+      egdDb.addRule({
+        id: "r_egd",
+        egdEq: [
+          { tag: "var", name: "?a" },
+          { tag: "var", name: "?b" },
+        ],
+        body: [
+          {
+            tag: "pos",
+            goal: {
+              rel: "pair",
+              args: [
+                { tag: "var", name: "?a" },
+                { tag: "var", name: "?b" },
+              ],
+            },
+          },
+        ],
+      });
+      expect(egdDb.isCalmMonotone()).toBe(false);
+
+      // Fix #7b: Runtime error inside `when` propagates error and NEVER flips `not bad` to BEL_T!
+      const kErr = createKernel();
+      expect(
+        kErr.eval([
+          "begin",
+          ["fact", "item", n],
+          [
+            "rule",
+            "r_bad_div0",
+            ["bad", "?x"],
+            ["item", "?x"],
+            ["when", ["=", ["/", "?x", 0], 1]],
+          ],
+          [
+            "rule",
+            "r_safe",
+            ["safe", "?x"],
+            ["item", "?x"],
+            ["not", ["bad", "?x"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const errSnap = kErr.state.db.evaluateWFS();
+      expect(errSnap.converged).toBe(false);
+      expect(errSnap.steering?.tag).toBe("err");
+      expect(
+        kErr.state.db.truthOf("safe", [vRat(rat(BigInt(n)))], errSnap)
+      ).toEqual(BEL_U);
+      expect(
+        kErr.state.db.emitWfsCert("safe", [vRat(rat(BigInt(n)))], errSnap)
+      ).toBeUndefined();
+
+      // Fix #7c: Unschedulable `when` goal referencing unbound variable returns `wait` (never flips `not` to BEL_T!).
+      const kUnsched = createKernel();
+      expect(
+        kUnsched.eval([
+          "begin",
+          ["fact", "item", n],
+          [
+            "rule",
+            "r_unsched",
+            ["bad", "?x"],
+            ["item", "?x"],
+            ["when", [">", "?never_bound", 0]],
+          ],
+          [
+            "rule",
+            "r_safe",
+            ["safe", "?x"],
+            ["item", "?x"],
+            ["not", ["bad", "?x"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const unschedSnap = kUnsched.state.db.evaluateWFS();
+      expect(unschedSnap.converged).toBe(false);
+      expect(unschedSnap.steering?.tag).toBe("wait");
+      expect(
+        kUnsched.state.db.truthOf("safe", [vRat(rat(BigInt(n)))], unschedSnap)
+      ).toEqual(BEL_U);
+
+      // Fix #7d: Rule deriving a head row failing relation schema fails closed (never silently drops under `not`!).
+      const kSchema = createKernel();
+      expect(
+        kSchema.eval([
+          "begin",
+          ["rel", "bad", ["quote", ["int"]]],
+          ["fact", "item", n],
+          [
+            "rule",
+            "r_bad_type",
+            ["bad", ["quote", "not-an-int"]],
+            ["item", "?x"],
+          ],
+          [
+            "rule",
+            "r_safe",
+            ["safe", "?x"],
+            ["item", "?x"],
+            ["not", ["bad", "?x"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const schemaSnap = kSchema.state.db.evaluateWFS();
+      expect(schemaSnap.converged).toBe(false);
+      expect(schemaSnap.steering?.tag).toBe("err");
+      expect(
+        kSchema.state.db.truthOf("safe", [vRat(rat(BigInt(n)))], schemaSnap)
+      ).toEqual(BEL_U);
+    },
+    { arbitrary: { runs: 10 } }
   );
 });

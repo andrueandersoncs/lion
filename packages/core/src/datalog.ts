@@ -26,7 +26,7 @@ import {
   type WfsSnapshot,
   type WhyExplanation,
 } from "./datalog-ir.ts";
-import { type Outcome, ok } from "./effect.ts";
+import { err, type Outcome, ok } from "./effect.ts";
 import {
   CongruenceEngine,
   type FTerm,
@@ -128,9 +128,11 @@ export class DatalogEngine {
     return uid;
   }
 
-  /** CALM monotonicity classification: monotone iff zero negative goals. */
+  /** CALM monotonicity classification: monotone iff zero negative goals and zero EGD conflict rules. */
   isCalmMonotone(): boolean {
-    return this.rules.every((r) => r.body.every((g) => g.tag !== "neg"));
+    return this.rules.every(
+      (r) => r.egdEq === undefined && r.body.every((g) => g.tag !== "neg")
+    );
   }
 
   clone(): DatalogEngine {
@@ -222,6 +224,9 @@ export class DatalogEngine {
     const egdPos = new Set<string>();
     const egdNeg = new Set<string>();
     const egdVals: Val[] = [];
+    const hasNoNegation = this.rules.every((r) =>
+      r.body.every((g) => g.tag !== "neg")
+    );
 
     for (let round = 0; round < maxRounds; round++) {
       let changed = false;
@@ -275,9 +280,8 @@ export class DatalogEngine {
             continue;
           }
           const envWithExists = new Map(m.env);
-          let depthExceeded = false;
           if (rule.existsVars !== undefined && rule.existsVars.length > 0) {
-            const reuseCongruent = this.isCalmMonotone();
+            const reuseCongruent = hasNoNegation;
             const bodyTerms = [...m.env.entries()]
               .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
               .map(([, v]) => this.valToTerm(v));
@@ -290,14 +294,10 @@ export class DatalogEngine {
                 reuseCongruent
               );
               if (sk === undefined) {
-                depthExceeded = true;
-                break;
+                return { cong, converged: false, derived, proofs };
               }
               envWithExists.set(ev, this.internSkolem(sk));
             }
-          }
-          if (depthExceeded) {
-            continue;
           }
           const headArgs: Val[] = [];
           let okHead = true;
@@ -314,7 +314,15 @@ export class DatalogEngine {
           }
           const cols = this.schemas.get(rule.head.rel);
           if (cols !== undefined && !fitsRow(headArgs, cols)) {
-            continue;
+            return {
+              cong,
+              converged: false,
+              derived,
+              proofs,
+              steering: err(
+                `Rule "${rule.id}" derived row that does not fit schema for relation "${rule.head.rel}"`
+              ),
+            };
           }
           const hk = atomKey(rule.head.rel, headArgs);
           if (!atomsByKey.has(hk)) {

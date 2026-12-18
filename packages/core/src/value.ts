@@ -28,6 +28,7 @@ export const BEL_U: Bel = Object.freeze({ lo: false, hi: true });
 export const BEL_C: Bel = Object.freeze({ lo: true, hi: false });
 
 export const belConsistent = (b: Bel): boolean => !b.lo || b.hi;
+/** Sound certification (`EffectWP.certifiesSafe`: `b.lo ∧ b.hi`), rejecting both holes (`BEL_U`) and conflicts (`BEL_C`). */
 export const belCertifies = (b: Bel): boolean => b.lo && b.hi;
 export const belNot = (b: Bel): Bel => ({ lo: !b.hi, hi: !b.lo });
 export const belAnd = (a: Bel, b: Bel): Bel => ({
@@ -38,6 +39,7 @@ export const belOr = (a: Bel, b: Bel): Bel => ({
   lo: a.lo || b.lo,
   hi: a.hi || b.hi,
 });
+/** Epistemic precision join (`EffectWP.joinK`: `T ⊔_k F = C`). */
 export const belJoinK = (a: Bel, b: Bel): Bel => ({
   lo: a.lo || b.lo,
   hi: a.hi && b.hi,

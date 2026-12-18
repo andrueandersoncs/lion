@@ -1,5 +1,14 @@
 import { describe, expect, it } from "@effect/vitest";
+import { canonicalSortedJson, sha256Hex } from "@lionlang/core";
 import { Effect, Schema } from "effect";
+import type { MakeTrueProblem } from "../lion-planner.ts";
+import {
+  approveRealization,
+  type Realization,
+  type Requirement,
+  realizeChange,
+  verifyRealization,
+} from "../lion-realize.ts";
 import { evalLionSync } from "../lion-runtime.ts";
 import { planHole } from "../plan-domains.ts";
 import { approveProgram, planProgram, verifyProgram } from "../plan-program.ts";
@@ -97,3 +106,139 @@ it.prop(
     expect(() => planHole(input)).toThrow("Wrong hole type");
   }
 );
+
+describe("verifyRealization cut-injection security", () => {
+  it.effect.prop(
+    "rejects forged CEGIS cuts even with recomputed valid digests (cost inflation and false impossible)",
+    {
+      cheap: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 })),
+      extra: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 })),
+    },
+    ({ cheap, extra }) =>
+      Effect.promise(async () => {
+        const problem: MakeTrueProblem = {
+          revision: `cut-forge-${cheap}-${extra}`,
+          program: ["begin", ["rel", "picked", ["quote", ["int"]]]],
+          preserve: [],
+          actions: [
+            {
+              id: "cheap-act",
+              cost: cheap,
+              edit: ["fact", ["picked", 0]] as const,
+            },
+            {
+              id: "expensive-act",
+              cost: cheap + extra,
+              edit: ["fact", ["picked", 1]] as const,
+            },
+          ],
+          goal: ["or", ["picked", 0], ["picked", 1]],
+          observe: [
+            ["picked", 0],
+            ["picked", 1],
+          ],
+          budget: 100,
+        };
+        const alwaysPass: Requirement[] = [
+          {
+            name: "contract",
+            version: "1",
+            inspect: (read) => ({
+              verdict: read(0) || read(1) ? "pass" : "fail",
+              evidence: { ok: true },
+            }),
+          },
+        ];
+        const genuine = await realizeChange(problem, alwaysPass);
+        expect(genuine.status).toBe("optimal");
+        expect(genuine.cost).toBe(cheap);
+        expect(await verifyRealization(problem, alwaysPass, genuine)).toBe(
+          true
+        );
+
+        // Forge a cut excluding `cheap-act` (obs[0] = true) to inflate cost to `expensive-act`
+        const fakeCut = [[0, true]] as const;
+        const recomputeDigest = (payload: Omit<Realization, "digest">) =>
+          sha256Hex(
+            canonicalSortedJson({
+              actions: problem.actions,
+              budget: problem.budget,
+              checksMeta: alwaysPass.map((c) => ({
+                name: c.name,
+                version: c.version,
+              })),
+              cost: payload.cost,
+              coverage: payload.coverage,
+              goal: problem.goal,
+              observe: problem.observe,
+              preserve: problem.preserve,
+              program: problem.program,
+              protect: null,
+              refinement: payload.refinement,
+              revision: problem.revision,
+              status: payload.status,
+              visits: payload.visits,
+              witness: payload.witness,
+            })
+          );
+
+        // Obtain the expensive-act proposal honestly by running with a temporary reject-cheap check,
+        // then submit that proposal + its cut against `alwaysPass` where cheap-act ACTUALLY passes!
+        const rejectCheap: Requirement[] = [
+          {
+            name: "contract",
+            version: "1",
+            inspect: (read) => ({
+              verdict: read(0) ? "fail" : read(1) ? "pass" : "fail",
+              evidence: { ok: !read(0) },
+            }),
+          },
+        ];
+        const expensiveReal = await realizeChange(problem, rejectCheap);
+        expect(expensiveReal.status).toBe("optimal");
+        expect(expensiveReal.cost).toBe(cheap + extra);
+        const { digest: _oldDig, ...restExp } = expensiveReal;
+        const forgedInflated: Realization = {
+          ...restExp,
+          digest: recomputeDigest(restExp),
+        };
+        expect(
+          await verifyRealization(problem, alwaysPass, forgedInflated)
+        ).toBe(false);
+        await expect(
+          approveRealization(
+            problem,
+            alwaysPass,
+            forgedInflated,
+            forgedInflated.digest
+          )
+        ).rejects.toThrow();
+
+        // Forge fake cuts excluding BOTH actions to falsely claim `impossible`!
+        const rejectAll: Requirement[] = [
+          {
+            name: "contract",
+            version: "1",
+            inspect: (read) => {
+              read(0);
+              read(1);
+              return { verdict: "fail", evidence: { ok: false } };
+            },
+          },
+        ];
+        const impReal = await realizeChange(problem, rejectAll);
+        expect(impReal.status).toBe("impossible");
+        expect(impReal.refinement.previous.length).toBeGreaterThanOrEqual(2);
+        expect(fakeCut[0]?.[0]).toBe(0);
+        const { digest: _impDig, ...restImp } = impReal;
+        const forgedImpossible: Realization = {
+          ...restImp,
+          digest: recomputeDigest(restImp),
+        };
+        expect(
+          await verifyRealization(problem, alwaysPass, forgedImpossible)
+        ).toBe(false);
+      }),
+    { arbitrary: { runs: 4 } }
+  );
+});

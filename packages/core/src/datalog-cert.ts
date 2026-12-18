@@ -3,22 +3,27 @@
  */
 import {
   atomKey,
+  type DatalogRule,
   type DerivCert,
   type GroundAtom,
   type GroundRuleInstance,
+  matchBody,
+  resolveArg,
   type WfsCert,
   type WfsProofRecord,
   type WfsRoundSnapshot,
   type WfsSnapshot,
   type WhyExplanation,
 } from "./datalog-ir.ts";
-import { type CongruenceEngine, type FTerm, ftermKey } from "./euf-chase.ts";
+import { CongruenceEngine, type FTerm, ftermKey } from "./euf-chase.ts";
 import {
   BEL_C,
   BEL_F,
   BEL_T,
   BEL_U,
   containsHole,
+  fitsRow,
+  type Schema,
   type Val,
   vArr,
   valEq,
@@ -336,4 +341,172 @@ export const buildWfsCert = (
     finalHi: [...snap.hiKeys],
     finalTree,
   };
+};
+
+const EMPTY_NEG: ReadonlySet<string> = new Set();
+
+const verifyGroundRuleAgainstDb = (
+  gr: GroundRuleInstance,
+  rules: readonly DatalogRule[],
+  schemas: ReadonlyMap<string, readonly Schema[]>,
+  snap: WfsSnapshot,
+  valToTerm: (v: Val) => FTerm
+): boolean => {
+  const headAtom = snap.atomsByKey.get(gr.head);
+  if (headAtom === undefined) {
+    return false;
+  }
+  const cols = schemas.get(headAtom.rel);
+  if (cols !== undefined && !fitsRow(headAtom.args, cols)) {
+    return false;
+  }
+  const posAtoms: GroundAtom[] = [];
+  for (const pk of gr.posBody) {
+    const a = snap.atomsByKey.get(pk);
+    if (a === undefined) {
+      return false;
+    }
+    posAtoms.push(a);
+  }
+  if (gr.ruleId === "$egd_cong") {
+    if (posAtoms.length === 0) {
+      return false;
+    }
+    const src = posAtoms[0] as GroundAtom;
+    if (src.rel !== headAtom.rel || src.args.length !== headAtom.args.length) {
+      return false;
+    }
+    const negSet = new Set(gr.negBody);
+    const localCong = new CongruenceEngine();
+    for (let round = 0; round < rules.length + 1; round++) {
+      let added = false;
+      for (const r of rules) {
+        if (r.egdEq === undefined) {
+          continue;
+        }
+        const res = matchBody(
+          r.body,
+          posAtoms,
+          EMPTY_NEG,
+          localCong,
+          valToTerm
+        );
+        if (res.steering !== undefined) {
+          continue;
+        }
+        for (const m of res.states) {
+          if (!m.negKeys.every((nk) => negSet.has(nk))) {
+            continue;
+          }
+          const lv = resolveArg(r.egdEq[0], m.env);
+          const rv = resolveArg(r.egdEq[1], m.env);
+          if (lv !== undefined && rv !== undefined) {
+            const lt = valToTerm(lv);
+            const rt = valToTerm(rv);
+            if (!localCong.areEqual(lt, rt)) {
+              localCong.assertEq(lt, rt);
+              added = true;
+            }
+          }
+        }
+      }
+      if (!added) {
+        break;
+      }
+    }
+    return headAtom.args.every((ha, i) => {
+      const sa = src.args[i] as Val;
+      return valEq(sa, ha) || localCong.areEqual(valToTerm(sa), valToTerm(ha));
+    });
+  }
+  const negSet = new Set(gr.negBody);
+  for (const r of rules) {
+    if (
+      r.id !== gr.ruleId ||
+      r.head === undefined ||
+      r.head.rel !== headAtom.rel ||
+      r.head.args.length !== headAtom.args.length
+    ) {
+      continue;
+    }
+    const res = matchBody(r.body, posAtoms, EMPTY_NEG, snap.cong, valToTerm);
+    if (res.steering !== undefined) {
+      continue;
+    }
+    const existsSet = new Set(r.existsVars ?? []);
+    for (const m of res.states) {
+      if (!m.negKeys.every((nk) => negSet.has(nk))) {
+        continue;
+      }
+      const headEnv = new Map(m.env);
+      let headOk = true;
+      for (let j = 0; j < r.head.args.length; j++) {
+        const arg = r.head.args[j];
+        const hv = headAtom.args[j] as Val;
+        if (arg !== undefined && arg.tag === "var" && existsSet.has(arg.name)) {
+          if (valToTerm(hv).tag !== "skolem") {
+            headOk = false;
+            break;
+          }
+          const prev = headEnv.get(arg.name);
+          if (prev === undefined) {
+            headEnv.set(arg.name, hv);
+          } else if (!valEq(prev, hv)) {
+            headOk = false;
+            break;
+          }
+        }
+      }
+      if (!headOk) {
+        continue;
+      }
+      for (let j = 0; j < r.head.args.length; j++) {
+        const expected = resolveArg(
+          r.head.args[j] as (typeof r.head.args)[number],
+          headEnv
+        );
+        if (
+          expected === undefined ||
+          !valEq(expected, headAtom.args[j] as Val)
+        ) {
+          headOk = false;
+          break;
+        }
+      }
+      if (headOk) {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
+/** Independently verifies a `LogicWorld` against actual DB base facts, schemas, and rules. */
+export const verifyWfsWorld = (
+  rules: readonly DatalogRule[],
+  schemas: ReadonlyMap<string, readonly Schema[]>,
+  activeBaseKeys: ReadonlySet<string>,
+  valToTerm: (v: Val) => FTerm,
+  world: {
+    readonly baseFacts: readonly string[];
+    readonly groundRules: readonly GroundRuleInstance[];
+    readonly universe: readonly string[];
+  },
+  snap: WfsSnapshot
+): boolean => {
+  if (snap.inconsistent || !snap.converged || snap.steering !== undefined) {
+    return false;
+  }
+  const wBase = new Set(world.baseFacts);
+  if (wBase.size !== activeBaseKeys.size) {
+    return false;
+  }
+  for (const k of activeBaseKeys) {
+    if (!wBase.has(k)) {
+      return false;
+    }
+  }
+  return world.groundRules.every((gr) =>
+    verifyGroundRuleAgainstDb(gr, rules, schemas, snap, valToTerm)
+  );
 };

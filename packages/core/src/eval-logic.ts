@@ -523,6 +523,10 @@ export const evalLogicForm = (
     }
 
     case "assuming": {
+      const cap = requireCap(state.caps, "read-db");
+      if (cap.tag !== "ok") {
+        return mDone(cap);
+      }
       const tempFacts = expr[1];
       const body = expr[2];
       if (!Array.isArray(tempFacts) || body === undefined) {

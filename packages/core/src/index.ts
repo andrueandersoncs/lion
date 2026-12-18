@@ -26,6 +26,7 @@ export * from "./analyze.ts";
 export * from "./datalog.ts";
 export * from "./disambiguate.ts";
 export * from "./effect.ts";
+export * from "./effect-wp.ts";
 export * from "./euf-chase.ts";
 export * from "./eval.ts";
 export * from "./eval-logic.ts";

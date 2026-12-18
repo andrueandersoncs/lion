@@ -431,7 +431,7 @@
                   {
                     "entry": "prove",
                     "label": "`[\"prove\", spec]`",
-                    "value": "Runs an untrusted solver (`kind`: `\"wfs\"`, `\"sat\"`, `\"lra\"`, `\"lia\"`, or `\"sos\"`), checks the resulting certificate in `verifyProof`, and registers a `certId` handle only on verified proofs. Soundly rejects any spec containing a `hole`."
+                    "value": "Runs an untrusted solver (`kind`: `\"wfs\"`, `\"sat\"`, `\"lra\"`, `\"lia\"`, `\"sos\"`, `\"wp\"`, or `\"refine\"`), checks the resulting certificate in `verifyProof`, and registers a `certId` handle only on verified executable proofs. Soundly rejects vacuous preconditions and any spec or `\"wp\"` program containing an open `hole`/`specHole` (`status: \"incomplete\"`, `truth: bel/U`)."
                   },
                   {
                     "entry": "verify",

@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, it } from "@effect/vitest";
+import { canonicalSortedJson, sha256Hex } from "@lionlang/core";
 import { FsObjectStore } from "@lionlang/store";
 import { Arbitrary, Effect, Schema } from "effect";
 import { vi } from "vitest";
@@ -12,7 +13,13 @@ import {
   loadStagePoliciesFromFactory,
   openFactoryRuntime,
 } from "../index.ts";
-import { ObjectStoreJournalStore, openJournal } from "../lion-journal.ts";
+import {
+  buildTraceProof,
+  ObjectStoreJournalStore,
+  openJournal,
+  type TraceProofCertificate,
+  verifyTraceProof,
+} from "../lion-journal.ts";
 import {
   copyDb,
   evalLion,
@@ -552,6 +559,168 @@ it.effect.prop(
       expect(raced.report.proved).toBe(false);
       expect(raced.envelope).toBeUndefined();
       expect(rt.authorizeMerge(true, true, raced.report)).toBe(false);
+    }),
+  retries
+);
+
+it.effect.prop(
+  "trace proof rejects unsafe states, bypassed gates, unreviewed handoffs, decreasing seq, and arbitrary garbage even with valid chained digests",
+  [ids],
+  ([taskId]) =>
+    Effect.promise(async () => {
+      const rt = await openFactoryRuntime({
+        maxRetries: 2,
+        harness: createMockHarness((req) =>
+          req.stage === "review" ? { reviewVerdict: "approved" } : {}
+        ),
+      });
+      await rt.enqueueTask(seed(taskId));
+      await rt.step();
+      await rt.step();
+      await rt.approveGate(taskId, rt.gateFor("spec"), "abc123", "approved");
+      for (let i = 0; i < 5; i += 1) {
+        await rt.step();
+      }
+      const genuine = (await rt.verifyRunTrace()).report
+        .proof as TraceProofCertificate;
+      expect(genuine).not.toBeNull();
+      expect(verifyTraceProof(genuine)).toBe(true);
+
+      const forgeCert = (
+        concrete: readonly {
+          readonly action?: string;
+          readonly state: unknown;
+        }[],
+        matchedActions: readonly string[],
+        revision: string,
+        policy?: TraceProofCertificate["spec"]["policy"]
+      ): TraceProofCertificate => {
+        const stateDigests: string[] = [];
+        for (let idx = 0; idx < concrete.length; idx += 1) {
+          stateDigests.push(
+            sha256Hex(
+              canonicalSortedJson({
+                action: idx === 0 ? null : (concrete[idx]?.action ?? null),
+                index: idx,
+                prevDigest: idx === 0 ? null : stateDigests[idx - 1],
+                revision,
+                state: concrete[idx]?.state,
+              })
+            )
+          );
+        }
+        return {
+          cert: { inv: stateDigests, tag: "inv" },
+          kind: "trace",
+          matchedActions,
+          revision,
+          spec: {
+            ...(policy === undefined ? {} : { policy }),
+            trace: ["quote", concrete],
+          },
+          stateDigests,
+          steps: matchedActions.length,
+        };
+      };
+
+      const origTrace = genuine.spec.trace[1] as readonly {
+        readonly action?: string;
+        readonly state: Record<string, unknown>;
+      }[];
+
+      // 1. Arbitrary non-Factory garbage objects (previously passed tautological prop = new Set(stateDigests))
+      const garbageTrace = [
+        { state: { bogus: "step0" } },
+        { action: "fake", state: { bogus: "step1" } },
+      ];
+      expect(
+        buildTraceProof({
+          concrete: garbageTrace,
+          matchedActions: ["fake"],
+          revision: genuine.revision,
+        })
+      ).toBeNull();
+      expect(
+        verifyTraceProof(forgeCert(garbageTrace, ["fake"], genuine.revision))
+      ).toBe(false);
+
+      // 2. Premature completed handoff with reviewPassed = false
+      const unreviewed = origTrace.map((entry, idx) =>
+        idx === origTrace.length - 1
+          ? {
+              ...entry,
+              state: {
+                ...entry.state,
+                state: {
+                  ...(entry.state.state as Record<string, unknown>),
+                  reviewPassed: false,
+                  status: "completed",
+                },
+              },
+            }
+          : entry
+      );
+      expect(
+        buildTraceProof({
+          concrete: unreviewed,
+          matchedActions: genuine.matchedActions,
+          ...(genuine.spec.policy === undefined
+            ? {}
+            : { policy: genuine.spec.policy }),
+          revision: genuine.revision,
+        })
+      ).toBeNull();
+      expect(
+        verifyTraceProof(
+          forgeCert(
+            unreviewed,
+            genuine.matchedActions,
+            genuine.revision,
+            genuine.spec.policy
+          )
+        )
+      ).toBe(false);
+
+      // 3. Bypassed required gate (removing open_gate + approve_gate steps)
+      const bypassed = origTrace.filter(
+        (e) => e.action !== "open_gate" && e.action !== "approve_gate"
+      );
+      const bypassedActions = bypassed.slice(1).map((e) => e.action as string);
+      expect(
+        buildTraceProof({
+          concrete: bypassed,
+          matchedActions: bypassedActions,
+          ...(genuine.spec.policy === undefined
+            ? {}
+            : { policy: genuine.spec.policy }),
+          revision: genuine.revision,
+        })
+      ).toBeNull();
+      expect(
+        verifyTraceProof(
+          forgeCert(
+            bypassed,
+            bypassedActions,
+            genuine.revision,
+            genuine.spec.policy
+          )
+        )
+      ).toBe(false);
+
+      // 4. Decreasing seq number
+      const badSeq = origTrace.map((entry, idx) =>
+        idx === 1 ? { ...entry, state: { ...entry.state, seq: 0 } } : entry
+      );
+      expect(
+        verifyTraceProof(
+          forgeCert(
+            badSeq,
+            genuine.matchedActions,
+            genuine.revision,
+            genuine.spec.policy
+          )
+        )
+      ).toBe(false);
     }),
   retries
 );

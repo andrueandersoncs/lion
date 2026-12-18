@@ -46,6 +46,7 @@ import {
   belAnd,
   belCertifies,
   belConsistent,
+  belJoinK,
   belLeK,
   belNot,
   belOr,
@@ -236,6 +237,38 @@ describe("Layer 0: Canonical Values, Bilattice & Value-as-Schema", () => {
       expect(belCertifies(BEL_C)).toBe(false);
       expect(belCertifies(BEL_F)).toBe(false);
       expect(belCertifies(BEL_T)).toBe(true);
+    }
+  );
+
+  it.prop(
+    "EffectWP.certifiesSafe & EffectWP.joinK: 4x4 bilattice join LUB, conflict revocation, and consistent monotonicity",
+    {
+      aIdx: Arbitrary.schema(Schema.Literals([0, 1, 2, 3])),
+      bIdx: Arbitrary.schema(Schema.Literals([0, 1, 2, 3])),
+      cIdx: Arbitrary.schema(Schema.Literals([0, 1, 2, 3])),
+    },
+    ({ aIdx, bIdx, cIdx }) => {
+      const all = [BEL_T, BEL_F, BEL_U, BEL_C] as const;
+      const a = all[aIdx] ?? BEL_U;
+      const b = all[bIdx] ?? BEL_U;
+      const c = all[cIdx] ?? BEL_U;
+      // joinK commutativity & LUB in <=_k, with T joinK F = C
+      expect(belJoinK(a, b)).toEqual(belJoinK(b, a));
+      expect(belLeK(a, belJoinK(a, b))).toBe(true);
+      expect(belLeK(b, belJoinK(a, b))).toBe(true);
+      if (belLeK(a, c) && belLeK(b, c)) {
+        expect(belLeK(belJoinK(a, b), c)).toBe(true);
+      }
+      expect(belJoinK(BEL_T, BEL_F)).toEqual(BEL_C);
+      // certifiesSafe(x) <-> x.lo && Consistent(x), monotone over consistent refinements
+      expect(belCertifies(a)).toBe(a.lo && belConsistent(a));
+      if (belLeK(a, b) && belConsistent(b) && belCertifies(a)) {
+        expect(belCertifies(b)).toBe(true);
+      }
+      // Negative control: T <=_k C yet conflict strictly revokes certification
+      expect(belLeK(BEL_T, BEL_C)).toBe(true);
+      expect(belCertifies(BEL_T)).toBe(true);
+      expect(belCertifies(BEL_C)).toBe(false);
     }
   );
 

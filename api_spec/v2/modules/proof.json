@@ -31,6 +31,11 @@
     { "name": "makeEqAtom", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Constructs an EUF equality TheoryAtom for solveSmt." },
     { "name": "sharedVarTerm", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Constructs a shared Nelson-Oppen interface variable term." },
     { "name": "evalProve", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Evaluates the canonical prove special form and registers only kernel-verified certificates." },
-    { "name": "evalVerify", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Evaluates the canonical verify special form checking registered certificate IDs and DB freshness." }
+    { "name": "evalVerify", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Evaluates the canonical verify special form checking registered certificate IDs and DB freshness." },
+    { "name": "verifyEffectWp", "subpath": ".", "kind": "function", "since": "0.29.1", "lifecycle": "stable", "notes": "Verifies an effectful, recursive, or mixed-hole program via weakest-precondition VC generation discharged by verifyProof." },
+    { "name": "checkEffectRefinement", "subpath": ".", "kind": "function", "since": "0.29.1", "lifecycle": "stable", "notes": "Proves one-way refinement or bidirectional PT-equivalence between two effectful programs via De Bruijn Farkas/LIA certificates." },
+    { "name": "fillWpHole", "subpath": ".", "kind": "function", "since": "0.29.1", "lifecycle": "stable", "notes": "Substitutes a candidate implementation into a named specHole inside a mixed WpStmt tree." },
+    { "name": "runEffectFuel", "subpath": ".", "kind": "function", "since": "0.29.1", "lifecycle": "stable", "notes": "Runs a hole-free WpStmt program under cooperative exact-Q fuel metering mirroring Effect.runFuel and EffectWP.petrol." },
+    { "name": "evalWpIneq", "subpath": ".", "kind": "function", "since": "0.29.1", "lifecycle": "stable", "notes": "Evaluates a linear WpIneq predicate under an exact-Q variable valuation." }
   ]
 }

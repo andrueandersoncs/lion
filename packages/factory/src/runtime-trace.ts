@@ -480,6 +480,7 @@ const replay = async (
   const proof = buildTraceProof({
     concrete,
     matchedActions,
+    policy: machine,
     revision,
   });
   return {

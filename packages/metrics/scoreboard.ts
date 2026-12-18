@@ -93,12 +93,14 @@ const checkLeanKernelV2 = () => {
     ".lion/proofs/kernel-v2/phase2.mjs",
     ".lion/proofs/kernel-v2/phase3.mjs",
     ".lion/proofs/kernel-v2/phase4.mjs",
+    ".lion/proofs/kernel-v2/effect-wp.mjs",
   ];
   const transcripts = [
     ".lion/proofs/kernel-v2/transcript.jsonl",
     ".lion/proofs/kernel-v2/phase2-transcript.jsonl",
     ".lion/proofs/kernel-v2/phase3-transcript.jsonl",
     ".lion/proofs/kernel-v2/phase4-transcript.jsonl",
+    ".lion/proofs/kernel-v2/effect-wp-transcript.jsonl",
   ];
   const present = phases.every((p) => existsSync(join(REPOSITORY, p)));
   const transcriptsPresent = transcripts.every((t) =>
