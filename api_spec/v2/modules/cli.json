@@ -18,16 +18,17 @@
     { "name": "ingestInMemory", "subpath": "./src/runtime.ts", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Ingests in-memory source payloads according to a declarative IngestionManifest." },
     { "name": "DATA_NOT_INSTRUCTIONS_NOTE", "subpath": "./src/runtime.ts", "kind": "constant", "since": "0.29.0", "lifecycle": "stable", "notes": "Prompt-injection boundary advisory attached to untrusted ingested data payloads." },
     { "name": "DEFAULT_CLI_FUEL_BUDGET", "subpath": "./src/execution-limits-kernel.ts", "kind": "constant", "since": "0.29.0", "lifecycle": "stable", "notes": "Default cooperative fuel budget for CLI program evaluation." },
-    { "name": "buildExecutionLimits", "subpath": "./src/execution-limits-kernel.ts", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Constructs validated cooperative execution budgets (--max-steps/--fuel, --max-ms, --max-facts)." },
+    { "name": "buildExecutionLimits", "subpath": "./src/execution-limits-kernel.ts", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Constructs validated cooperative execution budgets (--fuel, --max-ms, --max-facts)." },
     { "name": "createBoundedFuel", "subpath": "./src/execution-limits-kernel.ts", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Creates a FuelMeter bounded by CLI execution limits." },
     { "name": "isPositiveLimitValue", "subpath": "./src/execution-limits-kernel.ts", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Checks whether a limit value is a strictly positive safe integer." },
     { "name": "validateExecutionLimits", "subpath": "./src/execution-limits-kernel.ts", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Validates strictly positive integer cooperative execution budgets before evaluation or MCP startup." },
     { "name": "max-ms", "subpath": "./src/eval-command.ts", "kind": "cli-flag", "since": "0.29.0", "lifecycle": "stable", "notes": "Cooperative wall-clock interrupt flag in milliseconds on the root lion evaluate command." },
-    { "name": "max-steps", "subpath": "./src/eval-command.ts", "kind": "cli-flag", "since": "0.29.0", "lifecycle": "stable", "notes": "Cooperative fuel/step budget flag on the root lion evaluate command." },
-    { "name": "fuel", "subpath": "./src/eval-command.ts", "kind": "cli-flag", "since": "0.29.0", "lifecycle": "stable", "notes": "Fuel budget flag on the root lion evaluate command." },
+    { "name": "fuel", "subpath": "./src/eval-command.ts", "kind": "cli-flag", "since": "0.29.0", "lifecycle": "stable", "notes": "Cooperative fuel/step budget flag on the root lion evaluate command." },
     { "name": "read-only", "subpath": "./src/eval-command.ts", "kind": "cli-flag", "since": "0.29.0", "lifecycle": "stable", "notes": "Loads --database without writing changes back to disk." },
     { "name": "max-ms", "subpath": "./src/runtime-commands.ts", "kind": "cli-flag", "since": "0.29.0", "lifecycle": "stable", "notes": "Cooperative wall-clock interrupt flag in milliseconds on the lion mcp command." },
-    { "name": "max-steps", "subpath": "./src/runtime-commands.ts", "kind": "cli-flag", "since": "0.29.0", "lifecycle": "stable", "notes": "Cooperative fuel/step budget flag on the lion mcp command." },
+    { "name": "fuel", "subpath": "./src/runtime-commands.ts", "kind": "cli-flag", "since": "0.29.0", "lifecycle": "stable", "notes": "Cooperative fuel/step budget flag on the lion mcp command." },
+    { "name": "max-facts", "subpath": "./src/runtime-commands.ts", "kind": "cli-flag", "since": "0.29.0", "lifecycle": "stable", "notes": "Maximum base facts allowed in the lion mcp database." },
+    { "name": "scope-domain", "subpath": "./src/runtime-commands.ts", "kind": "cli-flag", "since": "0.29.0", "lifecycle": "stable", "notes": "Optional domain scope identifier surfaced by lion mcp." },
     { "name": "read-only", "subpath": "./src/runtime-commands.ts", "kind": "cli-flag", "since": "0.29.0", "lifecycle": "stable", "notes": "Disallows persistent database mutations in lion mcp." }
   ]
 }

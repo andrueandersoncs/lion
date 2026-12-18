@@ -579,4 +579,141 @@ describe("Bounded change synthesis", () => {
       }),
     { arbitrary: { runs: 2 } }
   );
+
+  it.prop(
+    "memoizes DFS states by (DB state, used action set) so a cheaper bridge consuming a needed action cannot prune a solvable suffix",
+    {
+      baseCost: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3 }))
+      ),
+    },
+    ({ baseCost }) => {
+      const p: MakeTrueProblem = {
+        program: [
+          "begin",
+          ...["a", "b", "y", "z", "w", "done", "unsafe", "goal"].map((n) => [
+            "rel",
+            n,
+            ["quote", ["any"]],
+          ]),
+          [
+            "rule",
+            "r_u_y",
+            ["unsafe", 1],
+            ["y", 1],
+            ["not", ["z", 1]],
+            ["not", ["a", 1]],
+            ["not", ["b", 1]],
+          ],
+          [
+            "rule",
+            "r_u_z",
+            ["unsafe", 1],
+            ["z", 1],
+            ["not", ["y", 1]],
+            ["not", ["a", 1]],
+            ["not", ["b", 1]],
+          ],
+          ["rule", "r_u_wy", ["unsafe", 1], ["w", 1], ["not", ["y", 1]]],
+          ["rule", "r_u_wz", ["unsafe", 1], ["w", 1], ["not", ["z", 1]]],
+          [
+            "rule",
+            "r_u_wa",
+            ["unsafe", 1],
+            ["w", 1],
+            ["a", 1],
+            ["not", ["done", 1]],
+          ],
+          ["rule", "r_u_wb", ["unsafe", 1], ["w", 1], ["b", 1]],
+          ["rule", "r_u_dw", ["unsafe", 1], ["done", 1], ["not", ["w", 1]]],
+          ["rule", "r_goal", ["goal", 1], ["done", 1], ["a", 1]],
+        ],
+        revision: "memo-used-set",
+        actions: [
+          { id: "fact_a", cost: baseCost, edit: ["fact", ["a", 1]] },
+          { id: "fact_y", cost: baseCost, edit: ["fact", ["y", 1]] },
+          { id: "fact_z", cost: baseCost, edit: ["fact", ["z", 1]] },
+          { id: "retract_a", cost: baseCost, edit: ["retract", ["a", 1]] },
+          { id: "fact_b", cost: baseCost * 2, edit: ["fact", ["b", 1]] },
+          { id: "retract_b", cost: baseCost * 2, edit: ["retract", ["b", 1]] },
+          { id: "fact_w", cost: baseCost, edit: ["fact", ["w", 1]] },
+          { id: "fact_done", cost: baseCost, edit: ["fact", ["done", 1]] },
+        ],
+        goal: ["goal", 1],
+        preserve: [{ atom: ["unsafe", 1], holds: false }],
+        budget: 2000,
+      };
+      const q = solve(p);
+      expect(q.status).toBe("optimal");
+      expect(q.cost).toBe(baseCost * 9);
+      const stepIds = q.witness?.steps.map((s) => s.action.id) ?? [];
+      expect(stepIds[0]).toBe("fact_b");
+      expect(stepIds.slice(-3)).toEqual(["fact_w", "fact_done", "fact_a"]);
+
+      // Independent witness replay in verifyChange rejects tampered witness steps even with recomputed digest
+      if (q.witness !== null) {
+        const { digest: _, ...rest } = q;
+        const forged = {
+          ...rest,
+          witness: { ...q.witness, steps: q.witness.steps.slice(0, 1) },
+        };
+        expect(
+          verifyChange(p, {
+            ...forged,
+            digest: digest(forged),
+          } as ChangeProposal)
+        ).toBe(false);
+      }
+    },
+    { arbitrary: { runs: 2 } }
+  );
+
+  it.prop(
+    "lionImportProblem resolves flat v2 core files and FactoryDatabase.snapshot preserves exact rationals",
+    {
+      num: price,
+      den: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 3, maximum: 19 }))
+      ),
+    },
+    ({ num, den }) => {
+      const importProb = lionImportProblem({
+        budget: 20,
+        components: ["rational", "value", "eval"],
+        edges: [
+          ["packages/core/src/rational.ts", "packages/core/src/eval.ts"],
+          ["packages/core/src/value.ts", "packages/core/src/rational.ts"],
+          ["packages/core/src/eval.ts", "packages/core/src/value.ts"],
+        ],
+        removable: [["rational", "eval"]],
+        retain: [["value", "rational"]],
+      });
+      expect(importProb.actions.length).toBe(1);
+      const importSol = solve(importProb);
+      expect(importSol.status).toBe("optimal");
+
+      const db = createFactorySession();
+      db.evalSync([
+        "begin",
+        ["rel", "ratio", ["quote", ["str", "rat"]]],
+        ["fact", "ratio", ["quote", "r"], ["rat", num, den]],
+      ]);
+      const snap = db.snapshot();
+      const reloaded = loadFactoryDb(snap);
+      const exactEq = evalLionSync(
+        [
+          "=",
+          [
+            "get",
+            ["nth", ["query", ["ratio", ["quote", "r"], "?v"]], 0],
+            ["quote", "?v"],
+          ],
+          ["rat", num, den],
+        ],
+        { database: reloaded }
+      );
+      expect(exactEq).toBe(true);
+    },
+    small
+  );
 });

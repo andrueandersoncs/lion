@@ -298,7 +298,7 @@ export const collectWorkspaceRuntimeImports = (
     return [];
   }
   const pkgNames = readdirSync(packagesDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name !== "core")
+    .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
   const edges: RuntimeImportFact[] = [];

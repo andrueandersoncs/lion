@@ -89,6 +89,7 @@ export const LOCAL_GATES = [
   ],
   ["run", "typecheck"],
   ["run", "build"],
+  ["run", "scoreboard", "--quick"],
   ["run", "--cwd", "packages/site-runtime", "stamp", "--check"],
   ["run", "--cwd", "packages/site-runtime", "docs", "--check"],
   [".lion/proofs/kernel-v2/replay.mjs"],

@@ -1,5 +1,5 @@
 /**
- * Pure kernel for CLI cooperative execution limits (`--max-steps`/`--fuel`,
+ * Pure kernel for CLI cooperative execution limits (`--fuel`,
  * `--max-ms`, `--max-facts`) validating positive integer budgets and creating
  * deadline-aware `FuelMeter` instances for `@lionlang/core`.
  */
@@ -27,7 +27,7 @@ export const validateExecutionLimits = (
     maxSteps !== undefined &&
     !(Number.isInteger(maxSteps) && isPositiveLimitValue(maxSteps))
   ) {
-    return "--max-steps must be a positive integer.";
+    return "--fuel must be a positive integer.";
   }
   if (
     maxMs !== undefined &&
@@ -44,7 +44,7 @@ export const validateExecutionLimits = (
   return undefined;
 };
 
-/** Builds an `ExecutionLimits` record mapping CLI `--max-ms` to `maxDurationMs` alongside `--max-steps` and `--max-facts`, returning undefined when no limits are configured. */
+/** Builds an `ExecutionLimits` record mapping CLI `--max-ms` to `maxDurationMs` alongside `--fuel` and `--max-facts`, returning undefined when no limits are configured. */
 export const buildExecutionLimits = (
   maxSteps: number | undefined,
   maxMs: number | undefined,

@@ -130,10 +130,10 @@ export const ioTargetArb = Arbitrary.schema(
 
 export const layerPairArb = Arbitrary.schema(
   Schema.Literals([
-    "evaluation->analysis",
-    "logic->analysis",
-    "numbers->logic",
-    "types->evaluation",
+    "eval.ts->analyze.ts",
+    "datalog.ts->analyze.ts",
+    "rational.ts->datalog.ts",
+    "value.ts->eval.ts",
   ])
 );
 

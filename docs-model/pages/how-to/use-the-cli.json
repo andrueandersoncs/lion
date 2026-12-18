@@ -126,7 +126,7 @@
               "quote",
               {
                 "text": [
-                  "Pass one or more JSON files (evaluated sequentially against one database), `-e` / `--eval` for an inline expression, or `-` to read stdin. Inject inputs with repeatable `-b` / `--bind` or `--bind-file`, bound execution with `--max-steps` / `--fuel` and `--max-ms`, inspect query profiles with `--profile-tree`, evaluate drafts with `--incomplete`, or format tables with `--format box|markdown|csv`:"
+                  "Pass one or more JSON files (evaluated sequentially against one database), `-e` / `--eval` for an inline expression, or `-` to read stdin. Inject inputs with repeatable `-b` / `--bind` or `--bind-file`, bound execution with `--fuel` and `--max-ms`, inspect query profiles with `--profile-tree`, evaluate drafts with `--incomplete`, or format tables with `--format box|markdown|csv`:"
                 ]
               }
             ]

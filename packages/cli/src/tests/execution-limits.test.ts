@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Schema } from "effect";
+import { LionRuntimeSession } from "@lionlang/server";
+import { Effect, Schema } from "effect";
 import {
   buildExecutionLimits,
   isPositiveLimitValue,
@@ -51,14 +52,14 @@ describe("CLI execution-limits-kernel and cooperative --max-ms / --fuel enforcem
       "--max-ms"
     );
     expect(validateExecutionLimits(-1, undefined, undefined)).toContain(
-      "--max-steps"
+      "--fuel"
     );
     expect(validateExecutionLimits(undefined, undefined, 0)).toContain(
       "--max-facts"
     );
   });
 
-  it("enforces --max-ms and --fuel/--max-steps cooperatively on the live lion CLI", () => {
+  it("enforces --max-ms and canonical --fuel (rejecting removed --max-steps) on the live lion CLI", () => {
     const okRun = spawnSync(
       "bun",
       [CLI_BIN, "--max-ms", "1000", "--eval", '["+", 20, 22]'],
@@ -112,5 +113,65 @@ describe("CLI execution-limits-kernel and cooperative --max-ms / --fuel enforcem
     );
     expect(fuelRun.status).not.toBe(0);
     expect((fuelRun.stderr + fuelRun.stdout).toLowerCase()).toContain("fuel");
+
+    const removedAliasRun = spawnSync(
+      "bun",
+      [CLI_BIN, "--max-steps", "20", "--eval", '["+", 1, 1]'],
+      { encoding: "utf8" }
+    );
+    expect(removedAliasRun.status).not.toBe(0);
+    expect(removedAliasRun.stderr + removedAliasRun.stdout).toContain(
+      "max-steps"
+    );
   });
+
+  it.effect.prop(
+    "LionRuntimeSession enforces maxFacts, maxDurationMs, and surfaces scopeDomain",
+    { maxFacts: intRange(1, 4) },
+    ({ maxFacts }) =>
+      Effect.promise(async () => {
+        const session = await LionRuntimeSession.create({
+          fuelBudget: 10_000_000,
+          maxDurationMs: 2,
+          maxFacts,
+          scopeDomain: "audit-scope",
+        });
+        const inspected = await session.inspect();
+        expect(inspected.scopeDomain).toBe("audit-scope");
+
+        const withinProg = [
+          "begin",
+          ["rel", "item", ["quote", ["int"]]],
+          ...Array.from({ length: maxFacts }, (_, i) => ["fact", "item", i]),
+        ];
+        const okRes = await session.commit(withinProg);
+        expect(okRes.changed).toBe(true);
+
+        await expect(
+          session.commit(["fact", "item", maxFacts + 1])
+        ).rejects.toThrow(/maxFacts/);
+
+        const heavy = [
+          "let",
+          [
+            [
+              "fib",
+              [
+                "fn",
+                ["n"],
+                [
+                  "if",
+                  ["<", "n", 2],
+                  "n",
+                  ["+", ["fib", ["-", "n", 1]], ["fib", ["-", "n", 2]]],
+                ],
+              ],
+            ],
+          ],
+          ["fib", 28],
+        ];
+        expect(() => session.evalReadOnly(heavy)).toThrow(/duration/i);
+      }),
+    { arbitrary: { runs: 4 } }
+  );
 });

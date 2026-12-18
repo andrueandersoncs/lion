@@ -61,8 +61,12 @@ export const lionImportProblem = (source: LionImports): MakeTrueProblem => {
         !file.split("/").some((x) => x === "" || x === ".." || x === "."),
       "Expected a normalized Lion core source path"
     );
-    const match = /^packages\/core\/src\/([a-z][a-z-]*)\/.+\.ts$/.exec(file);
-    return match?.[1] ?? "";
+    const nested = /^packages\/core\/src\/([a-z][a-z-]*)\/.+\.ts$/.exec(file);
+    if (nested !== null) {
+      return nested[1] ?? "";
+    }
+    const flat = /^packages\/core\/src\/([a-z][a-z-]*)\.ts$/.exec(file);
+    return flat?.[1] ?? "";
   };
   for (const [a, b] of edges) {
     const from = component(a);

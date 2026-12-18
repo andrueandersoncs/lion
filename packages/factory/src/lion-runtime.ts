@@ -146,7 +146,7 @@ const collectExprRels = (
     if (
       Array.isArray(kindExpr) &&
       kindExpr[0] === "quote" &&
-      kindExpr[1] === "datalog"
+      kindExpr[1] === "wfs"
     ) {
       needsProvenance.value = true;
     }

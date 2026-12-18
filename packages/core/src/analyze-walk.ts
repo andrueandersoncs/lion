@@ -1,0 +1,452 @@
+/**
+ * Internal AST walker for Lion's static analyzer (`analyze.ts`).
+ * Tracks lexical scopes across `let`, `fn`, `match`, `catch`, `handle`,
+ * logic forms (`rel`/`fact`/`retract`/`rule`/`query`/`truth`/`why`/`assuming`),
+ * typed holes, and effect-tier propagation.
+ */
+import type { JsonExpr } from "./eval-context.ts";
+import { isPlainObject } from "./format.ts";
+import { keyCmp } from "./value.ts";
+
+export type StructuralPath = readonly (string | number)[];
+
+export type EffectTier = "pure" | "logic" | "proof" | "effect";
+
+export type SemanticKind =
+  | "literal"
+  | "symbol"
+  | "special-form"
+  | "call"
+  | "object"
+  | "hole";
+
+export interface Diagnostic {
+  readonly code: string;
+  readonly message: string;
+  readonly path: StructuralPath;
+  readonly pointer: string;
+  readonly severity: "error" | "warning";
+}
+
+export interface SemanticBinding {
+  readonly name: string;
+  readonly path: StructuralPath;
+}
+
+export interface SemanticNode {
+  readonly children: readonly SemanticNode[];
+  readonly effectTier: EffectTier;
+  readonly head?: string;
+  readonly kind: SemanticKind;
+  readonly label: string;
+  readonly path: StructuralPath;
+  readonly pointer: string;
+}
+
+export interface HoleDescriptor {
+  readonly label: string;
+  readonly path: StructuralPath;
+  readonly pointer: string;
+  readonly scope: readonly string[];
+}
+
+export interface WalkCtx {
+  readonly bindings: SemanticBinding[];
+  readonly classifyEffectTier: (expr: JsonExpr) => EffectTier;
+  readonly diagnostics: Diagnostic[];
+  readonly holes: HoleDescriptor[];
+  readonly knownGlobals: ReadonlySet<string>;
+  readonly pathToPointer: (path: StructuralPath) => string;
+  readonly specialForms: ReadonlySet<string>;
+}
+
+const TIER_RANK: Record<EffectTier, number> = {
+  pure: 0,
+  logic: 1,
+  proof: 2,
+  effect: 3,
+};
+
+const combineTier = (a: EffectTier, b: EffectTier): EffectTier =>
+  TIER_RANK[a] >= TIER_RANK[b] ? a : b;
+
+const sfNode = (
+  head: string,
+  path: StructuralPath,
+  pointer: string,
+  effectTier: EffectTier,
+  children: SemanticNode[],
+  label = head
+): SemanticNode => ({
+  kind: "special-form",
+  head,
+  label,
+  path,
+  pointer,
+  effectTier,
+  children,
+});
+
+const pushDiag = (
+  ctx: WalkCtx,
+  code: string,
+  message: string,
+  path: StructuralPath,
+  pointer = ctx.pathToPointer(path)
+): void => {
+  ctx.diagnostics.push({ code, severity: "error", message, path, pointer });
+};
+
+const addPatBinders = (
+  pat: JsonExpr,
+  patPath: StructuralPath,
+  armScope: Set<string>,
+  ctx: WalkCtx
+): void => {
+  if (typeof pat === "string" && pat !== "_") {
+    armScope.add(pat);
+    ctx.bindings.push({ name: pat, path: patPath });
+  } else if (Array.isArray(pat)) {
+    const ph = pat[0];
+    const start = ph === "adt" ? 2 : ph === "list" ? 1 : -1;
+    if (start >= 0) {
+      for (let j = start; j < pat.length; j++) {
+        addPatBinders(pat[j] as JsonExpr, [...patPath, j], armScope, ctx);
+      }
+    }
+  }
+};
+
+export const walkExpr = (
+  expr: JsonExpr,
+  path: StructuralPath,
+  scope: ReadonlySet<string>,
+  ctx: WalkCtx
+): SemanticNode => {
+  const pointer = ctx.pathToPointer(path);
+  if (expr === null || typeof expr === "boolean" || typeof expr === "number") {
+    return {
+      kind: "literal",
+      label: String(expr),
+      path,
+      pointer,
+      effectTier: "pure",
+      children: [],
+    };
+  }
+  if (typeof expr === "string") {
+    if (
+      !(expr.startsWith("?") || scope.has(expr) || ctx.knownGlobals.has(expr))
+    ) {
+      pushDiag(
+        ctx,
+        "unbound-symbol",
+        `Unbound symbol "${expr}"`,
+        path,
+        pointer
+      );
+    }
+    return {
+      kind: "symbol",
+      label: expr,
+      path,
+      pointer,
+      effectTier: "pure",
+      children: [],
+    };
+  }
+  if (!Array.isArray(expr)) {
+    const children: SemanticNode[] = [];
+    let tier: EffectTier = "pure";
+    if (isPlainObject(expr)) {
+      for (const k of Object.keys(expr).sort(keyCmp)) {
+        const child = walkExpr(expr[k] as JsonExpr, [...path, k], scope, ctx);
+        children.push(child);
+        tier = combineTier(tier, child.effectTier);
+      }
+    }
+    return {
+      kind: "object",
+      label: "object",
+      path,
+      pointer,
+      effectTier: tier,
+      children,
+    };
+  }
+  if (expr.length === 0) {
+    return {
+      kind: "literal",
+      label: "[]",
+      path,
+      pointer,
+      effectTier: "pure",
+      children: [],
+    };
+  }
+
+  const head = expr[0];
+  if (
+    typeof head === "string" &&
+    ctx.specialForms.has(head) &&
+    !scope.has(head)
+  ) {
+    const baseTier = ctx.classifyEffectTier(expr);
+    if (head === "quote" || head === "rat") {
+      if (head === "quote" && expr.length !== 2) {
+        pushDiag(ctx, "arity", "quote expects 1 argument", path, pointer);
+      }
+      return sfNode(head, path, pointer, "pure", []);
+    }
+    if (head === "hole") {
+      const label = typeof expr[1] === "string" ? expr[1] : "_";
+      if (typeof expr[1] !== "string") {
+        pushDiag(
+          ctx,
+          "invalid-hole",
+          "hole expects a label string",
+          path,
+          pointer
+        );
+      }
+      ctx.holes.push({ label, path, pointer, scope: [...scope].sort(keyCmp) });
+      return {
+        kind: "hole",
+        head: "hole",
+        label: `?${label}`,
+        path,
+        pointer,
+        effectTier: "pure",
+        children: [],
+      };
+    }
+
+    const children: SemanticNode[] = [];
+    let tier: EffectTier = baseTier;
+    const visit = (
+      sub: JsonExpr,
+      subPath: StructuralPath,
+      subScope: ReadonlySet<string>
+    ): void => {
+      const child = walkExpr(sub, subPath, subScope, ctx);
+      children.push(child);
+      tier = combineTier(tier, child.effectTier);
+    };
+
+    if (head === "let") {
+      const nextScope = new Set(scope);
+      const binds = expr[1];
+      if (Array.isArray(binds)) {
+        for (let i = 0; i < binds.length; i++) {
+          const pair = binds[i];
+          if (Array.isArray(pair) && typeof pair[0] === "string") {
+            const isFnLit =
+              !nextScope.has("fn") &&
+              Array.isArray(pair[1]) &&
+              pair[1][0] === "fn";
+            visit(
+              pair[1] as JsonExpr,
+              [...path, 1, i, 1],
+              isFnLit ? new Set([...nextScope, pair[0]]) : nextScope
+            );
+            nextScope.add(pair[0]);
+            ctx.bindings.push({ name: pair[0], path: [...path, 1, i, 0] });
+          } else {
+            pushDiag(
+              ctx,
+              "invalid-let-binding",
+              "let binding must be [name, expr]",
+              [...path, 1, i]
+            );
+          }
+        }
+      } else {
+        pushDiag(
+          ctx,
+          "invalid-let",
+          "let expects binding array",
+          path,
+          pointer
+        );
+      }
+      for (let i = 2; i < expr.length; i++) {
+        visit(expr[i] as JsonExpr, [...path, i], nextScope);
+      }
+      return sfNode(head, path, pointer, tier, children);
+    }
+
+    if (head === "fn") {
+      const nextScope = new Set(scope);
+      const params = expr[1];
+      if (Array.isArray(params)) {
+        for (let i = 0; i < params.length; i++) {
+          if (typeof params[i] === "string") {
+            nextScope.add(params[i] as string);
+            ctx.bindings.push({
+              name: params[i] as string,
+              path: [...path, 1, i],
+            });
+          }
+        }
+      } else {
+        pushDiag(
+          ctx,
+          "invalid-fn",
+          "fn expects parameter name array",
+          path,
+          pointer
+        );
+      }
+      if (expr[2] !== undefined) {
+        visit(expr[2] as JsonExpr, [...path, 2], nextScope);
+      }
+      return sfNode(head, path, pointer, tier, children);
+    }
+
+    if (head === "match") {
+      if (expr[1] !== undefined) {
+        visit(expr[1] as JsonExpr, [...path, 1], scope);
+      }
+      for (let i = 2; i < expr.length; i++) {
+        const arm = expr[i];
+        if (Array.isArray(arm) && arm.length === 2) {
+          const armScope = new Set(scope);
+          addPatBinders(arm[0] as JsonExpr, [...path, i, 0], armScope, ctx);
+          visit(arm[1] as JsonExpr, [...path, i, 1], armScope);
+        }
+      }
+      return sfNode(head, path, pointer, tier, children);
+    }
+
+    if (head === "catch") {
+      if (expr[1] !== undefined) {
+        visit(expr[1] as JsonExpr, [...path, 1], scope);
+      }
+      const hScope = new Set(scope);
+      if (typeof expr[2] === "string") {
+        hScope.add(expr[2]);
+        ctx.bindings.push({ name: expr[2], path: [...path, 2] });
+      }
+      if (expr[3] !== undefined) {
+        visit(expr[3] as JsonExpr, [...path, 3], hScope);
+      }
+      return sfNode(head, path, pointer, tier, children);
+    }
+
+    if (head === "handle") {
+      if (expr[1] !== undefined) {
+        visit(expr[1] as JsonExpr, [...path, 1], scope);
+      }
+      if (Array.isArray(expr[2])) {
+        for (let i = 0; i < expr[2].length; i++) {
+          const cl = expr[2][i];
+          if (Array.isArray(cl) && cl.length >= 4) {
+            const cScope = new Set(scope);
+            for (const bi of [1, 2]) {
+              if (typeof cl[bi] === "string") {
+                cScope.add(cl[bi] as string);
+                ctx.bindings.push({
+                  name: cl[bi] as string,
+                  path: [...path, 2, i, bi],
+                });
+              }
+            }
+            visit(cl[3] as JsonExpr, [...path, 2, i, 3], cScope);
+          }
+        }
+      }
+      return sfNode(head, path, pointer, tier, children);
+    }
+
+    if (
+      head === "rel" ||
+      head === "fact" ||
+      head === "retract" ||
+      head === "rule" ||
+      head === "query" ||
+      head === "truth" ||
+      head === "why" ||
+      head === "assuming"
+    ) {
+      const walkAtomArgs = (
+        atom: JsonExpr,
+        aPath: StructuralPath,
+        skipVars: boolean
+      ): void => {
+        if (!Array.isArray(atom) || typeof atom[0] !== "string") {
+          return;
+        }
+        for (let j = 1; j < atom.length; j++) {
+          const arg = atom[j] as JsonExpr;
+          if (skipVars && typeof arg === "string" && arg.startsWith("?")) {
+            continue;
+          }
+          visit(arg, [...aPath, j], scope);
+        }
+      };
+      const walkGoal = (g: JsonExpr, gPath: StructuralPath): void => {
+        if (!Array.isArray(g) || typeof g[0] !== "string") {
+          return;
+        }
+        if (g[0] === "not" && g.length === 2) {
+          walkGoal(g[1] as JsonExpr, [...gPath, 1]);
+        } else if (g[0] === "exists" && g.length === 3) {
+          walkGoal(g[2] as JsonExpr, [...gPath, 2]);
+        } else if (g[0] === "when" && g.length === 2) {
+          visit(g[1] as JsonExpr, [...gPath, 1], scope);
+        } else if (g[0] === "bind" && g.length === 3) {
+          visit(g[2] as JsonExpr, [...gPath, 2], scope);
+        } else {
+          walkAtomArgs(g, gPath, true);
+        }
+      };
+      if (head === "fact" || head === "retract" || head === "rel") {
+        for (let i = 2; i < expr.length; i++) {
+          visit(expr[i] as JsonExpr, [...path, i], scope);
+        }
+      } else if (head === "assuming") {
+        if (Array.isArray(expr[1])) {
+          for (let i = 0; i < expr[1].length; i++) {
+            walkAtomArgs(expr[1][i] as JsonExpr, [...path, 1, i], false);
+          }
+        }
+        if (expr[2] !== undefined) {
+          visit(expr[2] as JsonExpr, [...path, 2], scope);
+        }
+      } else if (head === "truth" || head === "why") {
+        if (expr[1] !== undefined) {
+          walkAtomArgs(expr[1] as JsonExpr, [...path, 1], false);
+        }
+      } else {
+        for (let i = head === "rule" ? 2 : 1; i < expr.length; i++) {
+          walkGoal(expr[i] as JsonExpr, [...path, i]);
+        }
+      }
+      const label = typeof expr[1] === "string" ? `${head} ${expr[1]}` : head;
+      return sfNode(head, path, pointer, tier, children, label);
+    }
+
+    const startIdx = head === "adt" || head === "perform" ? 2 : 1;
+    for (let i = startIdx; i < expr.length; i++) {
+      visit(expr[i] as JsonExpr, [...path, i], scope);
+    }
+    return sfNode(head, path, pointer, tier, children);
+  }
+
+  const children: SemanticNode[] = [];
+  let tier: EffectTier = ctx.classifyEffectTier(expr);
+  for (let i = 0; i < expr.length; i++) {
+    const child = walkExpr(expr[i] as JsonExpr, [...path, i], scope, ctx);
+    children.push(child);
+    tier = combineTier(tier, child.effectTier);
+  }
+  return {
+    kind: "call",
+    ...(typeof head === "string" ? { head } : {}),
+    label: typeof head === "string" ? head : "call",
+    path,
+    pointer,
+    effectTier: tier,
+    children,
+  };
+};

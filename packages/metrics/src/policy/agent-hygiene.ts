@@ -168,6 +168,32 @@ const resolveCoreSpecifier = (
   return undefined;
 };
 
+const loadCoreApiSpecSymbols = (repoRoot: string): ReadonlySet<string> => {
+  const names = new Set<string>();
+  const modulesDir = join(repoRoot, "api_spec", "v2", "modules");
+  if (!existsSync(modulesDir)) {
+    return names;
+  }
+  for (const file of readdirSync(modulesDir).sort()) {
+    if (!file.endsWith(".json")) {
+      continue;
+    }
+    const parsed = JSON.parse(readFileSync(join(modulesDir, file), "utf8")) as {
+      readonly package?: string;
+      readonly symbols?: readonly { readonly name?: string }[];
+    };
+    if (parsed.package !== "@lionlang/core") {
+      continue;
+    }
+    for (const sym of parsed.symbols ?? []) {
+      if (typeof sym.name === "string") {
+        names.add(sym.name);
+      }
+    }
+  }
+  return names;
+};
+
 /** Collects unimported internal value exports in handwritten `packages/core/src/` files against the shrink-only baseline. */
 export const collectDeadHandwrittenExportAtoms = (
   repoRoot: string
@@ -178,7 +204,7 @@ export const collectDeadHandwrittenExportAtoms = (
     return atoms;
   }
   const allPkgTs = walkTsFiles(join(repoRoot, "packages"));
-  const importedNames = new Set<string>();
+  const importedNames = new Set<string>(loadCoreApiSpecSymbols(repoRoot));
   const starExportedFiles = new Set<string>();
 
   for (const abs of allPkgTs) {
@@ -208,25 +234,13 @@ export const collectDeadHandwrittenExportAtoms = (
             starExportedFiles.add(resolved);
           }
         }
-      } else if (isExportDeclaration(st)) {
-        if (st.exportClause && isNamedExports(st.exportClause)) {
-          for (const el of st.exportClause.elements) {
-            importedNames.add((el.propertyName ?? el.name).text);
-          }
-        } else if (
-          !st.exportClause &&
-          st.moduleSpecifier &&
-          isStringLiteral(st.moduleSpecifier)
-        ) {
-          const resolved = resolveCoreSpecifier(
-            repoRoot,
-            coreRoot,
-            abs,
-            st.moduleSpecifier.text
-          );
-          if (resolved !== undefined) {
-            starExportedFiles.add(resolved);
-          }
+      } else if (
+        isExportDeclaration(st) &&
+        st.exportClause &&
+        isNamedExports(st.exportClause)
+      ) {
+        for (const el of st.exportClause.elements) {
+          importedNames.add((el.propertyName ?? el.name).text);
         }
       }
     }

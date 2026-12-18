@@ -8,9 +8,11 @@ import {
   atomKey,
   attenuate,
   type CapInterface,
+  createFuel,
   type DatalogEngine,
   decodeWire,
   encodeWire,
+  type FuelMeter,
   HOST_INTERFACE,
   isDataVal,
   type JsonExpr,
@@ -348,3 +350,66 @@ export const receiptObjectKey = (
 
 export const checkpointObjectKey = (prefix: string, branch: string): string =>
   `${prefix}checkpoints/${encodeURIComponent(branch)}.json`;
+
+export const createSessionFuel = (
+  fuelBudget: number,
+  maxDurationMs: number | undefined
+): { readonly didExceedDuration: () => boolean; readonly fuel: FuelMeter } => {
+  if (maxDurationMs === undefined) {
+    return { didExceedDuration: () => false, fuel: createFuel(fuelBudget) };
+  }
+  let rem = fuelBudget;
+  const deadline = performance.now() + maxDurationMs;
+  let ticks = 0;
+  let timedOut = false;
+  const fuel: FuelMeter = {
+    get remaining(): number {
+      if (timedOut) {
+        return 0;
+      }
+      if ((ticks & 0xff) === 0 && performance.now() >= deadline) {
+        timedOut = true;
+        return 0;
+      }
+      return rem;
+    },
+    set remaining(value: number) {
+      ticks += 1;
+      rem = value;
+    },
+  };
+  return { didExceedDuration: () => timedOut, fuel };
+};
+
+export const durationExceededError = (
+  maxDurationMs: number | undefined
+): ApiError =>
+  new ApiError({
+    code: "rate_limited",
+    details: { maxDurationMs },
+    message: `Evaluation exceeded cooperative duration limit of ${String(maxDurationMs)}ms.`,
+    tag: "ResourceLimitError",
+  });
+
+export const assertWithinFactBudget = (
+  db: DatalogEngine,
+  maxFacts: number | undefined
+): void => {
+  if (maxFacts === undefined) {
+    return;
+  }
+  let factCount = 0;
+  for (const w of db.baseFacts.values()) {
+    if (w > 0n) {
+      factCount += 1;
+    }
+  }
+  if (factCount > maxFacts) {
+    throw new ApiError({
+      code: "rate_limited",
+      details: { factCount, maxFacts },
+      message: `Database fact count (${factCount}) exceeds configured maxFacts limit (${maxFacts}).`,
+      tag: "ResourceLimitError",
+    });
+  }
+};

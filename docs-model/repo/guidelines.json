@@ -403,7 +403,7 @@
         "# Unified 9-gate @lionlang/core health scoreboard (files, LOC, max LOC, bundle, deps, exports, Lean, tests)",
         "bun run scoreboard",
         "",
-        "# Full 18-check local verification gate (lint, policy, knowledge, docs, build, typecheck, tests, packed consumers, Lean, Playwright)",
+        "# Full 19-check local verification gate (lint, policy, knowledge, docs, build, scoreboard, typecheck, tests, packed consumers, Lean, Playwright)",
         "bun run verify",
         "",
         "# Declarative Lion repo policy gate (600-LOC ceiling, shrink-only baselines, dead exports, CLI/docs parity, decision protocol)",

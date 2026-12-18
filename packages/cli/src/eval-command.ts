@@ -1,7 +1,7 @@
 /**
  * Root `lion [files...]` evaluation command supporting sequential multi-file
  * execution, atomic `--database` persistence, `--read-only`, `--bind`/`--bind-file`,
- * `--max-steps`/`--fuel`/`--max-ms`, `--incomplete`, `--profile-tree`/`--no-fold`,
+ * `--fuel`/`--max-ms`, `--incomplete`, `--profile-tree`/`--no-fold`,
  * `--progress`, DuckBox `--format`/`--tty-box`, and automatic top-level `["import", ...]` bundling.
  */
 
@@ -74,13 +74,7 @@ export const ROOT_EVAL_FLAGS: readonly FlagDef[] = [
     valueName: "name=path",
   },
   {
-    description: "Maximum cooperative evaluation steps/fuel per program",
-    kind: "int",
-    name: "max-steps",
-    valueName: "n",
-  },
-  {
-    description: "Alias for --max-steps: cooperative fuel budget per program",
+    description: "Maximum cooperative evaluation fuel/steps per program",
     kind: "int",
     name: "fuel",
     valueName: "n",
@@ -181,9 +175,7 @@ export const createRootEvalCommand = (
     const readOnly = flags["read-only"] === true;
     const binds = (flags.bind as readonly string[]) ?? [];
     const bindFiles = (flags["bind-file"] as readonly string[]) ?? [];
-    const maxStepsVal =
-      (flags["max-steps"] as number | undefined) ??
-      (flags.fuel as number | undefined);
+    const maxStepsVal = flags.fuel as number | undefined;
     const maxMsVal = flags["max-ms"] as number | undefined;
     const formatOpt = flags.format as string | undefined;
     const ttyBox = flags["tty-box"] === true;

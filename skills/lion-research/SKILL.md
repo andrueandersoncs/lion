@@ -27,7 +27,7 @@ lion check steps/00-core.json                         # static lint with JSON Po
 lion steps/00-core.json --database model.json         # evaluate and persist snapshot
 lion inspect model.json --derived                     # relations, schemas, Merkle root, derived counts
 lion diff model.json --apply steps/02.json --derived --format markdown
-lion --read-only --database model.json --max-steps 500000 -e '["query", ["disputed", "?q", "?v"]]'
+lion --read-only --database model.json --fuel 500000 -e '["query", ["disputed", "?q", "?v"]]'
 lion fmt steps/01-frame.json                          # deterministic canonical formatting
 lion worker > worker.js                               # browser Web Worker bundle for explorer.html
 ```
@@ -185,7 +185,7 @@ Create `checks.json` as one JSON object of canonical multi-goal queries:
 ### 4. Ask `checks.json` and run formal proofs after every batch
 
 ```bash
-lion --read-only --database model.json --max-steps 500000 checks.json
+lion --read-only --database model.json --fuel 500000 checks.json
 ```
 
 Let the answers steer your next step:
@@ -208,7 +208,7 @@ Let the answers steer your next step:
 4. **Build and check `explorer.html`** (see [references/page-design.md](references/page-design.md)):
    ```bash
    node <this skill's folder>/scripts/build-explorer.mjs model.json --page page.json
-   lion --read-only --database model.json --max-steps 500000 page-check.json
+   lion --read-only --database model.json --fuel 500000 page-check.json
    ```
 
 ## What goes wrong

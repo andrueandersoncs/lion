@@ -340,4 +340,69 @@ describe("Kernel Extensions: Schema Subtyping, Wire Codec, Wildcards, Host Fns, 
     },
     { arbitrary: { runs: 30 } }
   );
+
+  it.prop(
+    "analyze tracks match/catch/handle binders, walks logic forms, and classifies effectful forms accurately",
+    [intRange(1, 50)],
+    ([n]) => {
+      const boundProg: JsonExpr = [
+        "begin",
+        [
+          "match",
+          ["adt", "Some", n],
+          [
+            ["adt", "Some", "v"],
+            ["+", "v", 1],
+          ],
+          ["_", 0],
+        ],
+        ["catch", ["raise", ["quote", "boom"]], "errVal", "errVal"],
+        [
+          "handle",
+          ["perform", "ask", n],
+          [["ask", "arg", "k", ["k", ["+", "arg", 1]]]],
+        ],
+      ];
+      const boundRep = analyze(boundProg);
+      expect(boundRep.diagnostics).toEqual([]);
+      expect(boundRep.root.effectTier).toBe("effect");
+
+      for (const effectForm of [
+        ["eval", ["quote", n]],
+        ["delay", n],
+        ["force", ["delay", n]],
+        ["catch", n, "e", "e"],
+        ["handle", n, []],
+      ] as readonly JsonExpr[]) {
+        expect(analyze(effectForm).root.effectTier).toBe("effect");
+      }
+
+      const logicWithHoleAndUnbound: JsonExpr = [
+        "begin",
+        [
+          "assuming",
+          [["p", "missingAssumed", ["hole", "h1"]]],
+          ["truth", ["p", "missingTruth"]],
+        ],
+        [
+          "rule",
+          "r_chk",
+          ["q", "?x"],
+          ["p", "?x"],
+          ["when", ["=", "?x", "missingWhen"]],
+          ["bind", "?y", ["+", "?x", "missingBind"]],
+        ],
+        ["query", ["p", "missingQuery", "?x"]],
+      ];
+      const logicRep = analyze(logicWithHoleAndUnbound);
+      const msgs = logicRep.diagnostics.map((d) => d.message);
+      expect(msgs.some((m) => m.includes('"missingAssumed"'))).toBe(true);
+      expect(msgs.some((m) => m.includes('"missingTruth"'))).toBe(true);
+      expect(msgs.some((m) => m.includes('"missingWhen"'))).toBe(true);
+      expect(msgs.some((m) => m.includes('"missingBind"'))).toBe(true);
+      expect(msgs.some((m) => m.includes('"missingQuery"'))).toBe(true);
+      expect(logicRep.holes.map((h) => h.label)).toEqual(["h1"]);
+    },
+    { arbitrary: { runs: 25 } }
+  );
 });

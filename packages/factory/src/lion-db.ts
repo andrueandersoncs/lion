@@ -14,6 +14,7 @@ import {
   KernelState,
   keyCmp,
   type RuntimeVal,
+  ratToString,
   runEval,
   type Schema,
   schemaToJson,
@@ -22,7 +23,7 @@ import {
   valKey,
   type WfsSnapshot,
 } from "@lionlang/core";
-import { liftHostBindings, quoteArgExpr, valToJs } from "./lion-bindings.ts";
+import { liftHostBindings, valToJs } from "./lion-bindings.ts";
 import {
   deriveSpecDeps,
   evaluateConeStratified,
@@ -54,6 +55,56 @@ export const buildFactoryEnv = (
     }
   }
   return env;
+};
+
+const isNonSafeRat = (v: Val): boolean =>
+  (v.tag === "rat" &&
+    (v.value.den !== 1n ||
+      v.value.num < -9007199254740991n ||
+      v.value.num > 9007199254740991n)) ||
+  (v.tag === "arr" && v.items.some(isNonSafeRat)) ||
+  (v.tag === "obj" && v.fields.some(([, fv]) => isNonSafeRat(fv))) ||
+  (v.tag === "adt" && v.args.some(isNonSafeRat));
+
+const quoteValExpr = (v: Val): JsonExpr => {
+  if (v.tag === "null") {
+    return null;
+  }
+  if (v.tag === "bool") {
+    return v.value;
+  }
+  if (v.tag === "rat") {
+    return isNonSafeRat(v)
+      ? ["rat", ratToString(v.value)]
+      : Number(v.value.num);
+  }
+  if (v.tag === "str") {
+    return ["quote", v.value];
+  }
+  if (v.tag === "arr") {
+    return isNonSafeRat(v)
+      ? ["list", ...v.items.map(quoteValExpr)]
+      : ["quote", valToJs(v) as JsonExpr];
+  }
+  if (v.tag === "obj") {
+    if (!isNonSafeRat(v)) {
+      return ["quote", valToJs(v) as JsonExpr];
+    }
+    const out: Record<string, JsonExpr> = {};
+    for (const [k, fv] of v.fields) {
+      Object.defineProperty(out, k, {
+        configurable: true,
+        enumerable: true,
+        value: quoteValExpr(fv),
+        writable: true,
+      });
+    }
+    return out;
+  }
+  if (v.tag === "adt") {
+    return ["adt", v.ctor, ...v.args.map(quoteValExpr)];
+  }
+  return ["quote", valToJs(v) as JsonExpr];
 };
 
 const isInvariantRule = (expr: JsonExpr): string | undefined => {
@@ -524,7 +575,7 @@ export class FactoryDatabase {
           stmts.push([
             "fact",
             atom.rel,
-            ...atom.args.map((a) => quoteArgExpr(valToJs(a))),
+            ...atom.args.map((a) => quoteValExpr(a)),
           ]);
         }
       }

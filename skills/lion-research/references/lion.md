@@ -145,7 +145,7 @@ lion check steps/01-frame.json
 lion steps/00-core.json steps/01-frame.json --database model.json
 lion inspect model.json --derived
 lion diff model.json --apply steps/02-batch.json --derived --format markdown
-lion --read-only --database model.json --max-steps 500000 checks.json
+lion --read-only --database model.json --fuel 500000 checks.json
 lion fmt steps/01-frame.json
 lion worker > worker.js
 ```

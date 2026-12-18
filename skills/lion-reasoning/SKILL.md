@@ -33,7 +33,7 @@ You need `node` or `bun`. Run the Lion CLI (`lion`, `bun run packages/cli/src/bi
 lion check steps/00-core.json                 # static lint with JSON Pointer paths
 lion inspect model.json --derived             # relations, schemas, Merkle root, derived counts
 lion diff model.json --apply next.json --derived --format markdown
-lion --read-only --database model.json --max-steps 500000 -e '["query", ["holds", "?b"]]'
+lion --read-only --database model.json --fuel 500000 -e '["query", ["holds", "?b"]]'
 lion fmt steps/02-rules.json                  # deterministic canonical formatting
 ```
 

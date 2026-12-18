@@ -6,7 +6,6 @@
 import {
   type CapInterface,
   canonicalSortedJson,
-  createFuel,
   DatalogEngine,
   KernelState,
   type RuntimeVal,
@@ -23,7 +22,10 @@ import {
 import { ApiError } from "./http-utils.ts";
 import {
   applyMonotonicDeltaToDb,
+  assertWithinFactBudget,
   type BranchRuntimeState,
+  createSessionFuel,
+  durationExceededError,
   type EvalReadOnlyOptions,
   forbiddenWriteError,
   type MonotonicDeltaPayload,
@@ -53,11 +55,14 @@ export interface SessionOpsContext {
   readonly branchMap: Map<string, BranchRuntimeState>;
   readonly distributedStore: DistributedStore;
   readonly fuelBudget: number;
+  readonly maxDurationMs: number | undefined;
+  readonly maxFacts: number | undefined;
   readonly mode: "replica" | "writer";
   readonly notifyWatchers: (branch: BranchRuntimeState) => void;
   readonly readCaps: CapInterface;
   readonly readOnly: boolean;
   readonly requireBranch: (branchName?: string) => BranchRuntimeState;
+  readonly scopeDomain: string | undefined;
   readonly writeCaps: CapInterface;
 }
 
@@ -71,10 +76,11 @@ export const executeSessionEvalReadOnly = (
 ): Record<string, unknown> => {
   const branch = ctx.requireBranch(branchName);
   const expr = liftWireExpr(program);
+  const bounded = createSessionFuel(ctx.fuelBudget, ctx.maxDurationMs);
   const state = new KernelState({
     caps: ctx.readCaps,
     db: branch.db,
-    fuel: createFuel(ctx.fuelBudget),
+    fuel: bounded.fuel,
   });
   if (options?.incomplete === true) {
     const report = runIncomplete(expr, ctx.baseEnv, state);
@@ -82,6 +88,9 @@ export const executeSessionEvalReadOnly = (
       report.outcome.tag === "blocked" ||
       report.outcome.tag === "outOfFuel"
     ) {
+      if (report.outcome.tag === "outOfFuel" && bounded.didExceedDuration()) {
+        throw durationExceededError(ctx.maxDurationMs);
+      }
       throw outcomeToApiError(report.outcome);
     }
     return {
@@ -106,6 +115,9 @@ export const executeSessionEvalReadOnly = (
   }
   const outcome = runEval(expr, ctx.baseEnv, state);
   if (outcome.tag !== "ok") {
+    if (outcome.tag === "outOfFuel" && bounded.didExceedDuration()) {
+      throw durationExceededError(ctx.maxDurationMs);
+    }
     throw outcomeToApiError(outcome);
   }
   return {
@@ -263,15 +275,20 @@ export const executeSessionCommit = async (
   }
 
   const stagedDb = branch.db.clone();
+  const bounded = createSessionFuel(ctx.fuelBudget, ctx.maxDurationMs);
   const state = new KernelState({
     caps: ctx.writeCaps,
     db: stagedDb,
-    fuel: createFuel(ctx.fuelBudget),
+    fuel: bounded.fuel,
   });
   const outcome = runEval(expr, ctx.baseEnv, state);
   if (outcome.tag !== "ok") {
+    if (outcome.tag === "outOfFuel" && bounded.didExceedDuration()) {
+      throw durationExceededError(ctx.maxDurationMs);
+    }
     throw outcomeToApiError(outcome);
   }
+  assertWithinFactBudget(stagedDb, ctx.maxFacts);
   const encodedValue = encodeRuntimeVal(outcome.value);
   const metrics = {
     fuelBudget: ctx.fuelBudget,
@@ -363,6 +380,7 @@ export const executeSessionMergeDelta = async (
   }
   const staged = branch.db.clone();
   const { addedFacts, addedRelations } = applyMonotonicDeltaToDb(staged, delta);
+  assertWithinFactBudget(staged, ctx.maxFacts);
   if (addedFacts === 0 && addedRelations === 0) {
     const snap = snapshotDatabase(branch.db);
     return {

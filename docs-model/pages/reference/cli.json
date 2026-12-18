@@ -61,7 +61,7 @@
     [
       "quote",
       {
-        "code": "lion [--database <path>] [--read-only] [--max-steps <n>] [--fuel <n>] [--max-ms <ms>] [--bind <name=json>]... [--bind-file <name=path>]... [--incomplete] [--eval <json>] [<file>...]",
+        "code": "lion [--database <path>] [--read-only] [--fuel <n>] [--max-ms <ms>] [--bind <name=json>]... [--bind-file <name=path>]... [--incomplete] [--eval <json>] [<file>...]",
         "lang": "shell"
       }
     ]
@@ -149,10 +149,10 @@
                   },
                   {
                     "cells": [
-                      "`--max-steps <n>`, `--fuel <n>`, `--max-ms <ms>`",
-                      "Bound cooperative evaluation fuel (`maxSteps` / `fuel`) and wall-clock time (`maxMs`)."
+                      "`--fuel <n>`, `--max-ms <ms>`",
+                      "Bound cooperative evaluation fuel (`--fuel`) and wall-clock time (`--max-ms`)."
                     ],
-                    "entry": "--max-steps"
+                    "entry": "--fuel"
                   },
                   {
                     "cells": [
@@ -518,7 +518,7 @@
     [
       "quote",
       {
-        "code": "lion mcp [--read-only] [--max-steps <n>] [--fuel <n>] [--max-facts <n>] [--max-ms <ms>] [--scope-domain <name>]",
+        "code": "lion mcp [--read-only] [--fuel <n>] [--max-facts <n>] [--max-ms <ms>] [--scope-domain <name>]",
         "lang": "shell"
       }
     ]

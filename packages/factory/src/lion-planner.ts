@@ -339,13 +339,13 @@ export const makeTrueInternal = (
       bestWitness = buildWitness(baseDb, baseSnap, problem, replayed);
       continue;
     }
-    const stateSig = actionStateSignature(cutCtx, replayed.db);
+    const used = new Set(cur.path);
+    const stateSig = `${actionStateSignature(cutCtx, replayed.db)}|${[...used].sort((a, b) => a - b).join(",")}`;
     const prevSeen = bestSeenCost.get(stateSig);
     if (prevSeen !== undefined && cur.cost >= prevSeen) {
       continue;
     }
     bestSeenCost.set(stateSig, cur.cost);
-    const used = new Set(cur.path);
     const sound = computeSoundCuts(
       cutCtx,
       replayed.db,
@@ -457,6 +457,57 @@ export const verifyChange = (
       gotDigest !== computeDigest(problem, rest, cuts)
     ) {
       return false;
+    }
+    // Independently replay and verify the witness on a fresh DB before checking optimality/coverage.
+    if (clean.status === "optimal") {
+      if (clean.witness === null || !Array.isArray(clean.witness.steps)) {
+        return false;
+      }
+      const checkDb = validatePlanProblem(problem);
+      const checkRels = collectProblemRels(problem);
+      for (const rel of checkDb.relations.keys()) {
+        checkRels.add(rel);
+      }
+      const checkSnap = checkDb.materializeCone(checkRels).snap;
+      const pathIndices: number[] = [];
+      const seenStepIdx = new Set<number>();
+      let totalCost = 0;
+      for (const step of clean.witness.steps) {
+        const idx = problem.actions.findIndex(
+          (a) =>
+            a.id === step.action.id &&
+            a.cost === step.action.cost &&
+            canonicalSortedJson(a.edit) ===
+              canonicalSortedJson(step.action.edit)
+        );
+        if (idx < 0 || seenStepIdx.has(idx)) {
+          return false;
+        }
+        seenStepIdx.add(idx);
+        pathIndices.push(idx);
+        totalCost += step.action.cost;
+      }
+      if (totalCost !== clean.cost) {
+        return false;
+      }
+      const replayed = replayPrefix(
+        checkDb,
+        checkSnap,
+        checkRels,
+        problem,
+        pathIndices,
+        cuts
+      );
+      if (
+        replayed.blocked !== undefined ||
+        !holdsGoal(replayed.snap, problem.goal)
+      ) {
+        return false;
+      }
+      const rebuilt = buildWitness(checkDb, checkSnap, problem, replayed);
+      if (canonicalSortedJson(rebuilt) !== canonicalSortedJson(clean.witness)) {
+        return false;
+      }
     }
     const fresh = makeTrueInternal(problem, cuts);
     return (

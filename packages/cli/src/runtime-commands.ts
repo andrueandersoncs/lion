@@ -62,12 +62,6 @@ export const mcpCommand: CliCommandDef = {
     {
       description: "Maximum evaluation fuel/steps per request",
       kind: "int",
-      name: "max-steps",
-      valueName: "n",
-    },
-    {
-      description: "Alias for --max-steps: evaluation fuel budget per request",
-      kind: "int",
       name: "fuel",
       valueName: "n",
     },
@@ -99,11 +93,10 @@ export const mcpCommand: CliCommandDef = {
   ],
   name: "mcp",
   run: async ({ flags }) => {
-    const maxStepsVal =
-      (flags["max-steps"] as number | undefined) ??
-      (flags.fuel as number | undefined);
+    const maxStepsVal = flags.fuel as number | undefined;
     const maxMsVal = flags["max-ms"] as number | undefined;
     const maxFactsVal = flags["max-facts"] as number | undefined;
+    const scopeDomainVal = flags["scope-domain"] as string | undefined;
     const limitErr = validateExecutionLimits(
       maxStepsVal,
       maxMsVal,
@@ -114,7 +107,10 @@ export const mcpCommand: CliCommandDef = {
     }
     const opts: LionMcpOptions = {
       ...(maxStepsVal === undefined ? {} : { fuelBudget: maxStepsVal }),
+      ...(maxMsVal === undefined ? {} : { maxDurationMs: maxMsVal }),
+      ...(maxFactsVal === undefined ? {} : { maxFacts: maxFactsVal }),
       ...(flags["read-only"] === true ? { readOnly: true } : {}),
+      ...(scopeDomainVal === undefined ? {} : { scopeDomain: scopeDomainVal }),
     };
     await serveMcpStdio(opts);
   },

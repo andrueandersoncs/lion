@@ -133,7 +133,7 @@ describe("declarative Lion repo policy gate", () => {
     { layerPair: layerPairArb, name: identArb },
     ({ layerPair, name }) => {
       const [fromLayer, toLayer] = layerPair.split("->") as [string, string];
-      const path = `packages/core/src/${fromLayer}/${name}.ts`;
+      const path = `packages/core/src/${fromLayer}`;
       const pkgA = `@lionlang/${name}a`;
       const pkgB = `@lionlang/${name}b`;
       const modA = `packages/metrics/src/${name}a.ts`;
@@ -143,7 +143,7 @@ describe("declarative Lion repo policy gate", () => {
         coreExports: [`./stale_${name}`],
         coreModules: [`./missing_${name}`],
         fileImports: [
-          { path, target: `./${toLayer}/foo`, targetLayer: toLayer },
+          { path, target: `./${toLayer}`, targetLayer: toLayer },
           { path, target: `@lionlang/${name}dep`, targetLayer: "external" },
           {
             path: "packages/core/src/proof-kernel.ts",

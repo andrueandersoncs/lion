@@ -99,9 +99,12 @@ export class LionRuntimeSession {
   readonly bindings: Readonly<Record<string, RuntimeVal>> | undefined;
   readonly distributedStore: DistributedStore;
   readonly fuelBudget: number;
+  readonly maxDurationMs: number | undefined;
+  readonly maxFacts: number | undefined;
   readonly mode: "replica" | "writer";
   readonly readCaps: CapInterface;
   readonly readOnly: boolean;
+  readonly scopeDomain: string | undefined;
   readonly toolController: McpPolynomialToolController;
   readonly writeCaps: CapInterface;
 
@@ -117,15 +120,21 @@ export class LionRuntimeSession {
     readonly enableEpochListChanged?: boolean;
     readonly fuelBudget: number;
     readonly initialToolState?: string;
+    readonly maxDurationMs?: number;
+    readonly maxFacts?: number;
     readonly readOnly: boolean;
     readonly replica: boolean;
+    readonly scopeDomain?: string;
     readonly toolInterfaceStates?: Readonly<Record<string, readonly string[]>>;
   }) {
     this.authToken = params.authToken;
     this.bindings = params.bindings;
     this.distributedStore = params.distributedStore;
     this.fuelBudget = params.fuelBudget;
+    this.maxDurationMs = params.maxDurationMs;
+    this.maxFacts = params.maxFacts;
     this.mode = params.replica ? "replica" : "writer";
+    this.scopeDomain = params.scopeDomain;
     const baseCaps = params.capabilities ?? HOST_INTERFACE;
     this.readCaps = attenuate(
       baseCaps,
@@ -174,8 +183,15 @@ export class LionRuntimeSession {
       ...(options.initialToolState === undefined
         ? {}
         : { initialToolState: options.initialToolState }),
+      ...(options.maxDurationMs === undefined
+        ? {}
+        : { maxDurationMs: options.maxDurationMs }),
+      ...(options.maxFacts === undefined ? {} : { maxFacts: options.maxFacts }),
       readOnly: options.readOnly === true,
       replica: options.replica === true,
+      ...(options.scopeDomain === undefined
+        ? {}
+        : { scopeDomain: options.scopeDomain }),
       ...(options.toolInterfaceStates === undefined
         ? {}
         : { toolInterfaceStates: options.toolInterfaceStates }),
@@ -211,11 +227,14 @@ export class LionRuntimeSession {
       branchMap: this.branchMap,
       distributedStore: this.distributedStore,
       fuelBudget: this.fuelBudget,
+      maxDurationMs: this.maxDurationMs,
+      maxFacts: this.maxFacts,
       mode: this.mode,
       notifyWatchers: (b) => this.notifyWatchers(b),
       readCaps: this.readCaps,
       readOnly: this.readOnly,
       requireBranch: (name) => this.requireBranch(name),
+      scopeDomain: this.scopeDomain,
       writeCaps: this.writeCaps,
     };
   }
@@ -429,6 +448,9 @@ export class LionRuntimeSession {
         branches: [...this.branchMap.keys()].sort(keyCmp),
         headCommitId: branch.headCommitId,
         mode: this.mode,
+        ...(this.scopeDomain === undefined
+          ? {}
+          : { scopeDomain: this.scopeDomain }),
       },
       includeDis,
       ...(relationFilter === undefined ? {} : { relationFilter }),

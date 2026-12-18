@@ -123,7 +123,7 @@ One canonical operator per concept (no synonym aliases):
 ```bash
 lion check steps/00-core.json
 lion inspect model.json --derived
-lion --read-only --database model.json --max-steps 500000 -e '["query", ["violated", "?b", "?w"]]'
+lion --read-only --database model.json --fuel 500000 -e '["query", ["violated", "?b", "?w"]]'
 lion diff model.json --apply steps/03-fix.json --derived --format markdown
 lion fmt steps/02-rules.json
 ```

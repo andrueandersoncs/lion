@@ -46,6 +46,10 @@ export interface LionMcpOptions {
   readonly fuelBudget?: number;
   /** Optional initial polynomial tool-interface state key in `toolInterfaceStates`. */
   readonly initialToolState?: string;
+  /** Optional cooperative wall-clock duration budget in ms per evaluation. */
+  readonly maxDurationMs?: number;
+  /** Optional maximum base facts allowed in the session database. */
+  readonly maxFacts?: number;
   /** Optional backing `ObjectStore` when `distributedStore` is not supplied directly. */
   readonly objectStore?: ObjectStore;
   /** Optional object key prefix when constructing a `DistributedStore` from `objectStore`. */
@@ -54,6 +58,8 @@ export interface LionMcpOptions {
   readonly readOnly?: boolean;
   /** When true, opens a read-only SWMR replica tracking `distributedStore`. */
   readonly replica?: boolean;
+  /** Optional domain scope identifier bound to this session. */
+  readonly scopeDomain?: string;
   /** Optional finite-state polynomial map of `stateId -> allowed MCP tool names`. */
   readonly toolInterfaceStates?: Readonly<Record<string, readonly string[]>>;
 }
