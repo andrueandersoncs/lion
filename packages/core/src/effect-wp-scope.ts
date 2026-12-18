@@ -18,6 +18,8 @@ import {
 } from "./effect-wp-ir.ts";
 
 const UNSAFE_KEYS = new Set(["_unit", "__proto__", "constructor", "prototype"]);
+const VALID_CMP_OPS = new Set<string>(["<=", "<", ">=", ">", "="]);
+const VALID_STEER_KINDS = new Set<string>(["wait", "outOfFuel", "blocked"]);
 const isUnsafeKey = (name: string): boolean => UNSAFE_KEYS.has(name);
 const isReservedBinder = (name: string): boolean =>
   name === "result" || name.endsWith("@0") || isUnsafeKey(name);
@@ -35,29 +37,45 @@ export const isIntegralNorm = (e: NormExpr): boolean => {
   return true;
 };
 
-const collectSpecExprVars = (
+const checkSpecExpr = (
   e: WpExpr,
+  allowed: ReadonlySet<string>,
   allNames: Set<string>,
-  errors: string[]
+  errors: string[],
+  site: string
 ): void => {
+  if (e === null || typeof e !== "object") {
+    errors.push(`Invalid WpExpr in ${site}`);
+    return;
+  }
   if (e.terms === undefined) {
     return;
   }
   for (const k of Object.keys(e.terms)) {
-    if (isUnsafeKey(k)) {
-      errors.push(`Reserved/unsafe variable name "${k}" is not allowed`);
-    }
     allNames.add(k);
+    if (isUnsafeKey(k) || !allowed.has(k)) {
+      errors.push(
+        `Undeclared or disallowed variable "${k}" is not allowed in ${site}`
+      );
+    }
   }
 };
 
-const collectSpecIneqVars = (
+const checkSpecIneq = (
   iq: WpIneq,
+  allowed: ReadonlySet<string>,
   allNames: Set<string>,
-  errors: string[]
+  errors: string[],
+  site: string
 ): void => {
-  collectSpecExprVars(iq.lhs, allNames, errors);
-  collectSpecExprVars(iq.rhs, allNames, errors);
+  if (iq === null || typeof iq !== "object" || !VALID_CMP_OPS.has(iq.op)) {
+    errors.push(
+      `Invalid comparison operator "${String((iq as { readonly op?: unknown } | null)?.op)}" in ${site}`
+    );
+    return;
+  }
+  checkSpecExpr(iq.lhs, allowed, allNames, errors, site);
+  checkSpecExpr(iq.rhs, allowed, allNames, errors, site);
 };
 
 const checkProgExpr = (
@@ -66,6 +84,10 @@ const checkProgExpr = (
   allNames: Set<string>,
   errors: string[]
 ): void => {
+  if (e === null || typeof e !== "object") {
+    errors.push("Invalid WpExpr in executable WP expression");
+    return;
+  }
   if (e.terms === undefined) {
     return;
   }
@@ -80,8 +102,10 @@ const checkProgExpr = (
 };
 
 const checkBinder = (name: string, site: string, errors: string[]): void => {
-  if (isReservedBinder(name)) {
-    errors.push(`Reserved binder name "${name}" is not allowed in ${site}`);
+  if (typeof name !== "string" || name.length === 0 || isReservedBinder(name)) {
+    errors.push(
+      `Reserved binder name "${String(name)}" is not allowed in ${site}`
+    );
   }
 };
 
@@ -94,13 +118,35 @@ const withLocal = (
   return next;
 };
 
+interface ScopeCheckEnv {
+  readonly allNames: Set<string>;
+  readonly declared: ReadonlySet<string>;
+  readonly errors: string[];
+  readonly holePostScope: ReadonlySet<string>;
+  readonly holePreScope: ReadonlySet<string>;
+  readonly stateVars: Set<string>;
+}
+
+const bindLocal = (
+  inScope: ReadonlySet<string>,
+  shadowed: ReadonlySet<string>,
+  declared: ReadonlySet<string>,
+  name: string
+): {
+  readonly nextScope: ReadonlySet<string>;
+  readonly nextShadowed: ReadonlySet<string>;
+} => ({
+  nextScope: withLocal(inScope, name),
+  nextShadowed: declared.has(name) ? withLocal(shadowed, name) : shadowed,
+});
+
 const collectStmtMeta = (
   stmt: WpStmt,
   inScope: ReadonlySet<string>,
-  stateVars: Set<string>,
-  allNames: Set<string>,
-  errors: string[]
+  shadowed: ReadonlySet<string>,
+  env: ScopeCheckEnv
 ): void => {
+  const { allNames, declared, errors, stateVars } = env;
   if (stmt === null || typeof stmt !== "object") {
     errors.push(`Invalid WpStmt "${String(stmt)}"`);
     return;
@@ -109,110 +155,150 @@ const collectStmtMeta = (
     case "ret":
       checkProgExpr(stmt.expr, inScope, allNames, errors);
       return;
-    case "let":
+    case "let": {
       checkBinder(stmt.name, "let", errors);
       allNames.add(stmt.name);
       checkProgExpr(stmt.expr, inScope, allNames, errors);
-      collectStmtMeta(
-        stmt.body,
-        withLocal(inScope, stmt.name),
-        stateVars,
-        allNames,
-        errors
+      const { nextScope, nextShadowed } = bindLocal(
+        inScope,
+        shadowed,
+        declared,
+        stmt.name
       );
+      collectStmtMeta(stmt.body, nextScope, nextShadowed, env);
       return;
-    case "get":
+    }
+    case "get": {
       checkBinder(stmt.bind, "get", errors);
       stateVars.add(stmt.stateVar);
       allNames.add(stmt.stateVar);
       allNames.add(stmt.bind);
-      collectStmtMeta(
-        stmt.body,
-        withLocal(inScope, stmt.bind),
-        stateVars,
-        allNames,
-        errors
+      const { nextScope, nextShadowed } = bindLocal(
+        inScope,
+        shadowed,
+        declared,
+        stmt.bind
       );
+      collectStmtMeta(stmt.body, nextScope, nextShadowed, env);
       return;
+    }
     case "put":
       stateVars.add(stmt.stateVar);
       allNames.add(stmt.stateVar);
       checkProgExpr(stmt.expr, inScope, allNames, errors);
-      collectStmtMeta(stmt.body, inScope, stateVars, allNames, errors);
+      collectStmtMeta(stmt.body, inScope, shadowed, env);
       return;
-    case "assuming":
+    case "assuming": {
       checkBinder(stmt.bind, "assuming", errors);
       stateVars.add(stmt.stateVar);
       allNames.add(stmt.stateVar);
       allNames.add(stmt.bind);
       checkProgExpr(stmt.expr, inScope, allNames, errors);
-      collectStmtMeta(stmt.body, inScope, stateVars, allNames, errors);
-      collectStmtMeta(
-        stmt.cont,
-        withLocal(inScope, stmt.bind),
-        stateVars,
-        allNames,
-        errors
+      collectStmtMeta(stmt.body, inScope, shadowed, env);
+      const { nextScope, nextShadowed } = bindLocal(
+        inScope,
+        shadowed,
+        declared,
+        stmt.bind
       );
+      collectStmtMeta(stmt.cont, nextScope, nextShadowed, env);
       return;
-    case "seq":
+    }
+    case "seq": {
       checkBinder(stmt.bind, "seq", errors);
       allNames.add(stmt.bind);
-      collectStmtMeta(stmt.first, inScope, stateVars, allNames, errors);
-      collectStmtMeta(
-        stmt.cont,
-        withLocal(inScope, stmt.bind),
-        stateVars,
-        allNames,
-        errors
+      collectStmtMeta(stmt.first, inScope, shadowed, env);
+      const { nextScope, nextShadowed } = bindLocal(
+        inScope,
+        shadowed,
+        declared,
+        stmt.bind
       );
+      collectStmtMeta(stmt.cont, nextScope, nextShadowed, env);
       return;
+    }
     case "if":
+      if (
+        stmt.cond === null ||
+        typeof stmt.cond !== "object" ||
+        !VALID_CMP_OPS.has(stmt.cond.op)
+      ) {
+        errors.push(
+          `Invalid comparison operator "${String((stmt.cond as { readonly op?: unknown } | null)?.op)}" in if condition`
+        );
+        return;
+      }
       checkProgExpr(stmt.cond.lhs, inScope, allNames, errors);
       checkProgExpr(stmt.cond.rhs, inScope, allNames, errors);
-      collectStmtMeta(stmt.thenBranch, inScope, stateVars, allNames, errors);
-      collectStmtMeta(stmt.elseBranch, inScope, stateVars, allNames, errors);
+      collectStmtMeta(stmt.thenBranch, inScope, shadowed, env);
+      collectStmtMeta(stmt.elseBranch, inScope, shadowed, env);
       return;
     case "raise":
+      if (typeof stmt.error !== "string") {
+        errors.push(`Invalid raise error "${String(stmt.error)}"`);
+      }
+      return;
     case "steer":
+      if (!VALID_STEER_KINDS.has(stmt.kind)) {
+        errors.push(`Invalid steer kind "${String(stmt.kind)}"`);
+      }
       return;
     case "catch":
-      collectStmtMeta(stmt.body, inScope, stateVars, allNames, errors);
-      collectStmtMeta(stmt.handler, inScope, stateVars, allNames, errors);
+      collectStmtMeta(stmt.body, inScope, shadowed, env);
+      collectStmtMeta(stmt.handler, inScope, shadowed, env);
       return;
-    case "recCall":
+    case "recCall": {
       checkBinder(stmt.bind, "recCall", errors);
       allNames.add(stmt.bind);
       checkProgExpr(stmt.arg, inScope, allNames, errors);
-      collectStmtMeta(
-        stmt.body,
-        withLocal(inScope, stmt.bind),
-        stateVars,
-        allNames,
-        errors
+      const { nextScope, nextShadowed } = bindLocal(
+        inScope,
+        shadowed,
+        declared,
+        stmt.bind
       );
+      collectStmtMeta(stmt.body, nextScope, nextShadowed, env);
       return;
-    case "specHole":
+    }
+    case "specHole": {
       checkBinder(stmt.bind, "specHole", errors);
       allNames.add(stmt.bind);
+      if (shadowed.size > 0) {
+        errors.push(
+          `specHole "${stmt.id}" cannot appear where local "${[...shadowed][0] as string}" shadows a stateVar`
+        );
+      }
       for (const sv of stmt.modifies ?? []) {
         stateVars.add(sv);
         allNames.add(sv);
       }
       for (const p of stmt.pre) {
-        collectSpecIneqVars(p, allNames, errors);
+        checkSpecIneq(
+          p,
+          env.holePreScope,
+          allNames,
+          errors,
+          `specHole(${stmt.id}).pre`
+        );
       }
       for (const p of stmt.post) {
-        collectSpecIneqVars(p, allNames, errors);
+        checkSpecIneq(
+          p,
+          env.holePostScope,
+          allNames,
+          errors,
+          `specHole(${stmt.id}).post`
+        );
       }
-      collectStmtMeta(
-        stmt.body,
-        withLocal(inScope, stmt.bind),
-        stateVars,
-        allNames,
-        errors
+      const { nextScope, nextShadowed } = bindLocal(
+        inScope,
+        shadowed,
+        declared,
+        stmt.bind
       );
+      collectStmtMeta(stmt.body, nextScope, nextShadowed, env);
       return;
+    }
     default: {
       const _exhaustive: never = stmt;
       errors.push(
@@ -229,50 +315,93 @@ const collectStmtMeta = (
  * collision-free internal symbol prefix.
  */
 export const validateWpScope = (params: {
+  readonly domain?: string;
   readonly inputVar?: string;
+  readonly mode?: string;
   readonly post?: readonly WpIneq[];
   readonly pre: readonly WpIneq[];
   readonly ranking?: WpExpr;
   readonly stateVars: readonly string[];
   readonly stmts: readonly WpStmt[];
 }): { readonly error?: string; readonly freshPrefix: string } => {
+  if (
+    params.domain !== undefined &&
+    params.domain !== "int" &&
+    params.domain !== "real"
+  ) {
+    return {
+      error: `Invalid WP domain "${String(params.domain)}" (expected "int" or "real")`,
+      freshPrefix: "__wp",
+    };
+  }
+  if (
+    params.mode !== undefined &&
+    params.mode !== "must" &&
+    params.mode !== "partial"
+  ) {
+    return {
+      error: `Invalid WP mode "${String(params.mode)}" (expected "must" or "partial")`,
+      freshPrefix: "__wp",
+    };
+  }
   const declared = new Set<string>();
   const allNames = new Set<string>();
   const errors: string[] = [];
+  const holePreScope = new Set<string>();
   for (const sv of params.stateVars) {
-    if (isReservedBinder(sv)) {
+    if (typeof sv !== "string" || sv.length === 0 || isReservedBinder(sv)) {
       return {
-        error: `Reserved state variable name "${sv}" is not allowed`,
+        error: `Reserved state variable name "${String(sv)}" is not allowed`,
         freshPrefix: "__wp",
       };
     }
     declared.add(sv);
+    holePreScope.add(sv);
+    holePreScope.add(`${sv}@0`);
     allNames.add(sv);
     allNames.add(`${sv}@0`);
   }
+  const holePostScope = new Set<string>([...holePreScope, "result"]);
   const initScope = new Set<string>(declared);
+  const preScope = new Set<string>(holePreScope);
   if (params.inputVar !== undefined) {
-    if (isReservedBinder(params.inputVar) || declared.has(params.inputVar)) {
+    if (
+      typeof params.inputVar !== "string" ||
+      params.inputVar.length === 0 ||
+      isReservedBinder(params.inputVar) ||
+      declared.has(params.inputVar)
+    ) {
       return {
-        error: `Invalid inputVar "${params.inputVar}" (must not collide with reserved names or stateVars)`,
+        error: `Invalid inputVar "${String(params.inputVar)}" (must not collide with reserved names or stateVars)`,
         freshPrefix: "__wp",
       };
     }
     allNames.add(params.inputVar);
     initScope.add(params.inputVar);
+    preScope.add(params.inputVar);
   }
+  const postScope = new Set<string>([...preScope, "result"]);
   for (const p of params.pre) {
-    collectSpecIneqVars(p, allNames, errors);
+    checkSpecIneq(p, preScope, allNames, errors, "pre");
   }
   for (const p of params.post ?? []) {
-    collectSpecIneqVars(p, allNames, errors);
+    checkSpecIneq(p, postScope, allNames, errors, "post");
   }
   if (params.ranking !== undefined) {
-    collectSpecExprVars(params.ranking, allNames, errors);
+    checkSpecExpr(params.ranking, preScope, allNames, errors, "ranking");
   }
   const mentionedState = new Set<string>();
+  const emptyShadowed = new Set<string>();
+  const checkEnv: ScopeCheckEnv = {
+    allNames,
+    declared,
+    errors,
+    holePostScope,
+    holePreScope,
+    stateVars: mentionedState,
+  };
   for (const s of params.stmts) {
-    collectStmtMeta(s, initScope, mentionedState, allNames, errors);
+    collectStmtMeta(s, initScope, emptyShadowed, checkEnv);
   }
   if (errors.length > 0) {
     return { error: errors[0] as string, freshPrefix: "__wp" };

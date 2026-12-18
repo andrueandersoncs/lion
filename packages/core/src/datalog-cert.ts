@@ -442,7 +442,8 @@ const verifyGroundRuleAgainstDb = (
       return valEq(sa, ha) || localCong.areEqual(valToTerm(sa), valToTerm(ha));
     });
   }
-  for (const r of rules) {
+  for (let rIdx = 0; rIdx < rules.length; rIdx++) {
+    const r = rules[rIdx] as DatalogRule;
     if (
       r.id !== gr.ruleId ||
       r.head === undefined ||
@@ -456,17 +457,33 @@ const verifyGroundRuleAgainstDb = (
       continue;
     }
     const existsSet = new Set(r.existsVars ?? []);
+    const expectedUid = snap.ruleUids?.[rIdx];
     for (const m of res.states) {
       if (!m.negKeys.every((nk) => negSet.has(nk))) {
         continue;
       }
       const headEnv = new Map(m.env);
+      const bodyTerms =
+        existsSet.size > 0
+          ? [...m.env.entries()]
+              .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+              .map(([, v]) => valToTerm(v))
+          : [];
       let headOk = true;
       for (let j = 0; j < r.head.args.length; j++) {
         const arg = r.head.args[j];
         const hv = headAtom.args[j] as Val;
         if (arg !== undefined && arg.tag === "var" && existsSet.has(arg.name)) {
-          if (valToTerm(hv).tag !== "skolem") {
+          const sk = valToTerm(hv);
+          if (
+            sk.tag !== "skolem" ||
+            (expectedUid !== undefined &&
+              sk.ruleId !== JSON.stringify([expectedUid, arg.name])) ||
+            sk.args.length !== bodyTerms.length ||
+            !sk.args.every((sa, idx) =>
+              localCong.areEqual(sa, bodyTerms[idx] as FTerm)
+            )
+          ) {
             headOk = false;
             break;
           }

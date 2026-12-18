@@ -1144,6 +1144,121 @@ describe("Lion S-expression `prove wp` / `prove refine` / `verify` integration",
       if (holeWithMod.status === "incomplete") {
         expect(holeWithMod.holeObligations[0]?.modifies).toEqual(["x"]);
       }
+
+      // 8. Round-3 Blocker 1: local shadowing of stateVars across `specHole` MUST be rejected
+      // (prevents vacuous hole-post contradiction, pre spoofing, and capture on `fillWpHole`)!
+      expect(
+        verifyEffectWp({
+          domain: "int",
+          stateVars: ["x"],
+          pre: [eq(v("x"), lit(0))],
+          post: [eq(v("result"), lit(999_999))],
+          program: {
+            tag: "get",
+            stateVar: "x",
+            bind: "x",
+            body: {
+              tag: "specHole",
+              id: "h1",
+              modifies: ["x"],
+              pre: [eq(v("x"), lit(0))],
+              post: [eq(v("x"), lit(1))],
+              bind: "r",
+              body: { tag: "ret", expr: lit(0) },
+            },
+          },
+        }).status
+      ).toBe("unknown");
+      expect(
+        verifyEffectWp({
+          domain: "int",
+          stateVars: ["x"],
+          pre: [eq(v("x"), lit(0))],
+          post: [eq(v("result"), lit(val))],
+          program: {
+            tag: "let",
+            name: "x",
+            expr: lit(val),
+            body: {
+              tag: "specHole",
+              id: "h3",
+              pre: [eq(v("x"), lit(val))],
+              post: [eq(v("result"), lit(val))],
+              bind: "r",
+              body: { tag: "ret", expr: v("r") },
+            },
+          },
+        }).status
+      ).toBe("unknown");
+
+      // 9. Round-3 Risk 1: invalid `steer.kind`, invalid `WpIneq.op`, `result`/undeclared vars in `pre`,
+      // and wire `holeObligations` preserving `modifies`!
+      expect(
+        verifyEffectWp({
+          domain: "int",
+          stateVars: [],
+          pre: [],
+          post: [],
+          program: { tag: "steer", kind: "ok" as "wait" },
+        }).status
+      ).toBe("unknown");
+      expect(
+        verifyEffectWp({
+          domain: "int",
+          stateVars: ["x"],
+          pre: [{ lhs: v("x"), op: "!=" as "=", rhs: lit(0) }],
+          post: [],
+          program: { tag: "ret", expr: lit(0) },
+        }).status
+      ).toBe("unknown");
+      expect(
+        verifyEffectWp({
+          domain: "int",
+          stateVars: ["x"],
+          pre: [eq(v("result"), lit(val))],
+          post: [eq(v("result"), lit(val))],
+          program: { tag: "ret", expr: lit(0) },
+        }).status
+      ).toBe("unknown");
+      const wireHole = createKernel().eval([
+        "prove",
+        {
+          kind: ["quote", "wp"],
+          domain: ["quote", "int"],
+          stateVars: ["quote", ["x"]],
+          pre: [
+            "quote",
+            [{ lhs: { terms: { x: 1 } }, op: ">=", rhs: { const: 0 } }],
+          ],
+          post: [
+            "quote",
+            [{ lhs: { terms: { result: 1 } }, op: ">=", rhs: { const: 0 } }],
+          ],
+          program: [
+            "quote",
+            {
+              tag: "specHole",
+              id: "hWire",
+              modifies: ["x"],
+              pre: [{ lhs: { terms: { x: 1 } }, op: ">=", rhs: { const: 0 } }],
+              post: [
+                { lhs: { terms: { result: 1 } }, op: ">=", rhs: { const: 0 } },
+              ],
+              bind: "r",
+              body: { tag: "ret", expr: { terms: { r: 1 } } },
+            },
+          ],
+        },
+      ]);
+      expect(wireHole.tag).toBe("ok");
+      if (wireHole.tag === "ok" && isDataVal(wireHole.value)) {
+        const js = valToJson(wireHole.value) as {
+          readonly holes: readonly {
+            readonly modifies: readonly string[];
+          }[];
+        };
+        expect(js.holes[0]?.modifies).toEqual(["x"]);
+      }
     },
     { arbitrary: { runs: 15 } }
   );

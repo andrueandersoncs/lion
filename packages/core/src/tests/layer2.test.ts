@@ -664,6 +664,84 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           )
         ).toBe(false);
       }
+
+      // Round-3 Risk 3: verifyWfsWorld MUST reject attributing rule r2's Skolem head to rule r1!
+      const skDb = new DatalogEngine();
+      skDb.assertFact("a", [vn]);
+      skDb.addRule({
+        id: "r1",
+        existsVars: ["z"],
+        head: {
+          rel: "p",
+          args: [
+            { tag: "var", name: "x" },
+            { tag: "var", name: "z" },
+          ],
+        },
+        body: [
+          { tag: "pos", goal: { rel: "a", args: [{ tag: "var", name: "x" }] } },
+        ],
+      });
+      skDb.addRule({
+        id: "r2",
+        existsVars: ["z"],
+        head: {
+          rel: "p",
+          args: [
+            { tag: "var", name: "x" },
+            { tag: "var", name: "z" },
+          ],
+        },
+        body: [
+          { tag: "pos", goal: { rel: "a", args: [{ tag: "var", name: "x" }] } },
+        ],
+      });
+      const skSnap = skDb.evaluateWFS();
+      const pHeads = [...skSnap.loKeys].filter((k) => k.startsWith("p("));
+      expect(pHeads.length).toBe(2);
+      const r2Atom = skSnap.atomsByKey.get(
+        [...skSnap.groundedByKey.values()].find((gr) => gr.ruleId === "r2")
+          ?.head ?? ""
+      );
+      expect(r2Atom).toBeDefined();
+      if (r2Atom !== undefined) {
+        const skCert = skDb.emitWfsCert("p", r2Atom.args, skSnap);
+        expect(skCert).toBeDefined();
+        if (skCert !== undefined) {
+          const skBase = new Set<string>([atomKey("a", [vn])]);
+          const swappedRules = skCert.groundRules.map((gr) =>
+            gr.ruleId === "r2" ? { ...gr, ruleId: "r1" } : gr
+          );
+          expect(
+            verifyWfsWorld(
+              skDb.rules,
+              skDb.schemas,
+              skBase,
+              skDb.valToTerm,
+              {
+                baseFacts: skCert.baseFacts,
+                groundRules: swappedRules,
+                universe: skCert.universe,
+              },
+              skSnap
+            )
+          ).toBe(false);
+        }
+      }
+
+      // Round-3 Risk 4: maxBaseFacts MUST bound negative-weight tombstones in DatalogEngine.assertFact!
+      const tombDb = new DatalogEngine();
+      tombDb.maxBaseFacts = 2;
+      expect(tombDb.assertFact("t", [vRat(rat(BigInt(n)))], -1n).tag).toBe(
+        "ok"
+      );
+      expect(tombDb.assertFact("t", [vRat(rat(BigInt(n + 1)))], -1n).tag).toBe(
+        "ok"
+      );
+      expect(tombDb.assertFact("t", [vRat(rat(BigInt(n + 2)))], -1n).tag).toBe(
+        "err"
+      );
+      expect(tombDb.baseFacts.size).toBe(2);
     },
     { arbitrary: { runs: 20 } }
   );

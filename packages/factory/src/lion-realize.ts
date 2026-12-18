@@ -91,7 +91,8 @@ export const realizeChange = async (
   const maxRefinements = 64;
 
   for (let round = 0; round < maxRefinements; round += 1) {
-    const proposal = makeTrueInternal(problem, cuts);
+    const roundCuts = [...cuts];
+    const proposal = makeTrueInternal(problem, roundCuts);
     if (proposal.status !== "optimal" || proposal.witness === null) {
       const payload: Omit<Realization, "digest"> = {
         ...proposal,
@@ -141,7 +142,7 @@ export const realizeChange = async (
         obligations: proposal.visits.length,
         valid: true,
       }),
-      cuts: { nodes: cuts },
+      cuts: { nodes: [...cuts] },
     };
     const payload: Omit<Realization, "digest"> = {
       cost: proposal.cost,
@@ -206,20 +207,26 @@ const evalChecksOnObs = async (
   return { failedCut: null, records, unknownFound: false };
 };
 
-const checkRecordsMatch = (
-  expected: readonly RefinementCheckRecord[],
-  actual: readonly RefinementCheckRecord[]
-): boolean =>
-  expected.length === actual.length &&
-  expected.every((exp, i) => {
-    const got = actual[i];
-    return (
-      got !== undefined &&
-      got.name === exp.name &&
-      got.version === exp.version &&
-      got.verdict === exp.verdict
-    );
-  });
+const isDenseArray = (x: unknown): x is readonly unknown[] => {
+  if (!Array.isArray(x)) {
+    return false;
+  }
+  for (let i = 0; i < x.length; i += 1) {
+    if (!(i in x)) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const hasAllowedKeys = (
+  x: unknown,
+  allowed: ReadonlySet<string>
+): x is Record<string, unknown> =>
+  typeof x === "object" &&
+  x !== null &&
+  !Array.isArray(x) &&
+  Object.keys(x).every((k) => allowed.has(k));
 
 const ALLOWED_REALIZATION_KEYS = new Set([
   "cost",
@@ -231,6 +238,41 @@ const ALLOWED_REALIZATION_KEYS = new Set([
   "witness",
 ]);
 
+const ALLOWED_REFINEMENT_KEYS = new Set(["checks", "previous"]);
+const ALLOWED_CHECK_RECORD_KEYS = new Set([
+  "evidence",
+  "name",
+  "verdict",
+  "version",
+]);
+const ALLOWED_REJECTED_KEYS = new Set(["check", "cut", "evidence", "proposal"]);
+const ALLOWED_PROPOSAL_KEYS = new Set([
+  "cost",
+  "coverage",
+  "digest",
+  "status",
+  "visits",
+  "witness",
+]);
+
+const checkRecordsMatch = (
+  expected: readonly RefinementCheckRecord[],
+  actual: readonly RefinementCheckRecord[]
+): boolean =>
+  isDenseArray(actual) &&
+  expected.length === actual.length &&
+  expected.every((exp, i) => {
+    const got = actual[i];
+    return (
+      got !== undefined &&
+      hasAllowedKeys(got, ALLOWED_CHECK_RECORD_KEYS) &&
+      got.name === exp.name &&
+      got.version === exp.version &&
+      got.verdict === exp.verdict &&
+      canonicalSortedJson(got.evidence) === canonicalSortedJson(exp.evidence)
+    );
+  });
+
 /** Independently verifies a `Realization` proposal and every CEGIS cut against `problem` and live `checks`. */
 export const verifyRealization = async (
   problem: MakeTrueProblem,
@@ -239,14 +281,13 @@ export const verifyRealization = async (
 ): Promise<boolean> => {
   try {
     if (
-      typeof submitted !== "object" ||
-      submitted === null ||
-      Array.isArray(submitted) ||
-      !Object.keys(submitted).every((k) => ALLOWED_REALIZATION_KEYS.has(k)) ||
-      !Array.isArray(submitted.visits) ||
-      !submitted.refinement ||
-      !Array.isArray(submitted.refinement.previous) ||
-      !Array.isArray(submitted.refinement.checks)
+      !(
+        hasAllowedKeys(submitted, ALLOWED_REALIZATION_KEYS) &&
+        isDenseArray(submitted.visits) &&
+        hasAllowedKeys(submitted.refinement, ALLOWED_REFINEMENT_KEYS) &&
+        isDenseArray(submitted.refinement.previous) &&
+        isDenseArray(submitted.refinement.checks)
+      )
     ) {
       return false;
     }
@@ -254,18 +295,24 @@ export const verifyRealization = async (
     if (gotDigest !== computeRealizationDigest(problem, checks, rest)) {
       return false;
     }
-    // Independently replay every CEGIS cut round from scratch: no forged cuts may be injected.
+    // Independently replay every CEGIS cut round from scratch: no forged cuts or evidence may be injected.
     const verifiedCuts: CutClause[] = [];
     for (const prev of submitted.refinement.previous) {
-      const expectedProp = makeTrueInternal(problem, verifiedCuts);
+      if (
+        !(
+          hasAllowedKeys(prev, ALLOWED_REJECTED_KEYS) &&
+          hasAllowedKeys(prev.proposal, ALLOWED_PROPOSAL_KEYS) &&
+          isDenseArray(prev.cut) &&
+          isDenseArray(prev.proposal.visits)
+        )
+      ) {
+        return false;
+      }
+      const expectedProp = makeTrueInternal(problem, [...verifiedCuts]);
       if (
         expectedProp.status !== "optimal" ||
         expectedProp.witness === null ||
-        prev.proposal.status !== expectedProp.status ||
-        prev.proposal.cost !== expectedProp.cost ||
-        prev.proposal.digest !== expectedProp.digest ||
-        canonicalSortedJson(prev.proposal.witness) !==
-          canonicalSortedJson(expectedProp.witness)
+        canonicalSortedJson(prev.proposal) !== canonicalSortedJson(expectedProp)
       ) {
         return false;
       }
@@ -278,14 +325,16 @@ export const verifyRealization = async (
         roundEval.unknownFound ||
         roundEval.failedCut.check !== prev.check ||
         canonicalSortedJson(roundEval.failedCut.cut) !==
-          canonicalSortedJson(prev.cut)
+          canonicalSortedJson(prev.cut) ||
+        canonicalSortedJson(roundEval.failedCut.evidence) !==
+          canonicalSortedJson(prev.evidence)
       ) {
         return false;
       }
       verifiedCuts.push(roundEval.failedCut.cut);
     }
 
-    const baseProposal = makeTrueInternal(problem, verifiedCuts);
+    const baseProposal = makeTrueInternal(problem, [...verifiedCuts]);
     if (
       canonicalSortedJson(baseProposal.visits) !==
       canonicalSortedJson(submitted.visits)

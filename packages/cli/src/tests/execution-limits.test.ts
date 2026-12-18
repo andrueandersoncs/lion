@@ -310,6 +310,41 @@ describe("CLI execution-limits-kernel and cooperative --max-ms / --fuel enforcem
             scopeDomain: "tenant-a",
           })
         ).rejects.toThrow(/scopeDomain/);
+
+        // 6. Round-3 Blocker 4: maxFacts MUST be enforced on session hydration AND replica.syncReplica()!
+        const overStore = openDistributedStore(new MemoryObjectStore());
+        const writer = await LionRuntimeSession.create({
+          distributedStore: overStore,
+        });
+        await writer.commit([
+          "begin",
+          ["rel", "k", ["quote", ["int"]]],
+          ...Array.from({ length: maxFacts + 2 }, (_, i) => ["fact", "k", i]),
+        ]);
+        await expect(
+          LionRuntimeSession.create({
+            distributedStore: overStore,
+            maxFacts,
+            replica: true,
+          })
+        ).rejects.toThrow(/maxFacts/);
+
+        const liveStore = openDistributedStore(new MemoryObjectStore());
+        const liveWriter = await LionRuntimeSession.create({
+          distributedStore: liveStore,
+        });
+        const liveReplica = await LionRuntimeSession.create({
+          distributedStore: liveStore,
+          maxFacts,
+          replica: true,
+        });
+        await liveWriter.commit([
+          "begin",
+          ["rel", "k", ["quote", ["int"]]],
+          ...Array.from({ length: maxFacts + 2 }, (_, i) => ["fact", "k", i]),
+        ]);
+        await expect(liveReplica.syncReplica()).rejects.toThrow(/maxFacts/);
+        expect(liveReplica.merkle("main").baseFactCount).toBe(0);
       }),
     { arbitrary: { runs: 4 } }
   );

@@ -39,7 +39,7 @@ import { loadDatabaseAtEpoch } from "./projections-wal.ts";
 import {
   checkpointObjectKey,
   type SessionCheckpointRecord,
-} from "./session-helpers.ts";
+} from "./session-scope.ts";
 import { readJsonObject, writeJsonObject } from "./wire.ts";
 
 export interface NormalizedProjection {

@@ -7,12 +7,29 @@
 import type http from "node:http";
 import type { CapInterface, DatalogEngine, RuntimeVal } from "@lionlang/core";
 import {
+  type BranchRef,
+  type CommitRecord,
   type DistributedStore,
+  type GcRootPin,
   type GcRootsStore,
   MemoryObjectStore,
   openDistributedStore,
 } from "@lionlang/store/browser";
-import { assertCommitScopeDomain } from "./session-helpers.ts";
+import {
+  assertCommitScopeDomain,
+  assertStoreGcScope,
+  assertStoreRefScope,
+} from "./session-scope.ts";
+
+export interface DisWalkBundle {
+  readonly branch: string;
+  readonly commits: readonly CommitRecord[];
+  readonly epoch: number;
+  readonly headCommitId: string | null;
+  readonly snapshots: Readonly<Record<string, string>>;
+}
+
+const utf8Dec = new TextDecoder("utf-8", { fatal: true });
 
 export interface DisCommitEvent {
   readonly branch: string;
@@ -49,7 +66,11 @@ export class DisHttpContext {
   readonly gcRoots: GcRootsStore;
 
   private readonly events: DisBroadcastRecord[] = [];
-  private readonly subscribers = new Set<(ev: DisBroadcastRecord) => void>();
+  private readonly eventScopes = new WeakMap<DisBroadcastRecord, string>();
+  private readonly subscribers = new Set<{
+    readonly listener: (ev: DisBroadcastRecord) => void;
+    readonly scopeDomain: string | undefined;
+  }>();
   private _epoch = 1;
   private seq = 0;
   private writeChain: Promise<unknown> = Promise.resolve();
@@ -82,7 +103,8 @@ export class DisHttpContext {
   recordCommitEvent(
     branch: string,
     commitId: string,
-    requestId?: string
+    requestId?: string,
+    scopeDomain?: string
   ): DisBroadcastRecord {
     this.seq += 1;
     const rec: DisBroadcastRecord = {
@@ -93,13 +115,19 @@ export class DisHttpContext {
       seq: this.seq,
       timestampMs: Date.now(),
     };
+    if (scopeDomain !== undefined) {
+      this.eventScopes.set(rec, scopeDomain);
+    }
     this.events.push(rec);
     if (this.events.length > 2048) {
       this.events.shift();
     }
     for (const sub of this.subscribers) {
+      if (sub.scopeDomain !== undefined && sub.scopeDomain !== scopeDomain) {
+        continue;
+      }
       try {
-        sub(rec);
+        sub.listener(rec);
       } catch {
         // Ignore broken SSE subscriber callbacks so commits never fail.
       }
@@ -108,35 +136,163 @@ export class DisHttpContext {
   }
 
   /** Subscribes to live DIS commit broadcast events (used by `/v1/dis/events/stream` SSE). */
-  subscribe(listener: (ev: DisBroadcastRecord) => void): () => void {
-    this.subscribers.add(listener);
+  subscribe(
+    listener: (ev: DisBroadcastRecord) => void,
+    scopeDomain?: string
+  ): () => void {
+    const entry = { listener, scopeDomain };
+    this.subscribers.add(entry);
     return () => {
-      this.subscribers.delete(listener);
+      this.subscribers.delete(entry);
     };
   }
 
-  eventsSince(afterSeq: number): readonly DisBroadcastRecord[] {
-    return this.events.filter((e) => e.seq > afterSeq);
+  eventsSince(
+    afterSeq: number,
+    scopeDomain?: string
+  ): readonly DisBroadcastRecord[] {
+    return this.events.filter(
+      (e) =>
+        e.seq > afterSeq &&
+        (scopeDomain === undefined || this.eventScopes.get(e) === scopeDomain)
+    );
   }
 }
 
 /** Verifies that a DIS branch or commit ref belongs to `scopeDomain` when scoped. */
-export const assertDisRefScope = async (
+export const assertDisRefScope = (
   ctx: DisHttpContext,
   scopeDomain: string | undefined,
   refName: string
+): Promise<void> => assertStoreRefScope(ctx.store, scopeDomain, refName);
+
+export const assertDisCommitScope = async (
+  ctx: DisHttpContext,
+  scopeDomain: string | undefined,
+  commitId: string
+): Promise<CommitRecord | undefined> => {
+  const commit = await ctx.store.getCommit(commitId);
+  assertCommitScopeDomain(scopeDomain, commit);
+  return commit;
+};
+
+export const assertDisCommitsScope = (
+  scopeDomain: string | undefined,
+  commits: readonly CommitRecord[]
+): void => {
+  if (scopeDomain === undefined) {
+    return;
+  }
+  for (const c of commits) {
+    assertCommitScopeDomain(scopeDomain, c);
+  }
+};
+
+export const filterScopedBranches = async (
+  ctx: DisHttpContext,
+  scopeDomain: string | undefined
+): Promise<readonly BranchRef[]> => {
+  const branches = await ctx.store.listBranches();
+  if (scopeDomain === undefined) {
+    return branches;
+  }
+  const out: BranchRef[] = [];
+  for (const b of branches) {
+    if (b.headCommitId === null) {
+      out.push(b);
+      continue;
+    }
+    const commit = await ctx.store.getCommit(b.headCommitId);
+    if (commit?.metadata?.scopeDomain === scopeDomain) {
+      out.push(b);
+    }
+  }
+  return out;
+};
+
+export const filterScopedGcRoots = async (
+  ctx: DisHttpContext,
+  scopeDomain: string | undefined
+): Promise<readonly GcRootPin[]> => {
+  const roots = await ctx.gcRoots.list();
+  if (scopeDomain === undefined) {
+    return roots;
+  }
+  const out: GcRootPin[] = [];
+  for (const root of roots) {
+    const commit = await ctx.store.getCommit(root.commitId);
+    if (commit?.metadata?.scopeDomain === scopeDomain) {
+      out.push(root);
+    }
+  }
+  return out;
+};
+
+export const assertDisGcRootUnpinScope = async (
+  ctx: DisHttpContext,
+  scopeDomain: string | undefined,
+  name: string
 ): Promise<void> => {
   if (scopeDomain === undefined) {
     return;
   }
-  const head = await ctx.store.getBranchHead(refName);
-  const cid =
-    head === undefined
-      ? await ctx.store.resolveRef(refName)
-      : head.headCommitId;
-  if (cid != null) {
-    assertCommitScopeDomain(scopeDomain, await ctx.store.getCommit(cid));
+  const found = (await ctx.gcRoots.list()).find((r) => r.name === name);
+  if (found !== undefined) {
+    assertCommitScopeDomain(
+      scopeDomain,
+      await ctx.store.getCommit(found.commitId)
+    );
   }
+};
+
+export const assertDisGcScope = (
+  ctx: DisHttpContext,
+  scopeDomain: string | undefined,
+  pinnedRoots?: readonly string[]
+): Promise<void> => assertStoreGcScope(ctx.store, scopeDomain, pinnedRoots);
+
+export const buildWalkBundle = async (
+  ctx: DisHttpContext,
+  targetRef: string,
+  haveCommits: ReadonlySet<string>,
+  haveSnapshots: ReadonlySet<string>,
+  scopeDomain?: string
+): Promise<DisWalkBundle> => {
+  await assertDisRefScope(ctx, scopeDomain, targetRef);
+  const branchRef = await ctx.store.getBranchHead(targetRef);
+  const headCommitId =
+    branchRef === undefined
+      ? ((await ctx.store.resolveRef(targetRef)) ?? null)
+      : branchRef.headCommitId;
+  const epoch = branchRef?.epoch ?? 0;
+  if (headCommitId === null) {
+    return {
+      branch: targetRef,
+      commits: [],
+      epoch,
+      headCommitId: null,
+      snapshots: {},
+    };
+  }
+  const allCommits = await ctx.store.log(headCommitId);
+  assertDisCommitsScope(scopeDomain, allCommits);
+  const commits = allCommits.filter((c) => !haveCommits.has(c.commitId));
+  const snapshots: Record<string, string> = {};
+  for (const c of allCommits) {
+    if (haveSnapshots.has(c.snapshotHash) || c.snapshotHash in snapshots) {
+      continue;
+    }
+    if (haveCommits.has(c.commitId) && c.commitId !== headCommitId) {
+      continue;
+    }
+    const raw = await ctx.store.objectStore.get(
+      `${ctx.store.prefix}snapshots/${c.snapshotHash}.json`
+    );
+    if (raw !== undefined) {
+      snapshots[c.snapshotHash] = utf8Dec.decode(raw);
+    }
+  }
+  return { branch: targetRef, commits, epoch, headCommitId, snapshots };
 };
 
 /** Builds a `DisHttpHost` bound to a `LionRuntimeSession`-like object. */
@@ -190,7 +346,8 @@ export const tryHandleDisEventsSseStream = (
   url: URL,
   req: http.IncomingMessage,
   res: http.ServerResponse,
-  baseHeaders: Readonly<Record<string, string>>
+  baseHeaders: Readonly<Record<string, string>>,
+  scopeDomain?: string
 ): boolean => {
   if (method !== "GET" || url.pathname !== "/v1/dis/events/stream") {
     return false;
@@ -230,14 +387,14 @@ export const tryHandleDisEventsSseStream = (
   };
   try {
     res.write(`: connected epoch=${ctx.epoch}\n\n`);
-    for (const ev of ctx.eventsSince(since)) {
+    for (const ev of ctx.eventsSince(since, scopeDomain)) {
       writeFrame(ev);
     }
   } catch {
     cleanup();
     return true;
   }
-  unsubscribe = ctx.subscribe(writeFrame);
+  unsubscribe = ctx.subscribe(writeFrame, scopeDomain);
   req.on("close", cleanup);
   res.on("close", cleanup);
   res.on("error", cleanup);

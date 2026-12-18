@@ -446,6 +446,201 @@ describe("HTTP + SSE + Streamable MCP Lion server", () => {
             })
         );
         expect(branchRes?.status).toBe(403);
+
+        // Round-3 Blocker 3: ALL DIS GET/POST/DELETE routes, session.diff/audit/gc, and idempotency receipts enforce scopeDomain!
+        const emptyBody = () => Promise.resolve({});
+        const listRes = await dispatchDisHttpRequest(
+          disCtx,
+          hostA,
+          "GET",
+          new URL("http://127.0.0.1/v1/dis/branches"),
+          emptyBody
+        );
+        expect(listRes?.status).toBe(200);
+        const visibleBranches = (
+          listRes?.body as { readonly branches: readonly { branch: string }[] }
+        ).branches.map((b) => b.branch);
+        expect(visibleBranches).not.toContain("tenant-b-branch");
+
+        expect(
+          (
+            await dispatchDisHttpRequest(
+              disCtx,
+              hostA,
+              "GET",
+              new URL(
+                `http://127.0.0.1/v1/dis/commits/${foreignCommit.commitId}`
+              ),
+              emptyBody
+            )
+          )?.status
+        ).toBe(403);
+        expect(
+          (
+            await dispatchDisHttpRequest(
+              disCtx,
+              hostA,
+              "GET",
+              new URL("http://127.0.0.1/v1/dis/log?ref=tenant-b-branch"),
+              emptyBody
+            )
+          )?.status
+        ).toBe(403);
+        expect(
+          (
+            await dispatchDisHttpRequest(
+              disCtx,
+              hostA,
+              "GET",
+              new URL("http://127.0.0.1/v1/dis/snapshot?ref=tenant-b-branch"),
+              emptyBody
+            )
+          )?.status
+        ).toBe(403);
+        expect(
+          (
+            await dispatchDisHttpRequest(
+              disCtx,
+              hostA,
+              "GET",
+              new URL(
+                "http://127.0.0.1/v1/dis/diff?from=main&to=tenant-b-branch"
+              ),
+              emptyBody
+            )
+          )?.status
+        ).toBe(403);
+        expect(
+          (
+            await dispatchDisHttpRequest(
+              disCtx,
+              hostA,
+              "GET",
+              new URL("http://127.0.0.1/v1/dis/audit?ref=tenant-b-branch"),
+              emptyBody
+            )
+          )?.status
+        ).toBe(403);
+        expect(
+          (
+            await dispatchDisHttpRequest(
+              disCtx,
+              hostA,
+              "POST",
+              new URL("http://127.0.0.1/v1/dis/walk"),
+              () => Promise.resolve({ targetRef: "tenant-b-branch" })
+            )
+          )?.status
+        ).toBe(403);
+        expect(
+          (
+            await dispatchDisHttpRequest(
+              disCtx,
+              hostA,
+              "POST",
+              new URL("http://127.0.0.1/v1/dis/gc-roots"),
+              () =>
+                Promise.resolve({
+                  action: "pin",
+                  name: "stolen-pin",
+                  ref: "tenant-b-branch",
+                })
+            )
+          )?.status
+        ).toBe(403);
+        expect(
+          (
+            await dispatchDisHttpRequest(
+              disCtx,
+              hostA,
+              "POST",
+              new URL("http://127.0.0.1/v1/dis/gc-roots"),
+              () => Promise.resolve({ action: "gc", dryRun: true })
+            )
+          )?.status
+        ).toBe(403);
+        expect(
+          (
+            await dispatchDisHttpRequest(
+              disCtx,
+              hostA,
+              "DELETE",
+              new URL("http://127.0.0.1/v1/dis/branches/tenant-b-branch"),
+              emptyBody
+            )
+          )?.status
+        ).toBe(403);
+        await expect(sessionA.audit("tenant-b-branch")).rejects.toThrow(
+          /scopeDomain/
+        );
+        await expect(sessionA.diff("main", "tenant-b-branch")).rejects.toThrow(
+          /scopeDomain/
+        );
+        await expect(sessionA.gc({ dryRun: true })).rejects.toThrow(
+          /scopeDomain/
+        );
+        // Tenant-b's branch MUST still exist intact!
+        expect(
+          (await store.getBranchHead("tenant-b-branch"))?.headCommitId
+        ).toBe(foreignCommit.commitId);
+
+        // Idempotency receipts MUST NOT leak across scopeDomains on a shared store!
+        const sharedIdemStore = openDistributedStore(new MemoryObjectStore());
+        const sA = await LionRuntimeSession.create({
+          distributedStore: sharedIdemStore,
+          scopeDomain: "tenant-a",
+        });
+        const sB = await LionRuntimeSession.create({
+          distributedStore: sharedIdemStore,
+          scopeDomain: "tenant-b",
+        });
+        await sA.manageBranch({ action: "fork", name: "work-a" });
+        await sB.manageBranch({ action: "fork", name: "work-b" });
+        const idemKey = `idem-${n}`;
+        const cA = await sA.commit(
+          ["begin", ["rel", "p", ["quote", ["int"]]], ["fact", "p", n]],
+          { branch: "work-a", idempotencyKey: idemKey }
+        );
+        expect(await sB.getCommitReceipt(idemKey, "work-b")).toBeUndefined();
+        const cB = await sB.commit(
+          ["begin", ["rel", "p", ["quote", ["int"]]], ["fact", "p", n]],
+          { branch: "work-b", idempotencyKey: idemKey }
+        );
+        expect(cB.deduplicated).toBeUndefined();
+        expect(cB.commitId).not.toBe(cA.commitId);
+
+        // Round-3 Risk 6: DIS commit on non-main branch refreshes session branchMap, and prefix+scopeDomain stays isolated!
+        const nonMainCommit = await dispatchDisHttpRequest(
+          disCtx,
+          hostA,
+          "POST",
+          new URL("http://127.0.0.1/v1/dis/commit"),
+          () =>
+            Promise.resolve({
+              branch: "feat-a",
+              program: [
+                "begin",
+                ["rel", "f", ["quote", ["int"]]],
+                ["fact", "f", n],
+              ],
+            })
+        );
+        expect(nonMainCommit?.status).toBe(200);
+        expect(sessionA.merkle("feat-a").baseFactCount).toBe(1);
+
+        const sharedObj = new MemoryObjectStore();
+        const prefA = await LionRuntimeSession.create({
+          objectStore: sharedObj,
+          prefix: "app/",
+          scopeDomain: "tenant-a",
+        });
+        const prefB = await LionRuntimeSession.create({
+          objectStore: sharedObj,
+          prefix: "app/",
+          scopeDomain: "tenant-b",
+        });
+        expect(prefA.distributedStore.prefix).toBe("app/scopes/tenant-a/");
+        expect(prefB.distributedStore.prefix).toBe("app/scopes/tenant-b/");
       }),
     { arbitrary: { runs: 5 } }
   );

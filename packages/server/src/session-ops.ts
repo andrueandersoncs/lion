@@ -22,29 +22,29 @@ import {
 import { ApiError } from "./http-utils.ts";
 import {
   applyMonotonicDeltaToDb,
-  assertCommitScopeDomain,
-  assertWithinFactBudget,
   type BranchRuntimeState,
-  createSessionFuel,
-  durationExceededError,
   type EvalReadOnlyOptions,
   forbiddenWriteError,
   type MonotonicDeltaPayload,
-  mapFactBudgetError,
   outcomeToApiError,
-  receiptObjectKey,
-  resolveScopedMetadata,
   type SessionBranchArgs,
   type SessionCommitOptions,
   type SessionCommitReceipt,
   unknownBranchError,
 } from "./session-helpers.ts";
 import {
-  encodeRuntimeVal,
-  liftWireExpr,
-  readJsonObject,
-  writeJsonObject,
-} from "./wire.ts";
+  assertCommitScopeDomain,
+  assertStoreRefScope,
+  assertWithinFactBudget,
+  createSessionFuel,
+  durationExceededError,
+  loadCommitReceipt,
+  mapFactBudgetError,
+  receiptObjectKey,
+  resolveScopedMetadata,
+  scopedIdempotencyKey,
+} from "./session-scope.ts";
+import { encodeRuntimeVal, liftWireExpr, writeJsonObject } from "./wire.ts";
 
 export interface SessionOpsContext {
   readonly applyCommittedBranchState: (
@@ -182,6 +182,7 @@ export const hydrateSessionBranches = async (
       ref.headCommitId === null
         ? new DatalogEngine()
         : await store.loadSnapshot(ref.headCommitId);
+    assertWithinFactBudget(db, maxFacts);
     db.maxBaseFacts = maxFacts;
     branchMap.set(ref.branch, {
       db,
@@ -206,26 +207,6 @@ export const hydrateSessionBranches = async (
   }
 };
 
-export const loadCommitReceipt = async (
-  store: DistributedStore,
-  branch: BranchRuntimeState,
-  idempotencyKey: string
-): Promise<SessionCommitReceipt | undefined> => {
-  const cached = branch.receipts.get(idempotencyKey);
-  if (cached !== undefined) {
-    return cached;
-  }
-  const stored = await readJsonObject<SessionCommitReceipt>(
-    store.objectStore,
-    receiptObjectKey(store.prefix, branch.name, idempotencyKey),
-    `commit receipt "${idempotencyKey}"`
-  );
-  if (stored !== undefined) {
-    branch.receipts.set(idempotencyKey, stored);
-  }
-  return stored;
-};
-
 export const executeSessionCommit = async (
   ctx: SessionOpsContext,
   program: unknown,
@@ -242,7 +223,8 @@ export const executeSessionCommit = async (
     const existing = await loadCommitReceipt(
       ctx.distributedStore,
       branch,
-      options.idempotencyKey
+      options.idempotencyKey,
+      ctx.scopeDomain
     );
     if (existing !== undefined) {
       if (existing.programHash !== programHash) {
@@ -290,6 +272,7 @@ export const executeSessionCommit = async (
   }
 
   const metadata = resolveScopedMetadata(ctx.scopeDomain, options.meta);
+  await assertStoreRefScope(ctx.distributedStore, ctx.scopeDomain, branch.name);
   const stagedDb = branch.db.clone();
   stagedDb.maxBaseFacts = ctx.maxFacts;
   const bounded = createSessionFuel(ctx.fuelBudget, ctx.maxDurationMs);
@@ -317,11 +300,13 @@ export const executeSessionCommit = async (
   let commitRecord: CommitRecord;
   let nextRevision: number;
   if (changed || branch.headCommitId === null) {
+    const scopedIdem = scopedIdempotencyKey(
+      ctx.scopeDomain,
+      options.idempotencyKey
+    );
     commitRecord = await ctx.distributedStore.commit(branch.name, stagedDb, {
       expectedParent: branch.headCommitId,
-      ...(options.idempotencyKey === undefined
-        ? {}
-        : { idempotencyKey: options.idempotencyKey }),
+      ...(scopedIdem === undefined ? {} : { idempotencyKey: scopedIdem }),
       ...(options.message === undefined ? {} : { message: options.message }),
       ...(metadata === undefined ? {} : { metadata }),
     });
@@ -355,6 +340,9 @@ export const executeSessionCommit = async (
       merkleRoot: commitRecord.merkleRoot,
       programHash,
       revision: nextRevision,
+      ...(ctx.scopeDomain === undefined
+        ? {}
+        : { scopeDomain: ctx.scopeDomain }),
       value: encodedValue,
     };
     branch.receipts.set(options.idempotencyKey, receipt);
@@ -363,7 +351,8 @@ export const executeSessionCommit = async (
       receiptObjectKey(
         ctx.distributedStore.prefix,
         branch.name,
-        options.idempotencyKey
+        options.idempotencyKey,
+        ctx.scopeDomain
       ),
       receipt
     );
@@ -411,6 +400,7 @@ export const executeSessionMergeDelta = async (
   const metadata = resolveScopedMetadata(ctx.scopeDomain, {
     source: "calm-delta",
   });
+  await assertStoreRefScope(ctx.distributedStore, ctx.scopeDomain, branch.name);
   const record = await ctx.distributedStore.commit(branch.name, staged, {
     expectedParent: branch.headCommitId,
     message: "CALM monotonic delta merge",
@@ -437,7 +427,13 @@ export const executeSessionSyncReplica = async (
   const mainBranch = ctx.requireBranch("main");
   const mainBefore = mainBranch.revision;
   const refs = await ctx.distributedStore.listBranches();
-  let applied = 0;
+  const pending: {
+    readonly branch: string;
+    readonly db: DatalogEngine;
+    readonly epoch: number;
+    readonly headCommitId: string | null;
+    readonly prevRev: number;
+  }[] = [];
   for (const ref of refs) {
     const existing = ctx.branchMap.get(ref.branch);
     if (
@@ -457,10 +453,25 @@ export const executeSessionSyncReplica = async (
       ref.headCommitId === null
         ? new DatalogEngine()
         : await ctx.distributedStore.loadSnapshot(ref.headCommitId);
+    assertWithinFactBudget(db, ctx.maxFacts);
     db.maxBaseFacts = ctx.maxFacts;
-    const prevRev = existing?.revision ?? 0;
-    ctx.applyCommittedBranchState(ref.branch, db, ref.headCommitId, ref.epoch);
-    applied += Math.max(0, ref.epoch - prevRev);
+    pending.push({
+      branch: ref.branch,
+      db,
+      epoch: ref.epoch,
+      headCommitId: ref.headCommitId,
+      prevRev: existing?.revision ?? 0,
+    });
+  }
+  let applied = 0;
+  for (const item of pending) {
+    ctx.applyCommittedBranchState(
+      item.branch,
+      item.db,
+      item.headCommitId,
+      item.epoch
+    );
+    applied += Math.max(0, item.epoch - item.prevRev);
   }
   return {
     appliedEntries: applied,
@@ -508,6 +519,7 @@ export const executeSessionManageBranch = async (
     if (name === "" || name === "main" || !ctx.branchMap.has(name)) {
       throw unknownBranchError(name);
     }
+    await assertStoreRefScope(ctx.distributedStore, ctx.scopeDomain, name);
     await ctx.distributedStore.deleteBranch(name);
     ctx.branchMap.delete(name);
     return { deleted: name };
@@ -526,17 +538,12 @@ export const executeSessionManageBranch = async (
       );
     }
     const mergeMetadata = resolveScopedMetadata(ctx.scopeDomain, undefined);
-    if (ctx.scopeDomain !== undefined) {
-      for (const bName of [targetName, name]) {
-        const ref = await ctx.distributedStore.getBranchHead(bName);
-        if (ref?.headCommitId != null) {
-          assertCommitScopeDomain(
-            ctx.scopeDomain,
-            await ctx.distributedStore.getCommit(ref.headCommitId)
-          );
-        }
-      }
-    }
+    await assertStoreRefScope(
+      ctx.distributedStore,
+      ctx.scopeDomain,
+      targetName
+    );
+    await assertStoreRefScope(ctx.distributedStore, ctx.scopeDomain, name);
     let merged: Awaited<ReturnType<DistributedStore["merge"]>>;
     try {
       merged = await ctx.distributedStore.merge(targetName, name, {
@@ -560,6 +567,7 @@ export const executeSessionManageBranch = async (
       const nextDb = await ctx.distributedStore.loadSnapshot(
         updatedRef.headCommitId
       );
+      assertWithinFactBudget(nextDb, ctx.maxFacts);
       nextDb.maxBaseFacts = ctx.maxFacts;
       target.db = nextDb;
       target.headCommitId = updatedRef.headCommitId;
@@ -567,6 +575,7 @@ export const executeSessionManageBranch = async (
       ctx.notifyWatchers(target);
     }
     if (args.keepBranch !== true) {
+      await assertStoreRefScope(ctx.distributedStore, ctx.scopeDomain, name);
       await ctx.distributedStore.deleteBranch(name);
       ctx.branchMap.delete(name);
     }

@@ -14,6 +14,7 @@ import {
   type Hypothesis,
   type Observation,
 } from "../temporal.ts";
+import { V_NULL, vAdt, vArr, vRat } from "../value.ts";
 
 const intRange = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -520,6 +521,98 @@ describe("Layer 3: Decision #10 Active Disambiguation", () => {
         []
       );
       expect(cycRes.status).toBe("probe");
+
+      // Round-3 Blocker 2: sparse arrays in `isCanonVal` MUST NOT crash or collide with empty `Val`s,
+      // and non-cyclic DAG reference sharing MUST preserve structural equality!
+      expect(
+        findDistinguishingProbe<string, unknown>(
+          [
+            { id: "h1", predict: () => ({ fields: new Array(1), tag: "obj" }) },
+            { id: "h2", predict: () => V_NULL },
+          ],
+          ["p"],
+          []
+        ).status
+      ).toBe("probe");
+      expect(
+        findDistinguishingProbe<string, unknown>(
+          [
+            { id: "h1", predict: () => ({ items: new Array(1), tag: "arr" }) },
+            { id: "h2", predict: () => vArr([]) },
+          ],
+          ["p"],
+          []
+        ).status
+      ).toBe("probe");
+      expect(
+        findDistinguishingProbe<string, unknown>(
+          [
+            {
+              id: "h1",
+              predict: () => ({ args: new Array(1), ctor: "C", tag: "adt" }),
+            },
+            { id: "h2", predict: () => vAdt("C", []) },
+          ],
+          ["p"],
+          []
+        ).status
+      ).toBe("probe");
+
+      const shared = { a };
+      const dagRes = findDistinguishingProbe(
+        [
+          { id: "h_shared", predict: () => [shared, shared] },
+          { id: "h_fresh", predict: () => [{ a }, { a }] },
+        ],
+        ["p"],
+        [{ outcome: [{ a }, { a }], probe: "p" }]
+      );
+      expect(dagRes.status).toBe("indistinguishable");
+
+      // Round-3 Risk 2: built-ins (`Date`, `RegExp`, `Map`, `Set`, `Error`), distinct `Symbol`, and unreduced `rat`
+      expect(
+        findDistinguishingProbe<string, unknown>(
+          [
+            { id: "h1", predict: () => new Map([["k", a]]) },
+            { id: "h2", predict: () => ({}) },
+          ],
+          ["p"],
+          []
+        ).status
+      ).toBe("probe");
+      expect(
+        findDistinguishingProbe<string, unknown>(
+          [
+            { id: "h1", predict: () => new Date(a * 1000) },
+            { id: "h2", predict: () => new Date(b * 1000) },
+          ],
+          ["p"],
+          []
+        ).status
+      ).toBe("probe");
+      expect(
+        findDistinguishingProbe<string, unknown>(
+          [
+            { id: "h1", predict: () => Symbol(`x${a}`) },
+            { id: "h2", predict: () => Symbol(`x${a}`) },
+          ],
+          ["p"],
+          []
+        ).status
+      ).toBe("probe");
+      expect(
+        findDistinguishingProbe<string, unknown>(
+          [
+            {
+              id: "h1",
+              predict: () => ({ tag: "rat", value: { den: 4n, num: 2n } }),
+            },
+            { id: "h2", predict: () => vRat(rat(1n, 2n)) },
+          ],
+          ["p"],
+          []
+        ).status
+      ).toBe("probe");
     },
     { arbitrary: { runs: 20 } }
   );

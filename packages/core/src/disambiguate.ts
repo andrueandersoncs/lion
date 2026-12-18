@@ -6,6 +6,29 @@
  */
 import { keyCmp, type Val, valKey } from "./value.ts";
 
+const bigGcd = (a: bigint, b: bigint): bigint => {
+  let x = a < 0n ? -a : a;
+  let y = b < 0n ? -b : b;
+  while (y !== 0n) {
+    const t = x % y;
+    x = y;
+    y = t;
+  }
+  return x;
+};
+
+const denseEvery = (
+  arr: readonly unknown[],
+  pred: (item: unknown) => boolean
+): boolean => {
+  for (let i = 0; i < arr.length; i += 1) {
+    if (!(i in arr && pred(arr[i]))) {
+      return false;
+    }
+  }
+  return true;
+};
+
 const isCanonVal = (x: unknown, seen = new Set<unknown>()): x is Val => {
   if (typeof x !== "object" || x === null || Array.isArray(x)) {
     return false;
@@ -31,14 +54,16 @@ const isCanonVal = (x: unknown, seen = new Set<unknown>()): x is Val => {
       if (
         keys.length === 2 &&
         typeof o.value === "object" &&
-        o.value !== null
+        o.value !== null &&
+        !Array.isArray(o.value)
       ) {
         const r = o.value as Record<string, unknown>;
         valid =
           Object.keys(r).length === 2 &&
           typeof r.num === "bigint" &&
           typeof r.den === "bigint" &&
-          r.den > 0n;
+          r.den > 0n &&
+          bigGcd(r.num, r.den) === 1n;
       }
       break;
     }
@@ -46,16 +71,19 @@ const isCanonVal = (x: unknown, seen = new Set<unknown>()): x is Val => {
       valid =
         keys.length === 2 &&
         Array.isArray(o.items) &&
-        o.items.every((item) => isCanonVal(item, seen));
+        denseEvery(o.items, (item) => isCanonVal(item, seen));
       break;
     case "obj":
       valid =
         keys.length === 2 &&
         Array.isArray(o.fields) &&
-        o.fields.every(
+        denseEvery(
+          o.fields,
           (f) =>
             Array.isArray(f) &&
             f.length === 2 &&
+            0 in f &&
+            1 in f &&
             typeof f[0] === "string" &&
             isCanonVal(f[1], seen)
         );
@@ -65,7 +93,7 @@ const isCanonVal = (x: unknown, seen = new Set<unknown>()): x is Val => {
         keys.length === 3 &&
         typeof o.ctor === "string" &&
         Array.isArray(o.args) &&
-        o.args.every((arg) => isCanonVal(arg, seen));
+        denseEvery(o.args, (arg) => isCanonVal(arg, seen));
       break;
     case "hole":
       valid = keys.length === 2 && typeof o.label === "string";
@@ -74,7 +102,8 @@ const isCanonVal = (x: unknown, seen = new Set<unknown>()): x is Val => {
       if (
         keys.length === 2 &&
         typeof o.value === "object" &&
-        o.value !== null
+        o.value !== null &&
+        !Array.isArray(o.value)
       ) {
         const b = o.value as Record<string, unknown>;
         valid =
@@ -85,7 +114,8 @@ const isCanonVal = (x: unknown, seen = new Set<unknown>()): x is Val => {
       break;
     }
     case "unknown":
-      valid = keys.length === 2 && typeof o.id === "number";
+      valid =
+        keys.length === 2 && typeof o.id === "number" && Number.isFinite(o.id);
       break;
     default:
       valid = false;
@@ -95,60 +125,154 @@ const isCanonVal = (x: unknown, seen = new Set<unknown>()): x is Val => {
   return valid;
 };
 
-const structuralKey = (o: unknown, seen: Map<object, number>): string => {
+interface KeyInterns {
+  readonly fns: Map<object, number>;
+  readonly symbols: Map<symbol, number>;
+}
+
+const internId = <K>(map: Map<K, number>, key: K): number => {
+  const found = map.get(key);
+  if (found !== undefined) {
+    return found;
+  }
+  const id = map.size;
+  map.set(key, id);
+  return id;
+};
+
+const structuralKeyInner = (
+  o: unknown,
+  ancestors: Map<object, number>,
+  acyclicMemo: Map<object, string>,
+  interns: KeyInterns
+): { readonly hasCycle: boolean; readonly key: string } => {
   if (o === null) {
-    return "null";
+    return { hasCycle: false, key: "null" };
   }
   const t = typeof o;
   if (t === "string") {
-    return `s:${JSON.stringify(o)}`;
+    return { hasCycle: false, key: `s:${JSON.stringify(o)}` };
   }
   if (t === "number") {
     if (Number.isNaN(o)) {
-      return "n:NaN";
+      return { hasCycle: false, key: "n:NaN" };
     }
     if (Object.is(o, -0)) {
-      return "n:0";
+      return { hasCycle: false, key: "n:0" };
     }
-    return `n:${String(o)}`;
+    return { hasCycle: false, key: `n:${String(o)}` };
   }
   if (t === "boolean") {
-    return `b:${String(o)}`;
+    return { hasCycle: false, key: `b:${String(o)}` };
   }
   if (t === "bigint") {
-    return `bi:${(o as bigint).toString()}`;
+    return { hasCycle: false, key: `bi:${(o as bigint).toString()}` };
   }
   if (t === "undefined") {
-    return "undef";
+    return { hasCycle: false, key: "undef" };
   }
   if (t === "symbol") {
-    return `sym:${String(o)}`;
+    return {
+      hasCycle: false,
+      key: `sym:${internId(interns.symbols, o as symbol)}`,
+    };
   }
   if (t === "function") {
-    return `fn:${(o as { readonly name?: string }).name ?? ""}`;
+    return {
+      hasCycle: false,
+      key: `fn:${internId(interns.fns, o as object)}`,
+    };
   }
   const obj = o as object;
-  const existing = seen.get(obj);
-  if (existing !== undefined) {
-    return `@ref:${existing}`;
+  const ancDepth = ancestors.get(obj);
+  if (ancDepth !== undefined) {
+    return { hasCycle: true, key: `@cycle:${ancestors.size - ancDepth}` };
+  }
+  const memo = acyclicMemo.get(obj);
+  if (memo !== undefined) {
+    return { hasCycle: false, key: memo };
   }
   if (isCanonVal(obj)) {
-    return `v:${valKey(obj)}`;
+    const key = `v:${valKey(obj)}`;
+    acyclicMemo.set(obj, key);
+    return { hasCycle: false, key };
   }
-  const id = seen.size;
-  seen.set(obj, id);
-  if (Array.isArray(obj)) {
-    return `[${obj.map((item) => structuralKey(item, seen)).join(",")}]`;
+  if (obj instanceof Date) {
+    const ms = obj.getTime();
+    return { hasCycle: false, key: `date:${Number.isNaN(ms) ? "NaN" : ms}` };
   }
-  const rec = obj as Record<string, unknown>;
-  const keys = Object.keys(rec).sort(keyCmp);
-  return `{${keys
-    .map((k) => `${JSON.stringify(k)}:${structuralKey(rec[k], seen)}`)
-    .join(",")}}`;
+  if (obj instanceof RegExp) {
+    return {
+      hasCycle: false,
+      key: `re:${JSON.stringify(obj.source)}/${obj.flags}`,
+    };
+  }
+  if (ArrayBuffer.isView(obj)) {
+    const bytes = new Uint8Array(obj.buffer, obj.byteOffset, obj.byteLength);
+    return {
+      hasCycle: false,
+      key: `buf:${obj.constructor.name}:${Array.from(bytes).join(",")}`,
+    };
+  }
+  ancestors.set(obj, ancestors.size);
+  let hasCycle = false;
+  let key: string;
+  try {
+    if (Array.isArray(obj)) {
+      const parts: string[] = [];
+      for (let i = 0; i < obj.length; i += 1) {
+        if (i in obj) {
+          const r = structuralKeyInner(obj[i], ancestors, acyclicMemo, interns);
+          hasCycle ||= r.hasCycle;
+          parts.push(r.key);
+        } else {
+          parts.push("hole");
+        }
+      }
+      key = `[${parts.join(",")}]`;
+    } else if (obj instanceof Set) {
+      const parts: string[] = [];
+      for (const item of obj) {
+        const r = structuralKeyInner(item, ancestors, acyclicMemo, interns);
+        hasCycle ||= r.hasCycle;
+        parts.push(r.key);
+      }
+      key = `set:[${parts.sort(keyCmp).join(",")}]`;
+    } else if (obj instanceof Map) {
+      const parts: string[] = [];
+      for (const [mk, mv] of obj) {
+        const rk = structuralKeyInner(mk, ancestors, acyclicMemo, interns);
+        const rv = structuralKeyInner(mv, ancestors, acyclicMemo, interns);
+        hasCycle ||= rk.hasCycle || rv.hasCycle;
+        parts.push(`${rk.key}=>${rv.key}`);
+      }
+      key = `map:[${parts.sort(keyCmp).join(",")}]`;
+    } else {
+      const rec = obj as Record<string, unknown>;
+      const keys = Object.keys(rec).sort(keyCmp);
+      const parts: string[] = [];
+      for (const k of keys) {
+        const r = structuralKeyInner(rec[k], ancestors, acyclicMemo, interns);
+        hasCycle ||= r.hasCycle;
+        parts.push(`${JSON.stringify(k)}:${r.key}`);
+      }
+      const prefix =
+        obj instanceof Error
+          ? `err:${JSON.stringify(obj.name)}:${JSON.stringify(obj.message)}:`
+          : "";
+      key = `${prefix}{${parts.join(",")}}`;
+    }
+  } finally {
+    ancestors.delete(obj);
+  }
+  if (!hasCycle) {
+    acyclicMemo.set(obj, key);
+  }
+  return { hasCycle, key };
 };
 
-const outcomeKey = (o: unknown): string =>
-  structuralKey(o, new Map<object, number>());
+const outcomeKey = (o: unknown, interns: KeyInterns): string =>
+  structuralKeyInner(o, new Map<object, number>(), new Map(), interns).key;
 
 export interface Hypothesis<P, O> {
   readonly id: string;
@@ -183,9 +307,12 @@ export const findDistinguishingProbe = <P, O>(
   probes: readonly P[],
   observations: readonly Observation<P, O>[]
 ): DisambiguationResult<P, O> => {
+  const interns: KeyInterns = { fns: new Map(), symbols: new Map() };
   const consistent = hypotheses.filter((h) =>
     observations.every(
-      (obs) => outcomeKey(h.predict(obs.probe)) === outcomeKey(obs.outcome)
+      (obs) =>
+        outcomeKey(h.predict(obs.probe), interns) ===
+        outcomeKey(obs.outcome, interns)
     )
   );
   if (consistent.length === 0) {
@@ -202,7 +329,7 @@ export const findDistinguishingProbe = <P, O>(
   for (const probe of probes) {
     const buckets = new Map<string, string[]>();
     for (const h of consistent) {
-      const k = outcomeKey(h.predict(probe));
+      const k = outcomeKey(h.predict(probe), interns);
       let list = buckets.get(k);
       if (list === undefined) {
         list = [];

@@ -79,6 +79,8 @@ interface CollectCtx {
   readonly vcs: VcItem[];
 }
 
+const EMPTY_LOCALS: ReadonlyMap<string, NormExpr> = new Map();
+
 const requireIntegral = (
   ctx: CollectCtx,
   expr: NormExpr,
@@ -302,7 +304,7 @@ const collectLeaves = (
         ctx.vcs,
         `specHole(${stmt.id}):pre`,
         stmt.pre,
-        makeEnv(state, locals, state),
+        makeEnv(state, EMPTY_LOCALS, state),
         assumptions
       );
       ctx.holeObligations.push({
@@ -321,7 +323,7 @@ const collectLeaves = (
           varExpr(`${ctx.freshPrefix}_hole_${stmt.id}_${id}_${sv}`)
         );
       }
-      const postEnv = makeEnv(postSt, locals, state, freshVar);
+      const postEnv = makeEnv(postSt, EMPTY_LOCALS, state, freshVar);
       return collectLeaves(
         stmt.body,
         postSt,
@@ -341,6 +343,8 @@ const collectLeaves = (
 export const verifyEffectWp = (spec: WpSpec): WpVerifyResult => {
   const mode: WpMode = spec.mode ?? "must";
   const scope = validateWpScope({
+    domain: spec.domain,
+    mode,
     stateVars: spec.stateVars,
     pre: spec.pre,
     post: spec.post,
@@ -457,6 +461,8 @@ export const checkEffectRefinement = (spec: WpRefineSpec): WpRefineResult => {
   const mode: WpMode = spec.mode ?? "must";
   const equivalence = spec.equivalence ?? true;
   const scope = validateWpScope({
+    domain: spec.domain,
+    mode,
     stateVars: spec.stateVars,
     pre: spec.pre,
     stmts: [spec.progA, spec.progB],

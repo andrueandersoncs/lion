@@ -8,11 +8,9 @@ import {
   atomKey,
   attenuate,
   type CapInterface,
-  createFuel,
   type DatalogEngine,
   decodeWire,
   encodeWire,
-  type FuelMeter,
   HOST_INTERFACE,
   isDataVal,
   type JsonExpr,
@@ -23,13 +21,21 @@ import {
   type RuntimeVal,
   type Schema,
   schemaToJson,
-  sha256Hex,
   snapshotDatabase,
   type Val,
   valKey,
   zWeight,
 } from "@lionlang/core";
 import { ApiError } from "./http-utils.ts";
+import {
+  FACT_LIMIT_ERR_RE,
+  type SessionCommitReceipt,
+} from "./session-scope.ts";
+
+export type {
+  SessionCheckpointRecord,
+  SessionCommitReceipt,
+} from "./session-scope.ts";
 
 export const DEFAULT_FUEL_BUDGET = 100_000;
 
@@ -53,16 +59,6 @@ export interface SessionCommitOptions {
   readonly meta?: Readonly<Record<string, unknown>>;
 }
 
-export interface SessionCommitReceipt {
-  readonly commitId: string;
-  readonly found: true;
-  readonly idempotencyKey: string;
-  readonly merkleRoot: string;
-  readonly programHash: string;
-  readonly revision: number;
-  readonly value: unknown;
-}
-
 export interface SessionBranchArgs {
   readonly action: "delete" | "fork" | "list" | "merge";
   readonly conflictStrategy?: "fail" | "ours" | "theirs";
@@ -74,13 +70,6 @@ export interface SessionBranchArgs {
 
 export interface SessionProgramSchemaOptions {
   readonly mode?: ProgramSchemaMode;
-}
-
-export interface SessionCheckpointRecord {
-  readonly branch: string;
-  readonly commitId: string | null;
-  readonly revision: number;
-  readonly timestampMs: number;
 }
 
 export interface WatchDelta {
@@ -346,161 +335,4 @@ export const applyMonotonicDeltaToDb = (
     addedFacts += 1;
   }
   return { addedFacts, addedRelations };
-};
-
-export const receiptObjectKey = (
-  prefix: string,
-  branch: string,
-  idempotencyKey: string
-): string =>
-  `${prefix}receipts/${encodeURIComponent(branch)}/${sha256Hex(idempotencyKey)}.json`;
-
-export const checkpointObjectKey = (prefix: string, branch: string): string =>
-  `${prefix}checkpoints/${encodeURIComponent(branch)}.json`;
-
-export const createSessionFuel = (
-  fuelBudget: number,
-  maxDurationMs: number | undefined
-): { readonly didExceedDuration: () => boolean; readonly fuel: FuelMeter } => {
-  if (maxDurationMs === undefined) {
-    return { didExceedDuration: () => false, fuel: createFuel(fuelBudget) };
-  }
-  let rem = fuelBudget;
-  const deadline = performance.now() + maxDurationMs;
-  let ticks = 0;
-  let timedOut = false;
-  const fuel: FuelMeter = {
-    get remaining(): number {
-      if (timedOut) {
-        return 0;
-      }
-      if ((ticks & 0xff) === 0 && performance.now() >= deadline) {
-        timedOut = true;
-        return 0;
-      }
-      return rem;
-    },
-    set remaining(value: number) {
-      ticks += 1;
-      rem = value;
-    },
-  };
-  return { didExceedDuration: () => timedOut, fuel };
-};
-
-export const durationExceededError = (
-  maxDurationMs: number | undefined
-): ApiError =>
-  new ApiError({
-    code: "rate_limited",
-    details: { maxDurationMs },
-    message: `Evaluation exceeded cooperative duration limit of ${String(maxDurationMs)}ms.`,
-    tag: "ResourceLimitError",
-  });
-
-const FACT_LIMIT_ERR_RE = /exceeds configured maxFacts limit/;
-const SCOPE_DOMAIN_RE = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/;
-
-export const validateScopeDomain = (
-  scopeDomain: string | undefined
-): string | undefined => {
-  if (scopeDomain === undefined) {
-    return undefined;
-  }
-  if (!SCOPE_DOMAIN_RE.test(scopeDomain) || scopeDomain.includes("..")) {
-    throw new ApiError({
-      code: "bad_request",
-      details: { scopeDomain },
-      message: `Invalid scopeDomain "${scopeDomain}": expected 1-128 chars matching [A-Za-z0-9][A-Za-z0-9._:/-]* without "..".`,
-      tag: "ValidationError",
-    });
-  }
-  return scopeDomain;
-};
-
-export const resolveScopedMetadata = (
-  scopeDomain: string | undefined,
-  meta: Readonly<Record<string, unknown>> | undefined
-): Readonly<Record<string, unknown>> | undefined => {
-  if (scopeDomain === undefined) {
-    return meta;
-  }
-  if (meta?.scopeDomain !== undefined && meta.scopeDomain !== scopeDomain) {
-    throw new ApiError({
-      code: "forbidden",
-      details: { actual: meta.scopeDomain, expected: scopeDomain },
-      message: `Commit metadata scopeDomain "${String(meta.scopeDomain)}" does not match session scopeDomain "${scopeDomain}".`,
-      tag: "PermissionError",
-    });
-  }
-  return { ...(meta ?? {}), scopeDomain };
-};
-
-export const assertCommitScopeDomain = (
-  scopeDomain: string | undefined,
-  commit:
-    | {
-        readonly commitId: string;
-        readonly metadata?: Readonly<Record<string, unknown>>;
-      }
-    | undefined
-): void => {
-  if (scopeDomain === undefined || commit === undefined) {
-    return;
-  }
-  const commitScope = commit.metadata?.scopeDomain;
-  if (commitScope !== scopeDomain) {
-    throw new ApiError({
-      code: "forbidden",
-      details: {
-        actual: commitScope ?? null,
-        commitId: commit.commitId,
-        expected: scopeDomain,
-      },
-      message: `Commit "${commit.commitId}" belongs to scopeDomain "${String(commitScope ?? "<unscoped>")}", not "${scopeDomain}".`,
-      tag: "PermissionError",
-    });
-  }
-};
-
-export const mapFactBudgetError = (
-  err: unknown,
-  maxFacts: number | undefined
-): unknown => {
-  if (err instanceof ApiError) {
-    return err;
-  }
-  const msg = err instanceof Error ? err.message : String(err);
-  if (maxFacts !== undefined && FACT_LIMIT_ERR_RE.test(msg)) {
-    return new ApiError({
-      code: "rate_limited",
-      details: { maxFacts },
-      message: msg,
-      tag: "ResourceLimitError",
-    });
-  }
-  return err;
-};
-
-export const assertWithinFactBudget = (
-  db: DatalogEngine,
-  maxFacts: number | undefined
-): void => {
-  if (maxFacts === undefined) {
-    return;
-  }
-  let factCount = 0;
-  for (const w of db.baseFacts.values()) {
-    if (w > 0n) {
-      factCount += 1;
-    }
-  }
-  if (factCount > maxFacts) {
-    throw new ApiError({
-      code: "rate_limited",
-      details: { factCount, maxFacts },
-      message: `Database fact count (${factCount}) exceeds configured maxFacts limit (${maxFacts}).`,
-      tag: "ResourceLimitError",
-    });
-  }
 };

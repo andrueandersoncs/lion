@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
+import { matchPattern } from "../eval-pattern.ts";
 import {
   analyze,
   BEL_F,
@@ -14,6 +15,8 @@ import {
   ratCmp,
   V_FALSE,
   V_TRUE,
+  vAdt,
+  vArr,
   valEq,
   vBel,
   vRat,
@@ -1103,6 +1106,40 @@ describe("Layer 5: Unified 5-in-1 JSON S-Expression Language", () => {
           weight: 1n,
         })
       ).toThrow(RangeError);
+
+      // 6. Round-3 Risk 6: direct `matchPattern` leaves `bindings` clean on failed `adt`/`list`,
+      // and `prove smt` rejects non-safe-integer `sharedVars` coordinate indices!
+      const bAdt = new Map();
+      expect(
+        matchPattern(
+          ["adt", "Pair", "a", 999],
+          vAdt("Pair", [vRat(rat(BigInt(n))), vRat(rat(BigInt(n + 1)))]),
+          bAdt
+        )
+      ).toBe(false);
+      expect(bAdt.size).toBe(0);
+
+      const bList = new Map();
+      expect(
+        matchPattern(
+          ["list", "a", 999],
+          vArr([vRat(rat(BigInt(n))), vRat(rat(BigInt(n + 1)))]),
+          bList
+        )
+      ).toBe(false);
+      expect(bList.size).toBe(0);
+
+      const badSmtIdx = k.eval([
+        "prove",
+        {
+          kind: ["quote", "smt"],
+          domain: ["quote", "int"],
+          cnf: ["quote", [[1]]],
+          atoms: ["quote", []],
+          sharedVars: ["quote", { x: { $rat: ["9007199254740993", "1"] } }],
+        },
+      ]);
+      expect(badSmtIdx.tag).toBe("err");
     },
     { arbitrary: { runs: 15 } }
   );

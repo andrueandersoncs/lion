@@ -127,6 +127,47 @@ const isValidStageRoutes = (routes: unknown): routes is StageRoutes =>
   typeof routes.revise === "string" &&
   typeof routes.answered === "string";
 
+const isString = (x: unknown): x is string => typeof x === "string";
+
+const denseEvery = <T>(
+  arr: unknown,
+  pred: (x: unknown) => x is T
+): arr is readonly T[] => {
+  if (!Array.isArray(arr)) {
+    return false;
+  }
+  for (let i = 0; i < arr.length; i += 1) {
+    if (!(i in arr && pred(arr[i]))) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const isDenseArray = (arr: unknown): arr is readonly unknown[] => {
+  if (!Array.isArray(arr)) {
+    return false;
+  }
+  for (let i = 0; i < arr.length; i += 1) {
+    if (!(i in arr)) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const ALLOWED_PROOF_KEYS = new Set([
+  "cert",
+  "kind",
+  "matchedActions",
+  "revision",
+  "spec",
+  "stateDigests",
+  "steps",
+]);
+const ALLOWED_SPEC_KEYS = new Set(["policy", "trace"]);
+const ALLOWED_CERT_KEYS = new Set(["inv", "tag"]);
+
 const isValidStagePolicy = (entry: unknown): entry is TraceStagePolicy =>
   isRecord(entry) &&
   typeof entry.stage === "string" &&
@@ -146,7 +187,7 @@ const isValidPolicySpec = (
   policy.maxRetries > 0 &&
   Array.isArray(policy.policies) &&
   policy.policies.length > 0 &&
-  policy.policies.every(isValidStagePolicy) &&
+  denseEvery(policy.policies, isValidStagePolicy) &&
   digest(["factory:2", policy.maxRetries, policy.policies]) === revision;
 
 const replayPolicyTransition = (
@@ -379,7 +420,7 @@ const computeTraceDigests = (
     digests.push(
       sha256Hex(
         canonicalSortedJson({
-          action: idx === 0 ? null : (entry?.action ?? null),
+          action: entry?.action ?? null,
           index: idx,
           prevDigest,
           revision,
@@ -470,26 +511,31 @@ export const buildTraceProof = (params: {
 /** Independently replays a `TraceProofCertificate` through non-tautological safety evaluation and `@lionlang/core`'s `verifyProof`. */
 export const verifyTraceProof = (proof: unknown): boolean => {
   try {
-    if (!isRecord(proof)) {
+    if (
+      !(
+        isRecord(proof) &&
+        Object.keys(proof).every((k) => ALLOWED_PROOF_KEYS.has(k))
+      )
+    ) {
       return false;
     }
     const p = proof as Partial<TraceProofCertificate>;
     if (
       p.kind !== "trace" ||
       typeof p.revision !== "string" ||
-      !Array.isArray(p.matchedActions) ||
-      !p.matchedActions.every((a) => typeof a === "string") ||
-      !Array.isArray(p.stateDigests) ||
-      !p.stateDigests.every((d) => typeof d === "string") ||
-      !p.spec ||
+      !denseEvery(p.matchedActions, isString) ||
+      !denseEvery(p.stateDigests, isString) ||
+      !isRecord(p.spec) ||
+      !Object.keys(p.spec).every((k) => ALLOWED_SPEC_KEYS.has(k)) ||
       p.spec.policy === undefined ||
-      !Array.isArray(p.spec.trace) ||
+      !isDenseArray(p.spec.trace) ||
+      p.spec.trace.length !== 2 ||
       p.spec.trace[0] !== "quote" ||
-      !Array.isArray(p.spec.trace[1]) ||
-      !p.cert ||
+      !isDenseArray(p.spec.trace[1]) ||
+      !isRecord(p.cert) ||
+      !Object.keys(p.cert).every((k) => ALLOWED_CERT_KEYS.has(k)) ||
       p.cert.tag !== "inv" ||
-      !Array.isArray(p.cert.inv) ||
-      !p.cert.inv.every((x) => typeof x === "string")
+      !denseEvery(p.cert.inv, isString)
     ) {
       return false;
     }
@@ -508,10 +554,17 @@ export const verifyTraceProof = (proof: unknown): boolean => {
     }
     const expectedDigests = computeTraceDigests(concrete, p.revision);
     for (let i = 0; i < concrete.length; i += 1) {
-      if (
-        (i > 0 && concrete[i]?.action !== p.matchedActions[i - 1]) ||
-        expectedDigests[i] !== p.stateDigests[i]
-      ) {
+      const entry = concrete[i];
+      if (!isRecord(entry)) {
+        return false;
+      }
+      const keys = Object.keys(entry);
+      const entryKeysOk =
+        i === 0
+          ? keys.every((k) => k === "state") && entry.action === undefined
+          : keys.every((k) => k === "action" || k === "state") &&
+            entry.action === p.matchedActions[i - 1];
+      if (!entryKeysOk || expectedDigests[i] !== p.stateDigests[i]) {
         return false;
       }
     }

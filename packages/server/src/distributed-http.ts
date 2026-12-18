@@ -13,30 +13,37 @@ import {
   runEval,
   saveDatabase,
 } from "@lionlang/core";
-import type { CommitRecord } from "@lionlang/store/browser";
 import {
+  assertDisCommitScope,
+  assertDisCommitsScope,
+  assertDisGcRootUnpinScope,
+  assertDisGcScope,
   assertDisRefScope,
+  buildWalkBundle,
   createSessionDisHost,
   type DisHttpContext,
   type DisHttpHost,
+  filterScopedBranches,
+  filterScopedGcRoots,
   tryHandleDisEventsSseStream,
 } from "./distributed-context.ts";
 import { type ErrorCode, mapErrorToApiError } from "./http-utils.ts";
+import { DEFAULT_FUEL_BUDGET, outcomeToApiError } from "./session-helpers.ts";
 import {
   assertWithinFactBudget,
   createSessionFuel,
-  DEFAULT_FUEL_BUDGET,
   durationExceededError,
   mapFactBudgetError,
-  outcomeToApiError,
   resolveScopedMetadata,
-} from "./session-helpers.ts";
+  scopedIdempotencyKey,
+} from "./session-scope.ts";
 import { liftWireExpr } from "./wire.ts";
 
 export type {
   DisBroadcastRecord,
   DisCommitEvent,
   DisHttpHost,
+  DisWalkBundle,
 } from "./distributed-context.ts";
 export {
   createSessionDisHost,
@@ -44,21 +51,11 @@ export {
   tryHandleDisEventsSseStream,
 } from "./distributed-context.ts";
 
-export interface DisWalkBundle {
-  readonly branch: string;
-  readonly commits: readonly CommitRecord[];
-  readonly epoch: number;
-  readonly headCommitId: string | null;
-  readonly snapshots: Readonly<Record<string, string>>;
-}
-
 export interface DisHttpDispatchResult {
   readonly body: unknown;
   readonly errorCode?: ErrorCode;
   readonly status: number;
 }
-
-const utf8Dec = new TextDecoder("utf-8", { fatal: true });
 
 const forbiddenWriteResult = (action: string): DisHttpDispatchResult => ({
   body: {
@@ -81,7 +78,10 @@ const handleDisGcAction = async (
 ): Promise<DisHttpDispatchResult> => {
   const action = asString(body.action);
   if (action === "list") {
-    return { body: { roots: await ctx.gcRoots.list() }, status: 200 };
+    return {
+      body: { roots: await filterScopedGcRoots(ctx, host.scopeDomain) },
+      status: 200,
+    };
   }
   if (host.readOnly === true) {
     return forbiddenWriteResult(`gc-roots/${String(action ?? "")}`);
@@ -96,6 +96,7 @@ const handleDisGcAction = async (
       };
     }
     const targetRef = asString(body.commitId) ?? asString(body.ref) ?? "main";
+    await assertDisRefScope(ctx, host.scopeDomain, targetRef);
     const resolved = await ctx.store.resolveRef(targetRef);
     if (resolved === undefined) {
       return {
@@ -104,6 +105,7 @@ const handleDisGcAction = async (
         status: 404,
       };
     }
+    await assertDisCommitScope(ctx, host.scopeDomain, resolved);
     const reason = asString(body.reason);
     const root = await ctx.gcRoots.pin(
       name,
@@ -121,6 +123,7 @@ const handleDisGcAction = async (
         status: 400,
       };
     }
+    await assertDisGcRootUnpinScope(ctx, host.scopeDomain, name);
     await ctx.gcRoots.unpin(name);
     return { body: { unpinned: name }, status: 200 };
   }
@@ -133,6 +136,7 @@ const handleDisGcAction = async (
     const pinnedRoots = Array.isArray(body.pinnedRoots)
       ? asStringArray(body.pinnedRoots)
       : undefined;
+    await assertDisGcScope(ctx, host.scopeDomain, pinnedRoots);
     const report = await ctx.store.gc({
       dryRun,
       ...(maxHistoryDepth === undefined ? {} : { maxHistoryDepth }),
@@ -149,15 +153,19 @@ const handleDisGcAction = async (
 
 const handleDisGet = async (
   ctx: DisHttpContext,
+  host: DisHttpHost,
   url: URL
 ): Promise<DisHttpDispatchResult | undefined> => {
   const { pathname } = url;
   if (pathname === "/v1/dis/branches") {
-    return { body: { branches: await ctx.store.listBranches() }, status: 200 };
+    return {
+      body: { branches: await filterScopedBranches(ctx, host.scopeDomain) },
+      status: 200,
+    };
   }
   if (pathname.startsWith("/v1/dis/commits/")) {
     const cid = decodeURIComponent(pathname.slice("/v1/dis/commits/".length));
-    const commit = await ctx.store.getCommit(cid);
+    const commit = await assertDisCommitScope(ctx, host.scopeDomain, cid);
     if (commit === undefined) {
       return {
         body: { message: `Unknown commit "${cid}".` },
@@ -169,6 +177,7 @@ const handleDisGet = async (
   }
   if (pathname === "/v1/dis/log") {
     const ref = url.searchParams.get("ref") ?? "main";
+    await assertDisRefScope(ctx, host.scopeDomain, ref);
     const limitRaw = url.searchParams.get("limit");
     const limit =
       limitRaw === null
@@ -178,10 +187,12 @@ const handleDisGet = async (
       ref,
       limit !== undefined && Number.isFinite(limit) ? { limit } : undefined
     );
+    assertDisCommitsScope(host.scopeDomain, commits);
     return { body: { commits }, status: 200 };
   }
   if (pathname === "/v1/dis/snapshot") {
     const ref = url.searchParams.get("ref") ?? "main";
+    await assertDisRefScope(ctx, host.scopeDomain, ref);
     const commitId = await ctx.store.resolveRef(ref);
     if (commitId === undefined) {
       return {
@@ -190,8 +201,8 @@ const handleDisGet = async (
         status: 404,
       };
     }
+    const commit = await assertDisCommitScope(ctx, host.scopeDomain, commitId);
     const db = await ctx.store.loadSnapshot(commitId);
-    const commit = await ctx.store.getCommit(commitId);
     return {
       body: {
         commitId,
@@ -211,11 +222,14 @@ const handleDisGet = async (
         status: 400,
       };
     }
+    await assertDisRefScope(ctx, host.scopeDomain, from);
+    await assertDisRefScope(ctx, host.scopeDomain, to);
     const diff = await ctx.store.diff(from, to);
     return { body: { diff }, status: 200 };
   }
   if (pathname === "/v1/dis/audit") {
     const ref = url.searchParams.get("ref") ?? "main";
+    await assertDisRefScope(ctx, host.scopeDomain, ref);
     const deep = url.searchParams.get("deep") === "true";
     const report = await ctx.store.audit(ref, { deep });
     return { body: { report }, status: 200 };
@@ -223,7 +237,10 @@ const handleDisGet = async (
   if (pathname === "/v1/dis/events") {
     const since = Number(url.searchParams.get("since") ?? "0") || 0;
     return {
-      body: { epoch: ctx.epoch, events: ctx.eventsSince(since) },
+      body: {
+        epoch: ctx.epoch,
+        events: ctx.eventsSince(since, host.scopeDomain),
+      },
       status: 200,
     };
   }
@@ -300,66 +317,32 @@ const handleDisCommitPost = (
           ? (body.meta as Readonly<Record<string, unknown>>)
           : undefined;
     const metadata = resolveScopedMetadata(host.scopeDomain, rawMetadata);
+    if (typeof expectedParent === "string") {
+      await assertDisRefScope(ctx, host.scopeDomain, expectedParent);
+    }
+    const scopedIdem = scopedIdempotencyKey(host.scopeDomain, idempotencyKey);
     const stagedDb = await stageDisCommitDb(ctx, host, branch, body.program);
     const commit = await ctx.store.commit(branch, stagedDb, {
       ...(expectedParent === undefined ? {} : { expectedParent }),
-      ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
+      ...(scopedIdem === undefined ? {} : { idempotencyKey: scopedIdem }),
       ...(message === undefined ? {} : { message }),
       ...(metadata === undefined ? {} : { metadata }),
     });
     const headRef = await ctx.store.getBranchHead(branch);
-    if (branch === "main") {
-      host.applyCommittedBranchState?.(
-        branch,
-        stagedDb,
-        commit.commitId,
-        headRef?.epoch ?? 1
-      );
-    }
-    const event = ctx.recordCommitEvent(branch, commit.commitId, requestId);
+    host.applyCommittedBranchState?.(
+      branch,
+      stagedDb,
+      commit.commitId,
+      headRef?.epoch ?? 1
+    );
+    const event = ctx.recordCommitEvent(
+      branch,
+      commit.commitId,
+      requestId,
+      host.scopeDomain
+    );
     return { body: { commit, event }, status: 200 };
   });
-
-const buildWalkBundle = async (
-  ctx: DisHttpContext,
-  targetRef: string,
-  haveCommits: ReadonlySet<string>,
-  haveSnapshots: ReadonlySet<string>
-): Promise<DisWalkBundle> => {
-  const branchRef = await ctx.store.getBranchHead(targetRef);
-  const headCommitId =
-    branchRef === undefined
-      ? ((await ctx.store.resolveRef(targetRef)) ?? null)
-      : branchRef.headCommitId;
-  const epoch = branchRef?.epoch ?? 0;
-  if (headCommitId === null) {
-    return {
-      branch: targetRef,
-      commits: [],
-      epoch,
-      headCommitId: null,
-      snapshots: {},
-    };
-  }
-  const allCommits = await ctx.store.log(headCommitId);
-  const commits = allCommits.filter((c) => !haveCommits.has(c.commitId));
-  const snapshots: Record<string, string> = {};
-  for (const c of allCommits) {
-    if (haveSnapshots.has(c.snapshotHash) || c.snapshotHash in snapshots) {
-      continue;
-    }
-    if (haveCommits.has(c.commitId) && c.commitId !== headCommitId) {
-      continue;
-    }
-    const raw = await ctx.store.objectStore.get(
-      `${ctx.store.prefix}snapshots/${c.snapshotHash}.json`
-    );
-    if (raw !== undefined) {
-      snapshots[c.snapshotHash] = utf8Dec.decode(raw);
-    }
-  }
-  return { branch: targetRef, commits, epoch, headCommitId, snapshots };
-};
 
 const handleDisPost = async (
   ctx: DisHttpContext,
@@ -384,6 +367,7 @@ const handleDisPost = async (
           status: 400,
         };
       }
+      await assertDisRefScope(ctx, host.scopeDomain, branch);
       const from = asString(body.from);
       if (from !== undefined) {
         await assertDisRefScope(ctx, host.scopeDomain, from);
@@ -440,7 +424,7 @@ const handleDisPost = async (
           status: 409,
         };
       }
-      if (target === "main" && result.commit !== undefined) {
+      if (result.commit !== undefined) {
         const db = await ctx.store.loadSnapshot(result.commit.commitId);
         const headRef = await ctx.store.getBranchHead(target);
         host.applyCommittedBranchState?.(
@@ -449,7 +433,12 @@ const handleDisPost = async (
           result.commit.commitId,
           headRef?.epoch ?? 1
         );
-        ctx.recordCommitEvent(target, result.commit.commitId);
+        ctx.recordCommitEvent(
+          target,
+          result.commit.commitId,
+          undefined,
+          host.scopeDomain
+        );
       }
       return { body: { result }, status: 200 };
     });
@@ -463,7 +452,8 @@ const handleDisPost = async (
       ctx,
       targetRef,
       haveCommits,
-      haveSnapshots
+      haveSnapshots,
+      host.scopeDomain
     );
     return { body: { bundle }, status: 200 };
   }
@@ -533,7 +523,8 @@ export const tryHandleDisServerRequest = async (params: {
       params.url,
       params.req,
       params.res,
-      params.baseHeaders
+      params.baseHeaders,
+      params.session.scopeDomain
     )
   ) {
     return true;
@@ -562,7 +553,7 @@ export const dispatchDisHttpRequest = async (
   }
   try {
     if (method === "GET") {
-      return await handleDisGet(ctx, url);
+      return await handleDisGet(ctx, host, url);
     }
     if (method === "POST") {
       return await handleDisPost(ctx, host, url.pathname, readBodyJson);
@@ -575,6 +566,7 @@ export const dispatchDisHttpRequest = async (
         const branch = decodeURIComponent(
           url.pathname.slice("/v1/dis/branches/".length)
         );
+        await assertDisRefScope(ctx, host.scopeDomain, branch);
         await ctx.store.deleteBranch(branch);
         return { body: { deleted: branch }, status: 200 };
       });

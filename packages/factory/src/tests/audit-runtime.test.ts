@@ -834,6 +834,42 @@ it.effect.prop(
           )
         )
       ).toBe(false);
+
+      // 7. Round-3 Risk 5: sparse policy.policies MUST NOT crash buildTraceProof;
+      // verifyTraceProof MUST reject extra top-level keys and mutated concrete[0].action!
+      const sparsePolicies = new Array(
+        1
+      ) as TraceProofCertificate["spec"]["policy"] extends {
+        readonly policies: infer P;
+      }
+        ? P
+        : never;
+      const sparseRev = sha256Hex(
+        canonicalSortedJson(["factory:2", 3, sparsePolicies])
+      );
+      expect(
+        buildTraceProof({
+          concrete: forgedNoPolicy,
+          matchedActions: ["dispatch_stage", "emit_handoff"],
+          policy: { maxRetries: 3, policies: sparsePolicies },
+          revision: sparseRev,
+        })
+      ).toBeNull();
+      expect(verifyTraceProof({ ...genuine, evilExtra: true })).toBe(false);
+      const mutatedFirst = {
+        ...genuine,
+        spec: {
+          ...genuine.spec,
+          trace: [
+            "quote",
+            [
+              { ...(origTrace[0] as object), action: "forged_init_action" },
+              ...origTrace.slice(1),
+            ],
+          ],
+        },
+      };
+      expect(verifyTraceProof(mutatedFirst)).toBe(false);
     }),
   retries
 );

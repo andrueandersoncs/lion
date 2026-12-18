@@ -270,6 +270,85 @@ describe("verifyRealization cut-injection security", () => {
         expect(await verifyRealization(problem, alwaysPass, extraKey)).toBe(
           false
         );
+
+        // Round-3 Blocker 5: forged check/previous evidence, wiped previous.proposal.visits/coverage,
+        // and extra keys inside refinement/checks/previous MUST be rejected even with recomputed digest!
+        const { digest: _expDig, ...restWithPrev } = expensiveReal;
+        const forgedCheckEv: Omit<Realization, "digest"> = {
+          ...restWithPrev,
+          refinement: {
+            ...restWithPrev.refinement,
+            checks: restWithPrev.refinement.checks.map((c, idx) =>
+              idx === 0 ? { ...c, evidence: { forged: "fake-check-ev" } } : c
+            ),
+          },
+        };
+        expect(
+          await verifyRealization(problem, rejectCheap, {
+            ...forgedCheckEv,
+            digest: recomputeDigest(forgedCheckEv),
+          })
+        ).toBe(false);
+
+        const forgedPrevEv: Omit<Realization, "digest"> = {
+          ...restWithPrev,
+          refinement: {
+            ...restWithPrev.refinement,
+            previous: restWithPrev.refinement.previous.map((pr, idx) =>
+              idx === 0
+                ? {
+                    ...pr,
+                    evidence: { forged: "fake-rejection-ev" },
+                  }
+                : pr
+            ),
+          },
+        };
+        expect(
+          await verifyRealization(problem, rejectCheap, {
+            ...forgedPrevEv,
+            digest: recomputeDigest(forgedPrevEv),
+          })
+        ).toBe(false);
+
+        const wipedPrevProposal: Omit<Realization, "digest"> = {
+          ...restWithPrev,
+          refinement: {
+            ...restWithPrev.refinement,
+            previous: restWithPrev.refinement.previous.map((pr, idx) =>
+              idx === 0
+                ? {
+                    ...pr,
+                    proposal: {
+                      ...pr.proposal,
+                      coverage: { obligations: 0, valid: false },
+                      visits: [],
+                    },
+                  }
+                : pr
+            ),
+          },
+        };
+        expect(
+          await verifyRealization(problem, rejectCheap, {
+            ...wipedPrevProposal,
+            digest: recomputeDigest(wipedPrevProposal),
+          })
+        ).toBe(false);
+
+        const extraRefKey = {
+          ...restWithPrev,
+          refinement: {
+            ...restWithPrev.refinement,
+            extraInjected: "evil",
+          },
+        } as unknown as Omit<Realization, "digest">;
+        expect(
+          await verifyRealization(problem, rejectCheap, {
+            ...extraRefKey,
+            digest: recomputeDigest(extraRefKey),
+          })
+        ).toBe(false);
       }),
     { arbitrary: { runs: 4 } }
   );

@@ -306,10 +306,11 @@ export const evalProveSmt = (
       if (
         idxVal.tag !== "rat" ||
         idxVal.value.den !== 1n ||
-        idxVal.value.num < 0n
+        idxVal.value.num < 0n ||
+        idxVal.value.num > BigInt(Number.MAX_SAFE_INTEGER)
       ) {
         return err(
-          `prove smt: sharedVars["${vn}"] must be non-negative integer`
+          `prove smt: sharedVars["${vn}"] must be non-negative safe integer`
         );
       }
       sharedVars.set(vn, Number(idxVal.value.num));

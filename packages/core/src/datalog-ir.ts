@@ -132,6 +132,7 @@ export interface WfsSnapshot {
   readonly loKeys: ReadonlySet<string>;
   readonly proofs: ReadonlyMap<string, WfsProofRecord>;
   readonly rounds: readonly WfsRoundSnapshot[];
+  readonly ruleUids?: readonly number[];
   readonly steering?: Outcome<never, string>;
 }
 

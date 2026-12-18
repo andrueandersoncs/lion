@@ -141,17 +141,35 @@ export const matchPattern = (
       ) {
         return false;
       }
-      return val.args.every((a, i) =>
-        matchPattern(pat[i + 2] as JsonExpr, a, bindings)
-      );
+      const snap = new Map(bindings);
+      if (
+        !val.args.every((a, i) => matchPattern(pat[i + 2] as JsonExpr, a, snap))
+      ) {
+        return false;
+      }
+      bindings.clear();
+      for (const [k, v] of snap) {
+        bindings.set(k, v);
+      }
+      return true;
     }
     if (head === "list") {
       if (val.tag !== "arr" || val.items.length !== pat.length - 1) {
         return false;
       }
-      return val.items.every((item, i) =>
-        matchPattern(pat[i + 1] as JsonExpr, item, bindings)
-      );
+      const snap = new Map(bindings);
+      if (
+        !val.items.every((item, i) =>
+          matchPattern(pat[i + 1] as JsonExpr, item, snap)
+        )
+      ) {
+        return false;
+      }
+      bindings.clear();
+      for (const [k, v] of snap) {
+        bindings.set(k, v);
+      }
+      return true;
     }
     if (head === "obj" && pat.length === 2 && isPlainObject(pat[1])) {
       if (val.tag !== "obj") {

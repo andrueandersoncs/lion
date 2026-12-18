@@ -586,6 +586,7 @@ export const holeObligationsToVal = (holes: readonly HoleObligation[]): Val =>
     holes.map((h) =>
       vObj([
         ["id", vStr(h.id)],
+        ["modifies", vArr((h.modifies ?? []).map(vStr))],
         ["forwardAssumptions", vArr(h.forwardAssumptions.map(ineqToVal))],
         ["requiredPre", vArr(h.requiredPre.map(ineqToVal))],
         ["promisedPost", vArr(h.promisedPost.map(ineqToVal))],

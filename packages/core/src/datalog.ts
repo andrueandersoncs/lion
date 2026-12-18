@@ -124,18 +124,26 @@ export class DatalogEngine {
     const map = this.baseFacts as Map<string, bigint>;
     const prevW = map.get(k) ?? 0n;
     const nextW = prevW + weight;
-    if (this.maxBaseFacts !== undefined && prevW <= 0n && nextW > 0n) {
-      let activeCount = 0;
-      for (const w of map.values()) {
-        if (w > 0n) {
-          activeCount += 1;
-        }
-      }
-      if (activeCount >= this.maxBaseFacts) {
+    if (this.maxBaseFacts !== undefined) {
+      if (prevW === 0n && nextW !== 0n && map.size >= this.maxBaseFacts) {
         return {
           tag: "err",
-          error: `Database fact count (${activeCount + 1}) exceeds configured maxFacts limit (${this.maxBaseFacts}).`,
+          error: `Database fact count (${map.size + 1}) exceeds configured maxFacts limit (${this.maxBaseFacts}).`,
         };
+      }
+      if (prevW <= 0n && nextW > 0n) {
+        let activeCount = 0;
+        for (const w of map.values()) {
+          if (w > 0n) {
+            activeCount += 1;
+          }
+        }
+        if (activeCount >= this.maxBaseFacts) {
+          return {
+            tag: "err",
+            error: `Database fact count (${activeCount + 1}) exceeds configured maxFacts limit (${this.maxBaseFacts}).`,
+          };
+        }
       }
     }
     this.atomTable.set(k, { rel, args });
@@ -520,6 +528,7 @@ export class DatalogEngine {
       loKeys: lo,
       proofs: lastProofs,
       rounds,
+      ruleUids: this.rules.map((r, i) => this.ruleUidAt(i, r)),
       ...(steering === undefined ? {} : { steering }),
     };
   }

@@ -40,7 +40,6 @@ import {
   type BranchRuntimeState,
   buildCalmReport,
   type CalmReport,
-  checkpointObjectKey,
   computeWatchDelta,
   DEFAULT_FUEL_BUDGET,
   type EvalReadOnlyOptions,
@@ -56,7 +55,6 @@ import {
   type SessionCommitReceipt,
   type SessionProgramSchemaOptions,
   unknownBranchError,
-  validateScopeDomain,
   type WatchDelta,
   type WatchSubscription,
 } from "./session-helpers.ts";
@@ -68,10 +66,19 @@ import {
   executeSessionSyncReplica,
   fetchPeerDelta,
   hydrateSessionBranches,
-  loadCommitReceipt,
   type SessionOpsContext,
 } from "./session-ops.ts";
-import { liftWireExpr, readJsonObject, writeJsonObject } from "./wire.ts";
+import {
+  assertStoreGcScope,
+  assertStoreRefScope,
+  assertWithinFactBudget,
+  loadCommitReceipt,
+  publishSessionCheckpoint,
+  readSessionCheckpoint,
+  resolveScopedPrefix,
+  validateScopeDomain,
+} from "./session-scope.ts";
+import { liftWireExpr } from "./wire.ts";
 
 export { DATA_NOT_INSTRUCTIONS_NOTE, extractErrorInfo } from "./mcp-core.ts";
 export type {
@@ -163,11 +170,7 @@ export class LionRuntimeSession {
     options: LionMcpOptions = {}
   ): Promise<LionRuntimeSession> {
     const scopeDomain = validateScopeDomain(options.scopeDomain);
-    const storePrefix =
-      options.prefix ??
-      (scopeDomain === undefined
-        ? undefined
-        : `scopes/${encodeURIComponent(scopeDomain)}/`);
+    const storePrefix = resolveScopedPrefix(options.prefix, scopeDomain);
     const distributedStore =
       options.distributedStore ??
       openDistributedStore(options.objectStore ?? new MemoryObjectStore(), {
@@ -336,6 +339,7 @@ export class LionRuntimeSession {
     commitId: string | null,
     epoch: number
   ): void {
+    assertWithinFactBudget(db, this.maxFacts);
     db.maxBaseFacts = this.maxFacts;
     let branch = this.branchMap.get(branchName);
     if (branch === undefined) {
@@ -426,7 +430,12 @@ export class LionRuntimeSession {
     branchName?: string
   ): Promise<SessionCommitReceipt | undefined> {
     const branch = this.requireBranch(branchName);
-    return loadCommitReceipt(this.distributedStore, branch, idempotencyKey);
+    return loadCommitReceipt(
+      this.distributedStore,
+      branch,
+      idempotencyKey,
+      this.scopeDomain
+    );
   }
 
   programSchema(
@@ -523,51 +532,49 @@ export class LionRuntimeSession {
     return executeSessionSyncReplica(this.opsContext());
   }
 
-  diff(fromRef: string, toRef: string): Promise<CommitDiff> {
+  async diff(fromRef: string, toRef: string): Promise<CommitDiff> {
+    await assertStoreRefScope(this.distributedStore, this.scopeDomain, fromRef);
+    await assertStoreRefScope(this.distributedStore, this.scopeDomain, toRef);
     return this.distributedStore.diff(fromRef, toRef);
   }
 
-  audit(ref = "main", deep = false): Promise<CommitAuditReport> {
+  async audit(ref = "main", deep = false): Promise<CommitAuditReport> {
+    await assertStoreRefScope(this.distributedStore, this.scopeDomain, ref);
     return this.distributedStore.audit(ref, { deep });
   }
 
   gc(opts: GcOptions = {}): Promise<GcResult> {
-    return this.enqueueWrite(() => {
+    return this.enqueueWrite(async () => {
       if (this.readOnly) {
-        return Promise.reject(forbiddenWriteError("gc"));
+        throw forbiddenWriteError("gc");
       }
+      await assertStoreGcScope(
+        this.distributedStore,
+        this.scopeDomain,
+        opts.pinnedRoots
+      );
       return this.distributedStore.gc(opts);
     });
   }
 
-  async publishCheckpoint(
-    branchName = "main"
-  ): Promise<SessionCheckpointRecord> {
+  publishCheckpoint(branchName = "main"): Promise<SessionCheckpointRecord> {
     if (this.readOnly) {
-      throw forbiddenWriteError("checkpoint");
+      return Promise.reject(forbiddenWriteError("checkpoint"));
     }
-    const branch = this.requireBranch(branchName);
-    const record: SessionCheckpointRecord = {
-      branch: branch.name,
-      commitId: branch.headCommitId,
-      revision: branch.revision,
-      timestampMs: Date.now(),
-    };
-    await writeJsonObject(
-      this.distributedStore.objectStore,
-      checkpointObjectKey(this.distributedStore.prefix, branch.name),
-      record
+    return publishSessionCheckpoint(
+      this.distributedStore,
+      this.requireBranch(branchName),
+      this.scopeDomain
     );
-    return record;
   }
 
   readCheckpoint(
     branchName = "main"
   ): Promise<SessionCheckpointRecord | undefined> {
-    return readJsonObject<SessionCheckpointRecord>(
-      this.distributedStore.objectStore,
-      checkpointObjectKey(this.distributedStore.prefix, branchName),
-      `checkpoint "${branchName}"`
+    return readSessionCheckpoint(
+      this.distributedStore,
+      branchName,
+      this.scopeDomain
     );
   }
 
