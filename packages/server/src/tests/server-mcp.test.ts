@@ -701,6 +701,64 @@ describe("HTTP + SSE + Streamable MCP Lion server", () => {
         expect(
           Object.keys(inspectedA.distributed?.branches ?? {})
         ).not.toContain("tenant-b-branch");
+
+        // Round-5 Blockers 1 & 2: startLionServer applies resolveScopedPrefix for scopeDomain AND
+        // ProjectionManager with watermarkMode:"checkpoint" reads the tenant's scoped checkpoint!
+        const sharedServerStore = new MemoryObjectStore();
+        const delivered: unknown[] = [];
+        const srvA = await startLionServer({
+          objectStore: sharedServerStore,
+          port: 0,
+          projections: [
+            {
+              name: "p1",
+              select: { relations: ["item"] },
+              sink: {
+                handler: (batch) => {
+                  delivered.push(batch);
+                },
+                kind: "callback",
+              },
+              watermarkMode: "checkpoint",
+            },
+          ],
+          scopeDomain: "tenant-a",
+        });
+        try {
+          expect(srvA.dis.prefix).toBe("scopes/tenant-a/");
+          expect(srvA.session.distributedStore.prefix).toBe("scopes/tenant-a/");
+          await srvA.session.commit([
+            "begin",
+            ["rel", "item", ["quote", ["str", "int"]]],
+            ["fact", "item", ["quote", "k1"], n],
+          ]);
+          await srvA.session.publishCheckpoint("main");
+          const srvB = await startLionServer({
+            objectStore: sharedServerStore,
+            port: 0,
+            scopeDomain: "tenant-b",
+          });
+          try {
+            expect(srvB.dis.prefix).toBe("scopes/tenant-b/");
+            expect(srvB.session.merkle("main").baseFactCount).toBe(0);
+            await srvB.session.commit([
+              "begin",
+              ["rel", "item", ["quote", ["str", "int"]]],
+              ["fact", "item", ["quote", "k2"], n + 1],
+            ]);
+            expect(srvB.session.merkle("main").baseFactCount).toBe(1);
+          } finally {
+            await srvB.close();
+          }
+          expect(
+            await srvA.projections?.publishedWatermark("checkpoint")
+          ).toBeGreaterThanOrEqual(1);
+          const tickRes = await srvA.projections?.tick("p1");
+          expect(tickRes?.[0]?.deliveredBatches).toBeGreaterThanOrEqual(1);
+          expect(delivered.length).toBeGreaterThanOrEqual(1);
+        } finally {
+          await srvA.close();
+        }
       }),
     { arbitrary: { runs: 5 } }
   );

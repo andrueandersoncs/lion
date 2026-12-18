@@ -8,7 +8,6 @@
 import {
   attenuate,
   type CapInterface,
-  createFuel,
   createKernel,
   type DatalogEngine,
   encodeWire,
@@ -74,6 +73,7 @@ import {
   assertStoreHistoryScope,
   assertStoreRefScope,
   assertWithinFactBudget,
+  createSessionFuel,
   loadCommitReceipt,
   publishSessionCheckpoint,
   readSessionCheckpoint,
@@ -306,7 +306,7 @@ export class LionRuntimeSession {
     return new KernelState({
       caps,
       db,
-      fuel: createFuel(this.fuelBudget),
+      fuel: createSessionFuel(this.fuelBudget, this.maxDurationMs).fuel,
     });
   }
 

@@ -205,7 +205,11 @@ export const readPublishedWatermark = async (
     }
     const cp = await readJsonObject<SessionCheckpointRecord>(
       ctx.source.distributedStore.objectStore,
-      checkpointObjectKey(ctx.source.distributedStore.prefix, ctx.branch),
+      checkpointObjectKey(
+        ctx.source.distributedStore.prefix,
+        ctx.branch,
+        ctx.source.scopeDomain
+      ),
       `checkpoint "${ctx.branch}"`
     );
     return cp?.revision ?? 0;

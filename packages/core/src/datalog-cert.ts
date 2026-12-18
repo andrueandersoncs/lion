@@ -399,7 +399,7 @@ const verifyGroundRuleAgainstDb = (
   }
   const negSet = new Set(gr.negBody);
   const localCong = new CongruenceEngine();
-  for (let round = 0; round < rules.length + 1; round++) {
+  for (let round = 0; round < 1024; round++) {
     let added = false;
     for (const r of rules) {
       if (r.egdEq === undefined) {
@@ -463,6 +463,9 @@ const verifyGroundRuleAgainstDb = (
         continue;
       }
       const headEnv = new Map(m.env);
+      for (const ev of existsSet) {
+        headEnv.delete(ev);
+      }
       const bodyTerms =
         existsSet.size > 0
           ? [...m.env.entries()]

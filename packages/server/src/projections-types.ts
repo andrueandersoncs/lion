@@ -180,6 +180,7 @@ export interface ProjectionSource {
   readonly database: DatalogEngine;
   readonly distributedStore: DistributedStore;
   readonly revision: number;
+  readonly scopeDomain?: string;
 }
 
 export interface ProjectionManagerOptions {

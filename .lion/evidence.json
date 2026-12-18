@@ -34,7 +34,7 @@
     ["anchor","@lionlang/repl->@lionlang/ui","packages/repl/src/editor/editor.ts","} from \"@lionlang/ui/browser-runtime\";"],
     ["anchor","@lionlang/repl","packages/repl/package.json","\"name\": \"@lionlang/repl\","],
     ["anchor","@lionlang/server->@lionlang/core","packages/server/src/session.ts","  runEval,\n  snapshotDatabase,\n} from \"@lionlang/core\";"],
-    ["anchor","@lionlang/server->@lionlang/store","packages/server/src/server.ts","import {\n  type DistributedStore,\n  MemoryObjectStore,\n  type ObjectStore,\n  openDistributedStore,\n} from \"@lionlang/store/browser\";"],
+    ["anchor","@lionlang/server->@lionlang/store","packages/server/src/session.ts","  MemoryObjectStore,\n  openDistributedStore,\n} from \"@lionlang/store/browser\";"],
     ["anchor","@lionlang/server","packages/server/package.json","\"name\": \"@lionlang/server\","],
     ["anchor","@lionlang/site-runtime->@lionlang/core","packages/site-runtime/src/docs-model.ts","  valFromJson,\n  valToJson,\n} from \"@lionlang/core\";"],
     ["anchor","@lionlang/site-runtime->@lionlang/ui","packages/site-runtime/build-artifacts.ts","} from \"@lionlang/ui/artifact\";"],

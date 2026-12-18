@@ -6,12 +6,7 @@
 
 import { randomUUID } from "node:crypto";
 import http from "node:http";
-import {
-  type DistributedStore,
-  MemoryObjectStore,
-  type ObjectStore,
-  openDistributedStore,
-} from "@lionlang/store/browser";
+import type { DistributedStore, ObjectStore } from "@lionlang/store/browser";
 import {
   DisHttpContext,
   tryHandleDisServerRequest,
@@ -243,6 +238,11 @@ const buildProjectionManager = (
             : { objectStore: options.projectionObjectStore }),
           projections: options.projections,
           source: createSessionProjectionSource(session),
+          ...(session.scopeDomain === undefined
+            ? {}
+            : {
+                statePrefix: `${session.distributedStore.prefix}projections/${encodeURIComponent(session.scopeDomain)}/`,
+              }),
         })
       : Promise.resolve(undefined)
     : Promise.resolve(options.projectionManager);
@@ -266,16 +266,9 @@ export const startLionServer = async (
       `Refusing to bind unauthenticated Lion server to non-loopback host "${host}". Configure authToken or set allowInsecureNoAuth: true.`
     );
   }
-  const distributedStore =
-    options.distributedStore ??
-    openDistributedStore(options.objectStore ?? new MemoryObjectStore(), {
-      ...(options.prefix === undefined ? {} : { prefix: options.prefix }),
-    });
+  const session = await LionRuntimeSession.create(options);
+  const distributedStore = session.distributedStore;
   const disCtx = new DisHttpContext(distributedStore);
-  const session = await LionRuntimeSession.create({
-    ...options,
-    distributedStore,
-  });
   const projections = await buildProjectionManager(options, session);
   const timers = setupBackgroundTimers(options, session, projections);
   let boundPort: number = port;

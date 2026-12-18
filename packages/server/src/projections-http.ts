@@ -136,10 +136,20 @@ export const createSessionProjectionSource = (session: {
   readonly bindings?: Readonly<Record<string, RuntimeVal>> | undefined;
   readonly database: DatalogEngine;
   readonly distributedStore: DistributedStore;
+  readonly readCheckpoint?: (
+    branchName?: string
+  ) => Promise<{ readonly revision: number } | undefined>;
   readonly revision: number;
+  readonly scopeDomain?: string | undefined;
 }): ProjectionSource => ({
   ...(session.bindings === undefined ? {} : { bindings: session.bindings }),
   branch: "main",
+  ...(session.readCheckpoint === undefined
+    ? {}
+    : {
+        checkpointWatermark: async () =>
+          (await session.readCheckpoint?.("main"))?.revision ?? 0,
+      }),
   get database() {
     return session.database;
   },
@@ -147,6 +157,9 @@ export const createSessionProjectionSource = (session: {
   get revision() {
     return session.revision;
   },
+  ...(session.scopeDomain === undefined
+    ? {}
+    : { scopeDomain: session.scopeDomain }),
 });
 
 export const tryHandleProjectionHttpRoute = async (

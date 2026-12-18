@@ -277,9 +277,12 @@ const structuralKeyInner = (
   }
   if (ArrayBuffer.isView(obj)) {
     const bytes = new Uint8Array(obj.buffer, obj.byteOffset, obj.byteLength);
+    const ctorName =
+      (obj.constructor as { readonly name?: string } | undefined)?.name ??
+      "View";
     return {
       hasCycle: false,
-      key: `buf:${obj.constructor.name}:${Array.from(bytes).join(",")}`,
+      key: `buf:${ctorName}:${Array.from(bytes).join(",")}`,
     };
   }
   ancestors.set(obj, ancestors.size);

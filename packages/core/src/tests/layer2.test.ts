@@ -3,6 +3,7 @@ import { Arbitrary, Schema } from "effect";
 import { atomKey, DatalogEngine } from "../datalog.ts";
 import { verifyWfsWorld } from "../datalog-cert.ts";
 import { ftApp } from "../euf-chase.ts";
+import { createKernel } from "../index.ts";
 import {
   type Clause,
   type CNF,
@@ -848,6 +849,123 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             congSkSnap
           )
         ).toBe(true);
+      }
+
+      // Round-5 Blocker 3A: 1-rule FD EGD chain of depth 4 MUST verify in verifyWfsWorld & prove wfs!
+      const fdKernel = createKernel();
+      const fdRes = fdKernel.eval([
+        "begin",
+        [
+          "fact",
+          "link",
+          ["quote", { $unknown: 0 }],
+          ["quote", { $unknown: 1 }],
+        ],
+        [
+          "fact",
+          "link",
+          ["quote", { $unknown: 0 }],
+          ["quote", { $unknown: 2 }],
+        ],
+        [
+          "fact",
+          "link",
+          ["quote", { $unknown: 1 }],
+          ["quote", { $unknown: 3 }],
+        ],
+        [
+          "fact",
+          "link",
+          ["quote", { $unknown: 2 }],
+          ["quote", { $unknown: 4 }],
+        ],
+        [
+          "fact",
+          "link",
+          ["quote", { $unknown: 3 }],
+          ["quote", { $unknown: 5 }],
+        ],
+        [
+          "fact",
+          "link",
+          ["quote", { $unknown: 4 }],
+          ["quote", { $unknown: 6 }],
+        ],
+        [
+          "fact",
+          "link",
+          ["quote", { $unknown: 5 }],
+          ["quote", { $unknown: 7 }],
+        ],
+        [
+          "fact",
+          "link",
+          ["quote", { $unknown: 6 }],
+          ["quote", { $unknown: 8 }],
+        ],
+        ["fact", "mark", ["quote", { $unknown: 7 }]],
+        [
+          "rule",
+          "fd",
+          ["=", "?y", "?z"],
+          ["link", "?x", "?y"],
+          ["link", "?x", "?z"],
+        ],
+        [
+          "prove",
+          {
+            args: ["list", ["quote", { $unknown: 8 }]],
+            kind: ["quote", "wfs"],
+            rel: ["quote", "mark"],
+          },
+        ],
+      ]);
+      expect(fdRes.tag).toBe("ok");
+      if (fdRes.tag === "ok" && fdRes.value.tag === "obj") {
+        expect(fdRes.value.fields.find(([fk]) => fk === "status")?.[1]).toEqual(
+          { tag: "str", value: "proved" }
+        );
+      }
+
+      // Round-5 Blocker 3B: existsVars shadowing a body variable MUST verify in verifyWfsWorld & prove wfs!
+      const shadowSkKernel = createKernel();
+      shadowSkKernel.eval([
+        "begin",
+        ["fact", "p", n],
+        ["rule", "r1", ["exists", ["?x"], ["q", "?x"]], ["p", "?x"]],
+      ]);
+      const qRows = shadowSkKernel.eval(["query", ["q", "?y"]]);
+      expect(qRows.tag).toBe("ok");
+      if (
+        qRows.tag === "ok" &&
+        qRows.value.tag === "arr" &&
+        qRows.value.items[0]?.tag === "obj"
+      ) {
+        const yVal = qRows.value.items[0].fields.find(
+          ([fk]) => fk === "?y"
+        )?.[1];
+        expect(yVal).toBeDefined();
+        if (yVal !== undefined) {
+          const snap = shadowSkKernel.state.db.evaluateWFS();
+          const cert = shadowSkKernel.state.db.emitWfsCert("q", [yVal], snap);
+          expect(cert).toBeDefined();
+          if (cert !== undefined) {
+            expect(
+              verifyWfsWorld(
+                shadowSkKernel.state.db.rules,
+                shadowSkKernel.state.db.schemas,
+                new Set([atomKey("p", [vRat(rat(BigInt(n)))])]),
+                shadowSkKernel.state.db.valToTerm,
+                {
+                  baseFacts: cert.baseFacts,
+                  groundRules: cert.groundRules,
+                  universe: cert.universe,
+                },
+                snap
+              )
+            ).toBe(true);
+          }
+        }
       }
     },
     { arbitrary: { runs: 20 } }
