@@ -2,7 +2,10 @@ import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { LionRuntimeSession } from "@lionlang/server";
-import { MemoryObjectStore } from "@lionlang/store/browser";
+import {
+  MemoryObjectStore,
+  openDistributedStore,
+} from "@lionlang/store/browser";
 import { Effect, Schema } from "effect";
 import {
   buildExecutionLimits,
@@ -264,6 +267,47 @@ describe("CLI execution-limits-kernel and cooperative --max-ms / --fuel enforcem
         await expect(
           sessA.commit(["fact", "secret", maxFacts + 1], {
             meta: { scopeDomain: "tenant-b" },
+          })
+        ).rejects.toThrow(/scopeDomain/);
+
+        // 4. Round-2 Blocker 5: evalReadOnly(["assuming", ...]) MUST enforce maxFacts on fresh AND post-merge sessions!
+        const freshCapped = await LionRuntimeSession.create({ maxFacts });
+        const overAssuming = [
+          "assuming",
+          Array.from({ length: maxFacts + 2 }, (_, i) => ["p", i]),
+          ["query", ["p", "?x"]],
+        ];
+        expect(() => freshCapped.evalReadOnly(overAssuming)).toThrow(
+          /maxFacts/
+        );
+        // Post-merge session also preserves maxBaseFacts on branch.db
+        await freshCapped.commit([
+          "begin",
+          ["rel", "p", ["quote", ["int"]]],
+          ["fact", "p", 0],
+        ]);
+        await freshCapped.manageBranch({ action: "fork", name: "f1" });
+        await freshCapped.commit(["fact", "p", 1], { branch: "f1" });
+        await freshCapped.manageBranch({
+          action: "merge",
+          name: "f1",
+          target: "main",
+        });
+        expect(() => freshCapped.evalReadOnly(overAssuming)).toThrow(
+          /maxFacts/
+        );
+
+        // 5. Round-2 Blocker 6: unscoped commits on a shared DistributedStore MUST NOT hydrate into a scoped session!
+        const sharedDist = openDistributedStore(new MemoryObjectStore());
+        await sharedDist.commit("main", [
+          "begin",
+          ["rel", "unscoped", ["quote", ["int"]]],
+          ["fact", "unscoped", maxFacts],
+        ]);
+        await expect(
+          LionRuntimeSession.create({
+            distributedStore: sharedDist,
+            scopeDomain: "tenant-a",
           })
         ).rejects.toThrow(/scopeDomain/);
       }),

@@ -799,6 +799,41 @@ it.effect.prop(
           )
         )
       ).toBe(false);
+
+      // 6. Round-2 Blocker 8: malformed policy.policies[0].routes = null with matching digest MUST return false (never throw TypeError!)
+      const badPolicy = {
+        maxRetries: 3,
+        policies: [
+          {
+            gateName: null,
+            requiresGate: false,
+            requiresReview: false,
+            routes: null,
+            stage: "triage",
+          },
+        ],
+      };
+      const badRev = sha256Hex(
+        canonicalSortedJson([
+          "factory:2",
+          badPolicy.maxRetries,
+          badPolicy.policies,
+        ])
+      );
+      const badPolicyTrace = forgedNoPolicy.map((entry) => ({
+        ...entry,
+        state: { ...entry.state, revision: badRev },
+      }));
+      expect(
+        verifyTraceProof(
+          forgeCert(
+            badPolicyTrace,
+            ["dispatch_stage", "emit_handoff"],
+            badRev,
+            badPolicy as unknown as TraceProofCertificate["spec"]["policy"]
+          )
+        )
+      ).toBe(false);
     }),
   retries
 );

@@ -12,6 +12,7 @@ import {
   MemoryObjectStore,
   openDistributedStore,
 } from "@lionlang/store/browser";
+import { assertCommitScopeDomain } from "./session-helpers.ts";
 
 export interface DisCommitEvent {
   readonly branch: string;
@@ -118,6 +119,25 @@ export class DisHttpContext {
     return this.events.filter((e) => e.seq > afterSeq);
   }
 }
+
+/** Verifies that a DIS branch or commit ref belongs to `scopeDomain` when scoped. */
+export const assertDisRefScope = async (
+  ctx: DisHttpContext,
+  scopeDomain: string | undefined,
+  refName: string
+): Promise<void> => {
+  if (scopeDomain === undefined) {
+    return;
+  }
+  const head = await ctx.store.getBranchHead(refName);
+  const cid =
+    head === undefined
+      ? await ctx.store.resolveRef(refName)
+      : head.headCommitId;
+  if (cid != null) {
+    assertCommitScopeDomain(scopeDomain, await ctx.store.getCommit(cid));
+  }
+};
 
 /** Builds a `DisHttpHost` bound to a `LionRuntimeSession`-like object. */
 export const createSessionDisHost = (session: {

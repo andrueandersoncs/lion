@@ -472,6 +472,54 @@ describe("Layer 3: Decision #10 Active Disambiguation", () => {
         expect(r2.probe).toBe("p");
         expect(r2.worstCaseRemaining).toBe(1);
       }
+
+      // Round-2 Blocker 4: spoofed `{ tag: "hole", id }` (not `label`), NaN vs null, BigInt, and cyclic objects!
+      const spoofHole = findDistinguishingProbe(
+        [
+          { id: "h1", predict: () => ({ id: `A${a}`, tag: "hole" }) },
+          { id: "h2", predict: () => ({ id: `B${b}`, tag: "hole" }) },
+        ],
+        ["p"],
+        []
+      );
+      expect(spoofHole.status).toBe("probe");
+
+      const nanVsNull = findDistinguishingProbe<
+        string,
+        { readonly a: number | null }
+      >(
+        [
+          { id: "h1", predict: () => ({ a: Number.NaN }) },
+          { id: "h2", predict: () => ({ a: null }) },
+        ],
+        ["p"],
+        []
+      );
+      expect(nanVsNull.status).toBe("probe");
+
+      const bigIntObj = findDistinguishingProbe(
+        [
+          { id: "h1", predict: () => ({ n: BigInt(a) }) },
+          { id: "h2", predict: () => ({ n: BigInt(b) }) },
+        ],
+        ["p"],
+        []
+      );
+      expect(bigIntObj.status).toBe("probe");
+
+      const cyc1: Record<string, unknown> = { label: a };
+      cyc1.self = cyc1;
+      const cyc2: Record<string, unknown> = { label: b };
+      cyc2.self = cyc2;
+      const cycRes = findDistinguishingProbe(
+        [
+          { id: "h1", predict: () => cyc1 },
+          { id: "h2", predict: () => cyc2 },
+        ],
+        ["p"],
+        []
+      );
+      expect(cycRes.status).toBe("probe");
     },
     { arbitrary: { runs: 20 } }
   );

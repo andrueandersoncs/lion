@@ -1008,15 +1008,40 @@ describe("Lion S-expression `prove wp` / `prove refine` / `verify` integration",
         }).status
       ).toBe("counterexample");
 
-      // `outOfFuel` refines `ret` ONLY under `equivalence: false` + `mode: "partial"`, NEVER under `mode: "must"`!
+      // `outOfFuel` MUST NEVER refine `ret` or `raise` (even under `mode: "partial"`), because
+      // `wp(outOfFuel, fuelSafe(P)) = True` while `wp(ret/raise, P)` is strictly stronger!
+      expect(
+        checkEffectRefinement({
+          domain: "int",
+          equivalence: false,
+          mode: "partial",
+          pre: [],
+          progA: { tag: "steer", kind: "outOfFuel" },
+          progB: { tag: "ret", expr: lit(n) },
+          stateVars: [],
+        }).status
+      ).toBe("counterexample");
+      expect(
+        checkEffectRefinement({
+          domain: "int",
+          equivalence: false,
+          mode: "partial",
+          pre: [],
+          progA: { tag: "steer", kind: "outOfFuel" },
+          progB: { tag: "raise", error: "boom" },
+          stateVars: [],
+        }).status
+      ).toBe("counterexample");
+
+      // Conversely, `ret(n) ⊑ outOfFuel` holds ONLY under `equivalence: false` + `mode: "partial"` (NEVER `mode: "must"`)!
       expect(
         checkEffectRefinement({
           domain: "int",
           equivalence: false,
           mode: "must",
           pre: [],
-          progA: { tag: "steer", kind: "outOfFuel" },
-          progB: { tag: "ret", expr: lit(n) },
+          progA: { tag: "ret", expr: lit(n) },
+          progB: { tag: "steer", kind: "outOfFuel" },
           stateVars: [],
         }).status
       ).toBe("counterexample");
@@ -1025,11 +1050,100 @@ describe("Lion S-expression `prove wp` / `prove refine` / `verify` integration",
         equivalence: false,
         mode: "partial",
         pre: [],
-        progA: { tag: "steer", kind: "outOfFuel" },
-        progB: { tag: "ret", expr: lit(n) },
+        progA: { tag: "ret", expr: lit(n) },
+        progB: { tag: "steer", kind: "outOfFuel" },
         stateVars: [],
       });
       expect(partialOom.status).toBe("proved");
+
+      // 6. Round-2 Blocker 1: non-integral `ret(1/2)` under `domain: "int"` MUST return `unknown`
+      // (preventing vacuous LIA `2 * __wp_rec_0 = 1` discharge in both `recCall` and `specHole`)!
+      const fracRetRec: WpStmt = {
+        tag: "if",
+        cond: le(v("n"), lit(0)),
+        thenBranch: { tag: "ret", expr: { const: rat(1n, 2n) } },
+        elseBranch: {
+          tag: "recCall",
+          arg: v("n", 1, -1),
+          bind: "r",
+          body: { tag: "ret", expr: lit(0) },
+        },
+      };
+      expect(
+        verifyEffectWp({
+          domain: "int",
+          inputVar: "n",
+          mode: "must",
+          post: [eq(v("result", 2), lit(1))],
+          pre: [ge(v("n"), lit(0))],
+          program: fracRetRec,
+          ranking: v("n"),
+          stateVars: [],
+        }).status
+      ).toBe("unknown");
+      expect(
+        verifyEffectWp({
+          domain: "int",
+          post: [eq(v("result", 2), lit(1))],
+          pre: [],
+          program: { tag: "ret", expr: { const: rat(1n, 2n) } },
+          stateVars: [],
+        }).status
+      ).toBe("unknown");
+
+      // 7. Round-2 Blocker 3 + Risks 3-4: `@0` / undeclared free vars / reserved binders rejected in executable exprs;
+      // HoleObligation preserves `modifies`!
+      expect(
+        verifyEffectWp({
+          domain: "int",
+          post: [eq(v("result"), lit(1))],
+          pre: [eq(v("x"), lit(1))],
+          program: { tag: "ret", expr: v("x@0") },
+          stateVars: ["x"],
+        }).status
+      ).toBe("unknown");
+      expect(
+        verifyEffectWp({
+          domain: "int",
+          post: [eq(v("result"), lit(0))],
+          pre: [],
+          program: { tag: "ret", expr: v("undeclaredVar") },
+          stateVars: [],
+        }).status
+      ).toBe("unknown");
+      expect(
+        verifyEffectWp({
+          domain: "int",
+          post: [],
+          pre: [],
+          program: {
+            tag: "let",
+            name: "result",
+            expr: lit(1),
+            body: { tag: "ret", expr: lit(1) },
+          },
+          stateVars: [],
+        }).status
+      ).toBe("unknown");
+      const holeWithMod = verifyEffectWp({
+        domain: "int",
+        post: [ge(v("result"), lit(0))],
+        pre: [ge(v("x"), lit(0))],
+        program: {
+          tag: "specHole",
+          id: "hMod",
+          modifies: ["x"],
+          pre: [ge(v("x"), lit(0))],
+          post: [ge(v("result"), lit(0))],
+          bind: "r",
+          body: { tag: "ret", expr: v("r") },
+        },
+        stateVars: ["x"],
+      });
+      expect(holeWithMod.status).toBe("incomplete");
+      if (holeWithMod.status === "incomplete") {
+        expect(holeWithMod.holeObligations[0]?.modifies).toEqual(["x"]);
+      }
     },
     { arbitrary: { runs: 15 } }
   );

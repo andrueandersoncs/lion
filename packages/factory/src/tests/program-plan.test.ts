@@ -238,6 +238,38 @@ describe("verifyRealization cut-injection security", () => {
         expect(
           await verifyRealization(problem, alwaysPass, forgedImpossible)
         ).toBe(false);
+
+        // Round-2 Blocker 7: tampered `visits: []`, `coverage.valid: false`, and extra keys MUST be rejected even with recomputed valid digest!
+        const { digest: _gDig, ...restGen } = genuine;
+        const tamperedVisits: Omit<Realization, "digest"> = {
+          ...restGen,
+          visits: [],
+        };
+        expect(
+          await verifyRealization(problem, alwaysPass, {
+            ...tamperedVisits,
+            digest: recomputeDigest(tamperedVisits),
+          })
+        ).toBe(false);
+
+        const tamperedCov: Omit<Realization, "digest"> = {
+          ...restGen,
+          coverage: { cuts: { nodes: [] }, obligations: 0, valid: false },
+        };
+        expect(
+          await verifyRealization(problem, alwaysPass, {
+            ...tamperedCov,
+            digest: recomputeDigest(tamperedCov),
+          })
+        ).toBe(false);
+
+        const extraKey = {
+          ...genuine,
+          forgedExtra: true,
+        } as unknown as Realization;
+        expect(await verifyRealization(problem, alwaysPass, extraKey)).toBe(
+          false
+        );
       }),
     { arbitrary: { runs: 4 } }
   );

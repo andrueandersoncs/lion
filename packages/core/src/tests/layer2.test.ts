@@ -570,6 +570,100 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           )
         ).toBe(false);
       }
+
+      // Risk 2: verifyWfsWorld MUST reject a forged regular ground rule omitting its EGD premise!
+      const egdDb = new DatalogEngine();
+      egdDb.assertFact("trigger", [vn]);
+      egdDb.assertFact("a", [vn]);
+      egdDb.addRule({
+        id: "mk_sk",
+        existsVars: ["s"],
+        head: {
+          rel: "sk",
+          args: [
+            { tag: "var", name: "x" },
+            { tag: "var", name: "s" },
+          ],
+        },
+        body: [
+          { tag: "pos", goal: { rel: "a", args: [{ tag: "var", name: "x" }] } },
+        ],
+      });
+      egdDb.addRule({
+        id: "eq_rule",
+        egdEq: [
+          { tag: "var", name: "s" },
+          { tag: "var", name: "x" },
+        ],
+        body: [
+          {
+            tag: "pos",
+            goal: { rel: "trigger", args: [{ tag: "var", name: "x" }] },
+          },
+          {
+            tag: "pos",
+            goal: {
+              rel: "sk",
+              args: [
+                { tag: "var", name: "x" },
+                { tag: "var", name: "s" },
+              ],
+            },
+          },
+        ],
+      });
+      egdDb.addRule({
+        id: "use_eq",
+        head: { rel: "ok", args: [{ tag: "var", name: "x" }] },
+        body: [
+          {
+            tag: "pos",
+            goal: {
+              rel: "sk",
+              args: [
+                { tag: "var", name: "x" },
+                { tag: "var", name: "s" },
+              ],
+            },
+          },
+          {
+            tag: "eq",
+            left: { tag: "var", name: "s" },
+            right: { tag: "var", name: "x" },
+          },
+        ],
+      });
+      const egdSnap = egdDb.evaluateWFS();
+      const egdCert = egdDb.emitWfsCert("ok", [vn], egdSnap);
+      expect(egdCert).toBeDefined();
+      if (egdCert !== undefined) {
+        const egdBase = new Set<string>();
+        for (const [k, w] of egdDb.baseFacts) {
+          if (w > 0n) {
+            egdBase.add(k);
+          }
+        }
+        const trigKey = atomKey("trigger", [vn]);
+        const forgedRules = egdCert.groundRules.map((gr) =>
+          gr.ruleId === "use_eq"
+            ? { ...gr, posBody: gr.posBody.filter((k) => k !== trigKey) }
+            : gr
+        );
+        expect(
+          verifyWfsWorld(
+            egdDb.rules,
+            egdDb.schemas,
+            egdBase,
+            egdDb.valToTerm,
+            {
+              baseFacts: egdCert.baseFacts,
+              groundRules: forgedRules,
+              universe: egdCert.universe,
+            },
+            egdSnap
+          )
+        ).toBe(false);
+      }
     },
     { arbitrary: { runs: 20 } }
   );

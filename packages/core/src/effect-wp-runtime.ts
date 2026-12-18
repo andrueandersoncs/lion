@@ -270,12 +270,20 @@ const parseWpExprVal = (v: Val | undefined): Outcome<WpExpr, string> => {
     return err("wp expr: const must be rational");
   }
   const tVal = objGet(v, "terms");
-  const terms: Record<string, Rational> = {};
+  const terms = Object.create(null) as Record<string, Rational>;
   if (tVal !== undefined) {
     if (tVal.tag !== "obj") {
       return err("wp expr: terms must be object { var: rational }");
     }
     for (const [k, rv] of tVal.fields) {
+      if (
+        k === "__proto__" ||
+        k === "constructor" ||
+        k === "prototype" ||
+        k === "_unit"
+      ) {
+        return err(`wp expr: reserved variable name "${k}" is not allowed`);
+      }
       if (rv.tag !== "rat") {
         return err(`wp expr: coefficient for "${k}" must be rational`);
       }

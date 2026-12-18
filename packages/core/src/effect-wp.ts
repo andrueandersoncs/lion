@@ -31,6 +31,7 @@ import {
 import {
   isIntegralNorm,
   makeEnv,
+  makeProgEnv,
   preparePre,
   pushEqVcs,
   pushIneqVcs,
@@ -99,17 +100,20 @@ const collectLeaves = (
   assumptions: readonly SymIneq[],
   ctx: CollectCtx
 ): LeafResult[] => {
-  const env = makeEnv(state, locals, ctx.initState);
+  const env = makeProgEnv(state, locals);
   switch (stmt.tag) {
-    case "ret":
+    case "ret": {
+      const retVal = substNorm(normExpr(stmt.expr), env);
+      requireIntegral(ctx, retVal, "ret");
       return [
         {
           kind: "ok",
-          result: substNorm(normExpr(stmt.expr), env),
+          result: retVal,
           state,
           assumptions,
         },
       ];
+    }
     case "let":
       return collectLeaves(
         stmt.body,
@@ -303,6 +307,7 @@ const collectLeaves = (
       );
       ctx.holeObligations.push({
         id: stmt.id,
+        ...(stmt.modifies === undefined ? {} : { modifies: stmt.modifies }),
         forwardAssumptions: assumptions.map(symToWpIneq),
         requiredPre: stmt.pre,
         promisedPost: stmt.post,
@@ -531,7 +536,7 @@ export const checkEffectRefinement = (spec: WpRefineSpec): WpRefineResult => {
       const lb = leavesB[j] as LeafResult;
       const joint = [...la.assumptions, ...lb.assumptions];
       if (la.kind !== lb.kind) {
-        if (!(!equivalence && mode === "partial" && la.kind === "outOfFuel")) {
+        if (!(!equivalence && mode === "partial" && lb.kind === "outOfFuel")) {
           vcs.push({
             label: `pair[${i},${j}]:outcome-${la.kind}-vs-${lb.kind}`,
             assumptions: joint,

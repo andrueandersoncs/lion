@@ -10,6 +10,11 @@ import {
 } from "@lionlang/core";
 import { MemoryObjectStore, openDistributedStore } from "@lionlang/store";
 import { Arbitrary, Effect, Schema } from "effect";
+import {
+  createSessionDisHost,
+  DisHttpContext,
+  dispatchDisHttpRequest,
+} from "../distributed-http.ts";
 import { startLionServer } from "../server.ts";
 import { LionRuntimeSession } from "../session.ts";
 import { handleMcpRequest } from "../session-mcp.ts";
@@ -390,5 +395,58 @@ describe("HTTP + SSE + Streamable MCP Lion server", () => {
       });
     },
     { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "DIS HTTP /v1/dis/merge and /v1/dis/branches reject cross-tenant scopeDomain sources",
+    { n: smallInt },
+    ({ n }) =>
+      Effect.promise(async () => {
+        const store = openDistributedStore(new MemoryObjectStore());
+        const sessionA = await LionRuntimeSession.create({
+          distributedStore: store,
+          scopeDomain: "tenant-a",
+        });
+        await sessionA.commit([
+          "begin",
+          ["rel", "own", ["quote", ["int"]]],
+          ["fact", "own", n],
+        ]);
+        // Simulate a foreign tenant-b branch commit residing in the same backing store
+        const foreignCommit = await store.commit(
+          "tenant-b-branch",
+          [
+            "begin",
+            ["rel", "secret", ["quote", ["str"]]],
+            ["fact", "secret", ["quote", "tenant-b-data"]],
+          ],
+          { metadata: { scopeDomain: "tenant-b" } }
+        );
+        const disCtx = new DisHttpContext(store);
+        const hostA = createSessionDisHost(sessionA);
+
+        const mergeRes = await dispatchDisHttpRequest(
+          disCtx,
+          hostA,
+          "POST",
+          new URL("http://127.0.0.1/v1/dis/merge"),
+          () => Promise.resolve({ source: "tenant-b-branch", target: "main" })
+        );
+        expect(mergeRes?.status).toBe(403);
+
+        const branchRes = await dispatchDisHttpRequest(
+          disCtx,
+          hostA,
+          "POST",
+          new URL("http://127.0.0.1/v1/dis/branches"),
+          () =>
+            Promise.resolve({
+              branch: "stolen",
+              from: foreignCommit.commitId,
+            })
+        );
+        expect(branchRes?.status).toBe(403);
+      }),
+    { arbitrary: { runs: 5 } }
   );
 });

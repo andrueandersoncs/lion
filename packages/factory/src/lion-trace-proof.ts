@@ -117,6 +117,25 @@ const parseTaskState = (v: unknown): ConcreteTaskState | null => {
   return v as unknown as ConcreteTaskState;
 };
 
+const isValidStageRoutes = (routes: unknown): routes is StageRoutes =>
+  isRecord(routes) &&
+  typeof routes.success === "string" &&
+  routes.success.length > 0 &&
+  typeof routes.failure === "string" &&
+  routes.failure.length > 0 &&
+  typeof routes.changes_requested === "string" &&
+  typeof routes.revise === "string" &&
+  typeof routes.answered === "string";
+
+const isValidStagePolicy = (entry: unknown): entry is TraceStagePolicy =>
+  isRecord(entry) &&
+  typeof entry.stage === "string" &&
+  entry.stage.length > 0 &&
+  (entry.gateName === null || typeof entry.gateName === "string") &&
+  typeof entry.requiresGate === "boolean" &&
+  typeof entry.requiresReview === "boolean" &&
+  isValidStageRoutes(entry.routes);
+
 const isValidPolicySpec = (
   policy: unknown,
   revision: string
@@ -127,6 +146,7 @@ const isValidPolicySpec = (
   policy.maxRetries > 0 &&
   Array.isArray(policy.policies) &&
   policy.policies.length > 0 &&
+  policy.policies.every(isValidStagePolicy) &&
   digest(["factory:2", policy.maxRetries, policy.policies]) === revision;
 
 const replayPolicyTransition = (
@@ -449,59 +469,63 @@ export const buildTraceProof = (params: {
 
 /** Independently replays a `TraceProofCertificate` through non-tautological safety evaluation and `@lionlang/core`'s `verifyProof`. */
 export const verifyTraceProof = (proof: unknown): boolean => {
-  if (!isRecord(proof)) {
-    return false;
-  }
-  const p = proof as Partial<TraceProofCertificate>;
-  if (
-    p.kind !== "trace" ||
-    typeof p.revision !== "string" ||
-    !Array.isArray(p.matchedActions) ||
-    !p.matchedActions.every((a) => typeof a === "string") ||
-    !Array.isArray(p.stateDigests) ||
-    !p.stateDigests.every((d) => typeof d === "string") ||
-    !p.spec ||
-    p.spec.policy === undefined ||
-    !Array.isArray(p.spec.trace) ||
-    p.spec.trace[0] !== "quote" ||
-    !Array.isArray(p.spec.trace[1]) ||
-    !p.cert ||
-    p.cert.tag !== "inv" ||
-    !Array.isArray(p.cert.inv) ||
-    !p.cert.inv.every((x) => typeof x === "string")
-  ) {
-    return false;
-  }
-  const concrete = p.spec.trace[1] as readonly {
-    readonly action?: string;
-    readonly state?: unknown;
-  }[];
-  if (
-    concrete.length < 2 ||
-    concrete.length !== p.stateDigests.length ||
-    p.matchedActions.length !== concrete.length - 1 ||
-    p.steps !== p.matchedActions.length ||
-    new Set(p.stateDigests).size !== p.stateDigests.length
-  ) {
-    return false;
-  }
-  const expectedDigests = computeTraceDigests(concrete, p.revision);
-  for (let i = 0; i < concrete.length; i += 1) {
+  try {
+    if (!isRecord(proof)) {
+      return false;
+    }
+    const p = proof as Partial<TraceProofCertificate>;
     if (
-      (i > 0 && concrete[i]?.action !== p.matchedActions[i - 1]) ||
-      expectedDigests[i] !== p.stateDigests[i]
+      p.kind !== "trace" ||
+      typeof p.revision !== "string" ||
+      !Array.isArray(p.matchedActions) ||
+      !p.matchedActions.every((a) => typeof a === "string") ||
+      !Array.isArray(p.stateDigests) ||
+      !p.stateDigests.every((d) => typeof d === "string") ||
+      !p.spec ||
+      p.spec.policy === undefined ||
+      !Array.isArray(p.spec.trace) ||
+      p.spec.trace[0] !== "quote" ||
+      !Array.isArray(p.spec.trace[1]) ||
+      !p.cert ||
+      p.cert.tag !== "inv" ||
+      !Array.isArray(p.cert.inv) ||
+      !p.cert.inv.every((x) => typeof x === "string")
     ) {
       return false;
     }
+    const concrete = p.spec.trace[1] as readonly {
+      readonly action?: string;
+      readonly state?: unknown;
+    }[];
+    if (
+      concrete.length < 2 ||
+      concrete.length !== p.stateDigests.length ||
+      p.matchedActions.length !== concrete.length - 1 ||
+      p.steps !== p.matchedActions.length ||
+      new Set(p.stateDigests).size !== p.stateDigests.length
+    ) {
+      return false;
+    }
+    const expectedDigests = computeTraceDigests(concrete, p.revision);
+    for (let i = 0; i < concrete.length; i += 1) {
+      if (
+        (i > 0 && concrete[i]?.action !== p.matchedActions[i - 1]) ||
+        expectedDigests[i] !== p.stateDigests[i]
+      ) {
+        return false;
+      }
+    }
+    const safeMask = evaluateTraceSafety(
+      concrete,
+      p.matchedActions,
+      p.revision,
+      p.spec.policy
+    );
+    const { sys, prop } = buildTraceFinSys(p.stateDigests, safeMask);
+    const claim: ProofClaim = { prop, sys, tag: "invSafe" };
+    const cert: ProofCert = { inv: new Set(p.cert.inv), tag: "inv" };
+    return verifyProof(cert, claim).ok;
+  } catch {
+    return false;
   }
-  const safeMask = evaluateTraceSafety(
-    concrete,
-    p.matchedActions,
-    p.revision,
-    p.spec.policy
-  );
-  const { sys, prop } = buildTraceFinSys(p.stateDigests, safeMask);
-  const claim: ProofClaim = { prop, sys, tag: "invSafe" };
-  const cert: ProofCert = { inv: new Set(p.cert.inv), tag: "inv" };
-  return verifyProof(cert, claim).ok;
 };

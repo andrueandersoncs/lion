@@ -449,15 +449,15 @@ export const assertCommitScopeDomain = (
     return;
   }
   const commitScope = commit.metadata?.scopeDomain;
-  if (commitScope !== undefined && commitScope !== scopeDomain) {
+  if (commitScope !== scopeDomain) {
     throw new ApiError({
       code: "forbidden",
       details: {
-        actual: commitScope,
+        actual: commitScope ?? null,
         commitId: commit.commitId,
         expected: scopeDomain,
       },
-      message: `Commit "${commit.commitId}" belongs to scopeDomain "${String(commitScope)}", not "${scopeDomain}".`,
+      message: `Commit "${commit.commitId}" belongs to scopeDomain "${String(commitScope ?? "<unscoped>")}", not "${scopeDomain}".`,
       tag: "PermissionError",
     });
   }

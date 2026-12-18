@@ -221,6 +221,16 @@ const checkRecordsMatch = (
     );
   });
 
+const ALLOWED_REALIZATION_KEYS = new Set([
+  "cost",
+  "coverage",
+  "digest",
+  "refinement",
+  "status",
+  "visits",
+  "witness",
+]);
+
 /** Independently verifies a `Realization` proposal and every CEGIS cut against `problem` and live `checks`. */
 export const verifyRealization = async (
   problem: MakeTrueProblem,
@@ -232,6 +242,8 @@ export const verifyRealization = async (
       typeof submitted !== "object" ||
       submitted === null ||
       Array.isArray(submitted) ||
+      !Object.keys(submitted).every((k) => ALLOWED_REALIZATION_KEYS.has(k)) ||
+      !Array.isArray(submitted.visits) ||
       !submitted.refinement ||
       !Array.isArray(submitted.refinement.previous) ||
       !Array.isArray(submitted.refinement.checks)
@@ -274,12 +286,20 @@ export const verifyRealization = async (
     }
 
     const baseProposal = makeTrueInternal(problem, verifiedCuts);
+    if (
+      canonicalSortedJson(baseProposal.visits) !==
+      canonicalSortedJson(submitted.visits)
+    ) {
+      return false;
+    }
     if (baseProposal.status !== "optimal" || baseProposal.witness === null) {
       return (
         baseProposal.status === submitted.status &&
         baseProposal.cost === submitted.cost &&
         canonicalSortedJson(baseProposal.witness) ===
           canonicalSortedJson(submitted.witness) &&
+        canonicalSortedJson(baseProposal.coverage) ===
+          canonicalSortedJson(submitted.coverage) &&
         submitted.refinement.checks.length === 0
       );
     }
@@ -299,13 +319,23 @@ export const verifyRealization = async (
         checkRecordsMatch(finalEval.records, submitted.refinement.checks)
       );
     }
+    const expectedCoverage: CoverageCertificate = {
+      ...(baseProposal.coverage ?? {
+        obligations: baseProposal.visits.length,
+        valid: true,
+      }),
+      cuts: { nodes: verifiedCuts },
+    };
     return (
       submitted.status === "optimal" &&
       submitted.cost === baseProposal.cost &&
       canonicalSortedJson(baseProposal.witness) ===
         canonicalSortedJson(submitted.witness) &&
-      canonicalSortedJson(submitted.coverage?.cuts?.nodes ?? []) ===
-        canonicalSortedJson(verifiedCuts) &&
+      submitted.coverage !== null &&
+      submitted.coverage.valid === true &&
+      submitted.coverage.obligations === baseProposal.visits.length &&
+      canonicalSortedJson(submitted.coverage) ===
+        canonicalSortedJson(expectedCoverage) &&
       checkRecordsMatch(finalEval.records, submitted.refinement.checks)
     );
   } catch {

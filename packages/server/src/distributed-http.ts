@@ -15,6 +15,7 @@ import {
 } from "@lionlang/core";
 import type { CommitRecord } from "@lionlang/store/browser";
 import {
+  assertDisRefScope,
   createSessionDisHost,
   type DisHttpContext,
   type DisHttpHost,
@@ -235,6 +236,7 @@ const stageDisCommitDb = async (
   branch: string,
   program: unknown
 ): Promise<DatalogEngine> => {
+  await assertDisRefScope(ctx, host.scopeDomain, branch);
   const headRef = await ctx.store.getBranchHead(branch);
   let staged: DatalogEngine;
   if (headRef !== undefined && headRef.headCommitId !== null) {
@@ -383,6 +385,9 @@ const handleDisPost = async (
         };
       }
       const from = asString(body.from);
+      if (from !== undefined) {
+        await assertDisRefScope(ctx, host.scopeDomain, from);
+      }
       const ref = await ctx.store.createBranch(branch, from);
       return { body: { branch: ref, head: ref.headCommitId }, status: 200 };
     });
@@ -409,6 +414,8 @@ const handleDisPost = async (
           ? body.conflictStrategy
           : undefined;
       const message = asString(body.message);
+      await assertDisRefScope(ctx, host.scopeDomain, target);
+      await assertDisRefScope(ctx, host.scopeDomain, source);
       const mergeMetadata = resolveScopedMetadata(host.scopeDomain, undefined);
       let result: Awaited<ReturnType<DisHttpContext["store"]["merge"]>>;
       try {

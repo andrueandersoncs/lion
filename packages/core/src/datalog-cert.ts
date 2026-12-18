@@ -397,6 +397,38 @@ const verifyGroundRuleAgainstDb = (
     }
     posAtoms.push(a);
   }
+  const negSet = new Set(gr.negBody);
+  const localCong = new CongruenceEngine();
+  for (let round = 0; round < rules.length + 1; round++) {
+    let added = false;
+    for (const r of rules) {
+      if (r.egdEq === undefined) {
+        continue;
+      }
+      const res = matchBody(r.body, posAtoms, EMPTY_NEG, localCong, valToTerm);
+      if (res.steering !== undefined) {
+        continue;
+      }
+      for (const m of res.states) {
+        if (!m.negKeys.every((nk) => negSet.has(nk))) {
+          continue;
+        }
+        const lv = resolveArg(r.egdEq[0], m.env);
+        const rv = resolveArg(r.egdEq[1], m.env);
+        if (lv !== undefined && rv !== undefined) {
+          const lt = valToTerm(lv);
+          const rt = valToTerm(rv);
+          if (!localCong.areEqual(lt, rt)) {
+            localCong.assertEq(lt, rt);
+            added = true;
+          }
+        }
+      }
+    }
+    if (!added) {
+      break;
+    }
+  }
   if (gr.ruleId === "$egd_cong") {
     if (posAtoms.length === 0) {
       return false;
@@ -405,50 +437,11 @@ const verifyGroundRuleAgainstDb = (
     if (src.rel !== headAtom.rel || src.args.length !== headAtom.args.length) {
       return false;
     }
-    const negSet = new Set(gr.negBody);
-    const localCong = new CongruenceEngine();
-    for (let round = 0; round < rules.length + 1; round++) {
-      let added = false;
-      for (const r of rules) {
-        if (r.egdEq === undefined) {
-          continue;
-        }
-        const res = matchBody(
-          r.body,
-          posAtoms,
-          EMPTY_NEG,
-          localCong,
-          valToTerm
-        );
-        if (res.steering !== undefined) {
-          continue;
-        }
-        for (const m of res.states) {
-          if (!m.negKeys.every((nk) => negSet.has(nk))) {
-            continue;
-          }
-          const lv = resolveArg(r.egdEq[0], m.env);
-          const rv = resolveArg(r.egdEq[1], m.env);
-          if (lv !== undefined && rv !== undefined) {
-            const lt = valToTerm(lv);
-            const rt = valToTerm(rv);
-            if (!localCong.areEqual(lt, rt)) {
-              localCong.assertEq(lt, rt);
-              added = true;
-            }
-          }
-        }
-      }
-      if (!added) {
-        break;
-      }
-    }
     return headAtom.args.every((ha, i) => {
       const sa = src.args[i] as Val;
       return valEq(sa, ha) || localCong.areEqual(valToTerm(sa), valToTerm(ha));
     });
   }
-  const negSet = new Set(gr.negBody);
   for (const r of rules) {
     if (
       r.id !== gr.ruleId ||
@@ -458,7 +451,7 @@ const verifyGroundRuleAgainstDb = (
     ) {
       continue;
     }
-    const res = matchBody(r.body, posAtoms, EMPTY_NEG, snap.cong, valToTerm);
+    const res = matchBody(r.body, posAtoms, EMPTY_NEG, localCong, valToTerm);
     if (res.steering !== undefined) {
       continue;
     }

@@ -107,6 +107,7 @@ export interface WpSpec {
 export interface HoleObligation {
   readonly forwardAssumptions: readonly WpIneq[];
   readonly id: string;
+  readonly modifies?: readonly string[];
   readonly promisedPost: readonly WpIneq[];
   readonly requiredPre: readonly WpIneq[];
 }
@@ -322,7 +323,7 @@ export const modelToRecord = (
   vars: readonly string[],
   model: readonly Rational[]
 ): Record<string, Rational> => {
-  const out: Record<string, Rational> = {};
+  const out = Object.create(null) as Record<string, Rational>;
   for (let i = 0; i < vars.length; i += 1) {
     const name = vars[i] as string;
     if (name !== "_unit") {

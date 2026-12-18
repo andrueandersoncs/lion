@@ -194,7 +194,8 @@ export class LionRuntimeSession {
     await hydrateSessionBranches(
       session.distributedStore,
       session.branchMap,
-      session.scopeDomain
+      session.scopeDomain,
+      session.maxFacts
     );
     return session;
   }
@@ -335,6 +336,7 @@ export class LionRuntimeSession {
     commitId: string | null,
     epoch: number
   ): void {
+    db.maxBaseFacts = this.maxFacts;
     let branch = this.branchMap.get(branchName);
     if (branch === undefined) {
       branch = {

@@ -80,6 +80,7 @@ export const executeSessionEvalReadOnly = (
   const branch = ctx.requireBranch(branchName);
   const expr = liftWireExpr(program);
   const bounded = createSessionFuel(ctx.fuelBudget, ctx.maxDurationMs);
+  branch.db.maxBaseFacts = ctx.maxFacts;
   const state = new KernelState({
     caps: ctx.readCaps,
     db: branch.db,
@@ -166,7 +167,8 @@ export const fetchPeerDelta = async (
 export const hydrateSessionBranches = async (
   store: DistributedStore,
   branchMap: Map<string, BranchRuntimeState>,
-  scopeDomain?: string
+  scopeDomain?: string,
+  maxFacts?: number
 ): Promise<void> => {
   const refs = await store.listBranches();
   for (const ref of refs) {
@@ -180,6 +182,7 @@ export const hydrateSessionBranches = async (
       ref.headCommitId === null
         ? new DatalogEngine()
         : await store.loadSnapshot(ref.headCommitId);
+    db.maxBaseFacts = maxFacts;
     branchMap.set(ref.branch, {
       db,
       headCommitId: ref.headCommitId,
@@ -190,8 +193,10 @@ export const hydrateSessionBranches = async (
     });
   }
   if (!branchMap.has("main")) {
+    const mainDb = new DatalogEngine();
+    mainDb.maxBaseFacts = maxFacts;
     branchMap.set("main", {
-      db: new DatalogEngine(),
+      db: mainDb,
       headCommitId: null,
       name: "main",
       receipts: new Map(),
@@ -452,6 +457,7 @@ export const executeSessionSyncReplica = async (
       ref.headCommitId === null
         ? new DatalogEngine()
         : await ctx.distributedStore.loadSnapshot(ref.headCommitId);
+    db.maxBaseFacts = ctx.maxFacts;
     const prevRev = existing?.revision ?? 0;
     ctx.applyCommittedBranchState(ref.branch, db, ref.headCommitId, ref.epoch);
     applied += Math.max(0, ref.epoch - prevRev);
@@ -520,6 +526,17 @@ export const executeSessionManageBranch = async (
       );
     }
     const mergeMetadata = resolveScopedMetadata(ctx.scopeDomain, undefined);
+    if (ctx.scopeDomain !== undefined) {
+      for (const bName of [targetName, name]) {
+        const ref = await ctx.distributedStore.getBranchHead(bName);
+        if (ref?.headCommitId != null) {
+          assertCommitScopeDomain(
+            ctx.scopeDomain,
+            await ctx.distributedStore.getCommit(ref.headCommitId)
+          );
+        }
+      }
+    }
     let merged: Awaited<ReturnType<DistributedStore["merge"]>>;
     try {
       merged = await ctx.distributedStore.merge(targetName, name, {
@@ -543,6 +560,7 @@ export const executeSessionManageBranch = async (
       const nextDb = await ctx.distributedStore.loadSnapshot(
         updatedRef.headCommitId
       );
+      nextDb.maxBaseFacts = ctx.maxFacts;
       target.db = nextDb;
       target.headCommitId = updatedRef.headCommitId;
       target.revision = updatedRef.epoch;

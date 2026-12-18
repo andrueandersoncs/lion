@@ -1,46 +1,55 @@
 /**
  * Decision #10: Active Disambiguation (`ActiveDisambiguation.lean`).
  * Sound & complete minimax distinguishing probe selection over finite hypotheses,
- * using canonical structural outcome equality (safe for `Val`, objects, arrays, and primitives).
+ * using total canonical structural outcome equality (cycle-safe, BigInt/NaN-safe,
+ * and collision-free across `Val`, objects, arrays, and primitives).
  */
-import { canonicalSortedJson } from "./format.ts";
-import { type Val, valKey } from "./value.ts";
+import { keyCmp, type Val, valKey } from "./value.ts";
 
-const isCanonVal = (x: unknown): x is Val => {
+const isCanonVal = (x: unknown, seen = new Set<unknown>()): x is Val => {
   if (typeof x !== "object" || x === null || Array.isArray(x)) {
     return false;
   }
+  if (seen.has(x)) {
+    return false;
+  }
+  seen.add(x);
   const o = x as Record<string, unknown>;
   const keys = Object.keys(o);
+  let valid = false;
   switch (o.tag) {
     case "null":
-      return keys.length === 1;
+      valid = keys.length === 1;
+      break;
     case "bool":
-      return keys.length === 2 && typeof o.value === "boolean";
+      valid = keys.length === 2 && typeof o.value === "boolean";
+      break;
     case "str":
-      return keys.length === 2 && typeof o.value === "string";
+      valid = keys.length === 2 && typeof o.value === "string";
+      break;
     case "rat": {
       if (
-        keys.length !== 2 ||
-        typeof o.value !== "object" ||
-        o.value === null
+        keys.length === 2 &&
+        typeof o.value === "object" &&
+        o.value !== null
       ) {
-        return false;
+        const r = o.value as Record<string, unknown>;
+        valid =
+          Object.keys(r).length === 2 &&
+          typeof r.num === "bigint" &&
+          typeof r.den === "bigint" &&
+          r.den > 0n;
       }
-      const r = o.value as Record<string, unknown>;
-      return (
-        Object.keys(r).length === 2 &&
-        typeof r.num === "bigint" &&
-        typeof r.den === "bigint" &&
-        r.den > 0n
-      );
+      break;
     }
     case "arr":
-      return (
-        keys.length === 2 && Array.isArray(o.items) && o.items.every(isCanonVal)
-      );
+      valid =
+        keys.length === 2 &&
+        Array.isArray(o.items) &&
+        o.items.every((item) => isCanonVal(item, seen));
+      break;
     case "obj":
-      return (
+      valid =
         keys.length === 2 &&
         Array.isArray(o.fields) &&
         o.fields.every(
@@ -48,41 +57,45 @@ const isCanonVal = (x: unknown): x is Val => {
             Array.isArray(f) &&
             f.length === 2 &&
             typeof f[0] === "string" &&
-            isCanonVal(f[1])
-        )
-      );
+            isCanonVal(f[1], seen)
+        );
+      break;
     case "adt":
-      return (
+      valid =
         keys.length === 3 &&
         typeof o.ctor === "string" &&
         Array.isArray(o.args) &&
-        o.args.every(isCanonVal)
-      );
+        o.args.every((arg) => isCanonVal(arg, seen));
+      break;
     case "hole":
-      return keys.length === 2 && typeof o.id === "string";
+      valid = keys.length === 2 && typeof o.label === "string";
+      break;
     case "bel": {
       if (
-        keys.length !== 2 ||
-        typeof o.value !== "object" ||
-        o.value === null
+        keys.length === 2 &&
+        typeof o.value === "object" &&
+        o.value !== null
       ) {
-        return false;
+        const b = o.value as Record<string, unknown>;
+        valid =
+          Object.keys(b).length === 2 &&
+          typeof b.lo === "boolean" &&
+          typeof b.hi === "boolean";
       }
-      const b = o.value as Record<string, unknown>;
-      return (
-        Object.keys(b).length === 2 &&
-        typeof b.lo === "boolean" &&
-        typeof b.hi === "boolean"
-      );
+      break;
     }
     case "unknown":
-      return keys.length === 2 && typeof o.id === "number";
+      valid = keys.length === 2 && typeof o.id === "number";
+      break;
     default:
-      return false;
+      valid = false;
+      break;
   }
+  seen.delete(x);
+  return valid;
 };
 
-const outcomeKey = (o: unknown): string => {
+const structuralKey = (o: unknown, seen: Map<object, number>): string => {
   if (o === null) {
     return "null";
   }
@@ -91,7 +104,13 @@ const outcomeKey = (o: unknown): string => {
     return `s:${JSON.stringify(o)}`;
   }
   if (t === "number") {
-    return `n:${Object.is(o, -0) ? "0" : String(o)}`;
+    if (Number.isNaN(o)) {
+      return "n:NaN";
+    }
+    if (Object.is(o, -0)) {
+      return "n:0";
+    }
+    return `n:${String(o)}`;
   }
   if (t === "boolean") {
     return `b:${String(o)}`;
@@ -102,11 +121,34 @@ const outcomeKey = (o: unknown): string => {
   if (t === "undefined") {
     return "undef";
   }
-  if (isCanonVal(o)) {
-    return `v:${valKey(o)}`;
+  if (t === "symbol") {
+    return `sym:${String(o)}`;
   }
-  return `j:${canonicalSortedJson(o)}`;
+  if (t === "function") {
+    return `fn:${(o as { readonly name?: string }).name ?? ""}`;
+  }
+  const obj = o as object;
+  const existing = seen.get(obj);
+  if (existing !== undefined) {
+    return `@ref:${existing}`;
+  }
+  if (isCanonVal(obj)) {
+    return `v:${valKey(obj)}`;
+  }
+  const id = seen.size;
+  seen.set(obj, id);
+  if (Array.isArray(obj)) {
+    return `[${obj.map((item) => structuralKey(item, seen)).join(",")}]`;
+  }
+  const rec = obj as Record<string, unknown>;
+  const keys = Object.keys(rec).sort(keyCmp);
+  return `{${keys
+    .map((k) => `${JSON.stringify(k)}:${structuralKey(rec[k], seen)}`)
+    .join(",")}}`;
 };
+
+const outcomeKey = (o: unknown): string =>
+  structuralKey(o, new Map<object, number>());
 
 export interface Hypothesis<P, O> {
   readonly id: string;
