@@ -613,6 +613,46 @@ describe("Layer 3: Decision #10 Active Disambiguation", () => {
           []
         ).status
       ).toBe("probe");
+
+      // Round-4 Risk 2: raw ArrayBuffer distinguishes cleanly and deep Val DAGs run in O(depth) via memoization
+      expect(
+        findDistinguishingProbe<string, unknown>(
+          [
+            { id: "h1", predict: () => new ArrayBuffer(4) },
+            { id: "h2", predict: () => new ArrayBuffer(8) },
+            { id: "h3", predict: () => ({}) },
+          ],
+          ["p"],
+          []
+        ).status
+      ).toBe("probe");
+      let dagA: unknown = vRat(rat(BigInt(a)));
+      let dagB: unknown = vRat(rat(BigInt(b)));
+      let dagA2: unknown = vRat(rat(BigInt(a)));
+      for (let d = 0; d < 64; d++) {
+        dagA = vArr([
+          dagA as ReturnType<typeof vRat>,
+          dagA as ReturnType<typeof vRat>,
+        ]);
+        dagA2 = vArr([
+          dagA2 as ReturnType<typeof vRat>,
+          dagA2 as ReturnType<typeof vRat>,
+        ]);
+        dagB = vArr([
+          dagB as ReturnType<typeof vRat>,
+          dagB as ReturnType<typeof vRat>,
+        ]);
+      }
+      expect(
+        findDistinguishingProbe<string, unknown>(
+          [
+            { id: "h1", predict: () => dagA },
+            { id: "h2", predict: () => dagB },
+          ],
+          ["p"],
+          [{ outcome: dagA2, probe: "p" }]
+        ).status
+      ).toBe("resolved");
     },
     { arbitrary: { runs: 20 } }
   );

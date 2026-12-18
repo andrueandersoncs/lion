@@ -870,6 +870,33 @@ it.effect.prop(
         },
       };
       expect(verifyTraceProof(mutatedFirst)).toBe(false);
+
+      // 8. Round-4 Risk 3: extra keys on spec.policy MUST be rejected, and buildTraceProof rejects concrete[0].action!
+      expect(
+        verifyTraceProof({
+          ...genuine,
+          spec: {
+            ...genuine.spec,
+            policy: { ...genuine.spec.policy, spoofed: "evil" },
+          },
+        })
+      ).toBe(false);
+      expect(
+        buildTraceProof({
+          concrete: [
+            {
+              ...(origTrace[0] as { readonly state: unknown }),
+              action: "forged_init_action",
+            },
+            ...origTrace.slice(1),
+          ],
+          matchedActions: genuine.matchedActions,
+          ...(genuine.spec.policy === undefined
+            ? {}
+            : { policy: genuine.spec.policy }),
+          revision: genuine.revision,
+        })
+      ).toBeNull();
     }),
   retries
 );

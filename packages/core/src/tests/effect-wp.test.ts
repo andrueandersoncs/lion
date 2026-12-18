@@ -1259,6 +1259,47 @@ describe("Lion S-expression `prove wp` / `prove refine` / `verify` integration",
         };
         expect(js.holes[0]?.modifies).toEqual(["x"]);
       }
+
+      // 10. Round-4 Risk 1: wire `prove wp` / `prove refine` MUST reject unknown keys and missing `post`!
+      const typoWp = createKernel().eval([
+        "prove",
+        {
+          kind: ["quote", "wp"],
+          domain: ["quote", "int"],
+          stateVars: ["quote", ["x"]],
+          pre: ["quote", []],
+          posts: [
+            "quote",
+            [{ lhs: { terms: { result: 1 } }, op: "=", rhs: { const: val } }],
+          ],
+          program: ["quote", { tag: "ret", expr: { const: 0 } }],
+        },
+      ]);
+      expect(typoWp.tag).toBe("err");
+      const missingPostWp = createKernel().eval([
+        "prove",
+        {
+          kind: ["quote", "wp"],
+          domain: ["quote", "int"],
+          stateVars: ["quote", ["x"]],
+          pre: ["quote", []],
+          program: ["quote", { tag: "ret", expr: { const: 0 } }],
+        },
+      ]);
+      expect(missingPostWp.tag).toBe("err");
+      const typoRefine = createKernel().eval([
+        "prove",
+        {
+          kind: ["quote", "refine"],
+          domain: ["quote", "int"],
+          stateVars: ["quote", []],
+          pre: ["quote", []],
+          equiv: false,
+          progA: ["quote", { tag: "ret", expr: { const: 0 } }],
+          progB: ["quote", { tag: "ret", expr: { const: 0 } }],
+        },
+      ]);
+      expect(typoRefine.tag).toBe("err");
     },
     { arbitrary: { runs: 15 } }
   );

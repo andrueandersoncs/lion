@@ -229,6 +229,19 @@ export const evalProveSmt = (
   if (cnfVal?.tag !== "arr") {
     return err("prove smt: expected cnf clauses array");
   }
+  const CANON_POS_INT_RE = /^[1-9]\d*$/;
+  const userToDense = new Map<number, number>();
+  const denseToUser = new Map<number, number>();
+  const internVar = (userVar: number): number => {
+    const existing = userToDense.get(userVar);
+    if (existing !== undefined) {
+      return existing;
+    }
+    const dense = userToDense.size + 1;
+    userToDense.set(userVar, dense);
+    denseToUser.set(dense, userVar);
+    return dense;
+  };
   const cnf: Clause[] = [];
   for (const clVal of cnfVal.items) {
     if (clVal.tag !== "arr") {
@@ -249,7 +262,7 @@ export const evalProveSmt = (
       if (!Number.isSafeInteger(n)) {
         return err("prove smt: literal out of safe integer range");
       }
-      cl.push({ v: Math.abs(n), pos: n > 0 });
+      cl.push({ v: internVar(Math.abs(n)), pos: n > 0 });
     }
     cnf.push(cl);
   }
@@ -262,9 +275,14 @@ export const evalProveSmt = (
   const atoms = new Map<number, TheoryAtom>();
   for (const [k, av] of atomsVal.fields) {
     const id = Number(k);
-    if (!Number.isInteger(id) || id < 1 || av.tag !== "obj") {
+    if (
+      !(CANON_POS_INT_RE.test(k) && Number.isSafeInteger(id)) ||
+      id < 1 ||
+      av.tag !== "obj"
+    ) {
       return err(`prove smt: invalid atom entry "${k}"`);
     }
+    const denseId = internVar(id);
     const tag = objGet(av, "tag");
     if (tag?.tag === "str" && tag.value === "lin") {
       const ineq = parseLinIneqObj(av);
@@ -272,7 +290,7 @@ export const evalProveSmt = (
         return ineq;
       }
       atoms.set(
-        id,
+        denseId,
         makeIntLinAtom(ineq.value.coeffs, ineq.value.rhs, ineq.value.strict)
       );
     } else if (tag?.tag === "str" && tag.value === "eq") {
@@ -289,7 +307,7 @@ export const evalProveSmt = (
       if (r.tag !== "ok") {
         return r;
       }
-      atoms.set(id, makeEqAtom(l.value, r.value));
+      atoms.set(denseId, makeEqAtom(l.value, r.value));
     } else {
       return err(`prove smt: atom "${k}" tag must be "lin" or "eq"`);
     }
@@ -323,16 +341,18 @@ export const evalProveSmt = (
     ...(sharedVars.size > 0 ? { sharedVars } : {}),
   });
   if (res.status === "sat") {
+    const modelEntries: [string, Val][] = [];
+    for (const [denseId, val] of res.boolModel.entries()) {
+      const origId = denseToUser.get(denseId);
+      if (origId !== undefined) {
+        modelEntries.push([String(origId), vBool(val)]);
+      }
+    }
     return ok(
       vObj([
         ["status", vStr("sat")],
         ["truth", vBel(BEL_U)],
-        [
-          "boolModel",
-          vObj(
-            [...res.boolModel.entries()].map(([k, v]) => [String(k), vBool(v)])
-          ),
-        ],
+        ["boolModel", vObj(modelEntries)],
         ["arithModel", vArr(res.arithModel.map(vRat))],
       ])
     );

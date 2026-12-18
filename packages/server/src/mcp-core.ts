@@ -303,9 +303,17 @@ export const buildInspectPayload = async (params: {
   readonly includeDis?: boolean;
   readonly relationFilter?: string;
   readonly revision: number;
+  readonly scopeDomain?: string;
 }): Promise<Record<string, unknown>> => {
-  const { db, distributedStore, extra, includeDis, relationFilter, revision } =
-    params;
+  const {
+    db,
+    distributedStore,
+    extra,
+    includeDis,
+    relationFilter,
+    revision,
+    scopeDomain,
+  } = params;
   const snap = snapshotDatabase(db);
   const relCounts = countFactsByRelation(db);
   const relations = snap.relations
@@ -326,6 +334,13 @@ export const buildInspectPayload = async (params: {
         ref.headCommitId === null
           ? undefined
           : await distributedStore.getCommit(ref.headCommitId);
+      if (
+        scopeDomain !== undefined &&
+        ref.headCommitId !== null &&
+        commit?.metadata?.scopeDomain !== scopeDomain
+      ) {
+        continue;
+      }
       branches[ref.branch] = {
         commitId: ref.headCommitId,
         epoch: ref.epoch,

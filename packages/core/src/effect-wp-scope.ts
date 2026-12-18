@@ -3,6 +3,7 @@
  * `@lionlang/core`'s Effect WP and refinement verifier.
  */
 import {
+  type HoleObligation,
   type NormExpr,
   type SymIneq,
   solveLinear,
@@ -16,6 +17,8 @@ import {
   type WpStmt,
   ZERO_NORM,
 } from "./effect-wp-ir.ts";
+import { RAT_ZERO, type Rational } from "./rational.ts";
+import { type Val, vArr, vObj, vRat, vStr } from "./value.ts";
 
 const UNSAFE_KEYS = new Set(["_unit", "__proto__", "constructor", "prototype"]);
 const VALID_CMP_OPS = new Set<string>(["<=", "<", ">=", ">", "="]);
@@ -512,3 +515,32 @@ export const preparePre = (
     nonVac: solveLinear(preAssumptions, domain),
   };
 };
+
+export const ratRecordToVal = (rec: Readonly<Record<string, Rational>>): Val =>
+  vObj(Object.entries(rec).map(([k, r]) => [k, vRat(r)]));
+
+const exprToVal = (e: WpExpr): Val =>
+  vObj([
+    ["const", vRat(e.const ?? RAT_ZERO)],
+    ["terms", ratRecordToVal(e.terms ?? {})],
+  ]);
+
+const ineqToVal = (iq: WpIneq): Val =>
+  vObj([
+    ["lhs", exprToVal(iq.lhs)],
+    ["op", vStr(iq.op)],
+    ["rhs", exprToVal(iq.rhs)],
+  ]);
+
+export const holeObligationsToVal = (holes: readonly HoleObligation[]): Val =>
+  vArr(
+    holes.map((h) =>
+      vObj([
+        ["id", vStr(h.id)],
+        ["modifies", vArr((h.modifies ?? []).map(vStr))],
+        ["forwardAssumptions", vArr(h.forwardAssumptions.map(ineqToVal))],
+        ["requiredPre", vArr(h.requiredPre.map(ineqToVal))],
+        ["promisedPost", vArr(h.promisedPost.map(ineqToVal))],
+      ])
+    )
+  );

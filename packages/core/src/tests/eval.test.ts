@@ -9,10 +9,14 @@ import {
   BitemporalStore,
   createKernel,
   evaluate,
+  ftApp,
   type JsonExpr,
+  makeEqAtom,
+  makeIntLinAtom,
   objGet,
   rat,
   ratCmp,
+  solveSmt,
   V_FALSE,
   V_TRUE,
   vAdt,
@@ -1140,6 +1144,75 @@ describe("Layer 5: Unified 5-in-1 JSON S-Expression Language", () => {
         },
       ]);
       expect(badSmtIdx.tag).toBe("err");
+
+      // 7. Round-4 Blocker 2: MAX_SAFE_INTEGER SMT variable IDs MUST remap cleanly and prove UNSAT (NEVER false sat!)
+      const maxId = Number.MAX_SAFE_INTEGER;
+      const hiSmt = k.eval([
+        "prove",
+        {
+          kind: ["quote", "smt"],
+          domain: ["quote", "int"],
+          cnf: ["list", ["list", 1], ["list", 2], ["list", maxId]],
+          atoms: {
+            "1": {
+              tag: ["quote", "eq"],
+              lhs: { var: ["quote", "a"] },
+              rhs: { var: ["quote", "b"] },
+            },
+            "2": {
+              tag: ["quote", "lin"],
+              coeffs: ["list", 1, -1],
+              rhs: -1,
+            },
+            [String(maxId)]: {
+              tag: ["quote", "lin"],
+              coeffs: ["list", 1, 0],
+              rhs: 100 + n,
+            },
+          },
+          sharedVars: { a: 0, b: 1 },
+        },
+      ]);
+      expect(hiSmt.tag).toBe("ok");
+      if (hiSmt.tag === "ok" && hiSmt.value.tag === "obj") {
+        expect(objGet(hiSmt.value, "status")).toEqual(vStr("unsat"));
+        expect(objGet(hiSmt.value, "certId")?.tag).toBe("str");
+      }
+      expect(
+        k.eval([
+          "prove",
+          {
+            kind: ["quote", "smt"],
+            domain: ["quote", "int"],
+            cnf: ["quote", [[1]]],
+            atoms: {
+              "01": {
+                tag: ["quote", "lin"],
+                coeffs: ["list", 1],
+                rhs: n,
+              },
+            },
+          },
+        ]).tag
+      ).toBe("err");
+      const directOverflow = solveSmt({
+        atoms: new Map([
+          [1, makeEqAtom(ftApp("$var:a", []), ftApp("$var:b", []))],
+          [2, makeIntLinAtom([rat(1n), rat(-1n)], rat(-1n))],
+          [maxId, makeIntLinAtom([rat(1n), rat(0n)], rat(100n))],
+        ]),
+        cnf: [
+          [{ pos: true, v: 1 }],
+          [{ pos: true, v: 2 }],
+          [{ pos: true, v: maxId }],
+        ],
+        domain: "int",
+        sharedVars: new Map([
+          ["a", 0],
+          ["b", 1],
+        ]),
+      });
+      expect(directOverflow.status).toBe("unknown");
     },
     { arbitrary: { runs: 15 } }
   );

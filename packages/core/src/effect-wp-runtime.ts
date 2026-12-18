@@ -5,7 +5,6 @@
  */
 import { blocked, err, type Outcome, ok, outOfFuel, wait } from "./effect.ts";
 import type {
-  HoleObligation,
   WpCmpOp,
   WpDomain,
   WpExpr,
@@ -16,60 +15,10 @@ import type {
   WpStmt,
 } from "./effect-wp-ir.ts";
 import { RAT_ZERO, type Rational, ratAdd, ratCmp, ratMul } from "./rational.ts";
-import { objGet, type Val, vArr, vObj, vRat, vStr } from "./value.ts";
+import { objGet, type Val } from "./value.ts";
 
-/** Replaces every `specHole` matching `holeId` with `impl` via `seq` binding. */
-export const fillWpHole = (
-  stmt: WpStmt,
-  holeId: string,
-  impl: WpStmt
-): WpStmt => {
-  switch (stmt.tag) {
-    case "ret":
-    case "raise":
-    case "steer":
-      return stmt;
-    case "let":
-    case "get":
-    case "put":
-    case "recCall":
-      return { ...stmt, body: fillWpHole(stmt.body, holeId, impl) };
-    case "assuming":
-      return {
-        ...stmt,
-        body: fillWpHole(stmt.body, holeId, impl),
-        cont: fillWpHole(stmt.cont, holeId, impl),
-      };
-    case "seq":
-      return {
-        ...stmt,
-        first: fillWpHole(stmt.first, holeId, impl),
-        cont: fillWpHole(stmt.cont, holeId, impl),
-      };
-    case "if":
-      return {
-        ...stmt,
-        thenBranch: fillWpHole(stmt.thenBranch, holeId, impl),
-        elseBranch: fillWpHole(stmt.elseBranch, holeId, impl),
-      };
-    case "catch":
-      return {
-        ...stmt,
-        body: fillWpHole(stmt.body, holeId, impl),
-        handler: fillWpHole(stmt.handler, holeId, impl),
-      };
-    case "specHole": {
-      const nextBody = fillWpHole(stmt.body, holeId, impl);
-      return stmt.id === holeId
-        ? { tag: "seq", first: impl, bind: stmt.bind, cont: nextBody }
-        : { ...stmt, body: nextBody };
-    }
-    default: {
-      const _exhaustive: never = stmt;
-      return _exhaustive;
-    }
-  }
-};
+export { fillWpHole } from "./effect-wp-ir.ts";
+export { holeObligationsToVal, ratRecordToVal } from "./effect-wp-scope.ts";
 
 const evalWpExpr = (
   e: WpExpr,
@@ -465,14 +414,60 @@ const parseWpStmtVal = (v: Val | undefined): Outcome<WpStmt, string> => {
   }
 };
 
+const WP_SPEC_KEYS = new Set([
+  "domain",
+  "inputVar",
+  "kind",
+  "mode",
+  "post",
+  "pre",
+  "program",
+  "ranking",
+  "stateVars",
+]);
+const WP_REFINE_KEYS = new Set([
+  "domain",
+  "equivalence",
+  "kind",
+  "mode",
+  "pre",
+  "progA",
+  "progB",
+  "stateVars",
+]);
+
+const checkSpecObjKeys = (
+  spec: Val,
+  allowed: ReadonlySet<string>,
+  ctx: string
+): Outcome<true, string> => {
+  if (spec.tag !== "obj") {
+    return err(`${ctx}: expected object specification`);
+  }
+  for (const [k] of spec.fields) {
+    if (!allowed.has(k)) {
+      return err(`${ctx}: unknown specification field "${k}"`);
+    }
+  }
+  return ok(true);
+};
+
 export const parseWpSpecVal = (spec: Val): Outcome<WpSpec, string> => {
+  const keysOk = checkSpecObjKeys(spec, WP_SPEC_KEYS, "prove wp");
+  if (keysOk.tag !== "ok") {
+    return keysOk;
+  }
+  const postRaw = objGet(spec, "post");
+  if (postRaw === undefined) {
+    return err("prove wp: post is required");
+  }
   const domain = parseDomain(objGet(spec, "domain"), "prove wp");
   const stateVars = parseStrArr(
     objGet(spec, "stateVars"),
     "prove wp.stateVars"
   );
   const pre = parseWpIneqArr(objGet(spec, "pre"), "prove wp.pre");
-  const post = parseWpIneqArr(objGet(spec, "post"), "prove wp.post");
+  const post = parseWpIneqArr(postRaw, "prove wp.post");
   const prog = parseWpStmtVal(objGet(spec, "program"));
   if (domain.tag !== "ok") {
     return domain;
@@ -519,6 +514,10 @@ export const parseWpSpecVal = (spec: Val): Outcome<WpSpec, string> => {
 };
 
 export const parseWpRefineVal = (spec: Val): Outcome<WpRefineSpec, string> => {
+  const keysOk = checkSpecObjKeys(spec, WP_REFINE_KEYS, "prove refine");
+  if (keysOk.tag !== "ok") {
+    return keysOk;
+  }
   const domain = parseDomain(objGet(spec, "domain"), "prove refine");
   const stateVars = parseStrArr(
     objGet(spec, "stateVars"),
@@ -564,32 +563,3 @@ export const parseWpRefineVal = (spec: Val): Outcome<WpRefineSpec, string> => {
     ...(modeVal?.tag === "str" ? { mode: modeVal.value as WpMode } : {}),
   });
 };
-
-export const ratRecordToVal = (rec: Readonly<Record<string, Rational>>): Val =>
-  vObj(Object.entries(rec).map(([k, r]) => [k, vRat(r)]));
-
-const exprToVal = (e: WpExpr): Val =>
-  vObj([
-    ["const", vRat(e.const ?? RAT_ZERO)],
-    ["terms", ratRecordToVal(e.terms ?? {})],
-  ]);
-
-const ineqToVal = (iq: WpIneq): Val =>
-  vObj([
-    ["lhs", exprToVal(iq.lhs)],
-    ["op", vStr(iq.op)],
-    ["rhs", exprToVal(iq.rhs)],
-  ]);
-
-export const holeObligationsToVal = (holes: readonly HoleObligation[]): Val =>
-  vArr(
-    holes.map((h) =>
-      vObj([
-        ["id", vStr(h.id)],
-        ["modifies", vArr((h.modifies ?? []).map(vStr))],
-        ["forwardAssumptions", vArr(h.forwardAssumptions.map(ineqToVal))],
-        ["requiredPre", vArr(h.requiredPre.map(ineqToVal))],
-        ["promisedPost", vArr(h.promisedPost.map(ineqToVal))],
-      ])
-    )
-  );

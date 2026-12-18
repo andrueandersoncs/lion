@@ -4,7 +4,7 @@
  * using total canonical structural outcome equality (cycle-safe, BigInt/NaN-safe,
  * and collision-free across `Val`, objects, arrays, and primitives).
  */
-import { keyCmp, type Val, valKey } from "./value.ts";
+import { canonFields, keyCmp, type Val, valKey } from "./value.ts";
 
 const bigGcd = (a: bigint, b: bigint): bigint => {
   let x = a < 0n ? -a : a;
@@ -29,9 +29,17 @@ const denseEvery = (
   return true;
 };
 
-const isCanonVal = (x: unknown, seen = new Set<unknown>()): x is Val => {
+const isCanonVal = (
+  x: unknown,
+  seen = new Set<unknown>(),
+  memo = new Map<object, boolean>()
+): x is Val => {
   if (typeof x !== "object" || x === null || Array.isArray(x)) {
     return false;
+  }
+  const cached = memo.get(x);
+  if (cached !== undefined) {
+    return cached;
   }
   if (seen.has(x)) {
     return false;
@@ -71,7 +79,7 @@ const isCanonVal = (x: unknown, seen = new Set<unknown>()): x is Val => {
       valid =
         keys.length === 2 &&
         Array.isArray(o.items) &&
-        denseEvery(o.items, (item) => isCanonVal(item, seen));
+        denseEvery(o.items, (item) => isCanonVal(item, seen, memo));
       break;
     case "obj":
       valid =
@@ -85,7 +93,7 @@ const isCanonVal = (x: unknown, seen = new Set<unknown>()): x is Val => {
             0 in f &&
             1 in f &&
             typeof f[0] === "string" &&
-            isCanonVal(f[1], seen)
+            isCanonVal(f[1], seen, memo)
         );
       break;
     case "adt":
@@ -93,7 +101,7 @@ const isCanonVal = (x: unknown, seen = new Set<unknown>()): x is Val => {
         keys.length === 3 &&
         typeof o.ctor === "string" &&
         Array.isArray(o.args) &&
-        denseEvery(o.args, (arg) => isCanonVal(arg, seen));
+        denseEvery(o.args, (arg) => isCanonVal(arg, seen, memo));
       break;
     case "hole":
       valid = keys.length === 2 && typeof o.label === "string";
@@ -122,12 +130,51 @@ const isCanonVal = (x: unknown, seen = new Set<unknown>()): x is Val => {
       break;
   }
   seen.delete(x);
+  if (valid) {
+    memo.set(x, true);
+  }
   return valid;
 };
 
+const memoValKey = (
+  v: Val,
+  memo: Map<object, string>,
+  interns: KeyInterns
+): string => {
+  const cached = memo.get(v);
+  if (cached !== undefined) {
+    return cached;
+  }
+  let raw: string;
+  switch (v.tag) {
+    case "arr":
+      raw = `[${v.items.map((item) => memoValKey(item, memo, interns)).join(",")}]`;
+      break;
+    case "obj":
+      raw = `{${canonFields(v.fields)
+        .map(
+          ([fk, fv]) => `${JSON.stringify(fk)}:${memoValKey(fv, memo, interns)}`
+        )
+        .join(",")}}`;
+      break;
+    case "adt":
+      raw = `adt:${JSON.stringify(v.ctor)}(${v.args.map((a) => memoValKey(a, memo, interns)).join(",")})`;
+      break;
+    default:
+      raw = valKey(v);
+      break;
+  }
+  const k = compactKey(raw, interns);
+  memo.set(v, k);
+  return k;
+};
+
 interface KeyInterns {
+  readonly canonMemo: Map<object, boolean>;
   readonly fns: Map<object, number>;
+  readonly keys: Map<string, number>;
   readonly symbols: Map<symbol, number>;
+  readonly valKeyMemo: Map<object, string>;
 }
 
 const internId = <K>(map: Map<K, number>, key: K): number => {
@@ -139,6 +186,9 @@ const internId = <K>(map: Map<K, number>, key: K): number => {
   map.set(key, id);
   return id;
 };
+
+const compactKey = (raw: string, interns: KeyInterns): string =>
+  raw.length <= 64 ? raw : `#${internId(interns.keys, raw)}`;
 
 const structuralKeyInner = (
   o: unknown,
@@ -192,8 +242,11 @@ const structuralKeyInner = (
   if (memo !== undefined) {
     return { hasCycle: false, key: memo };
   }
-  if (isCanonVal(obj)) {
-    const key = `v:${valKey(obj)}`;
+  if (isCanonVal(obj, new Set(), interns.canonMemo)) {
+    const key = compactKey(
+      `v:${memoValKey(obj, interns.valKeyMemo, interns)}`,
+      interns
+    );
     acyclicMemo.set(obj, key);
     return { hasCycle: false, key };
   }
@@ -205,6 +258,21 @@ const structuralKeyInner = (
     return {
       hasCycle: false,
       key: `re:${JSON.stringify(obj.source)}/${obj.flags}`,
+    };
+  }
+  if (obj instanceof ArrayBuffer) {
+    return {
+      hasCycle: false,
+      key: `buf:ArrayBuffer:${Array.from(new Uint8Array(obj)).join(",")}`,
+    };
+  }
+  if (
+    typeof SharedArrayBuffer !== "undefined" &&
+    obj instanceof SharedArrayBuffer
+  ) {
+    return {
+      hasCycle: false,
+      key: `buf:SharedArrayBuffer:${Array.from(new Uint8Array(obj)).join(",")}`,
     };
   }
   if (ArrayBuffer.isView(obj)) {
@@ -265,10 +333,11 @@ const structuralKeyInner = (
   } finally {
     ancestors.delete(obj);
   }
+  const finalKey = hasCycle ? key : compactKey(key, interns);
   if (!hasCycle) {
-    acyclicMemo.set(obj, key);
+    acyclicMemo.set(obj, finalKey);
   }
-  return { hasCycle, key };
+  return { hasCycle, key: finalKey };
 };
 
 const outcomeKey = (o: unknown, interns: KeyInterns): string =>
@@ -307,7 +376,13 @@ export const findDistinguishingProbe = <P, O>(
   probes: readonly P[],
   observations: readonly Observation<P, O>[]
 ): DisambiguationResult<P, O> => {
-  const interns: KeyInterns = { fns: new Map(), symbols: new Map() };
+  const interns: KeyInterns = {
+    canonMemo: new Map(),
+    fns: new Map(),
+    keys: new Map(),
+    symbols: new Map(),
+    valKeyMemo: new Map(),
+  };
   const consistent = hypotheses.filter((h) =>
     observations.every(
       (obs) =>

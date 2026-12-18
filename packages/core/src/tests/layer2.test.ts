@@ -742,6 +742,113 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         "err"
       );
       expect(tombDb.baseFacts.size).toBe(2);
+
+      // Round-4 Risk 5: cancelling weight to 0n and retractFact evict entries from atomTable
+      expect(tombDb.assertFact("t", [vRat(rat(BigInt(n)))], 1n).tag).toBe("ok");
+      expect(
+        tombDb
+          .evaluateWFS()
+          .atomsByKey.has(atomKey("t", [vRat(rat(BigInt(n)))]))
+      ).toBe(false);
+      tombDb.retractFact("t", [vRat(rat(BigInt(n + 1)))]);
+      expect(tombDb.evaluateWFS().atomsByKey.size).toBe(0);
+
+      // Round-4 Blocker 1: congruent Skolem reuse records EGD causal premises so verifyWfsWorld passes!
+      const congSkDb = new DatalogEngine();
+      const v1 = vRat(rat(BigInt(n)));
+      const v2 = vRat(rat(BigInt(n + 1)));
+      congSkDb.assertFact("seed", [v1]);
+      congSkDb.assertFact("seed", [v2]);
+      congSkDb.addRule({
+        id: "mk",
+        existsVars: ["u"],
+        head: {
+          rel: "has",
+          args: [
+            { tag: "var", name: "x" },
+            { tag: "var", name: "u" },
+          ],
+        },
+        body: [
+          {
+            tag: "pos",
+            goal: { rel: "seed", args: [{ tag: "var", name: "x" }] },
+          },
+        ],
+      });
+      congSkDb.addRule({
+        id: "egd1",
+        egdEq: [
+          { tag: "var", name: "u" },
+          { tag: "var", name: "v" },
+        ],
+        body: [
+          {
+            tag: "pos",
+            goal: {
+              rel: "has",
+              args: [
+                { tag: "val", value: v1 },
+                { tag: "var", name: "u" },
+              ],
+            },
+          },
+          {
+            tag: "pos",
+            goal: {
+              rel: "has",
+              args: [
+                { tag: "val", value: v2 },
+                { tag: "var", name: "v" },
+              ],
+            },
+          },
+        ],
+      });
+      congSkDb.addRule({
+        id: "r1",
+        existsVars: ["z"],
+        head: {
+          rel: "p",
+          args: [
+            { tag: "var", name: "u" },
+            { tag: "var", name: "z" },
+          ],
+        },
+        body: [
+          {
+            tag: "pos",
+            goal: {
+              rel: "has",
+              args: [
+                { tag: "var", name: "x" },
+                { tag: "var", name: "u" },
+              ],
+            },
+          },
+        ],
+      });
+      const congSkSnap = congSkDb.evaluateWFS();
+      expect(congSkSnap.converged).toBe(true);
+      expect(congSkSnap.inconsistent).toBe(false);
+      const congCert = congSkDb.emitWfsCert("seed", [v1], congSkSnap);
+      expect(congCert).toBeDefined();
+      if (congCert !== undefined) {
+        expect(
+          verifyWfsWorld(
+            congSkDb.rules,
+            congSkDb.schemas,
+            new Set([atomKey("seed", [v1]), atomKey("seed", [v2])]),
+            congSkDb.valToTerm,
+            {
+              baseFacts: congCert.baseFacts,
+              groundRules: congCert.groundRules,
+              universe: congCert.universe,
+            },
+            congSkSnap
+          )
+        ).toBe(true);
+      }
     },
     { arbitrary: { runs: 20 } }
   );

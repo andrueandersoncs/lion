@@ -409,3 +409,56 @@ export const dischargeVcs = (
     ? { status: "ok", cert: accCert, claim: accClaim }
     : { status: "unknown", reason: "De Bruijn combineAnd verification failed" };
 };
+
+/** Replaces every `specHole` matching `holeId` with `impl` via `seq` binding. */
+export const fillWpHole = (
+  stmt: WpStmt,
+  holeId: string,
+  impl: WpStmt
+): WpStmt => {
+  switch (stmt.tag) {
+    case "ret":
+    case "raise":
+    case "steer":
+      return stmt;
+    case "let":
+    case "get":
+    case "put":
+    case "recCall":
+      return { ...stmt, body: fillWpHole(stmt.body, holeId, impl) };
+    case "assuming":
+      return {
+        ...stmt,
+        body: fillWpHole(stmt.body, holeId, impl),
+        cont: fillWpHole(stmt.cont, holeId, impl),
+      };
+    case "seq":
+      return {
+        ...stmt,
+        first: fillWpHole(stmt.first, holeId, impl),
+        cont: fillWpHole(stmt.cont, holeId, impl),
+      };
+    case "if":
+      return {
+        ...stmt,
+        thenBranch: fillWpHole(stmt.thenBranch, holeId, impl),
+        elseBranch: fillWpHole(stmt.elseBranch, holeId, impl),
+      };
+    case "catch":
+      return {
+        ...stmt,
+        body: fillWpHole(stmt.body, holeId, impl),
+        handler: fillWpHole(stmt.handler, holeId, impl),
+      };
+    case "specHole": {
+      const nextBody = fillWpHole(stmt.body, holeId, impl);
+      return stmt.id === holeId
+        ? { tag: "seq", first: impl, bind: stmt.bind, cont: nextBody }
+        : { ...stmt, body: nextBody };
+    }
+    default: {
+      const _exhaustive: never = stmt;
+      return _exhaustive;
+    }
+  }
+};

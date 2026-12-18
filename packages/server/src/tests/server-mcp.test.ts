@@ -641,6 +641,66 @@ describe("HTTP + SSE + Streamable MCP Lion server", () => {
         });
         expect(prefA.distributedStore.prefix).toBe("app/scopes/tenant-a/");
         expect(prefB.distributedStore.prefix).toBe("app/scopes/tenant-b/");
+
+        // Round-4 Blocker 3: tenant-b MUST NOT hijack/overwrite tenant-a's GC root pin by name!
+        const hostB = createSessionDisHost(
+          await LionRuntimeSession.create({
+            distributedStore: openDistributedStore(new MemoryObjectStore()),
+            scopeDomain: "tenant-b",
+          })
+        );
+        const pinA = await dispatchDisHttpRequest(
+          disCtx,
+          hostA,
+          "POST",
+          new URL("http://127.0.0.1/v1/dis/gc-roots"),
+          () =>
+            Promise.resolve({
+              action: "pin",
+              name: "critical-backup",
+              ref: "main",
+            })
+        );
+        expect(pinA?.status).toBe(200);
+        const hijackB = await dispatchDisHttpRequest(
+          disCtx,
+          hostB,
+          "POST",
+          new URL("http://127.0.0.1/v1/dis/gc-roots"),
+          () =>
+            Promise.resolve({
+              action: "pin",
+              commitId: foreignCommit.commitId,
+              name: "critical-backup",
+            })
+        );
+        expect(hijackB?.status).toBe(403);
+        const listPinsA = await dispatchDisHttpRequest(
+          disCtx,
+          hostA,
+          "POST",
+          new URL("http://127.0.0.1/v1/dis/gc-roots"),
+          () => Promise.resolve({ action: "list" })
+        );
+        expect(
+          (listPinsA?.body as { readonly roots: readonly { name: string }[] })
+            .roots
+        ).toHaveLength(1);
+
+        // Round-4 Blocker 4: session.inspect(..., includeDis=true) MUST filter out foreign tenant branches!
+        const inspectedA = (await sessionA.inspect(
+          "main",
+          undefined,
+          true
+        )) as {
+          readonly distributed?: {
+            readonly branches: Readonly<Record<string, unknown>>;
+          };
+        };
+        expect(inspectedA.distributed?.branches).toBeDefined();
+        expect(
+          Object.keys(inspectedA.distributed?.branches ?? {})
+        ).not.toContain("tenant-b-branch");
       }),
     { arbitrary: { runs: 5 } }
   );

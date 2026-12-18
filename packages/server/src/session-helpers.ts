@@ -336,3 +336,15 @@ export const applyMonotonicDeltaToDb = (
   }
   return { addedFacts, addedRelations };
 };
+
+export const listSessionBranches = (
+  branchMap: ReadonlyMap<string, BranchRuntimeState>
+): Record<string, unknown> => ({
+  branches: [...branchMap.values()]
+    .sort((a, b) => keyCmp(a.name, b.name))
+    .map((b) => ({
+      headCommitId: b.headCommitId,
+      name: b.name,
+      revision: b.revision,
+    })),
+});

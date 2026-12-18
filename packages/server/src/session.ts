@@ -46,6 +46,7 @@ import {
   extractMonotonicDeltaFromDb,
   extractWatchAnswerMap,
   forbiddenWriteError,
+  listSessionBranches,
   type MonotonicDeltaPayload,
   outcomeToApiError,
   READ_ONLY_CAPS,
@@ -70,6 +71,7 @@ import {
 } from "./session-ops.ts";
 import {
   assertStoreGcScope,
+  assertStoreHistoryScope,
   assertStoreRefScope,
   assertWithinFactBudget,
   loadCommitReceipt,
@@ -465,6 +467,9 @@ export class LionRuntimeSession {
       includeDis,
       ...(relationFilter === undefined ? {} : { relationFilter }),
       revision: branch.revision,
+      ...(this.scopeDomain === undefined
+        ? {}
+        : { scopeDomain: this.scopeDomain }),
     });
   }
 
@@ -539,7 +544,7 @@ export class LionRuntimeSession {
   }
 
   async audit(ref = "main", deep = false): Promise<CommitAuditReport> {
-    await assertStoreRefScope(this.distributedStore, this.scopeDomain, ref);
+    await assertStoreHistoryScope(this.distributedStore, this.scopeDomain, ref);
     return this.distributedStore.audit(ref, { deep });
   }
 
@@ -580,15 +585,7 @@ export class LionRuntimeSession {
 
   manageBranch(args: SessionBranchArgs): Promise<Record<string, unknown>> {
     if (args.action === "list") {
-      return Promise.resolve({
-        branches: [...this.branchMap.values()]
-          .sort((a, b) => keyCmp(a.name, b.name))
-          .map((b) => ({
-            headCommitId: b.headCommitId,
-            name: b.name,
-            revision: b.revision,
-          })),
-      });
+      return Promise.resolve(listSessionBranches(this.branchMap));
     }
     return this.enqueueWrite(() =>
       executeSessionManageBranch(this.opsContext(), args)

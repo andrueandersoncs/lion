@@ -19,6 +19,9 @@ export interface ScopedCommitLike {
 }
 
 export interface ScopedStoreLike {
+  readonly gcRoots?: {
+    readonly list: () => Promise<readonly { readonly commitId: string }[]>;
+  };
   readonly getBranchHead: (
     branch: string
   ) => Promise<{ readonly headCommitId: string | null } | undefined>;
@@ -28,6 +31,7 @@ export interface ScopedStoreLike {
   readonly listBranches: () => Promise<
     readonly { readonly branch: string; readonly headCommitId: string | null }[]
   >;
+  readonly log?: (ref: string) => Promise<readonly ScopedCommitLike[]>;
   readonly resolveRef: (ref: string) => Promise<string | undefined>;
 }
 
@@ -208,6 +212,28 @@ export const assertStoreRefScope = async (
   }
 };
 
+export const assertStoreHistoryScope = async (
+  store: Pick<
+    ScopedStoreLike,
+    "getBranchHead" | "getCommit" | "log" | "resolveRef"
+  >,
+  scopeDomain: string | undefined,
+  refName: string
+): Promise<void> => {
+  if (scopeDomain === undefined) {
+    return;
+  }
+  await assertStoreRefScope(store, scopeDomain, refName);
+  if (store.log !== undefined) {
+    const cid = await store.resolveRef(refName);
+    if (cid !== undefined) {
+      for (const c of await store.log(cid)) {
+        assertCommitScopeDomain(scopeDomain, c);
+      }
+    }
+  }
+};
+
 export const assertStoreGcScope = async (
   store: ScopedStoreLike,
   scopeDomain: string | undefined,
@@ -224,6 +250,14 @@ export const assertStoreGcScope = async (
       assertCommitScopeDomain(
         scopeDomain,
         await store.getCommit(b.headCommitId)
+      );
+    }
+  }
+  if (store.gcRoots !== undefined) {
+    for (const root of await store.gcRoots.list()) {
+      assertCommitScopeDomain(
+        scopeDomain,
+        await store.getCommit(root.commitId)
       );
     }
   }

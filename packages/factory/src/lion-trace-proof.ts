@@ -117,8 +117,31 @@ const parseTaskState = (v: unknown): ConcreteTaskState | null => {
   return v as unknown as ConcreteTaskState;
 };
 
+const hasAllowedKeys = (
+  v: unknown,
+  allowed: ReadonlySet<string>
+): v is Record<string, unknown> =>
+  isRecord(v) && Object.keys(v).every((k) => allowed.has(k));
+
+const ALLOWED_STAGE_ROUTES_KEYS = new Set([
+  "answered",
+  "changes_requested",
+  "failure",
+  "revise",
+  "success",
+]);
+const ALLOWED_STAGE_POLICY_KEYS = new Set([
+  "gateName",
+  "requiresGate",
+  "requiresReview",
+  "routes",
+  "stage",
+  "worker",
+]);
+const ALLOWED_POLICY_SPEC_KEYS = new Set(["maxRetries", "policies"]);
+
 const isValidStageRoutes = (routes: unknown): routes is StageRoutes =>
-  isRecord(routes) &&
+  hasAllowedKeys(routes, ALLOWED_STAGE_ROUTES_KEYS) &&
   typeof routes.success === "string" &&
   routes.success.length > 0 &&
   typeof routes.failure === "string" &&
@@ -144,17 +167,9 @@ const denseEvery = <T>(
   return true;
 };
 
-const isDenseArray = (arr: unknown): arr is readonly unknown[] => {
-  if (!Array.isArray(arr)) {
-    return false;
-  }
-  for (let i = 0; i < arr.length; i += 1) {
-    if (!(i in arr)) {
-      return false;
-    }
-  }
-  return true;
-};
+const isAny = (_: unknown): _ is unknown => true;
+const isDenseArray = (arr: unknown): arr is readonly unknown[] =>
+  denseEvery(arr, isAny);
 
 const ALLOWED_PROOF_KEYS = new Set([
   "cert",
@@ -169,7 +184,7 @@ const ALLOWED_SPEC_KEYS = new Set(["policy", "trace"]);
 const ALLOWED_CERT_KEYS = new Set(["inv", "tag"]);
 
 const isValidStagePolicy = (entry: unknown): entry is TraceStagePolicy =>
-  isRecord(entry) &&
+  hasAllowedKeys(entry, ALLOWED_STAGE_POLICY_KEYS) &&
   typeof entry.stage === "string" &&
   entry.stage.length > 0 &&
   (entry.gateName === null || typeof entry.gateName === "string") &&
@@ -181,7 +196,7 @@ const isValidPolicySpec = (
   policy: unknown,
   revision: string
 ): policy is TracePolicySpec =>
-  isRecord(policy) &&
+  hasAllowedKeys(policy, ALLOWED_POLICY_SPEC_KEYS) &&
   typeof policy.maxRetries === "number" &&
   Number.isSafeInteger(policy.maxRetries) &&
   policy.maxRetries > 0 &&
@@ -470,7 +485,11 @@ export const buildTraceProof = (params: {
 }): TraceProofCertificate | null => {
   if (
     params.policy === undefined ||
+    !isDenseArray(params.concrete) ||
     params.concrete.length < 2 ||
+    !isRecord(params.concrete[0]) ||
+    !Object.keys(params.concrete[0]).every((k) => k === "state") ||
+    params.concrete[0].action !== undefined ||
     params.matchedActions.length !== params.concrete.length - 1
   ) {
     return null;
@@ -511,12 +530,7 @@ export const buildTraceProof = (params: {
 /** Independently replays a `TraceProofCertificate` through non-tautological safety evaluation and `@lionlang/core`'s `verifyProof`. */
 export const verifyTraceProof = (proof: unknown): boolean => {
   try {
-    if (
-      !(
-        isRecord(proof) &&
-        Object.keys(proof).every((k) => ALLOWED_PROOF_KEYS.has(k))
-      )
-    ) {
+    if (!hasAllowedKeys(proof, ALLOWED_PROOF_KEYS)) {
       return false;
     }
     const p = proof as Partial<TraceProofCertificate>;
@@ -525,15 +539,13 @@ export const verifyTraceProof = (proof: unknown): boolean => {
       typeof p.revision !== "string" ||
       !denseEvery(p.matchedActions, isString) ||
       !denseEvery(p.stateDigests, isString) ||
-      !isRecord(p.spec) ||
-      !Object.keys(p.spec).every((k) => ALLOWED_SPEC_KEYS.has(k)) ||
+      !hasAllowedKeys(p.spec, ALLOWED_SPEC_KEYS) ||
       p.spec.policy === undefined ||
       !isDenseArray(p.spec.trace) ||
       p.spec.trace.length !== 2 ||
       p.spec.trace[0] !== "quote" ||
       !isDenseArray(p.spec.trace[1]) ||
-      !isRecord(p.cert) ||
-      !Object.keys(p.cert).every((k) => ALLOWED_CERT_KEYS.has(k)) ||
+      !hasAllowedKeys(p.cert, ALLOWED_CERT_KEYS) ||
       p.cert.tag !== "inv" ||
       !denseEvery(p.cert.inv, isString)
     ) {

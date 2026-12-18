@@ -111,6 +111,18 @@ export const solveSmt = (problem: SmtProblem, maxRounds = 128): SmtResult => {
   // x_i = x_j <=> (x_i - x_j <= 0) /\ (x_j - x_i <= 0)
   const sharedEntries = [...(problem.sharedVars?.entries() ?? [])];
   if (sharedEntries.length >= 2) {
+    const bridgeVarsNeeded =
+      ((sharedEntries.length * (sharedEntries.length - 1)) / 2) * 3;
+    if (
+      !Number.isSafeInteger(nextAuxVar) ||
+      nextAuxVar + bridgeVarsNeeded > Number.MAX_SAFE_INTEGER
+    ) {
+      return {
+        status: "unknown",
+        reason:
+          "SMT variable IDs exceed safe integer range for Nelson-Oppen bridge",
+      };
+    }
     for (let a = 0; a < sharedEntries.length; a++) {
       for (let b = a + 1; b < sharedEntries.length; b++) {
         const [na, ia] = sharedEntries[a] as [string, number];

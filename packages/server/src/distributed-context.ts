@@ -18,6 +18,7 @@ import {
 import {
   assertCommitScopeDomain,
   assertStoreGcScope,
+  assertStoreHistoryScope,
   assertStoreRefScope,
 } from "./session-scope.ts";
 
@@ -228,7 +229,13 @@ export const filterScopedGcRoots = async (
   return out;
 };
 
-export const assertDisGcRootUnpinScope = async (
+export const assertDisHistoryScope = (
+  ctx: DisHttpContext,
+  scopeDomain: string | undefined,
+  refName: string
+): Promise<void> => assertStoreHistoryScope(ctx.store, scopeDomain, refName);
+
+export const assertDisGcRootNameScope = async (
   ctx: DisHttpContext,
   scopeDomain: string | undefined,
   name: string

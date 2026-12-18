@@ -16,8 +16,9 @@ import {
 import {
   assertDisCommitScope,
   assertDisCommitsScope,
-  assertDisGcRootUnpinScope,
+  assertDisGcRootNameScope,
   assertDisGcScope,
+  assertDisHistoryScope,
   assertDisRefScope,
   buildWalkBundle,
   createSessionDisHost,
@@ -105,6 +106,7 @@ const handleDisGcAction = async (
         status: 404,
       };
     }
+    await assertDisGcRootNameScope(ctx, host.scopeDomain, name);
     await assertDisCommitScope(ctx, host.scopeDomain, resolved);
     const reason = asString(body.reason);
     const root = await ctx.gcRoots.pin(
@@ -123,7 +125,7 @@ const handleDisGcAction = async (
         status: 400,
       };
     }
-    await assertDisGcRootUnpinScope(ctx, host.scopeDomain, name);
+    await assertDisGcRootNameScope(ctx, host.scopeDomain, name);
     await ctx.gcRoots.unpin(name);
     return { body: { unpinned: name }, status: 200 };
   }
@@ -229,7 +231,7 @@ const handleDisGet = async (
   }
   if (pathname === "/v1/dis/audit") {
     const ref = url.searchParams.get("ref") ?? "main";
-    await assertDisRefScope(ctx, host.scopeDomain, ref);
+    await assertDisHistoryScope(ctx, host.scopeDomain, ref);
     const deep = url.searchParams.get("deep") === "true";
     const report = await ctx.store.audit(ref, { deep });
     return { body: { report }, status: 200 };
