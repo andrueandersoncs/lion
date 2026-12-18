@@ -166,6 +166,7 @@ const SPECIAL_FORM_DESCRIPTIONS: Readonly<
   hole: ["typed hole", "incomplete slot"],
   if: ["branch", "cond → then / else"],
   let: ["local bindings", "bindings → body"],
+  letrec: ["mutual recursion", "fns → body"],
   match: ["pattern dispatch", "value → branch"],
   or: ["short-circuit or", "any true → bool"],
   perform: ["perform effect", "op + arg"],

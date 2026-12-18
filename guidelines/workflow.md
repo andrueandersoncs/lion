@@ -89,6 +89,7 @@ bun .lion/proofs/kernel-v2/phase2.mjs                  # replay Phase 2 Temporal
 bun .lion/proofs/kernel-v2/phase3.mjs                  # replay Phase 3 Canonical Data, Chase/EUF & Checkers
 bun .lion/proofs/kernel-v2/phase4.mjs                  # replay Phase 4 Storage Algebras & Disambiguation
 bun .lion/proofs/kernel-v2/effect-wp.mjs               # replay Phase 5 Effect WP, Recursion & Holes (36 modules)
+bun .lion/proofs/kernel-v2/phase6.mjs                  # replay Phase 6 Checker Soundness, Extended Core & 7 Bridges (46 modules)
 bunx vitest run packages/<pkg>/src/.../file.test.ts    # single test file from root
 turbo test --filter=@lionlang/<pkg>                    # package tests (or typecheck / build / dev)
 ```

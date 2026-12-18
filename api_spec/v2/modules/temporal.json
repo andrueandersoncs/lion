@@ -4,6 +4,7 @@
   "description": "TLA+ state machine engine: non-vacuous serial safety, symbolic induction, WF/SF Tarjan SCC liveness, stuttering refinement, safety-only symmetry, and active disambiguation.",
   "symbols": [
     { "name": "checkSafety", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Checks non-vacuous serial safety invariants over a finite transition system, emitting a verified invariant cert or shortest counterexample trace." },
+    { "name": "checkKInduction", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Checks k-induction safety (k >= 1) over a finite serial transition system, emitting a verified De Bruijn kInd certificate or counterexample trace." },
     { "name": "checkSymbolicSafety", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Checks symbolic inductive safety over unbounded integer state machines via LIA." },
     { "name": "checkFairLiveness", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Checks weak-fairness (WF) and strong-fairness (SF) liveness via Tarjan SCC decomposition and ranking certificates." },
     { "name": "checkRefinement", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Checks stuttering refinement between a concrete and abstract finite transition system." },

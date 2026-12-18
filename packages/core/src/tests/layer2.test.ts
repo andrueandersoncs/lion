@@ -454,4 +454,32 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
     },
     { arbitrary: { runs: 25 } }
   );
+
+  it.prop(
+    "solveLIA discharges unbounded GCD-infeasible equations (e.g. g*x - g*y = r) in O(1) via verified linSplit",
+    {
+      g: intRange(2, 9),
+      rem: intRange(1, 7),
+      k: intRange(-10, 10),
+    },
+    ({ g, rem, k }) => {
+      const r = rem % g === 0 ? 1 : rem % g;
+      const rhs = BigInt(k * g + r);
+      const bg = BigInt(g);
+      // g*x - g*y <= rhs AND -g*x + g*y <= -rhs (i.e. g*(x - y) = k*g + r with 0 < r < g)
+      const sys = [
+        { coeffs: [rat(bg), rat(-bg)], rhs: rat(rhs) },
+        { coeffs: [rat(-bg), rat(bg)], rhs: rat(-rhs) },
+      ];
+      const res = solveLIA(sys, 32);
+      expect(res.status).toBe("unsat");
+      if (res.status === "unsat") {
+        expect(res.cert.tag).toBe("linSplit");
+        expect(checkFarkasSplitCert(sys, res.cert, "int")).toBe(true);
+        // Must NEVER be accepted over real domain (x - y = (k*g+r)/g IS real-satisfiable!)
+        expect(checkFarkasSplitCert(sys, res.cert, "real")).toBe(false);
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
 });

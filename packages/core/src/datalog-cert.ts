@@ -2,12 +2,14 @@
  * Causal `why` explanations and indexed De Bruijn `WfsCert` emission for `DatalogEngine`.
  */
 import {
+  addAtomToPosIndex,
   atomKey,
   type DatalogRule,
   type DerivCert,
   type GroundAtom,
   type GroundRuleInstance,
   matchBody,
+  type PosIndex,
   resolveArg,
   type WfsCert,
   type WfsProofRecord,
@@ -136,6 +138,33 @@ export const materializeCongruenceBridges = (
     }
   }
   return changed;
+};
+
+/** Indexes any newly derived atoms into `posIndex` and pushes them into `nextDeltaByRel`. */
+export const syncIndexDelta = (
+  derived: ReadonlySet<string>,
+  atomsByKey: ReadonlyMap<string, GroundAtom>,
+  posIndex: PosIndex,
+  indexedKeys: Set<string>,
+  nextDeltaByRel: Map<string, GroundAtom[]>
+): void => {
+  for (const k of derived) {
+    if (indexedKeys.has(k)) {
+      continue;
+    }
+    const a = atomsByKey.get(k);
+    if (a === undefined) {
+      continue;
+    }
+    addAtomToPosIndex(posIndex, a);
+    indexedKeys.add(k);
+    let list = nextDeltaByRel.get(a.rel);
+    if (list === undefined) {
+      list = [];
+      nextDeltaByRel.set(a.rel, list);
+    }
+    list.push(a);
+  }
 };
 
 /** Projects query bindings, deduplicating EGD-congruent wildcard rows while keeping distinct bags. */

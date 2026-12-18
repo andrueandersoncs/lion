@@ -11,13 +11,16 @@ import {
   buildWhyExplanation,
   dedupQueryEnvs,
   materializeCongruenceBridges,
+  syncIndexDelta,
 } from "./datalog-cert.ts";
 import {
   atomKey,
+  createPosIndex,
   type DatalogRule,
   type GroundAtom,
   type GroundRuleInstance,
   matchBody,
+  matchRuleBody,
   type RelGoal,
   resolveArg,
   type WfsCert,
@@ -45,9 +48,29 @@ import {
   type Val,
   vSkolem,
 } from "./value.ts";
-import { type ZSet, zAdd, zSingle, zWeight, zZero } from "./zset.ts";
+import { type ZSet, zWeight } from "./zset.ts";
 
-export * from "./datalog-ir.ts";
+export {
+  atomKey,
+  type BodyGoal,
+  type DatalogRule,
+  type DerivCert,
+  type EgdPremises,
+  type GroundAtom,
+  type GroundRuleInstance,
+  type LogicArg,
+  type MatchBodyResult,
+  type MatchState,
+  makeDeferredFilter,
+  matchBody,
+  type RelGoal,
+  resolveArg,
+  type WfsCert,
+  type WfsProofRecord,
+  type WfsRoundSnapshot,
+  type WfsSnapshot,
+  type WhyExplanation,
+} from "./datalog-ir.ts";
 
 let nextEngineLineage = 1;
 let nextRuleUid = 1;
@@ -69,7 +92,7 @@ const lineageOf = (db: DatalogEngine): string => {
 
 export class DatalogEngine {
   readonly schemas = new Map<string, readonly Schema[]>();
-  baseFacts: ZSet<string> = zZero();
+  baseFacts: ZSet<string> = new Map<string, bigint>();
   private readonly atomTable = new Map<string, GroundAtom>();
   readonly rules: DatalogRule[] = [];
   private readonly ruleUids: (readonly [DatalogRule, number])[] = [];
@@ -98,7 +121,13 @@ export class DatalogEngine {
     }
     const k = atomKey(rel, args);
     this.atomTable.set(k, { rel, args });
-    this.baseFacts = zAdd(this.baseFacts, zSingle(k, weight));
+    const map = this.baseFacts as Map<string, bigint>;
+    const nextW = (map.get(k) ?? 0n) + weight;
+    if (nextW === 0n) {
+      map.delete(k);
+    } else {
+      map.set(k, nextW);
+    }
     this.version += 1;
     return ok(true);
   }
@@ -107,7 +136,7 @@ export class DatalogEngine {
     const k = atomKey(rel, args);
     const w = zWeight(this.baseFacts, k);
     if (w !== 0n) {
-      this.baseFacts = zAdd(this.baseFacts, zSingle(k, -w));
+      (this.baseFacts as Map<string, bigint>).delete(k);
       this.version += 1;
     }
   }
@@ -227,25 +256,36 @@ export class DatalogEngine {
     const hasNoNegation = this.rules.every((r) =>
       r.body.every((g) => g.tag !== "neg")
     );
+    const posIndex = createPosIndex();
+    const indexedKeys = new Set<string>();
+    syncIndexDelta(
+      derived,
+      atomsByKey,
+      posIndex,
+      indexedKeys,
+      new Map<string, GroundAtom[]>()
+    );
+    let prevDeltaByRel = new Map<string, GroundAtom[]>();
+    let prevCongEqCount = 0;
 
     for (let round = 0; round < maxRounds; round++) {
       let changed = false;
-      const posAtoms: GroundAtom[] = [];
-      for (const k of derived) {
-        const a = atomsByKey.get(k);
-        if (a !== undefined) {
-          posAtoms.push(a);
-        }
-      }
+      const nextDeltaByRel = new Map<string, GroundAtom[]>();
+      const deltaMap =
+        round > 0 && cong.eqs.length === 0 && prevCongEqCount === 0
+          ? prevDeltaByRel
+          : undefined;
+
       for (let ruleIdx = 0; ruleIdx < this.rules.length; ruleIdx++) {
         const rule = this.rules[ruleIdx] as DatalogRule;
-        const matchRes = matchBody(
+        const matchRes = matchRuleBody(
           rule.body,
-          posAtoms,
+          posIndex,
           negBlocked,
           cong,
           this.valToTerm,
-          { posKeys: [...egdPos], negKeys: [...egdNeg] }
+          { posKeys: [...egdPos], negKeys: [...egdNeg] },
+          deltaMap
         );
         if (matchRes.steering !== undefined) {
           return {
@@ -325,8 +365,10 @@ export class DatalogEngine {
             };
           }
           const hk = atomKey(rule.head.rel, headArgs);
-          if (!atomsByKey.has(hk)) {
-            atomsByKey.set(hk, { rel: rule.head.rel, args: headArgs });
+          let atom = atomsByKey.get(hk);
+          if (atom === undefined) {
+            atom = { rel: rule.head.rel, args: headArgs };
+            atomsByKey.set(hk, atom);
           }
           const gKey = `${rule.id}|${hk}|${m.posKeys.join(",")}|${m.negKeys.join(",")}`;
           if (!groundedByKey.has(gKey)) {
@@ -365,6 +407,16 @@ export class DatalogEngine {
       ) {
         changed = true;
       }
+      syncIndexDelta(
+        derived,
+        atomsByKey,
+        posIndex,
+        indexedKeys,
+        nextDeltaByRel
+      );
+
+      prevDeltaByRel = nextDeltaByRel;
+      prevCongEqCount = cong.eqs.length;
 
       if (!changed) {
         return { cong, converged: true, derived, proofs };

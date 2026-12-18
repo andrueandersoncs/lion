@@ -402,6 +402,41 @@ describe("Kernel Extensions: Schema Subtyping, Wire Codec, Wildcards, Host Fns, 
       expect(msgs.some((m) => m.includes('"missingBind"'))).toBe(true);
       expect(msgs.some((m) => m.includes('"missingQuery"'))).toBe(true);
       expect(logicRep.holes.map((h) => h.label)).toEqual(["h1"]);
+
+      // Batch B: letrec mutual binders, handle return binder, and richer match patterns/guards
+      const batchBProg: JsonExpr = [
+        "letrec",
+        [
+          [
+            "even",
+            ["fn", ["k"], ["if", ["=", "k", 0], true, ["odd", ["-", "k", 1]]]],
+          ],
+          [
+            "odd",
+            [
+              "fn",
+              ["k"],
+              ["if", ["=", "k", 0], false, ["even", ["-", "k", 1]]],
+            ],
+          ],
+        ],
+        [
+          "handle",
+          [
+            "match",
+            { a: n },
+            [["obj", { a: "v" }], ["when", ["even", "v"]], "v"],
+            [
+              ["as", "w", ["or", ["adt", "X", "y"], ["adt", "Y", "y"]]],
+              ["list", "w", "y"],
+            ],
+            ["_", 0],
+          ],
+          [["op", "arg", "k", ["k", "arg"]]],
+          ["ret", ["+", "ret", 1]],
+        ],
+      ];
+      expect(analyze(batchBProg).diagnostics).toEqual([]);
     },
     { arbitrary: { runs: 25 } }
   );

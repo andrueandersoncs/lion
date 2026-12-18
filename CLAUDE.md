@@ -9,7 +9,7 @@ This document gives the essential rules, commands, and guideline index for codin
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Unified 5-in-1 TypeScript kernel (35 non-test files, 13966 LOC, 0 runtime dependencies, zero self-hosting) mapped 1:1 to the Lean 4.21.0 verified foundation in `.lion/proofs/kernel-v2/`
+- **@lionlang/core**: Unified 5-in-1 TypeScript kernel (38 non-test files, 15486 LOC, 0 runtime dependencies, zero self-hosting) mapped 1:1 to the Lean 4.21.0 verified foundation in `.lion/proofs/kernel-v2/`
 - **@lionlang/repl**: `@lionlang/ui` private Factory Studio inspector on Vite with `<lion-semantic-graph>` Custom Element inside opaque `ui/island` boundaries
 
 It also holds **@lionlang/cli**, **@lionlang/ui**, **@lionlang/store** (durable ObjectStore adapters), **@lionlang/server** (HTTP/SSE/DIS/MCP server), **@lionlang/factory** (Open Factory Spec v0.1 verifier, Antigravity ACP durable runtime, project database, and `@lionlang/ui` operational console for `factory/`), **@lionlang/site-runtime** (builds lionlang.dev, including the Amber Oracle landing page), **@lionlang/typesafe-ai**, **@lionlang/metrics** (kernel scoreboard, policy checker, knowledge/decision verification, and release tooling; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)), and `packages/examples`.
@@ -120,6 +120,7 @@ bun .lion/proofs/kernel-v2/phase2.mjs                 # replay Phase 2 Lean 4.21
 bun .lion/proofs/kernel-v2/phase3.mjs                 # replay Phase 3 Lean 4.21.0 Canonical Data, Chase/EUF, CALM Z-Sets & 9 Checkers
 bun .lion/proofs/kernel-v2/phase4.mjs                 # replay Phase 4 Lean 4.21.0 Storage Algebras, Reference Core & Active Disambiguation
 bun .lion/proofs/kernel-v2/effect-wp.mjs              # replay Phase 5 Lean 4.21.0 Effect WP, Recursion, Holes & 36-module unified build
+bun .lion/proofs/kernel-v2/phase6.mjs                 # replay Phase 6 Lean 4.21.0 Checker Soundness, Extended Core, 7 Bridges & 46-module unified build
 bunx vitest run packages/<pkg>/src/.../file.test.ts    # single test file from root
 turbo test --filter=@lionlang/<pkg>                    # package tests (or typecheck / build / dev)
 ```

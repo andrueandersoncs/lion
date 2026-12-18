@@ -10,6 +10,7 @@
     { "name": "checkSosCert", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Verifies an exact-Q Sum-of-Squares polynomial non-negativity certificate." },
     { "name": "checkWfsCert", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Verifies a 3-valued Well-Founded Semantics Datalog derivation certificate." },
     { "name": "checkFinInvariant", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Verifies an inductive safety invariant certificate over a finite transition system." },
+    { "name": "checkFinKInduction", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Verifies a k-induction safety certificate (k >= 1) over a finite serial transition system." },
     { "name": "checkFinRanking", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Verifies a well-founded ranking liveness certificate over a finite transition system." },
     { "name": "checkFinRefinement", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Verifies a stuttering refinement mapping certificate between concrete and abstract systems." },
     { "name": "negLit", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Negates a propositional SAT literal." },

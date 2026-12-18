@@ -17,6 +17,7 @@ import {
   type CNF,
   checkFarkasSplitCert,
   checkFinInvariant,
+  checkFinKInduction,
   checkFinRanking,
   checkFinRefinement,
   checkRupCert,
@@ -91,6 +92,12 @@ export type ProofClaim =
       readonly prop: ReadonlySet<string>;
     }
   | {
+      readonly tag: "kIndSafe";
+      readonly sys: FinSys;
+      readonly prop: ReadonlySet<string>;
+      readonly k: number;
+    }
+  | {
       readonly tag: "rankLive";
       readonly sys: FinSys;
       readonly goal: ReadonlySet<string>;
@@ -129,6 +136,7 @@ export type ProofCert =
     }
   | { readonly tag: "sos"; readonly terms: readonly SosTerm[] }
   | { readonly tag: "inv"; readonly inv: ReadonlySet<string> }
+  | { readonly tag: "kInd"; readonly k: number }
   | {
       readonly tag: "ranking";
       readonly inv: ReadonlySet<string>;
@@ -265,6 +273,12 @@ export const checkProof = (cert: ProofCert, claim: ProofClaim): boolean => {
     case "invSafe":
       return (
         cert.tag === "inv" && checkFinInvariant(claim.sys, cert.inv, claim.prop)
+      );
+    case "kIndSafe":
+      return (
+        cert.tag === "kInd" &&
+        cert.k === claim.k &&
+        checkFinKInduction(claim.sys, claim.prop, cert.k)
       );
     case "rankLive":
       return (

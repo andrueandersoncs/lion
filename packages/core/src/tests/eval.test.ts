@@ -527,4 +527,333 @@ describe("Layer 5: Unified 5-in-1 JSON S-Expression Language", () => {
     },
     { arbitrary: { runs: 40 } }
   );
+
+  it.prop(
+    "Batch B: O(1)-stack effectful thunks, letrec mutual recursion, handle return clause, richer match patterns & guards",
+    { n: intRange(1, 20), m: intRange(1, 20) },
+    ({ n, m }) => {
+      // 1. O(1)-stack deep thunk chain (250 nested delay/force steps) + effectful thunk inside handle
+      const deepThunk = evaluate([
+        "let",
+        [
+          [
+            "build",
+            [
+              "fn",
+              ["k", "t"],
+              [
+                "if",
+                ["<=", "k", 0],
+                "t",
+                ["build", ["-", "k", 1], ["delay", ["+", ["force", "t"], 1]]],
+              ],
+            ],
+          ],
+        ],
+        ["force", ["build", 250, ["delay", n]]],
+      ]);
+      expect(deepThunk).toEqual({
+        tag: "ok",
+        value: vRat(rat(BigInt(n + 250))),
+      });
+
+      const effThunk = evaluate([
+        "let",
+        [["th", ["delay", ["+", ["perform", "ask", n], m]]]],
+        [
+          "handle",
+          ["+", ["force", "th"], ["force", "th"]],
+          [["ask", "x", "k", ["k", ["*", "x", 2]]]],
+        ],
+      ]);
+      // Memoized after first force: (2n + m) + (2n + m) = 4n + 2m
+      expect(effThunk).toEqual({
+        tag: "ok",
+        value: vRat(rat(BigInt(4 * n + 2 * m))),
+      });
+
+      // Aborted handler inside force cleanly un-marks thunk so a subsequent force succeeds
+      const abortThunk = evaluate([
+        "let",
+        [["th", ["delay", ["perform", "ask", n]]]],
+        [
+          "begin",
+          ["handle", ["force", "th"], [["ask", "x", "k", "x"]]],
+          [
+            "handle",
+            ["force", "th"],
+            [["ask", "x", "k", ["k", ["+", "x", 5]]]],
+          ],
+        ],
+      ]);
+      expect(abortThunk).toEqual({
+        tag: "ok",
+        value: vRat(rat(BigInt(n + 5))),
+      });
+
+      // 2. letrec mutual recursion (isEven / isOdd)
+      const mutRec = evaluate([
+        "letrec",
+        [
+          [
+            "isEven",
+            [
+              "fn",
+              ["k"],
+              ["if", ["=", "k", 0], true, ["isOdd", ["-", "k", 1]]],
+            ],
+          ],
+          [
+            "isOdd",
+            [
+              "fn",
+              ["k"],
+              ["if", ["=", "k", 0], false, ["isEven", ["-", "k", 1]]],
+            ],
+          ],
+        ],
+        ["list", ["isEven", n], ["isOdd", n]],
+      ]);
+      expect(mutRec.tag).toBe("ok");
+      if (mutRec.tag === "ok" && mutRec.value.tag === "arr") {
+        expect(mutRec.value.items[0]).toEqual({
+          tag: "bool",
+          value: n % 2 === 0,
+        });
+        expect(mutRec.value.items[1]).toEqual({
+          tag: "bool",
+          value: n % 2 === 1,
+        });
+      }
+
+      // 3. handle optional return clause transforms normal return AND resumed return
+      const handleRet = evaluate([
+        "handle",
+        ["+", ["perform", "ask", n], m],
+        [["ask", "x", "k", ["k", ["*", "x", 3]]]],
+        ["v", ["+", "v", 100]],
+      ]);
+      expect(handleRet).toEqual({
+        tag: "ok",
+        value: vRat(rat(BigInt(3 * n + m + 100))),
+      });
+
+      // 4. match: non-linear duplicate variable check, obj, as, or, and when guards
+      const matchFn = (valExpr: JsonExpr) =>
+        evaluate([
+          "match",
+          valExpr,
+          [
+            ["list", "x", "x"],
+            ["quote", "equal-pair"],
+          ],
+          [
+            ["list", "a", "b"],
+            ["when", [">", "a", "b"]],
+            ["quote", "gt-pair"],
+          ],
+          [["obj", { k: "v" }], ["when", [">", "v", 0]], "v"],
+          [
+            ["as", "whole", ["or", ["adt", "A", "z"], ["adt", "B", "z"]]],
+            ["list", "z", "whole"],
+          ],
+          ["_", ["quote", "other"]],
+        ]);
+      expect(matchFn(["list", n, n])).toEqual({
+        tag: "ok",
+        value: vStr("equal-pair"),
+      });
+      expect(matchFn(["list", n + 1, n])).toEqual({
+        tag: "ok",
+        value: vStr("gt-pair"),
+      });
+      expect(matchFn(["list", n, n + 1])).toEqual({
+        tag: "ok",
+        value: vStr("other"),
+      });
+      expect(matchFn({ k: m, extra: true })).toEqual({
+        tag: "ok",
+        value: vRat(rat(BigInt(m))),
+      });
+      expect(matchFn({ k: 0 })).toEqual({ tag: "ok", value: vStr("other") });
+      const asOr = matchFn(["adt", "B", n]);
+      expect(asOr.tag).toBe("ok");
+      if (asOr.tag === "ok" && asOr.value.tag === "arr") {
+        expect(asOr.value.items[0]).toEqual(vRat(rat(BigInt(n))));
+      }
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "Batch B: prove euf/smt/combine, check-system k-induction, open-ended bitemp validTo=null, and structural disambiguate",
+    { n: intRange(1, 20) },
+    ({ n }) => {
+      const k = createKernel();
+
+      // 1. prove euf (congruence equality + rigid conflict) + verify
+      const eufRes = k.eval([
+        "prove",
+        {
+          kind: ["quote", "euf"],
+          eqs: ["quote", [[{ var: "a" }, { var: "b" }]]],
+          target: [
+            "quote",
+            [
+              { fn: "f", args: [{ var: "a" }] },
+              { fn: "f", args: [{ var: "b" }] },
+            ],
+          ],
+        },
+      ]);
+      expect(eufRes.tag).toBe("ok");
+      const eufId =
+        eufRes.tag === "ok" && eufRes.value.tag === "obj"
+          ? objGet(eufRes.value, "certId")
+          : undefined;
+      expect(eufId?.tag).toBe("str");
+
+      // 2. prove smt (Nelson-Oppen LIA + EUF unsat: x = y /\ f(x) != f(y)) + verify
+      const smtRes = k.eval([
+        "prove",
+        {
+          kind: ["quote", "smt"],
+          domain: ["quote", "int"],
+          cnf: ["quote", [[1], [2], [-3]]],
+          atoms: [
+            "quote",
+            {
+              "1": { tag: "lin", coeffs: [1, -1], rhs: 0 },
+              "2": { tag: "lin", coeffs: [-1, 1], rhs: 0 },
+              "3": {
+                tag: "eq",
+                lhs: { fn: "f", args: [{ var: "x" }] },
+                rhs: { fn: "f", args: [{ var: "y" }] },
+              },
+            },
+          ],
+          sharedVars: ["quote", { x: 0, y: 1 }],
+        },
+      ]);
+      expect(smtRes.tag).toBe("ok");
+      const smtId =
+        smtRes.tag === "ok" && smtRes.value.tag === "obj"
+          ? objGet(smtRes.value, "certId")
+          : undefined;
+      expect(smtId?.tag).toBe("str");
+
+      // 3. prove combine (and of eufId + smtId) + verify
+      if (eufId?.tag === "str" && smtId?.tag === "str") {
+        const combRes = k.eval([
+          "prove",
+          {
+            kind: ["quote", "combine"],
+            op: ["quote", "and"],
+            left: ["quote", eufId.value],
+            right: ["quote", smtId.value],
+          },
+        ]);
+        expect(combRes.tag).toBe("ok");
+        const combId =
+          combRes.tag === "ok" && combRes.value.tag === "obj"
+            ? objGet(combRes.value, "certId")
+            : undefined;
+        expect(combId?.tag).toBe("str");
+        if (combId?.tag === "str") {
+          const ver = k.eval(["verify", ["quote", combId.value]]);
+          expect(ver.tag).toBe("ok");
+          if (ver.tag === "ok" && ver.value.tag === "obj") {
+            expect(objGet(ver.value, "ok")).toEqual(V_TRUE);
+          }
+        }
+      }
+
+      // 4. check-system k-induction: 2-inductive (k=1 fails inductive-step, k=2 safe + verified)
+      const kIndSys = [
+        "quote",
+        {
+          states: ["s0", "ghost", "bad"],
+          init: ["s0"],
+          step: { s0: ["s0"], ghost: ["bad"], bad: ["bad"] },
+        },
+      ] as JsonExpr;
+      const k1 = k.eval([
+        "check-system",
+        {
+          kind: ["quote", "k-induction"],
+          sys: kIndSys,
+          prop: ["quote", ["s0", "ghost"]],
+          k: 1,
+        },
+      ]);
+      expect(k1.tag).toBe("ok");
+      if (k1.tag === "ok" && k1.value.tag === "obj") {
+        expect(objGet(k1.value, "status")).toEqual(vStr("counterexample"));
+        expect(objGet(k1.value, "kind")).toEqual(vStr("inductive-step"));
+      }
+      const k2 = k.eval([
+        "check-system",
+        {
+          kind: ["quote", "k-induction"],
+          sys: kIndSys,
+          prop: ["quote", ["s0", "ghost"]],
+          k: 2,
+        },
+      ]);
+      expect(k2.tag).toBe("ok");
+      if (k2.tag === "ok" && k2.value.tag === "obj") {
+        expect(objGet(k2.value, "status")).toEqual(vStr("safe"));
+        const cid = objGet(k2.value, "certId");
+        expect(cid?.tag).toBe("str");
+        if (cid?.tag === "str") {
+          const ver = k.eval(["verify", ["quote", cid.value]]);
+          expect(ver.tag).toBe("ok");
+          if (ver.tag === "ok" && ver.value.tag === "obj") {
+            expect(objGet(ver.value, "ok")).toEqual(V_TRUE);
+          }
+        }
+      }
+
+      // 5. Open-ended bitemp/append with validTo = null
+      expect(
+        k.eval(["bitemp/append", ["quote", "openKey"], n, 1, 10, null]).tag
+      ).toBe("ok");
+      const before = k.eval(["bitemp/query", ["quote", "openKey"], 1, 5]);
+      const farFuture = k.eval([
+        "bitemp/query",
+        ["quote", "openKey"],
+        1,
+        1_000_000 + n,
+      ]);
+      expect(before.tag).toBe("ok");
+      if (before.tag === "ok" && before.value.tag === "arr") {
+        expect(before.value.items.length).toBe(0);
+      }
+      expect(farFuture.tag).toBe("ok");
+      if (farFuture.tag === "ok" && farFuture.value.tag === "arr") {
+        expect(farFuture.value.items.length).toBe(1);
+      }
+
+      // 6. Structural non-string outcomes in disambiguate
+      const disStruct = k.eval([
+        "disambiguate",
+        {
+          hypotheses: [
+            "quote",
+            {
+              h1: { p1: { code: 200, ok: true }, p2: [1, 2] },
+              h2: { p1: { code: 500, ok: false }, p2: [1, 2] },
+            },
+          ],
+          probes: ["quote", ["p2", "p1"]],
+          observations: ["quote", [{ probe: "p2", outcome: [1, 2] }]],
+        },
+      ]);
+      expect(disStruct.tag).toBe("ok");
+      if (disStruct.tag === "ok" && disStruct.value.tag === "obj") {
+        expect(objGet(disStruct.value, "probe")).toEqual(vStr("p1"));
+      }
+    },
+    { arbitrary: { runs: 15 } }
+  );
 });

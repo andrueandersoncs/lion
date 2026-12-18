@@ -15,6 +15,11 @@ import {
 } from "./effect-wp-runtime.ts";
 import type { KernelState } from "./eval-context.ts";
 import {
+  evalProveCombine,
+  evalProveEuf,
+  evalProveSmt,
+} from "./eval-prove-smt.ts";
+import {
   type Clause,
   type LinIneq,
   type Lit,
@@ -466,6 +471,12 @@ export const evalProve = (
         ])
       );
     }
+    case "euf":
+      return evalProveEuf(spec, state);
+    case "smt":
+      return evalProveSmt(spec, state);
+    case "combine":
+      return evalProveCombine(spec, state);
     default:
       return err(`prove: unsupported kind "${kind.value}"`);
   }

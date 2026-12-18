@@ -1,8 +1,15 @@
 /**
- * Pattern matching and deep one-shot linear algebraic effect handler helpers
- * for the 5-in-1 JSON S-expression evaluator.
+ * Deep one-shot linear algebraic effect handler trampoline (with optional return
+ * clause and O(1)-stack effectful thunks) for the 5-in-1 JSON S-expression evaluator.
  */
-import { attenuate, err, type Outcome, ok, requireCap } from "./effect.ts";
+import {
+  attenuate,
+  type CapInterface,
+  err,
+  type Outcome,
+  ok,
+  requireCap,
+} from "./effect.ts";
 import {
   type EffOp,
   type Env,
@@ -10,17 +17,27 @@ import {
   type JsonExpr,
   KernelState,
   type LazyThunk,
-  parseSchemaVal,
   type RuntimeVal,
 } from "./eval-context.ts";
-import { decodeWire } from "./format.ts";
-import { ratFromNumber, ratToString } from "./rational.ts";
-import { fits, V_FALSE, V_TRUE, type Val, valEq, vRat } from "./value.ts";
+import { V_FALSE, V_TRUE } from "./value.ts";
+
+export {
+  evalLetRec,
+  evalMatchArms,
+  matchPattern,
+  setOwnProp,
+  valToExpr,
+} from "./eval-pattern.ts";
 
 export interface HandlerClause {
   readonly argVar: string;
   readonly handlerBody: JsonExpr;
   readonly resumeVar: string;
+}
+
+export interface HandleReturnClause {
+  readonly body: JsonExpr;
+  readonly retVar: string;
 }
 
 export type MFrame =
@@ -30,7 +47,14 @@ export type MFrame =
       readonly tag: "handle";
       readonly clauses: ReadonlyMap<string, HandlerClause>;
       readonly env: Env;
+      readonly returnClause?: HandleReturnClause;
       readonly state: KernelState;
+    }
+  | {
+      readonly tag: "thunk_exit";
+      readonly activeState: KernelState;
+      readonly prevCaps: CapInterface;
+      readonly thunk: LazyThunk;
     };
 
 export type MComp<V = RuntimeVal> =
@@ -55,7 +79,14 @@ export type MComp<V = RuntimeVal> =
       readonly m: MComp<V>;
       readonly clauses: ReadonlyMap<string, HandlerClause>;
       readonly env: Env;
+      readonly returnClause?: HandleReturnClause;
       readonly state: KernelState;
+    }
+  | {
+      readonly tag: "force_thunk";
+      readonly activeState: KernelState;
+      readonly evalBody: () => MComp<RuntimeVal>;
+      readonly thunk: LazyThunk;
     }
   | {
       readonly tag: "reinstall";
@@ -202,11 +233,94 @@ export const invokeHostVal = (
   }
 };
 
+/** Restores capabilities and reverts forcing thunks when unwinding frames (steering or handler suspension). */
+const unwindThunkFrames = (slice: readonly MFrame[]): void => {
+  for (let i = slice.length - 1; i >= 0; i -= 1) {
+    const f = slice[i] as MFrame;
+    if (f.tag === "thunk_exit") {
+      f.activeState.caps = f.prevCaps;
+      if (f.thunk.state.tag === "forcing") {
+        f.thunk.state = { tag: "unforced" };
+      }
+    }
+  }
+};
+
 /**
- * Explicit-frame CEK trampoline for deep one-shot linear algebraic effect handlers and `catch`:
- * - O(1) JS call stack across arbitrarily deep `bind`, `catch`, `handle`, and `perform`/resume steps
- * - Exact delimited continuation capture (supports non-tail `catch`, `handle`-around-`k`, and escaped `k`)
- * - Zero sentinel op names and strictly uncatchable steering signals (`wait`/`outOfFuel`/`blocked`).
+ * Forces a `LazyThunk` directly inside the O(1)-stack CEK trampoline:
+ * - Preserves capability attenuation (`active ∩ ownerCaps`) and speculative isolation.
+ * - Supports deep thunk chains without JS call-stack overflow.
+ * - Allows delayed thunks to `perform` algebraic effects caught by outer `handle`rs.
+ */
+export const forceLazyThunk = (
+  thunk: LazyThunk,
+  activeState: KernelState,
+  evalFn: (expr: JsonExpr, env: Env, state: KernelState) => MComp<RuntimeVal>
+): MComp<RuntimeVal> => ({
+  tag: "force_thunk",
+  activeState,
+  thunk,
+  evalBody: () => evalFn(thunk.body, thunk.env, activeState),
+});
+
+/** Evaluates `["handle", body, [[op, argVar, kVar, body], ...], [retVar, retBody]?]`. */
+export const evalHandleForm = (
+  expr: readonly JsonExpr[],
+  env: Env,
+  state: KernelState,
+  evalFn: (expr: JsonExpr, env: Env, state: KernelState) => MComp<RuntimeVal>
+): MComp<RuntimeVal> => {
+  const bodyExpr = expr[1];
+  const clauses = expr[2];
+  const retSpec = expr[3];
+  if (bodyExpr === undefined || !Array.isArray(clauses) || expr.length > 4) {
+    return mDone(
+      err(
+        'handle: expected ["handle", body, [[op, argVar, kVar, body], ...], [retVar, retBody]?]'
+      )
+    );
+  }
+  const clauseMap = new Map<string, HandlerClause>();
+  for (const c of clauses) {
+    if (
+      !Array.isArray(c) ||
+      c.length !== 4 ||
+      typeof c[0] !== "string" ||
+      typeof c[1] !== "string" ||
+      typeof c[2] !== "string"
+    ) {
+      return mDone(err("handle: clause must be [op, argVar, resumeVar, body]"));
+    }
+    clauseMap.set(c[0], {
+      argVar: c[1],
+      resumeVar: c[2],
+      handlerBody: c[3] as JsonExpr,
+    });
+  }
+  let returnClause: HandleReturnClause | undefined;
+  if (retSpec !== undefined) {
+    if (
+      !Array.isArray(retSpec) ||
+      retSpec.length !== 2 ||
+      typeof retSpec[0] !== "string"
+    ) {
+      return mDone(err("handle: return clause must be [retVar, retBody]"));
+    }
+    returnClause = { retVar: retSpec[0], body: retSpec[1] as JsonExpr };
+  }
+  return {
+    tag: "handle",
+    m: { tag: "thunk", run: () => evalFn(bodyExpr, env, state) },
+    clauses: clauseMap,
+    env,
+    ...(returnClause === undefined ? {} : { returnClause }),
+    state,
+  };
+};
+
+/**
+ * Explicit-frame CEK trampoline for deep one-shot linear algebraic effect handlers,
+ * `catch`, and O(1)-stack capability-attenuated lazy thunks.
  */
 export const drainMComp = (
   initialComp: MComp<RuntimeVal>,
@@ -238,14 +352,64 @@ export const drainMComp = (
         tag: "handle",
         clauses: cur.clauses,
         env: cur.env,
+        ...(cur.returnClause === undefined
+          ? {}
+          : { returnClause: cur.returnClause }),
         state: cur.state,
       });
       cur = cur.m;
       continue;
     }
+    if (cur.tag === "force_thunk") {
+      if (cur.thunk.state.tag === "forced") {
+        cur = mPure(cur.thunk.state.value);
+        continue;
+      }
+      if (cur.thunk.state.tag === "forcing") {
+        cur = mDone(err("Thunk cycle detected"));
+        continue;
+      }
+      cur.thunk.state = { tag: "forcing" };
+      const prevCaps = cur.activeState.caps;
+      cur.activeState.caps = attenuate(prevCaps, cur.thunk.ownerCaps.allowed);
+      frames.push({
+        tag: "thunk_exit",
+        activeState: cur.activeState,
+        prevCaps,
+        thunk: cur.thunk,
+      });
+      cur = cur.evalBody();
+      continue;
+    }
     if (cur.tag === "reinstall") {
+      let cycleHit = false;
+      const reentered: Extract<MFrame, { tag: "thunk_exit" }>[] = [];
       for (const f of cur.captured) {
-        frames.push(f);
+        if (f.tag === "thunk_exit") {
+          if (f.thunk.state.tag === "forcing") {
+            cycleHit = true;
+            break;
+          }
+          const savedCaps = f.activeState.caps;
+          f.thunk.state = { tag: "forcing" };
+          f.activeState.caps = attenuate(savedCaps, f.thunk.ownerCaps.allowed);
+          const nextFrame: Extract<MFrame, { tag: "thunk_exit" }> = {
+            tag: "thunk_exit",
+            activeState: f.activeState,
+            prevCaps: savedCaps,
+            thunk: f.thunk,
+          };
+          reentered.push(nextFrame);
+          frames.push(nextFrame);
+        } else {
+          frames.push(f);
+        }
+      }
+      if (cycleHit) {
+        unwindThunkFrames(reentered);
+        frames.length -= cur.captured.length;
+        cur = mDone(err("Thunk cycle detected"));
+        continue;
       }
       cur = cur.next();
       continue;
@@ -261,16 +425,38 @@ export const drainMComp = (
       if (cur.outcome.tag === "ok") {
         if (frame.tag === "bind") {
           cur = frame.f(cur.outcome.value);
+        } else if (frame.tag === "handle" && frame.returnClause !== undefined) {
+          const rEnv = new Map(frame.env);
+          rEnv.set(frame.returnClause.retVar, cur.outcome.value as RuntimeVal);
+          cur = evalFn(frame.returnClause.body, rEnv, frame.state);
+        } else if (frame.tag === "thunk_exit") {
+          frame.activeState.caps = frame.prevCaps;
+          if (frame.activeState.isSpeculative) {
+            frame.thunk.state = { tag: "unforced" };
+          } else {
+            frame.thunk.state = {
+              tag: "forced",
+              value: cur.outcome.value as RuntimeVal,
+            };
+          }
         }
         continue;
       }
       if (cur.outcome.tag === "err") {
-        if (frame.tag === "catch") {
+        if (frame.tag === "thunk_exit") {
+          frame.activeState.caps = frame.prevCaps;
+          frame.thunk.state = { tag: "unforced" };
+        } else if (frame.tag === "catch") {
           cur = frame.h(cur.outcome.error);
         }
         continue;
       }
       // Steering signals (`wait`/`outOfFuel`/`blocked`) are strictly uncatchable.
+      if (frame.tag === "thunk_exit") {
+        frame.activeState.caps = frame.prevCaps;
+        frame.thunk.state = { tag: "unforced" };
+      }
+      unwindThunkFrames(frames);
       return {
         tag: "done",
         outcome: cur.outcome as Outcome<RuntimeVal, string>,
@@ -288,6 +474,7 @@ export const drainMComp = (
     }
     if (hIdx < 0) {
       const savedFrames = frames.slice();
+      unwindThunkFrames(savedFrames);
       const origK = cur.k as (reply: RuntimeVal) => MComp<RuntimeVal>;
       let extResumed = false;
       return {
@@ -303,13 +490,22 @@ export const drainMComp = (
             };
           }
           extResumed = true;
-          return drainMComp(origK(reply), evalFn, savedFrames.slice());
+          return drainMComp(
+            {
+              tag: "reinstall",
+              captured: savedFrames,
+              next: () => origK(reply),
+            },
+            evalFn,
+            []
+          );
         },
       };
     }
 
     const captured = frames.slice(hIdx);
     frames.length = hIdx;
+    unwindThunkFrames(captured);
     const handlerFrame = captured[0] as Extract<MFrame, { tag: "handle" }>;
     const cl = handlerFrame.clauses.get(cur.op.op) as HandlerClause;
     const origK = cur.k as (reply: RuntimeVal) => MComp<RuntimeVal>;
@@ -338,172 +534,4 @@ export const drainMComp = (
       run: () => evalFn(cl.handlerBody, hEnv, handlerFrame.state),
     };
   }
-};
-
-/**
- * Forces a `LazyThunk` under the intersection of active and creation-time capabilities
- * directly against `activeState` (preserving certs/claims/handles and speculative isolation).
- */
-export const forceLazyThunk = (
-  thunk: LazyThunk,
-  activeState: KernelState,
-  runEvalFn: (
-    expr: JsonExpr,
-    env: Env,
-    state: KernelState
-  ) => Outcome<RuntimeVal, string>
-): Outcome<RuntimeVal, string> => {
-  if (thunk.state.tag === "forced") {
-    return ok(thunk.state.value);
-  }
-  if (thunk.state.tag === "forcing") {
-    return err("Thunk cycle detected");
-  }
-  thunk.state = { tag: "forcing" };
-  const prevCaps = activeState.caps;
-  activeState.caps = attenuate(prevCaps, thunk.ownerCaps.allowed);
-  let res: Outcome<RuntimeVal, string>;
-  try {
-    res = runEvalFn(thunk.body, thunk.env, activeState);
-  } catch (e) {
-    thunk.state = { tag: "unforced" };
-    return err(e instanceof Error ? e.message : String(e));
-  } finally {
-    activeState.caps = prevCaps;
-  }
-  if (res.tag === "ok" && !activeState.isSpeculative) {
-    thunk.state = { tag: "forced", value: res.value };
-  } else {
-    thunk.state = { tag: "unforced" };
-  }
-  return res;
-};
-
-export const setOwnProp = (
-  obj: Record<string, JsonExpr>,
-  key: string,
-  value: JsonExpr
-): void => {
-  Object.defineProperty(obj, key, {
-    configurable: true,
-    enumerable: true,
-    value,
-    writable: true,
-  });
-};
-
-/** Homoiconic conversion from canonical `Val` to evaluable `JsonExpr` (preserves rationals, ADTs, holes, Bels). */
-export const valToExpr = (v: Val): JsonExpr => {
-  switch (v.tag) {
-    case "null":
-      return null;
-    case "bool":
-      return v.value;
-    case "rat":
-      if (
-        v.value.den === 1n &&
-        v.value.num >= -9007199254740991n &&
-        v.value.num <= 9007199254740991n
-      ) {
-        return Number(v.value.num);
-      }
-      return ["rat", ratToString(v.value)];
-    case "str":
-      return v.value;
-    case "arr":
-      return v.items.map(valToExpr);
-    case "obj": {
-      const out: Record<string, JsonExpr> = {};
-      for (const [k, fv] of v.fields) {
-        setOwnProp(out, k, valToExpr(fv));
-      }
-      return out;
-    }
-    case "adt":
-      return ["adt", v.ctor, ...v.args.map(valToExpr)];
-    case "hole":
-      return ["hole", v.label];
-    case "bel":
-      if (v.value.lo && v.value.hi) {
-        return "bel/T";
-      }
-      if (!(v.value.lo || v.value.hi)) {
-        return "bel/F";
-      }
-      if (!v.value.lo && v.value.hi) {
-        return "bel/U";
-      }
-      return "bel/C";
-    case "unknown":
-      return ["quote", { $unknown: v.id }];
-    default: {
-      const _exhaustive: never = v;
-      return _exhaustive;
-    }
-  }
-};
-
-export const matchPattern = (
-  pat: JsonExpr,
-  val: Val,
-  bindings: Map<string, RuntimeVal>
-): boolean => {
-  if (pat === null) {
-    return val.tag === "null";
-  }
-  if (typeof pat === "boolean") {
-    return val.tag === "bool" && val.value === pat;
-  }
-  if (typeof pat === "number") {
-    try {
-      return val.tag === "rat" && valEq(val, vRat(ratFromNumber(pat)));
-    } catch {
-      return false;
-    }
-  }
-  if (typeof pat === "string") {
-    if (pat !== "_") {
-      bindings.set(pat, val);
-    }
-    return true;
-  }
-  if (Array.isArray(pat)) {
-    const head = pat[0];
-    if (head === "quote" && pat.length === 2) {
-      try {
-        return valEq(val, decodeWire(pat[1]));
-      } catch {
-        return false;
-      }
-    }
-    if (head === "adt" && typeof pat[1] === "string") {
-      if (
-        val.tag !== "adt" ||
-        val.ctor !== pat[1] ||
-        val.args.length !== pat.length - 2
-      ) {
-        return false;
-      }
-      return val.args.every((a, i) =>
-        matchPattern(pat[i + 2] as JsonExpr, a, bindings)
-      );
-    }
-    if (head === "list") {
-      if (val.tag !== "arr" || val.items.length !== pat.length - 1) {
-        return false;
-      }
-      return val.items.every((item, i) =>
-        matchPattern(pat[i + 1] as JsonExpr, item, bindings)
-      );
-    }
-    if (head === "fits" && pat.length === 2) {
-      try {
-        const s = parseSchemaVal(decodeWire(pat[1]));
-        return s.tag === "ok" && fits(val, s.value);
-      } catch {
-        return false;
-      }
-    }
-  }
-  return false;
 };

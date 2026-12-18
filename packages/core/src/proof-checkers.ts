@@ -27,6 +27,7 @@ import {
 
 export {
   checkFinInvariant,
+  checkFinKInduction,
   checkFinRanking,
   checkFinRefinement,
   type FinSys,
@@ -284,6 +285,13 @@ export type FarkasSplitCert =
       readonly bound: bigint;
       readonly left: FarkasSplitCert;
       readonly right: FarkasSplitCert;
+    }
+  | {
+      readonly tag: "linSplit";
+      readonly coeffs: readonly bigint[];
+      readonly bound: bigint;
+      readonly left: FarkasSplitCert;
+      readonly right: FarkasSplitCert;
     };
 
 const checkFarkasLeaf = (
@@ -358,6 +366,27 @@ export const checkFarkasSplitCert = (
       }
       const le = unitIneq(cert.varIdx, RAT_ONE, rat(cert.bound));
       const ge = unitIneq(cert.varIdx, RAT_NEG_ONE, rat(-(cert.bound + 1n)));
+      return (
+        checkFarkasSplitCert([le, ...sys], cert.left, domain) &&
+        checkFarkasSplitCert([ge, ...sys], cert.right, domain)
+      );
+    }
+    case "linSplit": {
+      if (
+        domain !== "int" ||
+        cert.coeffs.length === 0 ||
+        !cert.coeffs.some((c) => c !== 0n)
+      ) {
+        return false;
+      }
+      const le: LinIneq = {
+        coeffs: cert.coeffs.map((c) => rat(c)),
+        rhs: rat(cert.bound),
+      };
+      const ge: LinIneq = {
+        coeffs: cert.coeffs.map((c) => rat(-c)),
+        rhs: rat(-(cert.bound + 1n)),
+      };
       return (
         checkFarkasSplitCert([le, ...sys], cert.left, domain) &&
         checkFarkasSplitCert([ge, ...sys], cert.right, domain)

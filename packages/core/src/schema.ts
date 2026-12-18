@@ -286,6 +286,7 @@ export const lionProgramJsonSchema = (
           "rat",
           "adt",
           "let",
+          "letrec",
           "fn",
           "if",
           "and",

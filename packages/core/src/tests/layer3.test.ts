@@ -5,6 +5,7 @@ import { RAT_NEG_ONE, RAT_ONE, RAT_ZERO, rat } from "../rational.ts";
 import { makeIntLinAtom } from "../solvers.ts";
 import {
   checkFairLiveness,
+  checkKInduction,
   checkRefinement,
   checkSafety,
   checkSymbolicSafety,
@@ -298,6 +299,59 @@ describe("Layer 3: Fairness (WF vs SF), Ranking Certs, Refinement & Safety-Only 
           checkProof(refRes.cert, { tag: "refines", conc: sys, abs })
         ).toBe(true);
       }
+
+      // Non-idempotent canonicalizer AND spurious non-equivariant quotient counterexamples MUST be rejected!
+      const nonIdem = (s: string) =>
+        s === "p0" ? "p1" : s === "p1" ? "done" : "done";
+      expect(
+        checkSymmetrySafety(sys, nonIdem, {
+          kind: "safety",
+          prop: new Set(states),
+        }).status
+      ).toBe("rejected");
+
+      const spuriousSys: FinSys = {
+        states: ["a", "b", "bad"],
+        init: new Set(["a"]),
+        step: new Map([
+          ["a", new Set(["a"])],
+          ["b", new Set(["bad"])],
+          ["bad", new Set(["bad"])],
+        ]),
+      };
+      const mergeAB = (s: string) => (s === "bad" ? "bad" : "ab");
+      expect(
+        checkSymmetrySafety(spuriousSys, mergeAB, {
+          kind: "safety",
+          prop: new Set(["a", "b"]),
+        }).status
+      ).toBe("rejected");
+
+      // k-induction: ghost -> bad is not 1-inductive on {s0, ghost} but IS 2-inductive
+      const kSys: FinSys = {
+        states: ["s0", "ghost", "bad"],
+        init: new Set(["s0"]),
+        step: new Map([
+          ["s0", new Set(["s0"])],
+          ["ghost", new Set(["bad"])],
+          ["bad", new Set(["bad"])],
+        ]),
+      };
+      const kProp = new Set(["s0", "ghost"]);
+      expect(checkKInduction(kSys, kProp, 1).status).toBe("counterexample");
+      const k2 = checkKInduction(kSys, kProp, 2);
+      expect(k2.status).toBe("safe");
+      if (k2.status === "safe") {
+        expect(
+          checkProof(k2.cert, { tag: "kIndSafe", sys: kSys, prop: kProp, k: 2 })
+        ).toBe(true);
+        expect(
+          checkProof(
+            { tag: "kInd", k: 1 },
+            { tag: "kIndSafe", sys: kSys, prop: kProp, k: 1 }
+          )
+        ).toBe(false);
+      }
     },
     { arbitrary: { runs: 20 } }
   );
@@ -354,5 +408,36 @@ describe("Layer 3: Decision #10 Active Disambiguation", () => {
       );
     },
     { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "uses structural equality for non-primitive object/array outcomes in findDistinguishingProbe",
+    { v1: intRange(1, 50), v2: intRange(51, 100) },
+    ({ v1, v2 }) => {
+      const hyps: Hypothesis<string, { readonly nested: readonly number[] }>[] =
+        [
+          {
+            id: "h1",
+            predict: (p) =>
+              p === "same" ? { nested: [v1, 0] } : { nested: [v1] },
+          },
+          {
+            id: "h2",
+            predict: (p) =>
+              p === "same" ? { nested: [v1, 0] } : { nested: [v2] },
+          },
+        ];
+      const res = findDistinguishingProbe(
+        hyps,
+        ["same", "diff"],
+        [{ probe: "same", outcome: { nested: [v1, 0] } }]
+      );
+      expect(res.status).toBe("probe");
+      if (res.status === "probe") {
+        expect(res.probe).toBe("diff");
+        expect(res.worstCaseRemaining).toBe(1);
+      }
+    },
+    { arbitrary: { runs: 25 } }
   );
 });

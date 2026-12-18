@@ -28,7 +28,9 @@ export {
   type Observation,
 } from "./disambiguate.ts";
 export {
+  checkKInduction,
   checkRefinement,
+  type KInductionResult,
   type RefinementResult,
   type SymmetryCheckResult,
 } from "./temporal-refinement.ts";

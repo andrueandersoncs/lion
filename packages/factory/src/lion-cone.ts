@@ -28,38 +28,22 @@ import {
 } from "./lion-derive.ts";
 import { evalPureExpr } from "./lion-hof.ts";
 
-const EMPTY_ZSET = new Map<string, bigint>();
-
-/** O(1) fact assertion into a `DatalogEngine` avoiding O(N^2) ZSet copying on bulk loads. */
+/** O(1) fact assertion delegating directly to `@lionlang/core`'s O(1) `DatalogEngine.assertFact`. */
 export const fastAssertAtom = (
   engine: DatalogEngine,
   rel: string,
   args: readonly Val[],
-  precomputedKey?: string
-): Outcome<true, string> => {
-  const existing = engine.baseFacts as Map<string, bigint>;
-  engine.baseFacts = EMPTY_ZSET;
-  const res = engine.assertFact(rel, args);
-  engine.baseFacts = existing;
-  if (res.tag === "ok") {
-    const ak = precomputedKey ?? atomKey(rel, args);
-    existing.set(ak, (existing.get(ak) ?? 0n) + 1n);
-  }
-  return res;
-};
+  _precomputedKey?: string
+): Outcome<true, string> => engine.assertFact(rel, args);
 
-/** O(1) fact retraction from a `DatalogEngine` avoiding O(N) ZSet copying. */
+/** O(1) fact retraction delegating directly to `@lionlang/core`'s O(1) `DatalogEngine.retractFact`. */
 export const fastRetractAtom = (
   engine: DatalogEngine,
   rel: string,
   args: readonly Val[],
-  precomputedKey?: string
+  _precomputedKey?: string
 ): void => {
-  const existing = engine.baseFacts as Map<string, bigint>;
-  const ak = precomputedKey ?? atomKey(rel, args);
-  if (existing.delete(ak)) {
-    engine.version += 1;
-  }
+  engine.retractFact(rel, args);
 };
 
 const collectGoalDeps = (

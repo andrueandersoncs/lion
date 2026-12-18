@@ -1,40 +1,338 @@
 [
   "begin",
-  ["rel", "engine", ["quote", ["str", "str", "str", "str", "str"]]],
-  ["rel", "pkg", ["quote", ["str", "str", "str"]]],
-
-  ["fact", "engine", ["quote", "1"], ["quote", "Lisp Core"], ["quote", "Pure + Effects"], ["quote", "Exact Q rationals, canonical values, ADT pattern matching, one-shot linear algebraic effects, cycle-safe thunks, typed holes, capability-gated eval."], ["quote", "quote, rat, adt, hole, begin, let, fn, if, and, or, match, perform, handle, raise, catch, delay, force, eval"]],
-  ["fact", "engine", ["quote", "2"], ["quote", "Datalog+-"], ["quote", "3-Valued WFS"], ["quote", "Van Gelder alternating fixpoint over 4-valued Bel (T/F/U/C), CALM Z-sets, Skolem chase, EGD congruence, deferred rule-safe when/bind, assuming, why."], ["quote", "rel, fact, retract, rule, query, truth, why, assuming"]],
-  ["fact", "engine", ["quote", "3"], ["quote", "Proof Engine"], ["quote", "De Bruijn Kernel"], ["quote", "9-primitive trust kernel verifying CDCL SAT/RUP, exact-Q Farkas/LIA dichotomy, LDL^T SOS polynomials, and grounded WFS derivation certificates."], ["quote", "prove (wfs, sat, lra, lia, sos), verify"]],
-  ["fact", "engine", ["quote", "4"], ["quote", "TLA+ & Disambiguation"], ["quote", "Temporal + Minimax"], ["quote", "Finite-state safety, Tarjan SCC WF/SF fair liveness with ranking certificates, stuttering refinement, safety-only symmetry, and Decision #10 minimax probe selection."], ["quote", "check-system (safety, liveness, refinement, symmetry), disambiguate"]],
-  ["fact", "engine", ["quote", "5"], ["quote", "Storage Algebras"], ["quote", "Layer-B Durable"], ["quote", "Bitemporal (tx, valid) log with physical excision + audit log, history-independent SHA-256 Prolly Merkle roots, 3-way merge-kv3, and OCC VersionedStore."], ["quote", "prolly-root, store/{get,rev,commit}, bitemp/{append,query,excise,audit-len}, merge-kv3"]],
-
-  ["fact", "pkg", ["quote", "@lionlang/core"], ["quote", "Unified 5-in-1 Kernel"], ["quote", "Zero-dep strict TS kernel mapped 1:1 to Lean 4.21.0 proofs."]],
-  ["fact", "pkg", ["quote", "@lionlang/store"], ["quote", "Durable Persistence"], ["quote", "Byte-level ObjectStore adapters (Memory, FS, SQLite, S3, HTTP, IDB) & DistributedStore."]],
-  ["fact", "pkg", ["quote", "@lionlang/ui"], ["quote", "Verified Declarative UI"], ["quote", "Pure JSON ui/* constructors, DOM/SSR renderer, interactive UiSession, and formal UI/UX verifier."]],
-  ["fact", "pkg", ["quote", "@lionlang/factory"], ["quote", "Software Factory"], ["quote", "OFS v0.1 verifier, durable reconciler, intent discovery, hole & program synthesis, Studio UI."]],
-  ["fact", "pkg", ["quote", "@lionlang/typesafe-ai"], ["quote", "System One Bridge"], ["quote", "TypeSafe AI / Jev algebraic-effect host bridge and Understudy shadow-distillation proxy."]],
-  ["fact", "pkg", ["quote", "@lionlang/cli"], ["quote", "CLI & Server"], ["quote", "lion eval, check, holes, format, serve, and MCP tool host."]],
-  ["fact", "pkg", ["quote", "@lionlang/examples"], ["quote", "Showcase Apps & Hosts"], ["quote", "Canonical 5-in-1 core programs, verified UI apps, and Cloudflare Durable Object actor."]],
-
-  ["store/commit", ["store/rev"], { "selected_engine": ["quote", "all"] }],
+  [
+    "rel",
+    "engine",
+    [
+      "quote",
+      [
+        "str",
+        "str",
+        "str",
+        "str",
+        "str"
+      ]
+    ]
+  ],
+  [
+    "rel",
+    "pkg",
+    [
+      "quote",
+      [
+        "str",
+        "str",
+        "str"
+      ]
+    ]
+  ],
+  [
+    "fact",
+    "engine",
+    [
+      "quote",
+      "1"
+    ],
+    [
+      "quote",
+      "Lisp Core"
+    ],
+    [
+      "quote",
+      "Pure + Effects"
+    ],
+    [
+      "quote",
+      "Exact Q rationals, canonical values, ADT pattern matching, one-shot linear algebraic effects, cycle-safe thunks, typed holes, capability-gated eval."
+    ],
+    [
+      "quote",
+      "quote, rat, adt, hole, begin, let, fn, if, and, or, match, perform, handle, raise, catch, delay, force, eval"
+    ]
+  ],
+  [
+    "fact",
+    "engine",
+    [
+      "quote",
+      "2"
+    ],
+    [
+      "quote",
+      "Datalog+-"
+    ],
+    [
+      "quote",
+      "3-Valued WFS"
+    ],
+    [
+      "quote",
+      "Van Gelder alternating fixpoint over 4-valued Bel (T/F/U/C), CALM Z-sets, Skolem chase, EGD congruence, deferred rule-safe when/bind, assuming, why."
+    ],
+    [
+      "quote",
+      "rel, fact, retract, rule, query, truth, why, assuming"
+    ]
+  ],
+  [
+    "fact",
+    "engine",
+    [
+      "quote",
+      "3"
+    ],
+    [
+      "quote",
+      "Proof Engine"
+    ],
+    [
+      "quote",
+      "De Bruijn Kernel"
+    ],
+    [
+      "quote",
+      "9-primitive trust kernel verifying CDCL SAT/RUP, exact-Q Farkas/LIA dichotomy, LDL^T SOS polynomials, and grounded WFS derivation certificates."
+    ],
+    [
+      "quote",
+      "prove (wfs, sat, lra, lia, sos), verify"
+    ]
+  ],
+  [
+    "fact",
+    "engine",
+    [
+      "quote",
+      "4"
+    ],
+    [
+      "quote",
+      "TLA+ & Disambiguation"
+    ],
+    [
+      "quote",
+      "Temporal + Minimax"
+    ],
+    [
+      "quote",
+      "Finite-state safety, Tarjan SCC WF/SF fair liveness with ranking certificates, stuttering refinement, safety-only symmetry, and Decision #10 minimax probe selection."
+    ],
+    [
+      "quote",
+      "check-system (safety, liveness, refinement, symmetry), disambiguate"
+    ]
+  ],
+  [
+    "fact",
+    "engine",
+    [
+      "quote",
+      "5"
+    ],
+    [
+      "quote",
+      "Storage Algebras"
+    ],
+    [
+      "quote",
+      "Layer-B Durable"
+    ],
+    [
+      "quote",
+      "Bitemporal (tx, valid) log with physical excision + audit log, history-independent SHA-256 Prolly Merkle roots, 3-way merge-kv3, and OCC VersionedStore."
+    ],
+    [
+      "quote",
+      "prolly-root, store/{get,rev,commit}, bitemp/{append,query,excise,audit-len}, merge-kv3"
+    ]
+  ],
+  [
+    "fact",
+    "pkg",
+    [
+      "quote",
+      "@lionlang/core"
+    ],
+    [
+      "quote",
+      "Unified 5-in-1 Kernel"
+    ],
+    [
+      "quote",
+      "Zero-dep strict TS kernel mapped 1:1 to Lean 4.21.0 proofs."
+    ]
+  ],
+  [
+    "fact",
+    "pkg",
+    [
+      "quote",
+      "@lionlang/store"
+    ],
+    [
+      "quote",
+      "Durable Persistence"
+    ],
+    [
+      "quote",
+      "Byte-level ObjectStore adapters (Memory, FS, SQLite, S3, HTTP, IDB) & DistributedStore."
+    ]
+  ],
+  [
+    "fact",
+    "pkg",
+    [
+      "quote",
+      "@lionlang/ui"
+    ],
+    [
+      "quote",
+      "Verified Declarative UI"
+    ],
+    [
+      "quote",
+      "Pure JSON ui/* constructors, DOM/SSR renderer, interactive UiSession, and formal UI/UX verifier."
+    ]
+  ],
+  [
+    "fact",
+    "pkg",
+    [
+      "quote",
+      "@lionlang/factory"
+    ],
+    [
+      "quote",
+      "Software Factory"
+    ],
+    [
+      "quote",
+      "OFS v0.1 verifier, durable reconciler, intent discovery, hole & program synthesis, Studio UI."
+    ]
+  ],
+  [
+    "fact",
+    "pkg",
+    [
+      "quote",
+      "@lionlang/typesafe-ai"
+    ],
+    [
+      "quote",
+      "System One Bridge"
+    ],
+    [
+      "quote",
+      "TypeSafe AI / Jev algebraic-effect host bridge and Understudy shadow-distillation proxy."
+    ]
+  ],
+  [
+    "fact",
+    "pkg",
+    [
+      "quote",
+      "@lionlang/cli"
+    ],
+    [
+      "quote",
+      "CLI & Server"
+    ],
+    [
+      "quote",
+      "lion eval, check, holes, format, serve, and MCP tool host."
+    ]
+  ],
+  [
+    "fact",
+    "pkg",
+    [
+      "quote",
+      "@lionlang/examples"
+    ],
+    [
+      "quote",
+      "Showcase Apps & Hosts"
+    ],
+    [
+      "quote",
+      "Canonical 5-in-1 core programs, verified UI apps, and Cloudflare Durable Object actor."
+    ]
+  ],
+  [
+    "store/commit",
+    [
+      "store/rev"
+    ],
+    {
+      "selected_engine": [
+        "quote",
+        "all"
+      ]
+    }
+  ],
   [
     "fn",
     [],
     [
       "let",
       [
-        ["sel", ["store/get", ["quote", "selected_engine"]]],
-        ["allEngines", ["query", ["engine", "?id", "?name", "?pillar", "?summary", "?forms"]]],
+        [
+          "sel",
+          [
+            "store/get",
+            [
+              "quote",
+              "selected_engine"
+            ]
+          ]
+        ],
+        [
+          "allEngines",
+          [
+            "query",
+            [
+              "engine",
+              "?id",
+              "?name",
+              "?pillar",
+              "?summary",
+              "?forms"
+            ]
+          ]
+        ],
         [
           "shownEngines",
           [
             "if",
-            ["=", "sel", ["quote", "all"]],
+            [
+              "=",
+              "sel",
+              [
+                "quote",
+                "all"
+              ]
+            ],
             "allEngines",
             [
               "filter",
-              ["fn", ["r"], ["=", ["get", "r", ["quote", "?id"]], "sel"]],
+              [
+                "fn",
+                [
+                  "r"
+                ],
+                [
+                  "=",
+                  [
+                    "get",
+                    "r",
+                    [
+                      "quote",
+                      "?id"
+                    ]
+                  ],
+                  "sel"
+                ]
+              ],
               "allEngines"
             ]
           ]
@@ -45,13 +343,43 @@
             "map",
             [
               "fn",
-              ["r"],
+              [
+                "r"
+              ],
               [
                 "list",
-                ["get", "r", ["quote", "?name"]],
-                ["get", "r", ["quote", "?pillar"]],
-                ["get", "r", ["quote", "?forms"]],
-                ["get", "r", ["quote", "?summary"]]
+                [
+                  "get",
+                  "r",
+                  [
+                    "quote",
+                    "?name"
+                  ]
+                ],
+                [
+                  "get",
+                  "r",
+                  [
+                    "quote",
+                    "?pillar"
+                  ]
+                ],
+                [
+                  "get",
+                  "r",
+                  [
+                    "quote",
+                    "?forms"
+                  ]
+                ],
+                [
+                  "get",
+                  "r",
+                  [
+                    "quote",
+                    "?summary"
+                  ]
+                ]
               ]
             ],
             "shownEngines"
@@ -63,15 +391,46 @@
             "map",
             [
               "fn",
-              ["r"],
+              [
+                "r"
+              ],
               [
                 "list",
-                ["get", "r", ["quote", "?name"]],
-                ["get", "r", ["quote", "?role"]],
-                ["get", "r", ["quote", "?desc"]]
+                [
+                  "get",
+                  "r",
+                  [
+                    "quote",
+                    "?name"
+                  ]
+                ],
+                [
+                  "get",
+                  "r",
+                  [
+                    "quote",
+                    "?role"
+                  ]
+                ],
+                [
+                  "get",
+                  "r",
+                  [
+                    "quote",
+                    "?desc"
+                  ]
+                ]
               ]
             ],
-            ["query", ["pkg", "?name", "?role", "?desc"]]
+            [
+              "query",
+              [
+                "pkg",
+                "?name",
+                "?role",
+                "?desc"
+              ]
+            ]
           ]
         ],
         [
@@ -79,24 +438,69 @@
           [
             "prove",
             {
-              "kind": ["quote", "sat"],
-              "cnf": ["quote", [[1], [-1, 2], [-2]]]
+              "kind": [
+                "quote",
+                "sat"
+              ],
+              "cnf": [
+                "quote",
+                [
+                  [
+                    1
+                  ],
+                  [
+                    -1,
+                    2
+                  ],
+                  [
+                    -2
+                  ]
+                ]
+              ]
             }
           ]
         ],
         [
           "atlasVerified",
-          ["get", ["verify", ["get", "atlasProof", ["quote", "certId"]]], ["quote", "ok"]]
+          [
+            "get",
+            [
+              "verify",
+              [
+                "get",
+                "atlasProof",
+                [
+                  "quote",
+                  "certId"
+                ]
+              ]
+            ],
+            [
+              "quote",
+              "ok"
+            ]
+          ]
         ]
       ],
       [
         "ui/stack",
-        { "gap": ["quote", "lg"] },
+        {
+          "gap": [
+            "quote",
+            "lg"
+          ]
+        },
         [
           "ui/hero",
           {
-            "eyebrow": ["quote", "Capability Atlas · Unified 5-in-1 Architecture"],
-            "title": ["quote", "Lion 5-in-1 Kernel Capability Atlas"],
+            "eyebrow": [
+              "quote",
+              "Capability Atlas · Unified 5-in-1 Architecture"
+            ],
+            "title": [
+              "quote",
+              "Lion 5-in-1 Kernel Capability Atlas"
+            ],
             "subtitle": [
               "quote",
               "One zero-dependency JSON S-expression kernel uniting Lisp, Datalog+-, a De Bruijn Proof Kernel, TLA+ Temporal Verification, and Layer-B Storage Algebras."
@@ -105,47 +509,124 @@
         ],
         [
           "ui/row",
-          { "gap": ["quote", "md"] },
+          {
+            "gap": [
+              "quote",
+              "md"
+            ]
+          },
           [
             "ui/metric",
-            { "label": ["quote", "Unified engines"], "value": ["len", "allEngines"], "tone": ["quote", "ok"] }
+            {
+              "label": [
+                "quote",
+                "Unified engines"
+              ],
+              "value": [
+                "len",
+                "allEngines"
+              ],
+              "tone": [
+                "quote",
+                "ok"
+              ]
+            }
           ],
           [
             "ui/metric",
-            { "label": ["quote", "Canonical special forms"], "value": 30 }
+            {
+              "label": [
+                "quote",
+                "Canonical special forms"
+              ],
+              "value": 31
+            }
           ],
           [
             "ui/metric",
-            { "label": ["quote", "Canonical primitives"], "value": 48 }
+            {
+              "label": [
+                "quote",
+                "Canonical primitives"
+              ],
+              "value": 48
+            }
           ],
           [
             "ui/metric",
-            { "label": ["quote", "Workspace packages"], "value": ["len", "pkgRows"] }
+            {
+              "label": [
+                "quote",
+                "Workspace packages"
+              ],
+              "value": [
+                "len",
+                "pkgRows"
+              ]
+            }
           ]
         ],
         [
           "ui/select",
           {
-            "id": ["quote", "engine-filter"],
-            "label": ["quote", "Filter kernel engine"],
+            "id": [
+              "quote",
+              "engine-filter"
+            ],
+            "label": [
+              "quote",
+              "Filter kernel engine"
+            ],
             "value": "sel",
-            "options": ["quote", ["all", "1", "2", "3", "4", "5"]],
+            "options": [
+              "quote",
+              [
+                "all",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5"
+              ]
+            ],
             "onChange": [
               "quote",
-              ["store/commit", ["store/rev"], { "selected_engine": "value" }]
+              [
+                "store/commit",
+                [
+                  "store/rev"
+                ],
+                {
+                  "selected_engine": "value"
+                }
+              ]
             ]
           }
         ],
         [
           "ui/card",
           {
-            "title": ["quote", "Five unified kernel engines"],
-            "subtitle": ["quote", "Canonical forms and mathematical guarantees"]
+            "title": [
+              "quote",
+              "Five unified kernel engines"
+            ],
+            "subtitle": [
+              "quote",
+              "Canonical forms and mathematical guarantees"
+            ]
           },
           [
             "ui/table",
             {
-              "columns": ["quote", ["Engine", "Foundation", "Canonical Forms", "Capabilities"]],
+              "columns": [
+                "quote",
+                [
+                  "Engine",
+                  "Foundation",
+                  "Canonical Forms",
+                  "Capabilities"
+                ]
+              ],
               "rows": "engineRows"
             }
           ]
@@ -153,13 +634,26 @@
         [
           "ui/card",
           {
-            "title": ["quote", "Workspace packages"],
-            "subtitle": ["quote", "All built directly on @lionlang/core"]
+            "title": [
+              "quote",
+              "Workspace packages"
+            ],
+            "subtitle": [
+              "quote",
+              "All built directly on @lionlang/core"
+            ]
           },
           [
             "ui/table",
             {
-              "columns": ["quote", ["Package", "Role", "Summary"]],
+              "columns": [
+                "quote",
+                [
+                  "Package",
+                  "Role",
+                  "Summary"
+                ]
+              ],
               "rows": "pkgRows"
             }
           ]
@@ -167,7 +661,10 @@
         [
           "ui/proof",
           {
-            "title": ["quote", "Live De Bruijn Kernel Self-Check (RUP SAT)"],
+            "title": [
+              "quote",
+              "Live De Bruijn Kernel Self-Check (RUP SAT)"
+            ],
             "valid": "atlasVerified"
           },
           "atlasProof"

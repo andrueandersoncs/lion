@@ -17,13 +17,14 @@ import { evalLogicForm } from "./eval-logic.ts";
 import {
   applyResumeVal,
   drainMComp,
+  evalHandleForm,
+  evalLetRec,
   evalListIter,
+  evalMatchArms,
   evalShortCircuitBool,
   forceLazyThunk,
-  type HandlerClause,
   invokeHostVal,
   type MComp,
-  matchPattern,
   mBind,
   mDone,
   mPerform,
@@ -326,6 +327,9 @@ const evalMComp = (
         return stepBind(0, env);
       }
 
+      case "letrec":
+        return evalLetRec(expr, env, state, evalMComp);
+
       case "fn": {
         const params = expr[1];
         const body = expr[2];
@@ -364,24 +368,9 @@ const evalMComp = (
         }
         return mBind(evalMComp(expr[1] as JsonExpr, env, state), (scrut) => {
           const d = expectData(scrut, "match");
-          if (d.tag !== "ok") {
-            return mDone(d);
-          }
-          for (let i = 2; i < expr.length; i++) {
-            const branch = expr[i];
-            if (!Array.isArray(branch) || branch.length !== 2) {
-              return mDone(err("match: branch must be [pattern, body]"));
-            }
-            const bindings = new Map<string, RuntimeVal>();
-            if (matchPattern(branch[0] as JsonExpr, d.value, bindings)) {
-              const nextEnv = new Map(env);
-              for (const [k, v] of bindings) {
-                nextEnv.set(k, v);
-              }
-              return evalMComp(branch[1] as JsonExpr, nextEnv, state);
-            }
-          }
-          return mDone(err("match: non-exhaustive pattern match"));
+          return d.tag === "ok"
+            ? evalMatchArms(expr, 2, d.value, env, state, evalMComp, mBind)
+            : mDone(d);
         });
 
       case "perform": {
@@ -407,43 +396,8 @@ const evalMComp = (
         });
       }
 
-      case "handle": {
-        const bodyExpr = expr[1];
-        const clauses = expr[2];
-        if (bodyExpr === undefined || !Array.isArray(clauses)) {
-          return mDone(
-            err(
-              'handle: expected ["handle", body, [[op, argVar, kVar, body], ...]]'
-            )
-          );
-        }
-        const clauseMap = new Map<string, HandlerClause>();
-        for (const c of clauses) {
-          if (
-            !Array.isArray(c) ||
-            c.length !== 4 ||
-            typeof c[0] !== "string" ||
-            typeof c[1] !== "string" ||
-            typeof c[2] !== "string"
-          ) {
-            return mDone(
-              err("handle: clause must be [op, argVar, resumeVar, body]")
-            );
-          }
-          clauseMap.set(c[0], {
-            argVar: c[1],
-            resumeVar: c[2],
-            handlerBody: c[3] as JsonExpr,
-          });
-        }
-        return {
-          tag: "handle",
-          m: { tag: "thunk", run: () => evalMComp(bodyExpr, env, state) },
-          clauses: clauseMap,
-          env,
-          state,
-        };
-      }
+      case "handle":
+        return evalHandleForm(expr, env, state, evalMComp);
 
       case "raise":
         return mBind(
@@ -498,7 +452,7 @@ const evalMComp = (
           evalMComp((expr[1] ?? null) as JsonExpr, env, state),
           (v) =>
             v.tag === "thunk"
-              ? mDone(forceLazyThunk(v.thunk, state, runEval))
+              ? forceLazyThunk(v.thunk, state, evalMComp)
               : mDone(err(`force: expected thunk, got "${v.tag}"`))
         );
 

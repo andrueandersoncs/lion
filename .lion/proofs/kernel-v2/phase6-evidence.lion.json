@@ -1,0 +1,213 @@
+[
+  "begin",
+  ["bitemp/append", ["quote", "openKey"], 42, 1, 10, null],
+  [
+    "let",
+    [
+      [
+        "liaGcd",
+        [
+          "prove",
+          {
+            "kind": ["quote", "lia"],
+            "sys": [
+              "quote",
+              [
+                { "coeffs": [2, -2], "rhs": 1 },
+                { "coeffs": [-2, 2], "rhs": -1 }
+              ]
+            ]
+          }
+        ]
+      ],
+      [
+        "eufCong",
+        [
+          "prove",
+          {
+            "kind": ["quote", "euf"],
+            "eqs": ["quote", [[{ "var": "a" }, { "var": "b" }]]],
+            "target": [
+              "quote",
+              [
+                { "fn": "f", "args": [{ "var": "a" }] },
+                { "fn": "f", "args": [{ "var": "b" }] }
+              ]
+            ]
+          }
+        ]
+      ],
+      [
+        "smtNelsOpp",
+        [
+          "prove",
+          {
+            "kind": ["quote", "smt"],
+            "domain": ["quote", "int"],
+            "cnf": ["quote", [[1], [2], [-3]]],
+            "atoms": [
+              "quote",
+              {
+                "1": { "tag": "lin", "coeffs": [1, -1], "rhs": 0 },
+                "2": { "tag": "lin", "coeffs": [-1, 1], "rhs": 0 },
+                "3": {
+                  "tag": "eq",
+                  "lhs": { "fn": "f", "args": [{ "var": "x" }] },
+                  "rhs": { "fn": "f", "args": [{ "var": "y" }] }
+                }
+              }
+            ],
+            "sharedVars": ["quote", { "x": 0, "y": 1 }]
+          }
+        ]
+      ],
+      [
+        "sosBiv",
+        [
+          "prove",
+          {
+            "kind": ["quote", "sos"],
+            "poly": ["quote", { "x:2": 1, "y:2": 1 }]
+          }
+        ]
+      ],
+      [
+        "combined",
+        [
+          "prove",
+          {
+            "kind": ["quote", "combine"],
+            "op": ["quote", "and"],
+            "left": ["get", "liaGcd", ["quote", "certId"]],
+            "right": ["get", "smtNelsOpp", ["quote", "certId"]]
+          }
+        ]
+      ],
+      [
+        "k1",
+        [
+          "check-system",
+          {
+            "kind": ["quote", "k-induction"],
+            "sys": [
+              "quote",
+              {
+                "states": ["s0", "ghost", "bad"],
+                "init": ["s0"],
+                "step": { "s0": ["s0"], "ghost": ["bad"], "bad": ["bad"] }
+              }
+            ],
+            "prop": ["quote", ["s0", "ghost"]],
+            "k": 1
+          }
+        ]
+      ],
+      [
+        "k2",
+        [
+          "check-system",
+          {
+            "kind": ["quote", "k-induction"],
+            "sys": [
+              "quote",
+              {
+                "states": ["s0", "ghost", "bad"],
+                "init": ["s0"],
+                "step": { "s0": ["s0"], "ghost": ["bad"], "bad": ["bad"] }
+              }
+            ],
+            "prop": ["quote", ["s0", "ghost"]],
+            "k": 2
+          }
+        ]
+      ],
+      [
+        "mutRec",
+        [
+          "letrec",
+          [
+            [
+              "isEven",
+              ["fn", ["n"], ["if", ["=", "n", 0], true, ["isOdd", ["-", "n", 1]]]]
+            ],
+            [
+              "isOdd",
+              ["fn", ["n"], ["if", ["=", "n", 0], false, ["isEven", ["-", "n", 1]]]]
+            ]
+          ],
+          ["list", ["isEven", 6], ["isOdd", 7]]
+        ]
+      ],
+      [
+        "effThunkAndRet",
+        [
+          "let",
+          [["th", ["delay", ["+", ["perform", "ask", 5], 1]]]],
+          [
+            "handle",
+            ["+", ["force", "th"], ["force", "th"]],
+            [["ask", "x", "k", ["k", ["*", "x", 2]]]],
+            ["v", ["+", "v", 100]]
+          ]
+        ]
+      ],
+      [
+        "matchRich",
+        [
+          "list",
+          [
+            "match",
+            ["list", 7, 7],
+            [["list", "x", "x"], ["quote", "dup-eq"]],
+            ["_", ["quote", "other"]]
+          ],
+          [
+            "match",
+            ["list", 7, 8],
+            [["list", "x", "x"], ["quote", "dup-eq"]],
+            [["list", "a", "b"], ["when", ["<", "a", "b"]], ["quote", "lt-guard"]],
+            ["_", ["quote", "other"]]
+          ],
+          [
+            "match",
+            { "k": 9, "extra": true },
+            [["obj", { "k": "v" }], ["when", [">", "v", 0]], "v"],
+            ["_", 0]
+          ]
+        ]
+      ],
+      [
+        "disStruct",
+        [
+          "disambiguate",
+          {
+            "hypotheses": [
+              "quote",
+              {
+                "h1": { "p1": { "code": 200 }, "p2": [1, 2] },
+                "h2": { "p1": { "code": 500 }, "p2": [1, 2] }
+              }
+            ],
+            "probes": ["quote", ["p2", "p1"]],
+            "observations": ["quote", [{ "probe": "p2", "outcome": [1, 2] }]]
+          }
+        ]
+      ],
+      ["bitempFuture", ["bitemp/query", ["quote", "openKey"], 1, 999999]]
+    ],
+    {
+      "liaGcdVerified": ["get", ["verify", ["get", "liaGcd", ["quote", "certId"]]], ["quote", "ok"]],
+      "eufVerified": ["get", ["verify", ["get", "eufCong", ["quote", "certId"]]], ["quote", "ok"]],
+      "smtVerified": ["get", ["verify", ["get", "smtNelsOpp", ["quote", "certId"]]], ["quote", "ok"]],
+      "sosVerified": ["get", ["verify", ["get", "sosBiv", ["quote", "certId"]]], ["quote", "ok"]],
+      "combineVerified": ["get", ["verify", ["get", "combined", ["quote", "certId"]]], ["quote", "ok"]],
+      "k1Status": ["get", "k1", ["quote", "status"]],
+      "k2Verified": ["get", ["verify", ["get", "k2", ["quote", "certId"]]], ["quote", "ok"]],
+      "mutRec": "mutRec",
+      "effThunkAndRet": "effThunkAndRet",
+      "matchRich": "matchRich",
+      "disStructProbe": ["get", "disStruct", ["quote", "probe"]],
+      "bitempOpenHits": ["len", "bitempFuture"]
+    }
+  ]
+]

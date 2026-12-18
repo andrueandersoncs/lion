@@ -9,7 +9,7 @@
     ["quote", "Special forms"],
     [
       "quote",
-      "Exhaustive reference for all 30 canonical special forms of the unified 5-in-1 @lionlang/core kernel."
+      "Exhaustive reference for all 31 canonical special forms of the unified 5-in-1 @lionlang/core kernel."
     ]
   ],
   [
@@ -31,7 +31,7 @@
               "quote",
               {
                 "text": [
-                  "Lion has exactly 30 canonical special forms in `SPECIAL_FORM_NAMES`, spanning all five unified kernel engines: 18 functional and algebraic-effect forms (`quote`, `rat`, `adt`, `hole`, `begin`, `let`, `fn`, `if`, `and`, `or`, `match`, `perform`, `handle`, `raise`, `catch`, `delay`, `force`, `eval`), 8 three-valued WFS Datalog+- forms (`rel`, `fact`, `retract`, `rule`, `query`, `truth`, `why`, `assuming`), and 4 proof, temporal, and disambiguation forms (`prove`, `verify`, `check-system`, `disambiguate`).",
+                  "Lion has exactly 31 canonical special forms in `SPECIAL_FORM_NAMES`, spanning all five unified kernel engines: 19 functional and algebraic-effect forms (`quote`, `rat`, `adt`, `hole`, `begin`, `let`, `letrec`, `fn`, `if`, `and`, `or`, `match`, `perform`, `handle`, `raise`, `catch`, `delay`, `force`, `eval`), 8 three-valued WFS Datalog+- forms (`rel`, `fact`, `retract`, `rule`, `query`, `truth`, `why`, `assuming`), and 4 proof, temporal, and disambiguation forms (`prove`, `verify`, `check-system`, `disambiguate`).",
                   "There is one canonical form per concept and zero synonym aliases. Bare strings in expression position resolve as lexical symbols; use `[\"quote\", \"...\"]` for string literals and literal arrays or records. See [Unified mathematical kernel](#unified-mathematical-kernel) and [Standard library](#standard-library)."
                 ]
               }
@@ -120,7 +120,7 @@
                 "id": "sf-binding-control",
                 "inline": true,
                 "level": 2,
-                "text": "Sequencing, binding, functions & branching: `begin`, `let`, `fn`, `if`, `and`, `or`, `match`"
+                "text": "Sequencing, binding, functions & branching: `begin`, `let`, `letrec`, `fn`, `if`, `and`, `or`, `match`"
               }
             ]
           ],
@@ -140,6 +140,11 @@
                     "entry": "let",
                     "label": "`[\"let\", [[name, expr], ...], body]`",
                     "value": "Evaluates bindings sequentially in lexical scope and evaluates `body`. Binding a `fn` literal binds its own name inside the closure for direct recursion."
+                  },
+                  {
+                    "entry": "letrec",
+                    "label": "`[\"letrec\", [[name, [\"fn\", params, body]], ...], body]`",
+                    "value": "Binds a group of mutually recursive `fn` closures simultaneously in one shared lexical frame and evaluates `body`."
                   },
                   {
                     "entry": "fn",
@@ -163,8 +168,8 @@
                   },
                   {
                     "entry": "match",
-                    "label": "`[\"match\", value, [pattern, body], ...]`",
-                    "value": "Dispatches canonical data against literals, wildcard `\"_\"`, binding variables, `[\"quote\", v]`, `[\"adt\", ctor, ...]`, `[\"list\", ...]`, and `[\"fits\", schema]`. Returns an `err` outcome if no branch matches."
+                    "label": "`[\"match\", value, [pattern, [\"when\", guard]?, body], ...]`",
+                    "value": "Dispatches canonical data against literals, wildcard `\"_\"`, binding variables (with structural equality on duplicate variables), `[\"quote\", v]`, `[\"adt\", ctor, ...]`, `[\"list\", ...]`, `[\"obj\", { k: pat }]`, `[\"as\", name, pat]`, `[\"or\", pat1, ...]`, `[\"fits\", schema]`, and optional `[\"when\", guard]` clauses. Returns an `err` outcome if no branch matches."
                   }
                 ],
                 "variant": "entries"
@@ -184,8 +189,8 @@
     [
       "quote",
       {
-        "name": "begin, let, fn, if, and, or, and match",
-        "source": "[\n  \"begin\",\n  [\n    \"let\",\n    [\n      [\"factN\", [\"fn\", [\"n\"], [\"if\", [\"<=\", \"n\", 1], 1, [\"*\", \"n\", [\"factN\", [\"-\", \"n\", 1]]]]]],\n      [\"safeDivGt2\", [\"fn\", [\"n\"], [\"and\", [\">\", \"n\", 0], [\">\", [\"/\", 10, \"n\"], 2]]]],\n      [\"describe\", [\"fn\", [\"v\"], [\n        \"match\", \"v\",\n        [[\"adt\", \"Ok\", \"x\"], [\"+\", \"x\", 1]],\n        [[\"list\", \"a\", \"b\"], [\"+\", \"a\", \"b\"]],\n        [[\"fits\", \"str\"], [\"len\", \"v\"]],\n        [\"_\", 0]\n      ]]]\n    ],\n    {\n      \"fact5\": [\"factN\", 5],\n      \"safeZero\": [\"safeDivGt2\", 0],\n      \"safeTwo\": [\"safeDivGt2\", 2],\n      \"orShort\": [\"or\", true, [\"/\", 1, 0]],\n      \"okVal\": [\"describe\", [\"adt\", \"Ok\", 41]],\n      \"pairSum\": [\"describe\", [\"list\", 10, 32]],\n      \"strLen\": [\"describe\", [\"quote\", \"lion\"]]\n    }\n  ]\n]"
+        "name": "begin, let, letrec, fn, if, and, or, and match",
+        "source": "[\n  \"begin\",\n  [\n    \"let\",\n    [\n      [\"factN\", [\"fn\", [\"n\"], [\"if\", [\"<=\", \"n\", 1], 1, [\"*\", \"n\", [\"factN\", [\"-\", \"n\", 1]]]]]],\n      [\"safeDivGt2\", [\"fn\", [\"n\"], [\"and\", [\">\", \"n\", 0], [\">\", [\"/\", 10, \"n\"], 2]]]],\n      [\"describe\", [\"fn\", [\"v\"], [\n        \"match\", \"v\",\n        [[\"adt\", \"Ok\", \"x\"], [\"when\", [\">\", \"x\", 0]], [\"+\", \"x\", 1]],\n        [[\"list\", \"x\", \"x\"], [\"*\", \"x\", 10]],\n        [[\"list\", \"a\", \"b\"], [\"+\", \"a\", \"b\"]],\n        [[\"obj\", { \"k\": \"val\" }], \"val\"],\n        [[\"fits\", \"str\"], [\"len\", \"v\"]],\n        [\"_\", 0]\n      ]]]\n    ],\n    [\n      \"letrec\",\n      [\n        [\"isEven\", [\"fn\", [\"n\"], [\"if\", [\"=\", \"n\", 0], true, [\"isOdd\", [\"-\", \"n\", 1]]]]], \n        [\"isOdd\", [\"fn\", [\"n\"], [\"if\", [\"=\", \"n\", 0], false, [\"isEven\", [\"-\", \"n\", 1]]]]]\n      ],\n      {\n        \"fact5\": [\"factN\", 5],\n        \"even6\": [\"isEven\", 6],\n        \"safeZero\": [\"safeDivGt2\", 0],\n        \"safeTwo\": [\"safeDivGt2\", 2],\n        \"orShort\": [\"or\", true, [\"/\", 1, 0]],\n        \"okVal\": [\"describe\", [\"adt\", \"Ok\", 41]],\n        \"dupPair\": [\"describe\", [\"list\", 7, 7]],\n        \"pairSum\": [\"describe\", [\"list\", 10, 32]],\n        \"objPick\": [\"describe\", { \"k\": 99, \"extra\": true }],\n        \"strLen\": [\"describe\", [\"quote\", \"lion\"]]\n      }\n    ]\n  ]\n]"
       }
     ]
   ],
@@ -228,8 +233,8 @@
                   },
                   {
                     "entry": "handle",
-                    "label": "`[\"handle\", body, [[op, argVar, resumeVar, handlerBody], ...]]`",
-                    "value": "Installs a deep, strictly one-shot linear algebraic effect handler around `body`. Resuming `resumeVar` more than once returns a linearity violation `err`."
+                    "label": "`[\"handle\", body, [[op, argVar, resumeVar, handlerBody], ...], [retVar, retBody]?]`",
+                    "value": "Installs a deep, strictly one-shot linear algebraic effect handler around `body` with an optional return clause `[retVar, retBody]` transforming normal return values. Resuming `resumeVar` more than once returns a linearity violation `err`."
                   },
                   {
                     "entry": "raise",
@@ -431,7 +436,7 @@
                   {
                     "entry": "prove",
                     "label": "`[\"prove\", spec]`",
-                    "value": "Runs an untrusted solver (`kind`: `\"wfs\"`, `\"sat\"`, `\"lra\"`, `\"lia\"`, `\"sos\"`, `\"wp\"`, or `\"refine\"`), checks the resulting certificate in `verifyProof`, and registers a `certId` handle only on verified executable proofs. Soundly rejects vacuous preconditions and any spec or `\"wp\"` program containing an open `hole`/`specHole` (`status: \"incomplete\"`, `truth: bel/U`)."
+                    "value": "Runs an untrusted solver (`kind`: `\"wfs\"`, `\"sat\"`, `\"lra\"`, `\"lia\"`, `\"sos\"`, `\"euf\"`, `\"smt\"`, `\"combine\"`, `\"wp\"`, or `\"refine\"`), checks the resulting certificate in `verifyProof`, and registers a `certId` handle only on verified executable proofs. Soundly rejects vacuous preconditions and any spec or `\"wp\"` program containing an open `hole`/`specHole` (`status: \"incomplete\"`, `truth: bel/U`)."
                   },
                   {
                     "entry": "verify",
@@ -441,7 +446,7 @@
                   {
                     "entry": "check-system",
                     "label": "`[\"check-system\", spec]`",
-                    "value": "Finite-state TLA+ verification (`kind`: `\"safety\"`, `\"liveness\"` under `WF`/`SF` fairness, `\"refinement\"` stuttering simulation, or `\"symmetry\"` quotient safety — soundly rejecting symmetry under liveness) registering verified handles."
+                    "value": "Finite-state TLA+ verification (`kind`: `\"safety\"`, `\"k-induction\"`, `\"liveness\"` under `WF`/`SF` fairness, `\"refinement\"` stuttering simulation, or `\"symmetry\"` quotient safety — verifying symmetry orbit-equivariance and soundly rejecting symmetry under liveness) registering verified handles."
                   },
                   {
                     "entry": "disambiguate",

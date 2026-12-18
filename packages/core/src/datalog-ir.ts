@@ -189,32 +189,40 @@ const isGoalReady = (g: BodyGoal, states: readonly MatchState[]): boolean => {
   }
 };
 
-interface PosIndex {
-  readonly byRel: ReadonlyMap<string, readonly GroundAtom[]>;
-  readonly byRelArg: ReadonlyMap<string, readonly GroundAtom[]>;
+export interface PosIndex {
+  readonly byRel: Map<string, GroundAtom[]>;
+  readonly byRelArg: Map<string, GroundAtom[]>;
 }
 
-const buildPosIndex = (posAtoms: readonly GroundAtom[]): PosIndex => {
-  const byRel = new Map<string, GroundAtom[]>();
-  const byRelArg = new Map<string, GroundAtom[]>();
-  for (const a of posAtoms) {
-    let list = byRel.get(a.rel);
-    if (list === undefined) {
-      list = [];
-      byRel.set(a.rel, list);
-    }
-    list.push(a);
-    for (let i = 0; i < a.args.length; i++) {
-      const k = `${a.rel}#${i}=${valKey(a.args[i] as Val)}`;
-      let bucket = byRelArg.get(k);
-      if (bucket === undefined) {
-        bucket = [];
-        byRelArg.set(k, bucket);
-      }
-      bucket.push(a);
-    }
+export const createPosIndex = (): PosIndex => ({
+  byRel: new Map<string, GroundAtom[]>(),
+  byRelArg: new Map<string, GroundAtom[]>(),
+});
+
+export const addAtomToPosIndex = (idx: PosIndex, a: GroundAtom): void => {
+  let list = idx.byRel.get(a.rel);
+  if (list === undefined) {
+    list = [];
+    idx.byRel.set(a.rel, list);
   }
-  return { byRel, byRelArg };
+  list.push(a);
+  for (let i = 0; i < a.args.length; i++) {
+    const k = `${a.rel}#${i}=${valKey(a.args[i] as Val)}`;
+    let bucket = idx.byRelArg.get(k);
+    if (bucket === undefined) {
+      bucket = [];
+      idx.byRelArg.set(k, bucket);
+    }
+    bucket.push(a);
+  }
+};
+
+const buildPosIndex = (posAtoms: readonly GroundAtom[]): PosIndex => {
+  const idx = createPosIndex();
+  for (const a of posAtoms) {
+    addAtomToPosIndex(idx, a);
+  }
+  return idx;
 };
 
 const stepGoal = (
@@ -224,14 +232,20 @@ const stepGoal = (
   negBlocked: ReadonlySet<string>,
   cong: CongruenceEngine,
   valToTerm: (v: Val) => FTerm,
-  egdPremises: EgdPremises
+  egdPremises: EgdPremises,
+  overrideCandidates?: readonly GroundAtom[]
 ): MatchBodyResult => {
   const next: MatchState[] = [];
   for (const st of states) {
     switch (g.tag) {
       case "pos": {
-        let candidates = posIndex.byRel.get(g.goal.rel) ?? [];
-        if (cong.eqs.length === 0 && candidates.length > 8) {
+        let candidates =
+          overrideCandidates ?? posIndex.byRel.get(g.goal.rel) ?? [];
+        if (
+          overrideCandidates === undefined &&
+          cong.eqs.length === 0 &&
+          candidates.length > 8
+        ) {
           for (let j = 0; j < g.goal.args.length; j++) {
             const bound = resolveArg(g.goal.args[j] as LogicArg, st.env);
             if (bound !== undefined) {
@@ -379,20 +393,46 @@ const stepGoal = (
 const EMPTY_EGD: EgdPremises = { posKeys: [], negKeys: [] };
 
 /**
- * Solves a rule body against `posAtoms` and `negBlocked`.
- * Respects Lisp-in-Logic deferral AND propagates uncatchable steering signals (`outOfFuel`/`blocked`).
+ * Solves a rule body against a prebuilt `PosIndex` (optionally seeding one positive goal
+ * from a semi-naive delta slice `seedAtoms`).
  */
-export const matchBody = (
+const matchBodyWithIndex = (
   body: readonly BodyGoal[],
-  posAtoms: readonly GroundAtom[],
+  posIndex: PosIndex,
   negBlocked: ReadonlySet<string>,
   cong: CongruenceEngine,
   valToTerm: (v: Val) => FTerm,
-  egdPremises: EgdPremises = EMPTY_EGD
+  egdPremises: EgdPremises = EMPTY_EGD,
+  seedGoalIdx?: number,
+  seedAtoms?: readonly GroundAtom[]
 ): MatchBodyResult => {
   let states: MatchState[] = [{ env: new Map(), posKeys: [], negKeys: [] }];
-  const posIndex = buildPosIndex(posAtoms);
   const pending: BodyGoal[] = [...body];
+  if (
+    seedGoalIdx !== undefined &&
+    seedAtoms !== undefined &&
+    seedGoalIdx >= 0 &&
+    seedGoalIdx < pending.length
+  ) {
+    const seedGoal = pending.splice(seedGoalIdx, 1)[0] as BodyGoal;
+    const seedRes = stepGoal(
+      seedGoal,
+      states,
+      posIndex,
+      negBlocked,
+      cong,
+      valToTerm,
+      egdPremises,
+      seedAtoms
+    );
+    if (seedRes.steering !== undefined) {
+      return seedRes;
+    }
+    states = [...seedRes.states];
+    if (states.length === 0) {
+      return { states: [] };
+    }
+  }
   let progress = true;
   while (pending.length > 0 && progress) {
     progress = false;
@@ -426,6 +466,77 @@ export const matchBody = (
     return { states: [], steering: wait("unschedulable-goal") };
   }
   return { states };
+};
+
+/**
+ * Solves a rule body against `posAtoms` and `negBlocked`.
+ * Respects Lisp-in-Logic deferral AND propagates uncatchable steering signals (`outOfFuel`/`blocked`).
+ */
+export const matchBody = (
+  body: readonly BodyGoal[],
+  posAtoms: readonly GroundAtom[],
+  negBlocked: ReadonlySet<string>,
+  cong: CongruenceEngine,
+  valToTerm: (v: Val) => FTerm,
+  egdPremises: EgdPremises = EMPTY_EGD
+): MatchBodyResult =>
+  matchBodyWithIndex(
+    body,
+    buildPosIndex(posAtoms),
+    negBlocked,
+    cong,
+    valToTerm,
+    egdPremises
+  );
+
+/** Evaluates a rule body either semi-naively over `prevDeltaByRel` or fully over `posIndex`. */
+export const matchRuleBody = (
+  body: readonly BodyGoal[],
+  posIndex: PosIndex,
+  negBlocked: ReadonlySet<string>,
+  cong: CongruenceEngine,
+  valToTerm: (v: Val) => FTerm,
+  egdPremises: EgdPremises,
+  prevDeltaByRel: ReadonlyMap<string, readonly GroundAtom[]> | undefined
+): MatchBodyResult => {
+  if (prevDeltaByRel === undefined) {
+    return matchBodyWithIndex(
+      body,
+      posIndex,
+      negBlocked,
+      cong,
+      valToTerm,
+      egdPremises
+    );
+  }
+  const all: MatchState[] = [];
+  for (let gIdx = 0; gIdx < body.length; gIdx++) {
+    const g = body[gIdx];
+    if (g?.tag !== "pos") {
+      continue;
+    }
+    const seedAtoms = prevDeltaByRel.get(g.goal.rel);
+    if (seedAtoms === undefined || seedAtoms.length === 0) {
+      continue;
+    }
+    const mr = matchBodyWithIndex(
+      body,
+      posIndex,
+      negBlocked,
+      cong,
+      valToTerm,
+      egdPremises,
+      gIdx,
+      seedAtoms
+    );
+    if (mr.steering !== undefined) {
+      return mr;
+    }
+    for (const s of mr.states) {
+      all.push(s);
+    }
+  }
+  return { states: all };
 };
 
 /** Helper to wrap an evaluator into a deferred filter goal returning `Outcome.wait` if unbound. */

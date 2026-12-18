@@ -48,9 +48,13 @@ const collectFarkasSubsteps = (
       },
     ];
   }
+  const label =
+    cert.tag === "split"
+      ? `split x${cert.varIdx} <= ${cert.bound.toString()} | >= ${(cert.bound + 1n).toString()}`
+      : `linSplit [${cert.coeffs.map((c) => c.toString()).join(",")}]·x <= ${cert.bound.toString()} | >= ${(cert.bound + 1n).toString()}`;
   return [
     {
-      kind: `split x${cert.varIdx} <= ${cert.bound.toString()} | >= ${(cert.bound + 1n).toString()}`,
+      kind: label,
       label: prefix,
       valid,
     },
@@ -112,6 +116,16 @@ const inspectRegisteredCert = (
     substeps = [
       {
         kind: `inductive invariant (${cert.inv.size} states)`,
+        label: "Safety",
+        valid: kernelValid,
+      },
+    ];
+  } else if (cert.tag === "kInd" && claim.tag === "kIndSafe") {
+    kind = "k-induction";
+    verdict = "proved";
+    substeps = [
+      {
+        kind: `k-induction (k=${cert.k})`,
         label: "Safety",
         valid: kernelValid,
       },

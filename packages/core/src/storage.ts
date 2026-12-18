@@ -117,7 +117,8 @@ export interface BiRecord {
   readonly tx: bigint;
   readonly val: Val;
   readonly validFrom: bigint;
-  readonly validTo: bigint; // exclusive upper bound
+  /** Exclusive upper bound, or `null` for open-ended future validity `[validFrom, +∞)`. */
+  readonly validTo: bigint | null;
   readonly weight: bigint;
 }
 
@@ -155,10 +156,12 @@ export class BitemporalStore {
     );
   }
 
-  /** Slice by valid time `validFrom <= vt < validTo` (commutes identically with `sliceTx`). */
+  /** Slice by valid time `validFrom <= vt < validTo` (or `validTo === null` for open-ended intervals). */
   sliceValid(vt: bigint): BitemporalStore {
     return new BitemporalStore(
-      this.records.filter((r) => r.validFrom <= vt && vt < r.validTo),
+      this.records.filter(
+        (r) => r.validFrom <= vt && (r.validTo === null || vt < r.validTo)
+      ),
       this.auditLog
     );
   }

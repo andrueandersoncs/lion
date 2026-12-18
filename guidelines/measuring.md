@@ -14,18 +14,19 @@ Run all commands from the repository root:
 # Unified 9-gate @lionlang/core health scoreboard (files, LOC, max LOC, bundle, deps, exports, Lean, tests)
 bun run scoreboard
 
-# Full 19-check local verification gate (lint, policy, knowledge, docs, build, scoreboard, typecheck, tests, packed consumers, Lean, Playwright)
+# Full 20-check local verification gate (lint, policy, knowledge, docs, build, scoreboard, typecheck, tests, packed consumers, Lean, Playwright)
 bun run verify
 
 # Declarative Lion repo policy gate (600-LOC ceiling, shrink-only baselines, dead exports, CLI/docs parity, decision protocol)
 bun run policy [--changed|--files <csv>]
 
-# Lean 4.21.0 kernel-v2 proof & adversarial mutation replays (all 5 phases)
+# Lean 4.21.0 kernel-v2 proof & adversarial mutation replays (all 6 phases)
 bun .lion/proofs/kernel-v2/replay.mjs
 bun .lion/proofs/kernel-v2/phase2.mjs
 bun .lion/proofs/kernel-v2/phase3.mjs
 bun .lion/proofs/kernel-v2/phase4.mjs
 bun .lion/proofs/kernel-v2/effect-wp.mjs
+bun .lion/proofs/kernel-v2/phase6.mjs
 
 # Knowledge inventory & negative-control discrimination checks
 bun run knowledge --check
@@ -36,7 +37,7 @@ bun run knowledge --check
 - **Structural footprint (`packages/core/src/`):** Non-test `.ts` file count, total non-test LOC, and maximum single-file LOC (hard ceiling: **600 LOC**; enforced by `bun run policy` and `bun run scoreboard`).
 - **Distribution footprint (`packages/core/dist/index.mjs`):** Raw and gzip bundle bytes and runtime dependency count (must remain **0**).
 - **API surface integrity:** Exact runtime export parity between `packages/core/dist/index.mjs`, `packages/core/src/index.ts`, and `api_spec/v2/modules/*.json` (no accidental leaks of internal helpers, no undocumented exports, no dead handwritten exports).
-- **Machine-checked soundness:** All five Lean 4.21.0 `kernel-v2` phases (`leanZeroSorry: true`) and their mutation suites (`missed: {}`).
+- **Machine-checked soundness:** All six Lean 4.21.0 `kernel-v2` phases (`leanZeroSorry: true`, 46 modules unified) and their mutation suites (`missed: {}`).
 - **Shrink-only baselines:** `policy/file-size-baseline.json` and `policy/dead-handwritten-exports-baseline.json` may only shrink—never add entries or raise counts.
 
 ## How to Use the Numbers

@@ -4,10 +4,11 @@
  */
 import { err, type Outcome, ok } from "./effect.ts";
 import type { KernelState } from "./eval-context.ts";
-import type { FinSys } from "./proof-kernel.ts";
+import { type FinSys, verifyProof } from "./proof-kernel.ts";
 import { rat } from "./rational.ts";
 import {
   checkFairLiveness,
+  checkKInduction,
   checkRefinement,
   checkSafety,
   checkSymmetrySafety,
@@ -311,6 +312,58 @@ export const evalCheckSystem = (
         ])
       );
     }
+    case "k-induction": {
+      const sys = parseFinSys(objGet(spec, "sys"));
+      const prop = parseStrList(objGet(spec, "prop"));
+      const kVal = objGet(spec, "k");
+      if (sys.tag !== "ok") {
+        return sys;
+      }
+      if (prop.tag !== "ok") {
+        return prop;
+      }
+      if (
+        kVal?.tag !== "rat" ||
+        kVal.value.den !== 1n ||
+        kVal.value.num < 1n ||
+        kVal.value.num > 1000n
+      ) {
+        return err(
+          "check-system k-induction: k must be an integer in [1, 1000]"
+        );
+      }
+      const k = Number(kVal.value.num);
+      const propSet = new Set(prop.value);
+      const res = checkKInduction(sys.value, propSet, k);
+      if (res.status === "safe") {
+        const claim = {
+          tag: "kIndSafe" as const,
+          sys: sys.value,
+          prop: propSet,
+          k,
+        };
+        const verdict = verifyProof(res.cert, claim);
+        if (!verdict.ok) {
+          return err("check-system k-induction: De Bruijn verification failed");
+        }
+        const certId = state.registerCert(res.cert, claim);
+        return ok(
+          vObj([
+            ["status", vStr("safe")],
+            ["truth", vBel(verdict.truth)],
+            ["k", vRat(rat(BigInt(k)))],
+            ["certId", vStr(certId)],
+          ])
+        );
+      }
+      return ok(
+        vObj([
+          ["status", vStr("counterexample")],
+          ["kind", vStr(res.kind)],
+          ["trace", vArr(res.trace.map(vStr))],
+        ])
+      );
+    }
     default:
       return err(`check-system: unsupported kind "${kind.value}"`);
   }
@@ -329,7 +382,7 @@ export const evalDisambiguate = (spec: Val): Outcome<Val, string> => {
       "disambiguate: requires hypotheses object and probes string array"
     );
   }
-  const hyps: Hypothesis<string, string>[] = [];
+  const hyps: Hypothesis<string, Val>[] = [];
   for (const [id, table] of hVal.fields) {
     if (table.tag !== "obj") {
       return err(
@@ -337,22 +390,18 @@ export const evalDisambiguate = (spec: Val): Outcome<Val, string> => {
       );
     }
     for (const pr of pVal.value) {
-      const pv = objGet(table, pr);
-      if (pv?.tag !== "str") {
+      if (objGet(table, pr) === undefined) {
         return err(
-          `disambiguate: hypothesis "${id}" missing string prediction for probe "${pr}"`
+          `disambiguate: hypothesis "${id}" missing prediction for probe "${pr}"`
         );
       }
     }
     hyps.push({
       id,
-      predict: (probe) => {
-        const v = objGet(table, probe);
-        return v?.tag === "str" ? v.value : "";
-      },
+      predict: (probe) => objGet(table, probe) as Val,
     });
   }
-  const obs: Observation<string, string>[] = [];
+  const obs: Observation<string, Val>[] = [];
   if (oVal !== undefined) {
     if (oVal.tag !== "arr") {
       return err("disambiguate: observations must be an array");
@@ -363,19 +412,19 @@ export const evalDisambiguate = (spec: Val): Outcome<Val, string> => {
       }
       const pr = objGet(item, "probe");
       const oc = objGet(item, "outcome");
-      if (pr?.tag !== "str" || oc?.tag !== "str") {
+      if (pr?.tag !== "str" || oc === undefined) {
         return err(
-          "disambiguate: observation requires string probe and outcome"
+          "disambiguate: observation requires string probe and canonical outcome"
         );
       }
       for (const [id, table] of hVal.fields) {
-        if (table.tag !== "obj" || objGet(table, pr.value)?.tag !== "str") {
+        if (table.tag !== "obj" || objGet(table, pr.value) === undefined) {
           return err(
-            `disambiguate: hypothesis "${id}" missing string prediction for observed probe "${pr.value}"`
+            `disambiguate: hypothesis "${id}" missing prediction for observed probe "${pr.value}"`
           );
         }
       }
-      obs.push({ probe: pr.value, outcome: oc.value });
+      obs.push({ probe: pr.value, outcome: oc });
     }
   }
   const res = findDistinguishingProbe(hyps, pVal.value, obs);

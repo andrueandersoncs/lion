@@ -33,6 +33,7 @@ export const SPECIAL_FORM_NAMES = [
   "hole",
   "begin",
   "let",
+  "letrec",
   "fn",
   "if",
   "and",

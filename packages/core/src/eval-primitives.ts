@@ -427,7 +427,10 @@ export const applyPrimitive = (
       const val = expectData(args[1], "bitemp/append");
       const tx = reqBigInt(args[2], "bitemp/append");
       const vFrom = reqBigInt(args[3], "bitemp/append");
-      const vTo = reqBigInt(args[4], "bitemp/append");
+      const vTo: Outcome<bigint | null, string> =
+        args[4]?.tag === "null"
+          ? ok(null)
+          : reqBigInt(args[4], "bitemp/append");
       const weight =
         args[5] === undefined ? ok(1n) : reqBigInt(args[5], "bitemp/append");
       if (key.tag !== "ok") {

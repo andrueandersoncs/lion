@@ -86,7 +86,7 @@
               "quote",
               {
                 "level": 2,
-                "text": "Four-phase Lean 4.21.0 verification foundation"
+                "text": "Six-phase Lean 4.21.0 verification foundation"
               }
             ]
           ]
@@ -103,7 +103,7 @@
     [
       "quote",
       {
-        "name": "Four-phase Lean 4.21.0 formalization",
+        "name": "Six-phase Lean 4.21.0 formalization",
         "program": [
           "ui/stack",
           ["quote", { "gap": "md" }],
@@ -143,6 +143,12 @@
                     "KERNEL.P5",
                     "5-outcome handler-indexed WP soundness, Core/Fiber/Bilattice bridges, relational state & Plotkin–Power laws, fuel-bounded & well-founded ranking recursion, and universe-safe MixComp specification holes with forward residual refinement (EffectWP.lean)",
                     "effect-wp.mjs — Lean 4.21.0, 0 sorry, 0 Classical.choice, all 36 modules compiled together, 7/7 adversarial mutations rejected"
+                  ],
+                  [
+                    "Phase 6 — Checker Soundness Closure, Extended Core & 7 Prior-Island Bridges",
+                    "KERNEL.P6",
+                    "Exact-Q strict/non-strict Farkas + generalized linSplit, multivariate Q SOS, DPLL(T) UNSAT with Farkas/EUF lemmas, executable O(k) k-induction, SF ranking liveness, Run-verified Büchi lassos (CheckerSoundnessV2.lean), extended Layer-A reference core with letrec/handle/return/thunks/match/rules (ExtendedCore.lean), and 7 bridged prior islands (BridgeRemaining.lean)",
+                    "phase6.mjs — Lean 4.21.0, 0 sorry, all 46 modules compiled together, 9/9 adversarial mutations rejected"
                   ]
                 ]
               }

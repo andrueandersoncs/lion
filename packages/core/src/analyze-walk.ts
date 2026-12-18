@@ -108,8 +108,18 @@ const addPatBinders = (
     ctx.bindings.push({ name: pat, path: patPath });
   } else if (Array.isArray(pat)) {
     const ph = pat[0];
-    const start = ph === "adt" ? 2 : ph === "list" ? 1 : -1;
-    if (start >= 0) {
+    if (ph === "as" && typeof pat[1] === "string") {
+      armScope.add(pat[1]);
+      ctx.bindings.push({ name: pat[1], path: [...patPath, 1] });
+      if (pat[2] !== undefined) {
+        addPatBinders(pat[2] as JsonExpr, [...patPath, 2], armScope, ctx);
+      }
+    } else if (ph === "obj" && isPlainObject(pat[1])) {
+      for (const k of Object.keys(pat[1]).sort(keyCmp)) {
+        addPatBinders(pat[1][k] as JsonExpr, [...patPath, 1, k], armScope, ctx);
+      }
+    } else if (ph === "adt" || ph === "list" || ph === "or") {
+      const start = ph === "adt" ? 2 : 1;
       for (let j = start; j < pat.length; j++) {
         addPatBinders(pat[j] as JsonExpr, [...patPath, j], armScope, ctx);
       }
@@ -275,6 +285,45 @@ export const walkExpr = (
       return sfNode(head, path, pointer, tier, children);
     }
 
+    if (head === "letrec") {
+      const nextScope = new Set(scope);
+      const binds = expr[1];
+      if (Array.isArray(binds)) {
+        for (let i = 0; i < binds.length; i++) {
+          const pair = binds[i];
+          if (Array.isArray(pair) && typeof pair[0] === "string") {
+            nextScope.add(pair[0]);
+            ctx.bindings.push({ name: pair[0], path: [...path, 1, i, 0] });
+          } else {
+            pushDiag(
+              ctx,
+              "invalid-letrec-binding",
+              "letrec binding must be [name, fnExpr]",
+              [...path, 1, i]
+            );
+          }
+        }
+        for (let i = 0; i < binds.length; i++) {
+          const pair = binds[i];
+          if (Array.isArray(pair) && typeof pair[0] === "string") {
+            visit(pair[1] as JsonExpr, [...path, 1, i, 1], nextScope);
+          }
+        }
+      } else {
+        pushDiag(
+          ctx,
+          "invalid-letrec",
+          "letrec expects binding array",
+          path,
+          pointer
+        );
+      }
+      for (let i = 2; i < expr.length; i++) {
+        visit(expr[i] as JsonExpr, [...path, i], nextScope);
+      }
+      return sfNode(head, path, pointer, tier, children);
+    }
+
     if (head === "fn") {
       const nextScope = new Set(scope);
       const params = expr[1];
@@ -313,6 +362,18 @@ export const walkExpr = (
           const armScope = new Set(scope);
           addPatBinders(arm[0] as JsonExpr, [...path, i, 0], armScope, ctx);
           visit(arm[1] as JsonExpr, [...path, i, 1], armScope);
+        } else if (Array.isArray(arm) && arm.length === 3) {
+          const armScope = new Set(scope);
+          addPatBinders(arm[0] as JsonExpr, [...path, i, 0], armScope, ctx);
+          const guard = arm[1];
+          if (
+            Array.isArray(guard) &&
+            guard[0] === "when" &&
+            guard.length === 2
+          ) {
+            visit(guard[1] as JsonExpr, [...path, i, 1, 1], armScope);
+          }
+          visit(arm[2] as JsonExpr, [...path, i, 2], armScope);
         }
       }
       return sfNode(head, path, pointer, tier, children);
@@ -354,6 +415,15 @@ export const walkExpr = (
             visit(cl[3] as JsonExpr, [...path, 2, i, 3], cScope);
           }
         }
+      }
+      const retClause = expr[3];
+      if (Array.isArray(retClause) && retClause.length === 2) {
+        const rScope = new Set(scope);
+        if (typeof retClause[0] === "string") {
+          rScope.add(retClause[0]);
+          ctx.bindings.push({ name: retClause[0], path: [...path, 3, 0] });
+        }
+        visit(retClause[1] as JsonExpr, [...path, 3, 1], rScope);
       }
       return sfNode(head, path, pointer, tier, children);
     }
