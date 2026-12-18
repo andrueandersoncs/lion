@@ -1,6 +1,6 @@
 {
   "name": "@lionlang/store",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "Durable byte-level ObjectStore adapters and unified content-addressed DistributedStore for Lion databases.",
   "license": "MIT",

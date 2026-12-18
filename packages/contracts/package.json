@@ -1,6 +1,6 @@
 {
   "name": "@lionlang/contracts",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "AsyncAPI, OpenAPI, Avro, and JSON Schema contract ingestion and semantic compatibility diff with Datalog blast-radius provenance.",
   "license": "MIT",

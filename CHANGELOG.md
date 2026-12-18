@@ -2,6 +2,21 @@
 
 All notable changes to Lion are documented here. (Pre-rewrite `0.1.0`–`0.28.0` release records live in Git history and `history/releases/`.)
 
+## [0.29.1] — Short-Circuiting Boolean Forms, S-Expression Formatting & 22-App Audit
+
+Ships `@lionlang/core@0.29.1`, `@lionlang/cli@0.29.1`, `@lionlang/ui@0.6.1`, `@lionlang/typesafe-ai@0.3.1`, `@lionlang/store@0.2.1`, `@lionlang/contracts@0.2.1`, `@lionlang/server@0.2.1`, and `@lionlang/factory@0.2.1`.
+
+### Changed
+- **`@lionlang/core@0.29.1`** (31 modules, 11,981 LOC, 0 runtime deps, 4/4 Lean 4.21.0 `kernel-v2` replays):
+  - Promoted `and` and `or` from eager primitives to short-circuiting strict-boolean special forms (`30` canonical special forms, `48` canonical primitives), enabling idiomatic guard patterns like `["and", ["=", status, "unsat"], ["get", ["verify", certId], "ok"]]`.
+  - Upgraded `formatLionProgram` to canonical S-expression JSON layout (head-inline forms, readable inline spacing, hugged closing brackets, exact object key order).
+  - Fixed `analyze()` to bind recursive `let`-bound `fn` identifiers in their own body scope, matching `eval()`.
+- **`@lionlang/ui@0.6.1`**:
+  - Replenished per-turn evaluation fuel (`DEFAULT_UI_FUEL_BUDGET = 250_000`) on `load`, `step`, `dispatch`, and `render` in `createUiSession`.
+  - Updated verified `unsat` proof badge copy to `no counterexample · verified`.
+  - Upgraded standalone artifact source inspection to canonical S-expression JSON formatting and aligned dark obsidian-zinc styling.
+- **`@lionlang/cli@0.29.1` & outer packages (`store`, `contracts`, `typesafe-ai`, `server`, `factory`)**: Rebuilt and synchronized onto `@lionlang/core@0.29.1` and `@lionlang/ui@0.6.1`.
+
 ## [0.29.0] — Unified 5-in-1 Kernel Rewrite
 
 Ships `@lionlang/core@0.29.0`, `@lionlang/cli@0.29.0`, `@lionlang/ui@0.6.0`, `@lionlang/typesafe-ai@0.3.0`, `@lionlang/store@0.2.0`, `@lionlang/contracts@0.2.0`, `@lionlang/server@0.2.0`, and `@lionlang/factory@0.2.0`.

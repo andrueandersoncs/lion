@@ -9,7 +9,7 @@
     ["quote", "Release examples by version"],
     [
       "quote",
-      "Unified 5-in-1 kernel release 0.29.0 and runnable archive covering every shipped version of @lionlang/core and @lionlang/cli (0.1.0–0.29.0)."
+      "Unified 5-in-1 kernel releases 0.29.0–0.29.1 and runnable archive covering every shipped version of @lionlang/core and @lionlang/cli (0.1.0–0.29.1)."
     ]
   ],
   [
@@ -17,6 +17,63 @@
     "doc_block",
     ["quote", "releases"],
     1,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "releases-0-29-1",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "data": {
+                  "cliRelease": "0.29.1",
+                  "release": "0.29.1"
+                },
+                "id": "release-0-29-1",
+                "level": 2,
+                "text": "0.29.1 — Short-Circuiting Boolean Forms, S-Expression Formatting & 22-App Audit"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`@lionlang/core@0.29.1` (shipping alongside `@lionlang/cli@0.29.1`, `@lionlang/ui@0.6.1`, `@lionlang/typesafe-ai@0.3.1`, and `@lionlang/{store,contracts,server,factory}@0.2.1`) promotes `and` and `or` to short-circuiting strict-boolean special forms (`30` canonical special forms, `48` canonical primitives), upgrades `formatLionProgram` to canonical S-expression JSON layout, aligns `analyze()` recursive `let`-bound `fn` scoping with `eval()`, replenishes per-turn fuel (`250_000`) in `@lionlang/ui`'s `createUiSession`, and relabels verified `unsat` proof badges to `no counterexample`."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "releases"],
+    2,
+    ["quote", "example"],
+    [
+      "quote",
+      {
+        "name": "Release 0.29.1: short-circuiting and/or proof guards and recursive let-fn",
+        "source": "[\"let\",\n  [\n    [\"pf\", [\"prove\", {\"kind\": [\"quote\", \"lra\"], \"sys\": [\"quote\", [{\"coeffs\": [-1], \"rhs\": -5}, {\"coeffs\": [1], \"rhs\": 10}]]}]],\n    [\"sumDown\", [\"fn\", [\"n\", \"acc\"], [\"if\", [\"<=\", \"n\", 0], \"acc\", [\"sumDown\", [\"-\", \"n\", 1], [\"+\", \"acc\", \"n\"]]]]]\n  ],\n  {\n    \"shortCircuitGuard\": [\"and\", [\"=\", [\"get\", \"pf\", [\"quote\", \"status\"]], [\"quote\", \"unsat\"]], [\"get\", [\"verify\", [\"get\", \"pf\", [\"quote\", \"certId\"]]], [\"quote\", \"ok\"]]],\n    \"recursiveSum\": [\"sumDown\", 5, 0]\n  }]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "releases"],
+    3,
     ["quote", "ui"],
     [
       "quote",
@@ -59,7 +116,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    2,
+    4,
     ["quote", "example"],
     [
       "quote",
@@ -73,7 +130,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    3,
+    5,
     ["quote", "ui"],
     [
       "quote",
@@ -138,7 +195,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    4,
+    6,
     ["quote", "example"],
     [
       "quote",
@@ -152,7 +209,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    5,
+    7,
     ["quote", "ui"],
     [
       "quote",
@@ -195,7 +252,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    6,
+    8,
     ["quote", "example"],
     [
       "quote",
@@ -209,7 +266,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    7,
+    9,
     ["quote", "ui"],
     [
       "quote",
@@ -252,7 +309,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    8,
+    10,
     ["quote", "example"],
     [
       "quote",
@@ -266,7 +323,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    9,
+    11,
     ["quote", "ui"],
     [
       "quote",
@@ -309,7 +366,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    10,
+    12,
     ["quote", "example"],
     [
       "quote",
@@ -323,7 +380,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    11,
+    13,
     ["quote", "ui"],
     [
       "quote",
@@ -366,7 +423,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    12,
+    14,
     ["quote", "example"],
     [
       "quote",
