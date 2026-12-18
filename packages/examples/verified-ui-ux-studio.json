@@ -71,14 +71,24 @@
           ["=", ["get", "layout2ColProof", ["quote", "status"]], ["quote", "unsat"]]
         ],
         [
-          "layoutVerified",
+          "layout1Verified",
           [
             "and",
             "layout1Ok",
+            ["get", ["verify", ["get", "layout1ColProof", ["quote", "certId"]]], ["quote", "ok"]]
+          ]
+        ],
+        [
+          "layout2Verified",
+          [
+            "and",
             "layout2Ok",
-            ["get", ["verify", ["get", "layout1ColProof", ["quote", "certId"]]], ["quote", "ok"]],
             ["get", ["verify", ["get", "layout2ColProof", ["quote", "certId"]]], ["quote", "ok"]]
           ]
+        ],
+        [
+          "layoutVerified",
+          ["and", "layout1Verified", "layout2Verified"]
         ],
         [
           "modalSys",
@@ -89,7 +99,7 @@
               "quote",
               {
                 "states": ["closed", "open_1", "open_2"],
-                "init": ["closed"],
+                "init": ["closed", "open_1"],
                 "step": {
                   "closed": ["closed", "open_1"],
                   "open_1": ["open_1", "open_2", "closed"],
@@ -101,7 +111,7 @@
               "quote",
               {
                 "states": ["closed", "open_1"],
-                "init": ["closed"],
+                "init": ["closed", "open_1"],
                 "step": {
                   "closed": ["closed", "open_1"],
                   "open_1": ["open_1", "closed"]
@@ -124,10 +134,9 @@
         [
           "modalSafeOk",
           [
-            "if",
+            "and",
             ["=", ["get", "modalSafety", ["quote", "status"]], ["quote", "safe"]],
-            ["get", ["verify", ["get", "modalSafety", ["quote", "certId"]]], ["quote", "ok"]],
-            false
+            ["get", ["verify", ["get", "modalSafety", ["quote", "certId"]]], ["quote", "ok"]]
           ]
         ],
         [
@@ -142,13 +151,32 @@
                 "if",
                 "fairClose",
                 [
-                  "quote",
+                  "if",
+                  "allowDouble",
                   [
-                    {
-                      "name": "dismiss",
-                      "kind": "WF",
-                      "act": { "open_1": ["closed"], "open_2": ["open_1"] }
-                    }
+                    "quote",
+                    [
+                      {
+                        "name": "dismiss_inner",
+                        "kind": "WF",
+                        "act": { "open_2": ["open_1"] }
+                      },
+                      {
+                        "name": "dismiss_outer",
+                        "kind": "WF",
+                        "act": { "open_1": ["closed"] }
+                      }
+                    ]
+                  ],
+                  [
+                    "quote",
+                    [
+                      {
+                        "name": "dismiss",
+                        "kind": "WF",
+                        "act": { "open_1": ["closed"] }
+                      }
+                    ]
                   ]
                 ],
                 ["quote", []]
@@ -158,7 +186,11 @@
         ],
         [
           "modalLiveOk",
-          ["=", ["get", "modalLiveness", ["quote", "status"]], ["quote", "live"]]
+          [
+            "and",
+            ["=", ["get", "modalLiveness", ["quote", "status"]], ["quote", "live"]],
+            ["get", ["verify", ["get", "modalLiveness", ["quote", "certId"]]], ["quote", "ok"]]
+          ]
         ]
       ],
       [
@@ -325,7 +357,7 @@
               "ui/proof",
               {
                 "title": ["quote", "Unbounded 2-Column Viewport Fit Proof (LRA)"],
-                "valid": "layout2Ok"
+                "valid": "layout2Verified"
               },
               "layout2ColProof"
             ],

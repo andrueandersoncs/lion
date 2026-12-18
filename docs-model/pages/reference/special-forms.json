@@ -9,7 +9,7 @@
     ["quote", "Special forms"],
     [
       "quote",
-      "Exhaustive reference for all 28 canonical special forms of the unified 5-in-1 @lionlang/core@0.29.0 kernel."
+      "Exhaustive reference for all 30 canonical special forms of the unified 5-in-1 @lionlang/core kernel."
     ]
   ],
   [
@@ -31,7 +31,7 @@
               "quote",
               {
                 "text": [
-                  "Lion has exactly 28 canonical special forms in `SPECIAL_FORM_NAMES`, spanning all five unified kernel engines: 16 functional and algebraic-effect forms (`quote`, `rat`, `adt`, `hole`, `begin`, `let`, `fn`, `if`, `match`, `perform`, `handle`, `raise`, `catch`, `delay`, `force`, `eval`), 8 three-valued WFS Datalog+- forms (`rel`, `fact`, `retract`, `rule`, `query`, `truth`, `why`, `assuming`), and 4 proof, temporal, and disambiguation forms (`prove`, `verify`, `check-system`, `disambiguate`).",
+                  "Lion has exactly 30 canonical special forms in `SPECIAL_FORM_NAMES`, spanning all five unified kernel engines: 18 functional and algebraic-effect forms (`quote`, `rat`, `adt`, `hole`, `begin`, `let`, `fn`, `if`, `and`, `or`, `match`, `perform`, `handle`, `raise`, `catch`, `delay`, `force`, `eval`), 8 three-valued WFS Datalog+- forms (`rel`, `fact`, `retract`, `rule`, `query`, `truth`, `why`, `assuming`), and 4 proof, temporal, and disambiguation forms (`prove`, `verify`, `check-system`, `disambiguate`).",
                   "There is one canonical form per concept and zero synonym aliases. Bare strings in expression position resolve as lexical symbols; use `[\"quote\", \"...\"]` for string literals and literal arrays or records. See [Unified mathematical kernel](#unified-mathematical-kernel) and [Standard library](#standard-library)."
                 ]
               }
@@ -120,7 +120,7 @@
                 "id": "sf-binding-control",
                 "inline": true,
                 "level": 2,
-                "text": "Sequencing, binding, functions & branching: `begin`, `let`, `fn`, `if`, `match`"
+                "text": "Sequencing, binding, functions & branching: `begin`, `let`, `fn`, `if`, `and`, `or`, `match`"
               }
             ]
           ],
@@ -152,6 +152,16 @@
                     "value": "Requires a strict boolean `test` and evaluates only the selected branch."
                   },
                   {
+                    "entry": "and",
+                    "label": "`[\"and\", expr1, ...]`",
+                    "value": "Short-circuiting strict-boolean conjunction (identity `true`). Evaluates operands left to right and returns `false` on the first `false` without evaluating later operands; every evaluated operand must be a boolean."
+                  },
+                  {
+                    "entry": "or",
+                    "label": "`[\"or\", expr1, ...]`",
+                    "value": "Short-circuiting strict-boolean disjunction (identity `false`). Evaluates operands left to right and returns `true` on the first `true` without evaluating later operands; every evaluated operand must be a boolean."
+                  },
+                  {
                     "entry": "match",
                     "label": "`[\"match\", value, [pattern, body], ...]`",
                     "value": "Dispatches canonical data against literals, wildcard `\"_\"`, binding variables, `[\"quote\", v]`, `[\"adt\", ctor, ...]`, `[\"list\", ...]`, and `[\"fits\", schema]`. Returns an `err` outcome if no branch matches."
@@ -174,8 +184,8 @@
     [
       "quote",
       {
-        "name": "begin, let, fn, if, and match",
-        "source": "[\n  \"begin\",\n  [\n    \"let\",\n    [\n      [\"factN\", [\"fn\", [\"n\"], [\"if\", [\"<=\", \"n\", 1], 1, [\"*\", \"n\", [\"factN\", [\"-\", \"n\", 1]]]]]],\n      [\"describe\", [\"fn\", [\"v\"], [\n        \"match\", \"v\",\n        [[\"adt\", \"Ok\", \"x\"], [\"+\", \"x\", 1]],\n        [[\"list\", \"a\", \"b\"], [\"+\", \"a\", \"b\"]],\n        [[\"fits\", \"str\"], [\"len\", \"v\"]],\n        [\"_\", 0]\n      ]]]\n    ],\n    {\n      \"fact5\": [\"factN\", 5],\n      \"okVal\": [\"describe\", [\"adt\", \"Ok\", 41]],\n      \"pairSum\": [\"describe\", [\"list\", 10, 32]],\n      \"strLen\": [\"describe\", [\"quote\", \"lion\"]]\n    }\n  ]\n]"
+        "name": "begin, let, fn, if, and, or, and match",
+        "source": "[\n  \"begin\",\n  [\n    \"let\",\n    [\n      [\"factN\", [\"fn\", [\"n\"], [\"if\", [\"<=\", \"n\", 1], 1, [\"*\", \"n\", [\"factN\", [\"-\", \"n\", 1]]]]]],\n      [\"safeDivGt2\", [\"fn\", [\"n\"], [\"and\", [\">\", \"n\", 0], [\">\", [\"/\", 10, \"n\"], 2]]]],\n      [\"describe\", [\"fn\", [\"v\"], [\n        \"match\", \"v\",\n        [[\"adt\", \"Ok\", \"x\"], [\"+\", \"x\", 1]],\n        [[\"list\", \"a\", \"b\"], [\"+\", \"a\", \"b\"]],\n        [[\"fits\", \"str\"], [\"len\", \"v\"]],\n        [\"_\", 0]\n      ]]]\n    ],\n    {\n      \"fact5\": [\"factN\", 5],\n      \"safeZero\": [\"safeDivGt2\", 0],\n      \"safeTwo\": [\"safeDivGt2\", 2],\n      \"orShort\": [\"or\", true, [\"/\", 1, 0]],\n      \"okVal\": [\"describe\", [\"adt\", \"Ok\", 41]],\n      \"pairSum\": [\"describe\", [\"list\", 10, 32]],\n      \"strLen\": [\"describe\", [\"quote\", \"lion\"]]\n    }\n  ]\n]"
       }
     ]
   ],

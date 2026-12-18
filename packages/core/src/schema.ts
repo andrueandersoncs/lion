@@ -288,6 +288,8 @@ export const lionProgramJsonSchema = (
           "let",
           "fn",
           "if",
+          "and",
+          "or",
           "match",
           "query",
           "truth",
@@ -306,6 +308,8 @@ export const lionProgramJsonSchema = (
             "rat",
             "adt",
             "let",
+            "and",
+            "or",
           ]
         : SPECIAL_FORM_NAMES;
   return {

@@ -16,6 +16,8 @@ export const SPECIAL_FORM_NAMES = [
   "let",
   "fn",
   "if",
+  "and",
+  "or",
   "match",
   "perform",
   "handle",
@@ -285,10 +287,17 @@ const walkExpr = (
         for (let i = 0; i < binds.length; i++) {
           const pair = binds[i];
           if (Array.isArray(pair) && typeof pair[0] === "string") {
+            const isFnLit =
+              !nextScope.has("fn") &&
+              Array.isArray(pair[1]) &&
+              pair[1][0] === "fn";
+            const valScope = isFnLit
+              ? new Set([...nextScope, pair[0]])
+              : nextScope;
             const valNode = walkExpr(
               pair[1] as JsonExpr,
               [...path, 1, i, 1],
-              nextScope,
+              valScope,
               ctx
             );
             children.push(valNode);

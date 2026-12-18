@@ -3,7 +3,12 @@
   [
     "store/commit",
     ["store/rev"],
-    { "target_rps": 1200, "target_gb": 64, "ha_mode": true }
+    {
+      "target_rps": 1200,
+      "target_gb": 64,
+      "ha_mode": true,
+      "over_provision": false
+    }
   ],
   [
     "fn",
@@ -14,50 +19,8 @@
         ["targetRps", ["store/get", ["quote", "target_rps"]]],
         ["targetGb", ["store/get", ["quote", "target_gb"]]],
         ["haMode", ["store/get", ["quote", "ha_mode"]]],
+        ["overProvision", ["store/get", ["quote", "over_provision"]]],
         ["minNodes", ["if", "haMode", 3, 1]],
-        [
-          "candidates",
-          [
-            "quote",
-            [
-              { "s": 0, "m": 0, "l": 2 },
-              { "s": 1, "m": 1, "l": 1 },
-              { "s": 2, "m": 0, "l": 2 },
-              { "s": 0, "m": 2, "l": 1 },
-              { "s": 1, "m": 2, "l": 1 },
-              { "s": 0, "m": 4, "l": 0 },
-              { "s": 0, "m": 1, "l": 2 },
-              { "s": 0, "m": 0, "l": 3 },
-              { "s": 0, "m": 2, "l": 2 },
-              { "s": 0, "m": 0, "l": 4 }
-            ]
-          ]
-        ],
-        [
-          "feasible",
-          [
-            "filter",
-            [
-              "fn",
-              ["f"],
-              [
-                "let",
-                [
-                  ["s", ["get", "f", ["quote", "s"]]],
-                  ["m", ["get", "f", ["quote", "m"]]],
-                  ["l", ["get", "f", ["quote", "l"]]]
-                ],
-                [
-                  "and",
-                  [">=", ["+", "s", "m", "l"], "minNodes"],
-                  [">=", ["+", ["*", 120, "s"], ["*", 320, "m"], ["*", 750, "l"]], "targetRps"],
-                  [">=", ["+", ["*", 8, "s"], ["*", 24, "m"], ["*", 64, "l"]], "targetGb"]
-                ]
-              ]
-            ],
-            "candidates"
-          ]
-        ],
         [
           "costOf",
           [
@@ -72,22 +35,83 @@
           ]
         ],
         [
-          "best",
+          "minSmall",
           [
-            "fold",
+            "fn",
+            ["s", "m", "l"],
             [
-              "fn",
-              ["acc", "f"],
-              ["if", ["<", ["costOf", "f"], ["costOf", "acc"]], "f", "acc"]
-            ],
-            ["nth", "feasible", 0],
-            "feasible"
+              "if",
+              [
+                "and",
+                [">=", ["+", "s", "m", "l"], "minNodes"],
+                [">=", ["+", ["*", 120, "s"], ["*", 320, "m"], ["*", 750, "l"]], "targetRps"],
+                [">=", ["+", ["*", 8, "s"], ["*", 24, "m"], ["*", 64, "l"]], "targetGb"]
+              ],
+              "s",
+              ["minSmall", ["+", "s", 1], "m", "l"]
+            ]
           ]
         ],
-        ["optCost", ["costOf", "best"]],
-        ["nSmall", ["get", "best", ["quote", "s"]]],
-        ["nMed", ["get", "best", ["quote", "m"]]],
-        ["nLarge", ["get", "best", ["quote", "l"]]],
+        [
+          "searchL",
+          [
+            "fn",
+            ["l", "best"],
+            [
+              "if",
+              [">", "l", 4],
+              "best",
+              [
+                "let",
+                [
+                  [
+                    "searchM",
+                    [
+                      "fn",
+                      ["m", "acc"],
+                      [
+                        "if",
+                        [">", "m", 8],
+                        "acc",
+                        [
+                          "let",
+                          [
+                            ["s", ["minSmall", 0, "m", "l"]],
+                            ["cand", { "s": "s", "m": "m", "l": "l" }],
+                            [
+                              "next",
+                              ["if", ["<", ["costOf", "cand"], ["costOf", "acc"]], "cand", "acc"]
+                            ]
+                          ],
+                          ["searchM", ["+", "m", 1], "next"]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                ["searchL", ["+", "l", 1], ["searchM", 0, "best"]]
+              ]
+            ]
+          ]
+        ],
+        ["best", ["searchL", 0, { "s": 0, "m": 0, "l": 4 }]],
+        [
+          "selected",
+          [
+            "if",
+            "overProvision",
+            {
+              "s": ["+", ["get", "best", ["quote", "s"]], 1],
+              "m": ["get", "best", ["quote", "m"]],
+              "l": ["get", "best", ["quote", "l"]]
+            },
+            "best"
+          ]
+        ],
+        ["optCost", ["costOf", "selected"]],
+        ["nSmall", ["get", "selected", ["quote", "s"]]],
+        ["nMed", ["get", "selected", ["quote", "m"]]],
+        ["nLarge", ["get", "selected", ["quote", "l"]]],
         ["totalNodes", ["+", "nSmall", "nMed", "nLarge"]],
         ["actualRps", ["+", ["*", 120, "nSmall"], ["*", 320, "nMed"], ["*", 750, "nLarge"]]],
         ["actualGb", ["+", ["*", 8, "nSmall"], ["*", 24, "nMed"], ["*", 64, "nLarge"]]],
@@ -144,7 +168,7 @@
           [
             "ui/metric",
             {
-              "label": ["quote", "Optimal monthly cost"],
+              "label": ["quote", "Selected monthly cost"],
               "value": ["concat", ["quote", "$"], ["json/encode", "optCost"]],
               "tone": ["if", "optVerified", ["quote", "ok"], ["quote", "warn"]]
             }
@@ -224,6 +248,18 @@
                     ["store/commit", ["store/rev"], { "ha_mode": "value" }]
                   ]
                 }
+              ],
+              [
+                "ui/toggle",
+                {
+                  "id": ["quote", "over-provision"],
+                  "label": ["quote", "Simulate over-provisioned fleet (+1 Small node)"],
+                  "checked": "overProvision",
+                  "onChange": [
+                    "quote",
+                    ["store/commit", ["store/rev"], { "over_provision": "value" }]
+                  ]
+                }
               ]
             ]
           ],
@@ -275,7 +311,13 @@
               "ui/proof",
               {
                 "title": ["quote", "Exact-Q LIA Duality Certificate (No Cheaper SLA Fleet Exists)"],
-                "valid": "optVerified"
+                "valid": "optVerified",
+                "summary": [
+                  "if",
+                  "optVerified",
+                  ["quote", "Branch-and-bound + Farkas duality proves no integer server mix meets SLA for less."],
+                  ["quote", "LIA solver synthesized a strictly cheaper SLA-compliant fleet mix."]
+                ]
               },
               "dualityProof"
             ]

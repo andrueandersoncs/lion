@@ -301,8 +301,6 @@ export const PRIM_NAMES = [
   "<=",
   ">",
   ">=",
-  "and",
-  "or",
   "not",
   "list",
   "len",

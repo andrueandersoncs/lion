@@ -174,7 +174,7 @@
                 "items": [
                   "**New to Lion?** Start with [Your first Lion program](#first-program), move on to [Build a family tree](#family-tree), and bring all five engines together in [Build a verified workflow](#verified-workflow).",
                   "**Have a job to do?** Pick a how-to guide: [Run Lion from TypeScript](#run-from-typescript), [Query and explain data](#query-and-explain), [Prove and verify claims](#prove-and-verify), [Storage and bitemporal history](#storage-and-history), [Build UI artifacts](#build-ui-artifacts), [Use the CLI](#use-the-cli), or [Software Factory](#software-factory).",
-                  "**Need an exact answer?** The reference catalogs all 28 [special forms](#special-forms), 50 [standard library primitives](#standard-library), the [TypeScript API](#typescript-api), the [CLI](#cli), formal [guarantees](#guarantees), and [releases](#releases).",
+                  "**Need an exact answer?** The reference catalogs all 30 [special forms](#special-forms), 48 [standard library primitives](#standard-library), the [TypeScript API](#typescript-api), the [CLI](#cli), formal [guarantees](#guarantees), and [releases](#releases).",
                   "**Wondering why Lion works the way it does?** Read [Why programs are JSON](#why-json), [Unified mathematical kernel](#unified-mathematical-kernel), [Well-founded semantics, Skolems, and De Bruijn proofs](#wfs-skolems-and-proofs), and [Distributed Index Space](#distributed-index-space)."
                 ]
               }
@@ -229,7 +229,7 @@
             "quote",
             {
               "text": [
-                "Examples run in your browser on the same zero-dependency `@lionlang/core` evaluator. Each example starts with the 50 canonical primitives, a fresh environment, and an empty logic database, so examples never interfere with one another. The results printed on this page were computed directly by that kernel when the docs were built.",
+                "Examples run in your browser on the same zero-dependency `@lionlang/core` evaluator. Each example starts with the 48 canonical primitives, a fresh environment, and an empty logic database, so examples never interfere with one another. The results printed on this page were computed directly by that kernel when the docs were built.",
                 "Press [[/]] anywhere to search documents, headings, special forms, and primitives by name."
               ]
             }

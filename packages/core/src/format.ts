@@ -194,40 +194,120 @@ export const parseWire = (text: string): Val => decodeWire(JSON.parse(text));
 
 /* ── Canonical Lion JSON S-Expression Formatter ────────────────────────── */
 
-const MAX_INLINE = 80;
+const MAX_WIDTH = 80;
 
-const formatNode = (value: unknown, indent: number): string => {
-  const inline = JSON.stringify(value);
-  if (inline.length + indent <= MAX_INLINE) {
+const HEADER_ARGS = new Map<string, number>([
+  ["fn", 1],
+  ["if", 1],
+  ["match", 1],
+  ["rel", 1],
+  ["fact", 1],
+  ["retract", 1],
+  ["rule", 2],
+  ["adt", 1],
+  ["perform", 1],
+  ["store/commit", 1],
+]);
+
+const formatInline = (value: unknown): string => {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => (item === undefined ? "null" : formatInline(item))).join(", ")}]`;
+  }
+  if (isPlainObject(value)) {
+    const parts: string[] = [];
+    for (const [k, v] of Object.entries(value)) {
+      if (v !== undefined) {
+        parts.push(`${JSON.stringify(k)}: ${formatInline(v)}`);
+      }
+    }
+    return `{${parts.join(", ")}}`;
+  }
+  return JSON.stringify(value);
+};
+
+const headerCountFor = (head: string, arr: readonly unknown[]): number => {
+  const fixed = HEADER_ARGS.get(head);
+  if (fixed !== undefined) {
+    return fixed;
+  }
+  if (head.startsWith("ui/") && arr.length >= 2 && isPlainObject(arr[1])) {
+    return 1;
+  }
+  return 0;
+};
+
+const formatNode = (
+  value: unknown,
+  indent: number,
+  startCol = indent
+): string => {
+  const inline = formatInline(value);
+  if (inline.length + startCol <= MAX_WIDTH) {
     return inline;
   }
   const pad = " ".repeat(indent);
-  const childPad = " ".repeat(indent + 2);
+
   if (Array.isArray(value)) {
     if (value.length === 0) {
       return "[]";
     }
-    const items = value.map(
-      (item) => `${childPad}${formatNode(item, indent + 2)}`
-    );
-    return `[\n${items.join(",\n")}\n${pad}]`;
+    const head = value[0];
+    if (typeof head === "string") {
+      const childIndent = indent + 2;
+      const childPad = " ".repeat(childIndent);
+      const maxHeader = Math.min(headerCountFor(head, value), value.length - 1);
+      let firstLine = `[${JSON.stringify(head)}`;
+      let bodyStart = 1;
+      for (let i = 1; i <= maxHeader; i += 1) {
+        const argInline = formatInline(value[i]);
+        if (startCol + firstLine.length + 2 + argInline.length <= MAX_WIDTH) {
+          firstLine += `, ${argInline}`;
+          bodyStart = i + 1;
+        } else {
+          break;
+        }
+      }
+      if (bodyStart >= value.length) {
+        return `${firstLine}]`;
+      }
+      const rest = value
+        .slice(bodyStart)
+        .map((item) => `${childPad}${formatNode(item, childIndent)}`);
+      return `${firstLine},\n${rest.join(",\n")}]`;
+    }
+    if (startCol !== indent) {
+      const childIndent = indent + 2;
+      const childPad = " ".repeat(childIndent);
+      const items = value.map(
+        (item) => `${childPad}${formatNode(item, childIndent)}`
+      );
+      return `[\n${items.join(",\n")}\n${pad}]`;
+    }
+    const itemIndent = indent + 1;
+    const itemPad = " ".repeat(itemIndent);
+    const items = value.map((item, idx) => {
+      const rendered = formatNode(item, itemIndent);
+      return idx === 0 ? rendered : `${itemPad}${rendered}`;
+    });
+    return `[${items.join(",\n")}]`;
   }
+
   if (isPlainObject(value)) {
-    const keys = Object.keys(value).sort(keyCmp);
-    if (keys.length === 0) {
+    const entries = Object.entries(value).filter(([, v]) => v !== undefined);
+    if (entries.length === 0) {
       return "{}";
     }
-    const items = keys
-      .filter((k) => value[k] !== undefined)
-      .map(
-        (k) =>
-          `${childPad}${JSON.stringify(k)}: ${formatNode(value[k], indent + 2)}`
-      );
-    return `{\n${items.join(",\n")}\n${pad}}`;
+    const childIndent = indent + 2;
+    const childPad = " ".repeat(childIndent);
+    const lines = entries.map(([k, v]) => {
+      const keyStr = `${JSON.stringify(k)}: `;
+      return `${childPad}${keyStr}${formatNode(v, childIndent, childIndent + keyStr.length)}`;
+    });
+    return `{\n${lines.join(",\n")}\n${pad}}`;
   }
   return inline;
 };
 
-/** Deterministic, idempotent pretty-printer for Lion JSON S-expression programs. */
+/** Deterministic, idempotent S-expression pretty-printer for Lion JSON programs. */
 export const formatLionProgram = (expr: JsonExpr): string =>
   `${formatNode(expr, 0)}\n`;

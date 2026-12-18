@@ -17,7 +17,7 @@
   ["rel", "allergic", ["quote", ["str", "str"]]],
   ["rel", "has_ingredient", ["quote", ["str", "str"]]],
   ["rel", "unsafe_for", ["quote", ["str", "str"]]],
-  ["rel", "any_unsafe", ["quote", ["str"]]],
+  ["rel", "has_allergy_risk", ["quote", ["str"]]],
   ["rel", "all_safe", ["quote", ["str"]]],
   ["fact", "dish", ["quote", "Pesto Pasta"]],
   ["fact", "contains", ["quote", "Pesto Pasta"], ["quote", "pesto"]],
@@ -50,8 +50,8 @@
   ],
   [
     "rule",
-    "r-any-unsafe",
-    ["any_unsafe", "?d"],
+    "r-allergy-risk",
+    ["has_allergy_risk", "?d"],
     ["guest", "?p"],
     ["unsafe_for", "?d", "?p"]
   ],
@@ -60,7 +60,7 @@
     "r-all-safe",
     ["all_safe", "?d"],
     ["dish", "?d"],
-    ["not", ["any_unsafe", "?d"]]
+    ["not", ["has_allergy_risk", "?d"]]
   ],
   [
     "fn",
@@ -203,7 +203,7 @@
             "dinnerSafe",
             [
               "quote",
-              "[\"begin\",\n  [\"fact\", \"contains\",\n    [\"quote\", \"Pesto Pasta\"], [\"quote\", \"pesto\"]],\n  [\"fact\", \"contains\",\n    [\"quote\", \"pesto\"], [\"quote\", \"sunflower seeds\"]],\n  [\"fact\", \"allergen\",\n    [\"quote\", \"pine nuts\"], [\"quote\", \"tree nuts\"]],\n  [\"fact\", \"allergic\",\n    [\"quote\", \"Sam\"], [\"quote\", \"tree nuts\"]],\n  [\"rule\", \"r-chain\", [\"has_ingredient\", \"?d\", \"?z\"],\n    [\"has_ingredient\", \"?d\", \"?y\"], [\"contains\", \"?y\", \"?z\"]],\n  [\"rule\", \"r-all-safe\", [\"all_safe\", \"?d\"],\n    [\"dish\", \"?d\"], [\"not\", [\"any_unsafe\", \"?d\"]]],\n  [\"why\", [\"all_safe\", [\"quote\", \"Pesto Pasta\"]]]]"
+              "[\"begin\",\n  [\"fact\", \"contains\",\n    [\"quote\", \"Pesto Pasta\"], [\"quote\", \"pesto\"]],\n  [\"fact\", \"contains\",\n    [\"quote\", \"pesto\"], [\"quote\", \"sunflower seeds\"]],\n  [\"fact\", \"allergen\",\n    [\"quote\", \"pine nuts\"], [\"quote\", \"tree nuts\"]],\n  [\"fact\", \"allergic\",\n    [\"quote\", \"Sam\"], [\"quote\", \"tree nuts\"]],\n  [\"rule\", \"r-chain\", [\"has_ingredient\", \"?d\", \"?z\"],\n    [\"has_ingredient\", \"?d\", \"?y\"], [\"contains\", \"?y\", \"?z\"]],\n  [\"rule\", \"r-all-safe\", [\"all_safe\", \"?d\"],\n    [\"dish\", \"?d\"], [\"not\", [\"has_allergy_risk\", \"?d\"]]],\n  [\"why\", [\"all_safe\", [\"quote\", \"Pesto Pasta\"]]]]"
             ],
             [
               "quote",
@@ -250,18 +250,9 @@
               "ui/split",
               { "id": ["quote", "oracle-split"], "ratio": ["quote", "minmax(0, 1.1fr) minmax(0, 1fr)"] },
               [
-                "ui/stack",
-                { "id": ["quote", "oracle-code-col"], "gap": ["quote", "xs"] },
-                [
-                  "ui/text",
-                  { "id": ["quote", "code-label"] },
-                  ["quote", "LIVE LION JSON · WFS DATALOG + WHY"]
-                ],
-                [
-                  "ui/code",
-                  { "id": ["quote", "live-code"], "lang": ["quote", "lion"] },
-                  "dinnerSource"
-                ]
+                "ui/code",
+                { "id": ["quote", "live-code"], "lang": ["quote", "lion"] },
+                "dinnerSource"
               ],
               [
                 "ui/stack",
@@ -276,7 +267,7 @@
                   {},
                   [
                     "quote",
-                    "Pesto Pasta for Sam (tree-nut allergy), Mia, and Leo."
+                    "We're making Pesto Pasta for Sam (tree-nut allergy), Mia, and Leo."
                   ]
                 ],
                 [
@@ -288,8 +279,8 @@
                   [
                     "if",
                     "dinnerSafe",
-                    ["quote", "Safe for everyone · Sam, Mia, Leo"],
-                    ["quote", "Allergy risk · Sam (pine nuts → tree nuts)"]
+                    ["quote", "Yes — everyone can eat it, including Sam."],
+                    ["quote", "No — Sam can't eat it because the pesto has pine nuts."]
                   ]
                 ],
                 [
@@ -358,7 +349,7 @@
                       ]
                     },
                     "whySafe",
-                    ["ui/text", {}, ["quote", "Pesto Pasta · Safe for Sam, Mia, Leo"]]
+                    ["ui/text", {}, ["quote", "See how Lion proved it"]]
                   ],
                   [
                     "ui/why",
@@ -370,7 +361,7 @@
                       ]
                     },
                     "whyRisk",
-                    ["ui/text", {}, ["quote", "Trace hidden allergen path"]]
+                    ["ui/text", {}, ["quote", "See why"]]
                   ]
                 ]
               ]
@@ -382,18 +373,9 @@
                 "ui/split",
                 { "id": ["quote", "oracle-split"], "ratio": ["quote", "minmax(0, 1.1fr) minmax(0, 1fr)"] },
                 [
-                  "ui/stack",
-                  { "id": ["quote", "oracle-code-col"], "gap": ["quote", "xs"] },
-                  [
-                    "ui/text",
-                    { "id": ["quote", "code-label"] },
-                    ["quote", "LIVE LION JSON · EXACT-Q LRA PROVE + VERIFY"]
-                  ],
-                  [
-                    "ui/code",
-                    { "id": ["quote", "live-code"], "lang": ["quote", "lion"] },
-                    "budgetSource"
-                  ]
+                  "ui/code",
+                  { "id": ["quote", "live-code"], "lang": ["quote", "lion"] },
+                  "budgetSource"
                 ],
                 [
                   "ui/stack",
@@ -408,7 +390,7 @@
                     {},
                     [
                       "quote",
-                      "Paycheck $3,600–$4,400, bills $2,400, 1/5 auto-saved, flexible spending $400–cap."
+                      "Say you earn $3,600–$4,400 a month, save 1/5 automatically, and pay $2,400 in bills."
                     ]
                   ],
                   [
@@ -425,8 +407,8 @@
                     [
                       "if",
                       "budgetVerified",
-                      ["quote", "Proved safe · Every valid month stays >= +$30"],
-                      ["quote", "Overdraft possible · Counterexample found"]
+                      ["quote", "No — every valid month leaves at least $30 to spare."],
+                      ["quote", "Yes — a slower month can leave you short."]
                     ]
                   ],
                   [
@@ -449,22 +431,22 @@
                     "ui/proof",
                     {
                       "id": ["quote", "oracle-cert"],
-                      "title": ["quote", "Exact-Q LRA Budget Proof"],
+                      "title": ["quote", "Budget Proof"],
                       "valid": "budgetVerified",
                       "summary": [
                         "if",
                         "budgetVerified",
                         [
                           "quote",
-                          "Verified Farkas certificate: zero overdrafts exist for any paycheck in [$3,600, $4,400]."
+                          "Proved across every paycheck from $3,600 to $4,400 — no overdraft is possible."
                         ],
                         [
                           "concat",
-                          ["quote", "Tight month found: pay = $"],
+                          ["quote", "For example, a $"],
                           ["json/encode", ["nth", "budgetModel", 0]],
-                          ["quote", ", flexible = $"],
+                          ["quote", " paycheck with $"],
                           ["json/encode", ["nth", "budgetModel", 1]],
-                          ["quote", " leaves you overdrawn after 1/5 savings + $2,400 bills."]
+                          ["quote", " in flexible spending leaves you overdrawn after 1/5 savings and $2,400 in bills."]
                         ]
                       ]
                     },
@@ -487,18 +469,9 @@
                 "ui/split",
               { "id": ["quote", "oracle-split"], "ratio": ["quote", "minmax(0, 1.1fr) minmax(0, 1fr)"] },
               [
-                "ui/stack",
-                { "id": ["quote", "oracle-code-col"], "gap": ["quote", "xs"] },
-                [
-                  "ui/text",
-                  { "id": ["quote", "code-label"] },
-                  ["quote", "LIVE LION JSON · TLA+ CHECK-SYSTEM + VERIFY"]
-                ],
-                [
-                  "ui/code",
-                  { "id": ["quote", "live-code"], "lang": ["quote", "lion"] },
-                  "lockSource"
-                ]
+                "ui/code",
+                { "id": ["quote", "live-code"], "lang": ["quote", "lion"] },
+                "lockSource"
               ],
               [
                 "ui/stack",
@@ -513,7 +486,7 @@
                   {},
                   [
                     "quote",
-                    "Smart front door with auto-lock while keys might still be on the hall table."
+                    "Your front door auto-locks behind you, even if your keys are still on the hall table."
                   ]
                 ],
                 [
@@ -530,8 +503,8 @@
                   [
                     "if",
                     "lockVerified",
-                    ["quote", "Proved safe · 0 lockouts across all reachable states"],
-                    ["quote", "Lockout trace found · 2 steps to LOCKED_OUT"]
+                    ["quote", "No — you can never lock yourself out from any sequence of steps."],
+                    ["quote", "Yes — stepping out without your keys locks you out in 2 steps."]
                   ]
                 ],
                 [
@@ -602,7 +575,7 @@
             },
             {
               "id": ["quote", "budget"],
-              "label": ["quote", "2. Exact-Q Proofs"],
+              "label": ["quote", "2. Math Proofs"],
               "badge": [
                 "if",
                 "budgetVerified",

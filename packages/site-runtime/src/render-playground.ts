@@ -2,10 +2,15 @@
  * HTML renderer for the interactive Lion Browser Studio (`docs/playground.html`).
  */
 
+import { formatLionProgram, type JsonExpr } from "@lionlang/core";
 import { escapeHtml, escapeScriptJson } from "@lionlang/ui/html";
-import { renderUiToHtml } from "@lionlang/ui/ssr";
 import { PLAYGROUND_CSS } from "./playground-styles.ts";
-import { type ArtifactSpec, GITHUB_REPO_URL } from "./site-catalog.ts";
+import {
+  type ArtifactSpec,
+  renderSiteNav,
+  SITE_NAV_CSS,
+  SITE_NAV_SCRIPT,
+} from "./site-catalog.ts";
 
 export const buildPlaygroundHtml = (
   css: string,
@@ -13,6 +18,10 @@ export const buildPlaygroundHtml = (
 ): string => {
   const flagshipCount = presets.filter((p) => p.group === "flagship").length;
   const blueprintCount = presets.length - flagshipCount;
+  const serializedPresets = presets.map(({ program, ...meta }) => ({
+    ...meta,
+    source: formatLionProgram(program as JsonExpr).trimEnd(),
+  }));
   return `<!doctype html>
 <html lang="en" data-lion-theme="dark">
 <head>
@@ -22,60 +31,34 @@ export const buildPlaygroundHtml = (
   <meta name="description" content="Explore ${presets.length} interactive Lion apps (${flagshipCount} formal proof apps and ${blueprintCount} Graph-as-Code blueprints) running live in the browser, edit their JSON source, share URLs, or export standalone offline HTML artifacts.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style id="lion-ui-base-css">${css}</style>
   <style>
+${SITE_NAV_CSS}
 ${PLAYGROUND_CSS}
   </style>
 </head>
 <body>
-  <header class="pg-header">
-    <div class="pg-brand">
-      <h1 class="pg-sr-only">Lion Browser Studio</h1>
-      <a class="pg-logo" href="./index.html"><span class="pg-logo-mark">[ ]</span><span>Lion</span></a>
-      <span class="pg-brand-sep" aria-hidden="true"></span>
-      <span class="pg-brand-sub">Browser Studio</span>
-      ${renderUiToHtml(
-        {
-          $ui: "nav",
-          children: [
-            {
-              $ui: "link",
-              children: ["Docs"],
-              props: { href: "./docs.html" },
-            },
-            {
-              $ui: "link",
-              children: ["Capabilities"],
-              props: { href: "./artifacts/capability-atlas.html" },
-            },
-            {
-              $ui: "link",
-              children: ["llms.txt"],
-              props: { href: "./llms.txt" },
-            },
-            {
-              $ui: "link",
-              children: ["GitHub"],
-              props: { external: true, href: GITHUB_REPO_URL },
-            },
-          ],
-          props: { label: "Site navigation" },
-        },
-        { unstyled: true }
-      )}
+  ${renderSiteNav({ page: "playground", scrolled: true })}
+  <div class="pg-subbar" role="region" aria-label="Browser Studio controls">
+    <div class="pg-subbar-inner">
+      <div class="pg-subbar-title">
+        <h1 class="pg-sr-only">Lion Browser Studio</h1>
+        <span class="pg-subbar-label">Browser Studio</span>
+        <span class="pg-subbar-count">${presets.length} live apps</span>
+      </div>
+      <div class="pg-toolbar">
+        <select id="pg-preset" class="pg-select pg-sr-only" aria-label="Choose example preset">
+          ${presets.map((p) => `<option value="${p.id}">${escapeHtml(p.title)}</option>`).join("\n          ")}
+        </select>
+        <button id="pg-toggle-code" class="pg-btn" type="button" aria-pressed="false">&lt;/&gt; View / Edit JSON</button>
+        <button id="pg-run" class="pg-btn pg-btn-primary" type="button">Run &#8984;&#8629;</button>
+        <button id="pg-share" class="pg-btn" type="button">Share URL</button>
+        <button id="pg-export" class="pg-btn" type="button">Export Offline HTML</button>
+        <button id="pg-theme" class="pg-btn" type="button">Editorial Paper</button>
+      </div>
     </div>
-    <div class="pg-toolbar">
-      <select id="pg-preset" class="pg-select pg-sr-only" aria-label="Choose example preset">
-        ${presets.map((p) => `<option value="${p.id}">${escapeHtml(p.title)}</option>`).join("\n        ")}
-      </select>
-      <button id="pg-toggle-code" class="pg-btn" type="button" aria-pressed="false">&lt;/&gt; View / Edit JSON</button>
-      <button id="pg-run" class="pg-btn pg-btn-primary" type="button">Run &#8984;&#8629;</button>
-      <button id="pg-share" class="pg-btn" type="button">Share URL</button>
-      <button id="pg-export" class="pg-btn" type="button">Export Offline HTML</button>
-      <button id="pg-theme" class="pg-btn" type="button">Editorial Paper</button>
-    </div>
-  </header>
+  </div>
   <main id="pg-shell" class="pg-shell">
     <aside class="pg-gallery" aria-label="Lion Graph-as-Code Artifact Gallery">
       ${(
@@ -128,7 +111,7 @@ ${PLAYGROUND_CSS}
       <div id="pg-preview" class="pg-preview" data-lion-theme="dark"></div>
     </section>
   </main>
-  <script id="pg-presets-data" type="application/json">${escapeScriptJson(presets)}</script>
+  <script id="pg-presets-data" type="application/json">${escapeScriptJson(serializedPresets)}</script>
   <script type="module">
     import { buildPublicArtifactHtml, mountLionArtifact } from "./lion-artifact-runtime.js";
 
@@ -198,7 +181,7 @@ ${PLAYGROUND_CSS}
     const loadPreset = (id) => {
       const found = presets.find((p) => p.id === id) ?? presets[0];
       syncGallerySelection(found.id);
-      editor.value = JSON.stringify(found.program, null, 2);
+      editor.value = found.source;
       window.scrollTo({ top: 0, behavior: "instant" });
       document.querySelector(".pg-preview-pane")?.scrollTo({ top: 0, behavior: "instant" });
       preview.classList.remove("is-entering");
@@ -297,6 +280,7 @@ ${PLAYGROUND_CSS}
       loadPreset(presets[0].id);
     }
   </script>
+  <script>${SITE_NAV_SCRIPT}</script>
 </body>
 </html>
 `;

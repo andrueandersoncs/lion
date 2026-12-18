@@ -126,7 +126,7 @@ const proofOutcome = (data: unknown): string => {
     return "refines";
   }
   if (data.satisfiable === false || data.status === "unsat") {
-    return "unsat";
+    return "no counterexample";
   }
   if ("min" in data && "max" in data) {
     return "bounds";

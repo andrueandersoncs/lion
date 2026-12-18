@@ -15,7 +15,7 @@ import {
 } from "./eval-context.ts";
 import { decodeWire } from "./format.ts";
 import { ratFromNumber, ratToString } from "./rational.ts";
-import { fits, type Val, valEq, vRat } from "./value.ts";
+import { fits, V_FALSE, V_TRUE, type Val, valEq, vRat } from "./value.ts";
 
 export interface HandlerClause {
   readonly argVar: string;
@@ -132,6 +132,45 @@ export const evalListIter = (
     }
   }
   return mPure(acc);
+};
+
+/** Short-circuiting strict-boolean evaluation for `and` (stops on false) and `or` (stops on true). */
+export const evalShortCircuitBool = (
+  op: "and" | "or",
+  exprs: readonly JsonExpr[],
+  startIdx: number,
+  env: Env,
+  state: KernelState,
+  evalFn: (expr: JsonExpr, env: Env, state: KernelState) => MComp<RuntimeVal>
+): MComp<RuntimeVal> => {
+  const stopOn = op === "or";
+  const stopVal = stopOn ? V_TRUE : V_FALSE;
+  for (let idx = startIdx; idx < exprs.length; idx += 1) {
+    const c = evalFn(exprs[idx] as JsonExpr, env, state);
+    if (c.tag === "done") {
+      if (c.outcome.tag !== "ok") {
+        return c;
+      }
+      const v = c.outcome.value;
+      if (v.tag !== "bool") {
+        return mDone(err(`${op}: expected bool, got "${v.tag}"`));
+      }
+      if (v.value === stopOn) {
+        return mPure(stopVal);
+      }
+    } else {
+      const nextIdx = idx + 1;
+      return mBind(c, (v) => {
+        if (v.tag !== "bool") {
+          return mDone(err(`${op}: expected bool, got "${v.tag}"`));
+        }
+        return v.value === stopOn
+          ? mPure(stopVal)
+          : evalShortCircuitBool(op, exprs, nextIdx, env, state, evalFn);
+      });
+    }
+  }
+  return mPure(stopOn ? V_FALSE : V_TRUE);
 };
 
 /** Invokes a host binding with fail-closed capability checks, pure-state isolation, and exception safety. */

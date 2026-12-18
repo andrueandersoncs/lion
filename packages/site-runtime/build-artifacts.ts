@@ -16,7 +16,12 @@ import {
   syncCapabilityAtlasProgram,
 } from "./src/capability-atlas-sync.ts";
 import { buildPlaygroundHtml } from "./src/render-playground.ts";
-import { ARTIFACT_SPECS } from "./src/site-catalog.ts";
+import {
+  ARTIFACT_SPECS,
+  renderSiteNav,
+  SITE_NAV_CSS,
+  SITE_NAV_SCRIPT,
+} from "./src/site-catalog.ts";
 
 const REPOSITORY = join(import.meta.dirname, "../..");
 const DOCS_DIR = join(REPOSITORY, "docs");
@@ -128,6 +133,13 @@ const outputs: { readonly content: string; readonly path: string }[] = [
         homeHref: "../index.html",
         program: preset.program,
         runtimeScriptUrl: "../lion-artifact-runtime.js",
+        siteNavCss: SITE_NAV_CSS,
+        siteNavHtml: renderSiteNav({
+          basePrefix: "../",
+          page: preset.id === "capability-atlas" ? "capabilities" : "artifact",
+          scrolled: true,
+        }),
+        siteNavScript: SITE_NAV_SCRIPT,
         studioHref: `../playground.html#preset=${preset.id}`,
         theme: "dark",
         title: preset.title,

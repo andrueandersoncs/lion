@@ -8,20 +8,20 @@
  */
 :root,
 [data-lion-theme="dark"] {
-  --lion-ui-bg: #0b0c10;
-  --lion-ui-surface: rgba(255, 255, 255, 0.028);
-  --lion-ui-surface-inset: #0e1017;
-  --lion-ui-surface-elevated: #14161f;
-  --lion-ui-border: rgba(255, 255, 255, 0.085);
-  --lion-ui-border-strong: rgba(255, 255, 255, 0.16);
+  --lion-ui-bg: #09090b;
+  --lion-ui-surface: rgba(18, 18, 20, 0.82);
+  --lion-ui-surface-inset: #0e0e11;
+  --lion-ui-surface-elevated: #121214;
+  --lion-ui-border: #27272a;
+  --lion-ui-border-strong: #3f3f46;
   --lion-ui-dot: rgba(255, 255, 255, 0.075);
-  --lion-ui-fg: #f8f7f4;
-  --lion-ui-fg-subtle: #e4e2dc;
-  --lion-ui-muted: #9e9ca6;
-  --lion-ui-muted-strong: #73717d;
+  --lion-ui-fg: #fafafa;
+  --lion-ui-fg-subtle: #e4e4e7;
+  --lion-ui-muted: #a1a1aa;
+  --lion-ui-muted-strong: #71717a;
   --lion-ui-accent: #f59e0b;
   --lion-ui-accent-bright: #fbbf24;
-  --lion-ui-accent-fg: #0b0c10;
+  --lion-ui-accent-fg: #09090b;
   --lion-ui-accent-soft: rgba(245, 158, 11, 0.14);
   --lion-ui-accent-border: rgba(245, 158, 11, 0.42);
   --lion-ui-control-bg: rgba(255, 255, 255, 0.06);
@@ -32,7 +32,7 @@
   --lion-ui-error: #fda4af;
   --lion-ui-error-border: #f43f5e;
   --lion-ui-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 10px 28px -18px rgba(0, 0, 0, 0.8);
   --lion-ui-radius-outer: 12px;
   --lion-ui-radius-inner: 7px;
@@ -49,10 +49,9 @@
   --lion-ui-z-sticky: 100;
   --lion-ui-z-dropdown: 200;
   --lion-ui-z-dialog: 300;
-  --lion-ui-font-display:
-    "Instrument Serif", "Newsreader", Georgia, "Iowan Old Style", serif;
   --lion-ui-font-sans:
     "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --lion-ui-font-display: var(--lion-ui-font-sans);
   --lion-ui-font-mono: "JetBrains Mono", "Fira Code", monospace;
   color-scheme: dark;
 }
@@ -256,14 +255,16 @@
 
 .lion-ui-heading.level-1 {
   font-family: var(--lion-ui-font-display);
-  font-size: clamp(1.9rem, 2.8vw, 2.4rem);
-  font-weight: 400;
+  font-size: clamp(1.75rem, 2.6vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 .lion-ui-heading.level-2 {
   font-family: var(--lion-ui-font-display);
-  font-size: clamp(1.5rem, 2.2vw, 1.9rem);
-  font-weight: 400;
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .lion-ui-heading.level-3 {
@@ -1283,11 +1284,11 @@
 .lion-ui-hero-title {
   margin: 0;
   font-family: var(--lion-ui-font-display);
-  font-size: clamp(2.15rem, 3.3vw, 2.85rem);
-  font-weight: 400;
-  line-height: 1.06;
+  font-size: clamp(1.85rem, 3vw, 2.55rem);
+  font-weight: 750;
+  line-height: 1.12;
   color: var(--lion-ui-fg);
-  letter-spacing: -0.015em;
+  letter-spacing: -0.028em;
 }
 .lion-ui-hero-subtitle {
   max-width: 64ch;

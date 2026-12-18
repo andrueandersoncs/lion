@@ -162,7 +162,7 @@
             "ui/metric",
             {
               "label": ["quote", "Policy SAT consistency"],
-              "value": ["if", "isDeadlocked", ["quote", "CATCH-22 UNSAT"], ["quote", "SATISFIABLE"]],
+              "value": ["if", "isDeadlocked", ["quote", "CATCH-22 CONFLICT"], ["quote", "CONSISTENT"]],
               "tone": ["if", "isDeadlocked", ["quote", "error"], ["quote", "ok"]]
             }
           ]
@@ -286,9 +286,33 @@
               "ui/proof",
               {
                 "title": ["quote", "CDCL SAT Mandate Consistency Check"],
-                "valid": "deadlockVerified"
+                "valid": ["not", "isDeadlocked"],
+                "summary": [
+                  "if",
+                  "isDeadlocked",
+                  [
+                    "quote",
+                    "RUP proof verified a Catch-22 conflict: no architecture can satisfy EU residency (GDPR Art. 44) and a US-only vendor mandate simultaneously."
+                  ],
+                  [
+                    "quote",
+                    "CDCL SAT found a compliant architecture assignment satisfying all active jurisdictional mandates."
+                  ]
+                ]
               },
-              "policySat"
+              [
+                "if",
+                "isDeadlocked",
+                {
+                  "proved": false,
+                  "rupVerified": "deadlockVerified",
+                  "certId": ["get", "policySat", ["quote", "certId"]]
+                },
+                {
+                  "holds": true,
+                  "model": ["get", "policySat", ["quote", "model"]]
+                }
+              ]
             ]
           ]
         ],

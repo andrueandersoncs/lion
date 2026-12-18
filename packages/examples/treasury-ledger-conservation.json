@@ -13,6 +13,8 @@
       [
         ["injectBug", ["store/get", ["quote", "inject_bug"]]],
         ["amt", ["store/get", ["quote", "transfer_amt"]]],
+        ["badBal", ["+", 1000, "amt"]],
+        ["badState", ["concat", ["quote", "bal_"], ["json/encode", "badBal"], ["quote", "_0"]]],
         ["exactThird", ["rat", "100/3"]],
         ["exactSumOk", ["=", ["+", "exactThird", "exactThird", "exactThird"], 100]],
         [
@@ -20,17 +22,16 @@
           [
             "if",
             "injectBug",
-            [
-              "quote",
-              {
-                "states": ["bal_1000_0", "bal_1500_0"],
-                "init": ["bal_1000_0"],
-                "step": {
-                  "bal_1000_0": ["bal_1500_0"],
-                  "bal_1500_0": ["bal_1500_0"]
-                }
-              }
-            ],
+            {
+              "states": ["list", ["quote", "bal_1000_0"], "badState"],
+              "init": ["quote", ["bal_1000_0"]],
+              "step": [
+                "set",
+                { "bal_1000_0": ["list", "badState"] },
+                "badState",
+                ["list", "badState"]
+              ]
+            },
             [
               "quote",
               {
@@ -63,10 +64,9 @@
         [
           "safetyVerified",
           [
-            "if",
+            "and",
             "safetyOk",
-            ["get", ["verify", ["get", "safetyCheck", ["quote", "certId"]]], ["quote", "ok"]],
-            false
+            ["get", ["verify", ["get", "safetyCheck", ["quote", "certId"]]], ["quote", "ok"]]
           ]
         ],
         [
@@ -81,7 +81,7 @@
                 { "coeffs": ["quote", [-1, -1]], "rhs": -1000 },
                 {
                   "coeffs": ["quote", [1, 1]],
-                  "rhs": ["if", "injectBug", ["+", 1000, "amt"], 1000],
+                  "rhs": ["if", "injectBug", "badBal", 1000],
                   "strict": true
                 }
               ]
@@ -95,10 +95,9 @@
         [
           "liaVerified",
           [
-            "if",
+            "and",
             "liaOk",
-            ["get", ["verify", ["get", "conservationLia", ["quote", "certId"]]], ["quote", "ok"]],
-            false
+            ["get", ["verify", ["get", "conservationLia", ["quote", "certId"]]], ["quote", "ok"]]
           ]
         ],
         [
@@ -147,7 +146,7 @@
             "ui/metric",
             {
               "label": ["quote", "LIA Conservation Proof"],
-              "value": ["if", "liaVerified", ["quote", "UNSAT (SAFE)"], ["quote", "VIOLATION"]],
+              "value": ["if", "liaVerified", ["quote", "CONSERVED"], ["quote", "VIOLATION"]],
               "tone": ["if", "liaVerified", ["quote", "ok"], ["quote", "error"]]
             }
           ]
@@ -200,7 +199,14 @@
                     "tone": ["quote", "error"],
                     "title": ["quote", "Money creation exploit caught"]
                   },
-                  ["quote", "Counterexample trace reached bal_1500_0, violating total supply = $1000."]
+                  [
+                    "concat",
+                    ["quote", "Counterexample trace reached "],
+                    "badState",
+                    ["quote", ", violating total supply = $1000 (created $"],
+                    ["json/encode", "amt"],
+                    ["quote", " out of thin air)."]
+                  ]
                 ],
                 [
                   "ui/alert",

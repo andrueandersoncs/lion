@@ -9,7 +9,7 @@
     ["quote", "Standard library"],
     [
       "quote",
-      "Exhaustive reference for all 50 canonical primitives (PRIM_NAMES) and 4 epistemic bilattice constants of @lionlang/core@0.29.0."
+      "Exhaustive reference for all 48 canonical primitives (PRIM_NAMES) and 4 epistemic bilattice constants of @lionlang/core."
     ]
   ],
   [
@@ -31,7 +31,7 @@
               "quote",
               {
                 "text": [
-                  "The default kernel environment `defaultEnv()` binds exactly 50 canonical primitives (`PRIM_NAMES`) and 4 bilattice truth constants (`bel/T`, `bel/F`, `bel/U`, `bel/C`). Every primitive has one canonical name with zero synonym aliases. See [Special forms](#special-forms) and [TypeScript API](#typescript-api)."
+                  "The default kernel environment `defaultEnv()` binds exactly 48 canonical primitives (`PRIM_NAMES`) and 4 bilattice truth constants (`bel/T`, `bel/F`, `bel/U`, `bel/C`). Every primitive has one canonical name with zero synonym aliases. Short-circuiting `and` and `or` live in [Special forms](#special-forms); see also [TypeScript API](#typescript-api)."
                 ]
               }
             ]
@@ -105,15 +105,7 @@
                 "inline": true,
                 "rows": [
                   {
-                    "cells": ["`and`", "0+", "Strict boolean conjunction across evaluated arguments (identity `true`)."],
-                    "entry": "and"
-                  },
-                  {
-                    "cells": ["`or`", "0+", "Strict boolean disjunction across evaluated arguments (identity `false`)."],
-                    "entry": "or"
-                  },
-                  {
-                    "cells": ["`not`", "1", "Strict boolean negation."],
+                    "cells": ["`not`", "1", "Strict boolean negation. (Short-circuiting `and` and `or` are special forms.)"],
                     "entry": "not"
                   }
                 ]

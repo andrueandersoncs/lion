@@ -58,7 +58,7 @@
                   {
                     "entry": "createKernel",
                     "label": "`createKernel(opts?)`",
-                    "value": "Creates a stateful 5-in-1 `KernelSession` (`{ env, state, eval }`) preloaded with all 50 `PRIM_NAMES`, `bel/T`, `bel/F`, `bel/U`, `bel/C`, optional host `bindings`, and optional `fuelBudget` (default `100_000`)."
+                    "value": "Creates a stateful 5-in-1 `KernelSession` (`{ env, state, eval }`) preloaded with all 48 `PRIM_NAMES`, `bel/T`, `bel/F`, `bel/U`, `bel/C`, optional host `bindings`, and optional `fuelBudget` (default `100_000`)."
                   },
                   {
                     "entry": "evaluate",
@@ -88,7 +88,7 @@
                   {
                     "entry": "SPECIAL_FORM_NAMES",
                     "label": "`SPECIAL_FORM_NAMES`, `PRIM_NAMES`, `FIXED_ARITY`, `defaultEnv`, `KernelState`",
-                    "value": "Authoritative runtime registries of the 28 canonical special forms, 50 canonical primitives, fixed-arity table, default environment builder, and mutable kernel state container."
+                    "value": "Authoritative runtime registries of the 30 canonical special forms, 48 canonical primitives, fixed-arity table, default environment builder, and mutable kernel state container."
                   }
                 ],
                 "variant": "entries"

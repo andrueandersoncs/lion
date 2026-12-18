@@ -54,6 +54,6 @@ The important distinction is between **a request and a result**. The CSS watches
 From the repository root, run `bun run build` and `bunx vitest run packages/site-runtime/src/tests/pages.test.ts packages/site-runtime/src/tests/browser-overflow.test.ts`. Serve the resulting `docs/` directory over HTTP. [The browser tests](../packages/site-runtime/src/tests/browser-overflow.test.ts) exercise the live program. Use your eyes for the rest.
 
 - Compare the first screen with the references at 1380 × 880 and 390 × 844. At 320 pixels wide, check the logo, the whole mane and both expanded explanations. Nothing important should require horizontal scrolling.
-- Use Tab, Enter and Space to inspect, approve and undo. Keep focus visible. Follow **Edit in Studio** and check that the same task program opens.
+- Use Tab, Enter and Space to inspect, approve and undo. Keep focus visible. Open **Lion Studio** and check that the same starter program opens.
 - Enable reduced motion and resize the page. The artwork should stay still and the answer should remain clear. With scripting disabled, check the portrait and the link to the standalone example.
 - Ask what the brightest mark on the page means. If it points to a promotion, or if the lion celebrates before Lion has an answer, revise the design.

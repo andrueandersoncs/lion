@@ -49,7 +49,7 @@ export const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
     id: "everyday-oracle",
     shortTitle: "5-in-1 Everyday Oracle",
     slug: "everyday-oracle.html",
-    summary: "Live 3-tab showcase: Rules + Why, Exact-Q Proofs, State Safety.",
+    summary: "Live 3-tab showcase: Rules + Why, Math Proofs, State Safety.",
     title: "5-in-1 Everyday Oracle (Rules, Proofs & State Safety)",
   },
   {
@@ -316,7 +316,7 @@ export const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
   {
     category: "Capability Atlas",
     description:
-      "Interactive, zero-loss capability sweep of the Lion monorepo across all 13 workspace packages + Python SDK, Lean 4 kernel-v2 proofs, 28 special forms, 50 primitives, 9 proof checkers, 12 CLI subcommands, UI primitives, policy invariants, and showcase apps running live in @lionlang/ui.",
+      "Interactive, zero-loss capability sweep of the Lion monorepo across all 13 workspace packages + Python SDK, Lean 4 kernel-v2 proofs, 30 special forms, 48 primitives, 9 proof checkers, 12 CLI subcommands, UI primitives, policy invariants, and showcase apps running live in @lionlang/ui.",
     exampleFile: "capability-atlas.json",
     group: "demos",
     id: "capability-atlas",
@@ -331,8 +331,16 @@ export const ARTIFACT_SPECS: readonly ArtifactSpec[] = [
 export const countUiPrimitives = (): number =>
   Object.keys(makeUiBindings()).length;
 
+export type SiteNavPage =
+  | "artifact"
+  | "blog"
+  | "capabilities"
+  | "docs"
+  | "index"
+  | "playground";
+
 export const siteNavLinksFor = (
-  page: "blog" | "docs" | "index" | "playground",
+  page: SiteNavPage,
   basePrefix?: string
 ): readonly SiteNavLink[] => {
   const root = basePrefix ?? "";
@@ -343,7 +351,11 @@ export const siteNavLinksFor = (
   };
   const links = [
     { current: page === "docs", href: `${root}docs.html`, label: "Docs" },
-    { href: `${root}artifacts/capability-atlas.html`, label: "Capabilities" },
+    {
+      current: page === "capabilities",
+      href: `${root}artifacts/capability-atlas.html`,
+      label: "Capabilities",
+    },
     { current: page === "blog", href: `${root}blog.html`, label: "Blog" },
     {
       ...(page === "index" ? { className: "nav-llms" } : {}),
@@ -377,7 +389,7 @@ const renderNavLinkHtml = (link: SiteNavLink, mobile: boolean): string => {
 
 export const renderSiteNav = (options: {
   readonly basePrefix?: string;
-  readonly page: "blog" | "docs" | "index" | "playground";
+  readonly page: SiteNavPage;
   readonly scrolled?: boolean;
 }): string => {
   const root = options.basePrefix ?? "";
@@ -393,8 +405,139 @@ export const renderSiteNav = (options: {
   const mobile = links
     .map((link) => renderNavLinkHtml(link, true))
     .join("\n        ");
-  return `<nav class="${navClass}">\n      <div class="nav-content">\n        ${logoHtml}\n        <div class="nav-links">\n          ${desktop}\n        </div>\n        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">\n          <span></span>\n          <span></span>\n          <span></span>\n        </button>\n      </div>\n      <div class="mobile-menu" id="mobile-menu">\n        ${mobile}\n      </div>\n    </nav>`;
+  return `<nav class="${navClass}" aria-label="Primary navigation">\n      <div class="nav-content">\n        ${logoHtml}\n        <div class="nav-links">\n          ${desktop}\n        </div>\n        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">\n          <span></span>\n          <span></span>\n          <span></span>\n        </button>\n      </div>\n      <div class="mobile-menu" id="mobile-menu">\n        ${mobile}\n      </div>\n    </nav>`;
 };
+
+/** Shared top-navbar CSS for standalone Studio and artifact pages matching styles.css pixel-for-pixel. */
+export const SITE_NAV_CSS = `.nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background-color: color-mix(in srgb, var(--lion-ui-bg, #09090b) 88%, transparent);
+  border-bottom: 1px solid var(--lion-ui-border, #27272a);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+.nav-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1380px;
+  padding: 0.85rem 1.5rem;
+  margin: 0 auto;
+  gap: 1rem;
+}
+.logo {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  text-decoration: none;
+}
+.logo-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  font-family: var(--lion-ui-font-mono, "JetBrains Mono", monospace);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--lion-ui-accent-fg, #09090b);
+  letter-spacing: -0.05em;
+  background: linear-gradient(135deg, var(--lion-ui-accent-bright, #fbbf24), var(--lion-ui-accent, #f59e0b));
+  border-radius: 8px;
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.35);
+}
+.logo-icon {
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--lion-ui-fg, #fafafa);
+  letter-spacing: -0.02em;
+}
+.nav-links {
+  display: flex;
+  gap: 1.75rem;
+  align-items: center;
+}
+.nav-links a {
+  position: relative;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--lion-ui-muted, #a1a1aa);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.nav-links a::after {
+  position: absolute;
+  right: 0;
+  bottom: -4px;
+  left: 0;
+  height: 1px;
+  content: "";
+  background: var(--lion-ui-accent, #f59e0b);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.nav-links a:hover {
+  color: var(--lion-ui-fg, #fafafa);
+}
+.nav-links a:hover::after {
+  transform: scaleX(1);
+}
+.nav-links .nav-current,
+.mobile-menu .nav-current {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--lion-ui-accent-bright, #fbbf24);
+  cursor: default;
+}
+.nav-github {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.mobile-menu-btn {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0.5rem;
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+.mobile-menu-btn span {
+  display: block;
+  width: 24px;
+  height: 2px;
+  background-color: var(--lion-ui-fg, #fafafa);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s;
+}
+.nav.is-open .mobile-menu-btn span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.nav.is-open .mobile-menu-btn span:nth-child(2) { opacity: 0; }
+.nav.is-open .mobile-menu-btn span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+.mobile-menu {
+  display: none;
+  padding: 0.5rem 1rem 1rem;
+  border-top: 1px solid var(--lion-ui-border, #27272a);
+}
+.nav.is-open .mobile-menu { display: block; }
+.mobile-menu a,
+.mobile-menu .nav-current {
+  display: block;
+  padding: 0.75rem 1rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.mobile-menu a { color: var(--lion-ui-muted, #a1a1aa); }
+.mobile-menu a:hover { color: var(--lion-ui-fg, #fafafa); }
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  .mobile-menu-btn { display: flex; }
+  .nav-content { padding: 0.7rem 1rem; }
+}`;
+
+/** Minimal inline toggle handler for `.mobile-menu-btn` on pages that do not load `script.js`. */
+export const SITE_NAV_SCRIPT = `(()=>{const n=document.querySelector(".nav"),b=n&&n.querySelector(".mobile-menu-btn");if(n&&b)b.addEventListener("click",()=>{const o=n.classList.toggle("is-open");b.setAttribute("aria-expanded",o?"true":"false");});})();`;
 
 /** Renders the canonical live public artifacts section HTML directly from ARTIFACT_SPECS so docs never drift from the Studio gallery. */
 export const renderArtifactCatalogHtml = (

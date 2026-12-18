@@ -7,6 +7,7 @@ import { join } from "node:path";
 import {
   type DatalogEngine,
   defaultEnv,
+  formatLionProgram,
   type JsonExpr,
   KernelState,
   runEval,
@@ -173,7 +174,17 @@ export const renderBlogBlockHtml = (block: BlogBlock): string => {
     const codeAttr = lang === "json" ? ' data-highlight="lion"' : "";
     const blockClass =
       lang === "bash" || lang === "sh" ? "code-block terminal" : "code-block";
-    return `<div class="blog-code-wrap">${labelHtml}<div class="${blockClass}"><pre><code${codeAttr}>${escapeHtml(block.code)}</code></pre></div></div>`;
+    let displayCode = block.code;
+    if (lang === "json") {
+      try {
+        displayCode = formatLionProgram(
+          JSON.parse(block.code) as JsonExpr
+        ).trimEnd();
+      } catch {
+        displayCode = block.code;
+      }
+    }
+    return `<div class="blog-code-wrap">${labelHtml}<div class="${blockClass}"><pre><code${codeAttr}>${escapeHtml(displayCode)}</code></pre></div></div>`;
   }
   if (block.kind === "callout") {
     let toneClass = "blog-callout";

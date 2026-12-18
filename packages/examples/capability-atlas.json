@@ -3,7 +3,7 @@
   ["rel", "engine", ["quote", ["str", "str", "str", "str", "str"]]],
   ["rel", "pkg", ["quote", ["str", "str", "str"]]],
 
-  ["fact", "engine", ["quote", "1"], ["quote", "Lisp Core"], ["quote", "Pure + Effects"], ["quote", "Exact Q rationals, canonical values, ADT pattern matching, one-shot linear algebraic effects, cycle-safe thunks, typed holes, capability-gated eval."], ["quote", "quote, rat, adt, hole, begin, let, fn, if, match, perform, handle, raise, catch, delay, force, eval"]],
+  ["fact", "engine", ["quote", "1"], ["quote", "Lisp Core"], ["quote", "Pure + Effects"], ["quote", "Exact Q rationals, canonical values, ADT pattern matching, one-shot linear algebraic effects, cycle-safe thunks, typed holes, capability-gated eval."], ["quote", "quote, rat, adt, hole, begin, let, fn, if, and, or, match, perform, handle, raise, catch, delay, force, eval"]],
   ["fact", "engine", ["quote", "2"], ["quote", "Datalog+-"], ["quote", "3-Valued WFS"], ["quote", "Van Gelder alternating fixpoint over 4-valued Bel (T/F/U/C), CALM Z-sets, Skolem chase, EGD congruence, deferred rule-safe when/bind, assuming, why."], ["quote", "rel, fact, retract, rule, query, truth, why, assuming"]],
   ["fact", "engine", ["quote", "3"], ["quote", "Proof Engine"], ["quote", "De Bruijn Kernel"], ["quote", "9-primitive trust kernel verifying CDCL SAT/RUP, exact-Q Farkas/LIA dichotomy, LDL^T SOS polynomials, and grounded WFS derivation certificates."], ["quote", "prove (wfs, sat, lra, lia, sos), verify"]],
   ["fact", "engine", ["quote", "4"], ["quote", "TLA+ & Disambiguation"], ["quote", "Temporal + Minimax"], ["quote", "Finite-state safety, Tarjan SCC WF/SF fair liveness with ranking certificates, stuttering refinement, safety-only symmetry, and Decision #10 minimax probe selection."], ["quote", "check-system (safety, liveness, refinement, symmetry), disambiguate"]],
@@ -112,11 +112,11 @@
           ],
           [
             "ui/metric",
-            { "label": ["quote", "Canonical special forms"], "value": 28 }
+            { "label": ["quote", "Canonical special forms"], "value": 30 }
           ],
           [
             "ui/metric",
-            { "label": ["quote", "Canonical primitives"], "value": 50 }
+            { "label": ["quote", "Canonical primitives"], "value": 48 }
           ],
           [
             "ui/metric",

@@ -26,6 +26,8 @@ import {
 export interface UiSessionOptions {
   /** Extra host bindings merged on top of `@lionlang/core` defaults and `makeUiKernelBindings()`. */
   readonly environment?: Readonly<Record<string, unknown>>;
+  /** Per-interaction evaluation step/fuel budget (replenished on every load, step, dispatch, and render). */
+  readonly fuelBudget?: number;
   /**
    * Optional canonical Lion invariant expressions checked after load/dispatch/step:
    * - A `["query", ...]` invariant asserts ZERO violating rows (`rows.length === 0`).
@@ -151,15 +153,22 @@ const unwrapOutcome = (
   );
 };
 
+const DEFAULT_UI_FUEL_BUDGET = 250_000;
+
 export const createUiSession = (options: UiSessionOptions = {}): UiSession => {
+  const fuelBudget = options.fuelBudget ?? DEFAULT_UI_FUEL_BUDGET;
   const baseBindings: Record<string, RuntimeVal> = {
     ...makeUiKernelBindings(),
     ...liftEnvironment(options.environment),
   };
   const verifyConfig = resolveVerifyConfig(options.verify);
-  let kernel = createKernel({ bindings: baseBindings });
+  let kernel = createKernel({ bindings: baseBindings, fuelBudget });
   let lastResult: unknown = null;
   let lastVerification: UiUxVerificationResult | null = null;
+
+  const resetTurnFuel = (): void => {
+    kernel.state.fuel.remaining = fuelBudget;
+  };
 
   const hasView = (): boolean => kernel.env.has("view");
 
@@ -213,6 +222,7 @@ export const createUiSession = (options: UiSessionOptions = {}): UiSession => {
       if (!hasView()) {
         return lastResult;
       }
+      resetTurnFuel();
       const val = unwrapOutcome(kernel.eval(["view"]), "View render");
       const rendered = isDataVal(val) ? valToJson(val) : null;
       lastResult = rendered;
@@ -221,7 +231,7 @@ export const createUiSession = (options: UiSessionOptions = {}): UiSession => {
 
   const load = async (input: unknown): Promise<unknown> => {
     const program = decodeInput(input);
-    kernel = createKernel({ bindings: baseBindings });
+    kernel = createKernel({ bindings: baseBindings, fuelBudget });
     lastVerification = null;
     const rawVal = unwrapOutcome(kernel.eval(program), "Program load");
     checkInvariants();
@@ -248,6 +258,7 @@ export const createUiSession = (options: UiSessionOptions = {}): UiSession => {
     const dbBackup = kernel.state.db.clone();
     const storeBackup = kernel.state.store;
     try {
+      resetTurnFuel();
       const rawVal = unwrapOutcome(kernel.eval(form), "Session step");
       checkInvariants();
       if (rawVal.tag === "closure") {
@@ -277,6 +288,7 @@ export const createUiSession = (options: UiSessionOptions = {}): UiSession => {
     const hadPrevValue = kernel.env.has("value");
     const prevValue = kernel.env.get("value");
     try {
+      resetTurnFuel();
       if (value !== undefined) {
         kernel.env.set("value", valFromJson(value));
       }

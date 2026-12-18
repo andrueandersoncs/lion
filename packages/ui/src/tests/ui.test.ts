@@ -235,6 +235,61 @@ describe("@lionlang/ui interactive & streaming sessions", () => {
       }),
     OPTIONS
   );
+
+  it.effect.prop(
+    "replenishes fuel per interaction turn while still halting single-turn runaway loops",
+    {
+      turns: int(8, 16),
+    },
+    ({ turns }) =>
+      Effect.promise(async () => {
+        const fuelBudget = 60;
+        const session = createUiSession({ fuelBudget });
+        const program: JsonExpr = [
+          "begin",
+          ["store/commit", ["store/rev"], { count: 0 }],
+          [
+            "fn",
+            [],
+            [
+              "ui/metric",
+              {
+                label: ["quote", "Count"],
+                value: ["store/get", ["quote", "count"]],
+              },
+            ],
+          ],
+        ];
+        const v0 = (await session.load(program)) as UiNode;
+        expect(v0.props.value).toBe(0);
+
+        let lastValue = 0;
+        for (let i = 1; i <= turns; i += 1) {
+          const next = (await session.dispatch(
+            ["store/commit", ["store/rev"], { count: "value" }],
+            i
+          )) as UiNode;
+          expect(next.props.value).toBe(i);
+          lastValue = i;
+        }
+        expect(lastValue).toBe(turns);
+
+        await expect(
+          session.dispatch([
+            "begin",
+            ["store/commit", ["store/rev"], { count: -1 }],
+            [
+              ["fn", ["f"], ["f", "f"]],
+              ["fn", ["f"], ["f", "f"]],
+            ],
+          ])
+        ).rejects.toThrow("outOfFuel");
+
+        const afterRollback = (await session.render()) as UiNode;
+        expect(afterRollback.props.value).toBe(turns);
+      }),
+    OPTIONS
+  );
 });
 
 describe("@lionlang/ui rich elements & public artifact builder", () => {

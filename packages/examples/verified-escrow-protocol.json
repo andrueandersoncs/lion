@@ -18,14 +18,18 @@
               "sys": [
                 "list",
                 { "coeffs": ["quote", [-1]], "rhs": ["-", 0, "dep"] },
-                { "coeffs": ["quote", [1]], "rhs": ["-", "dep", 1] }
+                { "coeffs": ["quote", [1]], "rhs": 19 }
               ]
             }
           ]
         ],
         [
           "depositVerified",
-          ["get", ["verify", ["get", "depositLia", ["quote", "certId"]]], ["quote", "ok"]]
+          [
+            "and",
+            ["=", ["get", "depositLia", ["quote", "status"]], ["quote", "unsat"]],
+            ["get", ["verify", ["get", "depositLia", ["quote", "certId"]]], ["quote", "ok"]]
+          ]
         ],
         [
           "pipeSafety",
@@ -50,7 +54,11 @@
         ],
         [
           "pipeVerified",
-          ["get", ["verify", ["get", "pipeSafety", ["quote", "certId"]]], ["quote", "ok"]]
+          [
+            "and",
+            ["=", ["get", "pipeSafety", ["quote", "status"]], ["quote", "safe"]],
+            ["get", ["verify", ["get", "pipeSafety", ["quote", "certId"]]], ["quote", "ok"]]
+          ]
         ],
         [
           "inflightSys",
@@ -77,9 +85,9 @@
               "sys": "inflightSys",
               "prop": [
                 "if",
-                [">=", "cap", 4],
+                [">=", "cap", 3],
                 ["quote", ["in0", "in1", "in2", "in3"]],
-                ["quote", ["in0", "in1"]]
+                ["quote", ["in0", "in1", "in2"]]
               ]
             }
           ]
@@ -87,6 +95,14 @@
         [
           "inflightCaught",
           ["=", ["get", "inflightCheck", ["quote", "status"]], ["quote", "counterexample"]]
+        ],
+        [
+          "inflightVerified",
+          [
+            "and",
+            ["=", ["get", "inflightCheck", ["quote", "status"]], ["quote", "safe"]],
+            ["get", ["verify", ["get", "inflightCheck", ["quote", "certId"]]], ["quote", "ok"]]
+          ]
         ]
       ],
       [
@@ -99,7 +115,7 @@
             "title": ["quote", "Verified Escrow Protocol Studio"],
             "subtitle": [
               "quote",
-              "Certifies deposit conservation with exact-Q LIA, verifies staged-to-committed pipeline safety, and synthesizes concrete inflight cap overflow traces."
+              "Certifies every deposit covers the $20 protocol settlement fee via exact-Q LIA, verifies staged-to-committed pipeline safety, and catches inflight cap overflows against a 3-tx workload."
             ]
           }
         ],
@@ -109,9 +125,9 @@
           [
             "ui/metric",
             {
-              "label": ["quote", "Deposit lower bound"],
-              "value": ["if", "depositVerified", ["quote", "VERIFIED"], ["quote", "FAILED"]],
-              "tone": ["quote", "ok"]
+              "label": ["quote", "Escrow solvency (>= $20 fee)"],
+              "value": ["if", "depositVerified", ["quote", "SOLVENT"], ["quote", "INSOLVENT"]],
+              "tone": ["if", "depositVerified", ["quote", "ok"], ["quote", "error"]]
             }
           ],
           [
@@ -181,8 +197,14 @@
             [
               "ui/proof",
               {
-                "title": ["quote", "Exact-Q LIA Escrow Deposit Preservation"],
-                "valid": "depositVerified"
+                "title": ["quote", "Exact-Q LIA Escrow Solvency (deposit >= $20 fee)"],
+                "valid": "depositVerified",
+                "summary": [
+                  "if",
+                  "depositVerified",
+                  ["quote", "Every integer deposit >= minimum covers the $20 settlement fee with zero deficit."],
+                  ["quote", "Counterexample found: a compliant deposit below $20 cannot cover the $20 settlement fee."]
+                ]
               },
               "depositLia"
             ],
@@ -198,7 +220,13 @@
               "ui/proof",
               {
                 "title": ["quote", "Inflight Cap Safety / Counterexample Synthesis"],
-                "valid": ["not", "inflightCaught"]
+                "valid": "inflightVerified",
+                "summary": [
+                  "if",
+                  "inflightVerified",
+                  ["quote", "Cap accommodates all 3 concurrent inflight escrow transactions without overflow."],
+                  ["quote", "Counterexample trace reaches in3 (3 concurrent tx), exceeding the configured cap of 2."]
+                ]
               },
               "inflightCheck"
             ]

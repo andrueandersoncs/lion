@@ -175,7 +175,7 @@
               "quote",
               {
                 "text": [
-                  "Lion provides 50 canonical primitives (`+`, `-`, `*`, `/`, `list`, `fold`, `get`, `fits?`, and more) with one name per concept."
+                  "Lion provides 48 canonical primitives (`+`, `-`, `*`, `/`, `list`, `fold`, `get`, `fits?`, and more) with one name per concept."
                 ]
               }
             ]

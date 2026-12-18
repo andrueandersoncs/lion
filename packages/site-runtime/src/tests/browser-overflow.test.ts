@@ -185,7 +185,7 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
             await page.setViewportSize({ width: testWidth, height: 850 });
             await page.goto(baseUrl);
             const task = page.locator("#task-example");
-            await task.getByText("Allergy risk · Sam").waitFor();
+            await task.getByText(/Sam can't eat it/).waitFor();
             const portrait = page.locator(".oracle-lion");
             expect(
               await page
@@ -232,7 +232,7 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
             });
             expect(await action.isChecked()).toBe(false);
             await action.press("Space");
-            await task.getByText("Safe for everyone · Sam, Mia, Leo").waitFor();
+            await task.getByText(/everyone can eat it/).waitFor();
             expect(await light()).not.toBe(resting);
             await task.locator(".lion-ui-why-trigger").first().press("Enter");
             await task.getByText(/Derived by rule r-all-safe/).waitFor();
@@ -241,25 +241,23 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
               await page.evaluate("document.documentElement.scrollWidth")
             ).toBe(testWidth);
             await action.press("Space");
-            await task.getByText("Allergy risk · Sam").waitFor();
+            await task.getByText(/Sam can't eat it/).waitFor();
             expect(await light()).toBe(resting);
 
-            // Switch to Tab 2 (Exact-Q Proofs) and verify counterexample -> verified proof lights the eyes.
-            await task.getByRole("tab", { name: /Exact-Q Proofs/ }).click();
-            await task.getByText("Overdraft possible").waitFor();
+            // Switch to Tab 2 (Math Proofs) and verify counterexample -> verified proof lights the eyes.
+            await task.getByRole("tab", { name: /Math Proofs/ }).click();
+            await task.getByText(/leave you short/).waitFor();
             expect(await light()).toBe(resting);
             await task.getByRole("checkbox").press("Space");
-            await task.getByText(/Proved safe · Every valid month/).waitFor();
+            await task.getByText(/\$30 to spare/).waitFor();
             expect(await light()).not.toBe(resting);
 
             // Switch to Tab 3 (State Safety) and verify lockout trace -> verified safe lights the eyes.
             await task.getByRole("tab", { name: /State Safety/ }).click();
-            await task.getByText("Lockout trace found").waitFor();
+            await task.getByText(/locks you out in 2 steps/).waitFor();
             expect(await light()).toBe(resting);
             await task.getByRole("checkbox").press("Space");
-            await task
-              .getByText(/0 lockouts across all reachable states/)
-              .waitFor();
+            await task.getByText(/never lock yourself out/).waitFor();
             expect(await light()).not.toBe(resting);
             expect(
               await page.evaluate("document.documentElement.scrollWidth")
@@ -295,7 +293,7 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
             const root = page.locator(
               path === "/" ? "#task-example" : "#pg-preview"
             );
-            await root.getByText("Allergy risk · Sam").waitFor();
+            await root.getByText(/Sam can't eat it/).waitFor();
             const whyTrigger = root.locator(".lion-ui-why-trigger").first();
             await whyTrigger.press("Enter");
             await root.getByText(/3-hop trace/).waitFor();
@@ -304,10 +302,10 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
             ).toBe(390);
             const control = root.getByRole("checkbox");
             await control.press("Space");
-            await root.getByText("Safe for everyone · Sam, Mia, Leo").waitFor();
+            await root.getByText(/everyone can eat it/).waitFor();
             expect(await control.isChecked()).toBe(true);
             await control.press("Space");
-            await root.getByText("Allergy risk · Sam").waitFor();
+            await root.getByText(/Sam can't eat it/).waitFor();
           }
         } finally {
           await page.close();

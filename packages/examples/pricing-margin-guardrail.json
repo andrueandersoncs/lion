@@ -70,6 +70,40 @@
         ["minNetStarter", ["-", "keepPct", "creditUsd"]],
         ["unitGap", ["-", "cogsUsd", "minNetStarter"]],
         [
+          "fmtUsd",
+          [
+            "fn",
+            ["v"],
+            [
+              "let",
+              [
+                ["neg", ["<", "v", 0]],
+                ["absV", ["if", "neg", ["-", 0, "v"], "v"]],
+                ["prefix", ["if", "neg", ["quote", "-$"], ["quote", "$"]]],
+                [
+                  "numStr",
+                  [
+                    "if",
+                    ["fits?", "absV", ["quote", "int"]],
+                    ["json/encode", "absV"],
+                    [
+                      "if",
+                      ["fits?", ["-", "absV", ["rat", 1, 2]], ["quote", "int"]],
+                      [
+                        "concat",
+                        ["json/encode", ["-", "absV", ["rat", 1, 2]]],
+                        ["quote", ".50"]
+                      ],
+                      ["nth", ["str/split", ["json/encode", "absV"], ["quote", "\""]], 3]
+                    ]
+                  ]
+                ]
+              ],
+              ["concat", "prefix", "numStr"]
+            ]
+          ]
+        ],
+        [
           "cohorts",
           ["query", ["plan_cohort", "?id", "?seg", "?p", "?ord", "?up"]]
         ],
@@ -99,9 +133,9 @@
                 [
                   "list",
                   ["get", "r", ["quote", "?seg"]],
-                  ["concat", ["quote", "$"], ["json/encode", "p"]],
-                  ["concat", ["quote", "$"], ["json/encode", "net"]],
-                  ["concat", ["quote", "$"], ["json/encode", "margin"]],
+                  ["fmtUsd", "p"],
+                  ["fmtUsd", "net"],
+                  ["fmtUsd", "margin"],
                   [
                     "if",
                     ["<", "margin", 0],

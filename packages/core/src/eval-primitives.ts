@@ -222,30 +222,6 @@ export const applyPrimitive = (
         )
       );
     }
-    case "and": {
-      for (const a of args) {
-        const b = reqBool(a, "and");
-        if (b.tag !== "ok") {
-          return done(b);
-        }
-        if (!b.value) {
-          return pure(V_FALSE);
-        }
-      }
-      return pure(V_TRUE);
-    }
-    case "or": {
-      for (const a of args) {
-        const b = reqBool(a, "or");
-        if (b.tag !== "ok") {
-          return done(b);
-        }
-        if (b.value) {
-          return pure(V_TRUE);
-        }
-      }
-      return pure(V_FALSE);
-    }
     case "not": {
       const b = reqBool(args[0], "not");
       return b.tag === "ok" ? pure(vBool(!b.value)) : done(b);

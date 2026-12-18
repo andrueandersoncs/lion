@@ -18,6 +18,7 @@ import {
   applyResumeVal,
   drainMComp,
   evalListIter,
+  evalShortCircuitBool,
   forceLazyThunk,
   type HandlerClause,
   invokeHostVal,
@@ -352,6 +353,10 @@ const evalMComp = (
               )
             : mDone(err(`if: condition must be bool, got "${cond.tag}"`))
         );
+
+      case "and":
+      case "or":
+        return evalShortCircuitBool(head, expr, 1, env, state, evalMComp);
 
       case "match":
         if (expr.length < 3) {

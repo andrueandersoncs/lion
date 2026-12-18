@@ -151,6 +151,7 @@ const SPECIAL_FORM_DESCRIPTIONS: Readonly<
   Record<SpecialFormName, readonly [description: string, detail: string]>
 > = {
   adt: ["algebraic data", "tag + fields"],
+  and: ["short-circuit and", "all true → bool"],
   assuming: ["speculative facts", "facts → body"],
   begin: ["ordered sequence", "steps → last"],
   catch: ["catch error", "body → fallback"],
@@ -166,6 +167,7 @@ const SPECIAL_FORM_DESCRIPTIONS: Readonly<
   if: ["branch", "cond → then / else"],
   let: ["local bindings", "bindings → body"],
   match: ["pattern dispatch", "value → branch"],
+  or: ["short-circuit or", "any true → bool"],
   perform: ["perform effect", "op + arg"],
   prove: ["De Bruijn proof", "spec → cert"],
   query: ["Datalog query", "goals → rows"],

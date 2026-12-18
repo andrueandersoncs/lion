@@ -11,6 +11,7 @@ import {
   fillHoleAtPointer,
   fits,
   formatLionProgram,
+  type JsonExpr,
   loadDatabase,
   makeHostFn,
   ok,
@@ -227,5 +228,116 @@ describe("Kernel Extensions: Schema Subtyping, Wire Codec, Wildcards, Host Fns, 
       ).toBe(true);
     },
     { arbitrary: { runs: 50 } }
+  );
+
+  it.prop(
+    "formatLionProgram formats S-expressions head-inline, hugs closing brackets, preserves key order, and is idempotent",
+    [intRange(1, 50), intRange(1, 50)],
+    ([a, b]) => {
+      const prog: JsonExpr = [
+        "let",
+        [
+          [
+            "expr",
+            [
+              "concat",
+              ["quote", ["+"]],
+              ["list", ["rat", a, 10], ["rat", b, 10]],
+            ],
+          ],
+          [
+            "check",
+            [
+              "fn",
+              ["n"],
+              ["if", [">", "n", 0], ["and", true, ["=", "n", a]], false],
+            ],
+          ],
+        ],
+        {
+          exactSum: ["eval", "expr"],
+          equalsExpected: ["=", ["eval", "expr"], ["rat", a + b, 10]],
+          canonicalKeys: ["keys", { z: a, a: b }],
+          nestedMatrix: [
+            [a, b, a + b],
+            [a * 2, b * 2, (a + b) * 2],
+            [a * 3, b * 3, (a + b) * 3],
+            [a * 4, b * 4, (a + b) * 4],
+          ],
+        },
+      ];
+      const formatted = formatLionProgram(prog);
+      // 1. Exact JSON roundtrip including unsorted object key order (`z` before `a`, `exactSum` before `canonicalKeys`)
+      expect(JSON.stringify(JSON.parse(formatted))).toBe(JSON.stringify(prog));
+      // 2. Strict idempotence
+      expect(formatLionProgram(JSON.parse(formatted) as JsonExpr)).toBe(
+        formatted
+      );
+      // 3. S-expression layout: opens directly with `["let",` (never `[\n  "let"`),
+      //    keeps readable `, ` inline spacing, and hugs closing brackets (`}]`)
+      expect(formatted.startsWith('["let",\n')).toBe(true);
+      expect(formatted).not.toMatch(/\[\n\s+"(?:let|fn|if|concat|rat)"/);
+      expect(formatted).toContain(`["rat", ${a}, 10]`);
+      expect(formatted).toContain(`{"z": ${a}, "a": ${b}}`);
+      expect(formatted.endsWith("}]\n")).toBe(true);
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "analyze matches eval for recursive let-bound fn while rejecting non-fn self-reference and shadowed fn",
+    [intRange(0, 15)],
+    ([n]) => {
+      const recProg: JsonExpr = [
+        "let",
+        [
+          [
+            "sumDown",
+            [
+              "fn",
+              ["k", "acc"],
+              [
+                "if",
+                ["<=", "k", 0],
+                "acc",
+                ["sumDown", ["-", "k", 1], ["+", "acc", "k"]],
+              ],
+            ],
+          ],
+        ],
+        ["sumDown", n, 0],
+      ];
+      expect(analyze(recProg).diagnostics).toEqual([]);
+      const out = createKernel().eval(recProg);
+      expect(out.tag).toBe("ok");
+      if (out.tag === "ok") {
+        const expected = BigInt((n * (n + 1)) / 2);
+        expect(valEq(out.value as never, vRat(rat(expected)))).toBe(true);
+      }
+
+      // Non-fn self-reference must still report unbound-symbol
+      const badSelf: JsonExpr = ["let", [["self", "self"]], "self"];
+      expect(
+        analyze(badSelf).diagnostics.some(
+          (d) => d.code === "unbound-symbol" && d.message.includes('"self"')
+        )
+      ).toBe(true);
+
+      // Shadowed "fn" disables recursive fn binding, matching eval.ts
+      const shadowedFn: JsonExpr = [
+        "let",
+        [
+          ["fn", 1],
+          ["g", ["fn", ["x"], ["g", "x"]]],
+        ],
+        "g",
+      ];
+      expect(
+        analyze(shadowedFn).diagnostics.some(
+          (d) => d.code === "unbound-symbol" && d.message.includes('"g"')
+        )
+      ).toBe(true);
+    },
+    { arbitrary: { runs: 30 } }
   );
 });

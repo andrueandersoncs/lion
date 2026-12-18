@@ -397,4 +397,134 @@ describe("Layer 5: Unified 5-in-1 JSON S-Expression Language", () => {
     },
     { arbitrary: { runs: 15 } }
   );
+
+  it.prop(
+    "evaluates `and` and `or` as short-circuiting strict-boolean special forms equivalent to nested `if`",
+    {
+      bools: Arbitrary.schema(Schema.Array(Schema.Boolean)),
+      nonBoolIdx: intRange(0, 3),
+      prefixLen: intRange(0, 5),
+      divisor: intRange(1, 10),
+    },
+    ({ bools, nonBoolIdx, prefixLen, divisor }) => {
+      const sample = bools.slice(0, 8);
+      const nonBoolExpr: JsonExpr = (
+        [0, 1, ["quote", "yes"], null] as readonly JsonExpr[]
+      )[nonBoolIdx] as JsonExpr;
+      const desugarAnd = (items: readonly boolean[]): JsonExpr =>
+        items.reduceRight<JsonExpr>(
+          (acc, cur) => ["if", cur, acc, false],
+          true
+        );
+      const desugarOr = (items: readonly boolean[]): JsonExpr =>
+        items.reduceRight<JsonExpr>(
+          (acc, cur) => ["if", cur, true, acc],
+          false
+        );
+
+      // 1. Exact equivalence with nested `if` across 0..8 operands
+      const andRes = evaluate(["and", ...sample]);
+      const orRes = evaluate(["or", ...sample]);
+      expect(andRes).toEqual(evaluate(desugarAnd(sample)));
+      expect(orRes).toEqual(evaluate(desugarOr(sample)));
+      expect(andRes).toEqual({
+        tag: "ok",
+        value: sample.every(Boolean) ? V_TRUE : V_FALSE,
+      });
+      expect(orRes).toEqual({
+        tag: "ok",
+        value: sample.some(Boolean) ? V_TRUE : V_FALSE,
+      });
+
+      // 2. Short-circuiting skips trailing raise, verify(null), division-by-zero, and non-bools
+      const truePrefix = Array.from({ length: prefixLen }, () => true);
+      const falsePrefix = Array.from({ length: prefixLen }, () => false);
+      expect(
+        evaluate([
+          "and",
+          ...truePrefix,
+          false,
+          ["raise", ["quote", "boom"]],
+          ["verify", null],
+          ["/", 1, 0],
+          nonBoolExpr,
+        ])
+      ).toEqual({ tag: "ok", value: V_FALSE });
+      expect(
+        evaluate([
+          "or",
+          ...falsePrefix,
+          true,
+          ["raise", ["quote", "boom"]],
+          ["verify", null],
+          ["/", 1, 0],
+          nonBoolExpr,
+        ])
+      ).toEqual({ tag: "ok", value: V_TRUE });
+
+      // 3. Evaluated non-bool operands (single-arg or after non-deciding prefix) are strictly rejected
+      const badAnd = evaluate(["and", ...truePrefix, nonBoolExpr]);
+      const badOr = evaluate(["or", ...falsePrefix, nonBoolExpr]);
+      expect(badAnd.tag).toBe("err");
+      expect(badOr.tag).toBe("err");
+
+      // 4. Short-circuiting with algebraic effects stops before firing later `perform` ops
+      const effectAnd = evaluate([
+        "let",
+        [
+          [
+            "res",
+            [
+              "handle",
+              [
+                "and",
+                ...truePrefix.map(
+                  (_, i): JsonExpr => ["perform", "ask", i + 1]
+                ),
+                ["perform", "stop", 0],
+                ["perform", "unreachable", 99],
+              ],
+              [
+                ["ask", "v", "k", ["k", true]],
+                ["stop", "v", "k", ["k", false]],
+                ["unreachable", "v", "k", ["raise", ["quote", "ran"]]],
+              ],
+            ],
+          ],
+        ],
+        "res",
+      ]);
+      expect(effectAnd).toEqual({ tag: "ok", value: V_FALSE });
+
+      // 5. Lexical shadowing still permits local bindings named `and` / `or`
+      expect(
+        evaluate([
+          "let",
+          [["and", ["fn", ["a", "b"], ["+", "a", "b"]]]],
+          ["and", prefixLen, divisor],
+        ])
+      ).toEqual({ tag: "ok", value: vRat(rat(BigInt(prefixLen + divisor))) });
+
+      // 6. Datalog `when` guard short-circuits safely over zero divisors
+      const k = createKernel();
+      const dbRes = k.eval([
+        "begin",
+        ["fact", "d", 0],
+        ["fact", "d", divisor],
+        [
+          "rule",
+          "safe_div",
+          ["ok_div", "?x"],
+          ["d", "?x"],
+          ["when", ["and", [">", "?x", 0], ["=", ["/", divisor, "?x"], 1]]],
+        ],
+        ["query", ["ok_div", "?x"]],
+      ]);
+      expect(dbRes.tag).toBe("ok");
+      if (dbRes.tag === "ok" && dbRes.value.tag === "arr") {
+        expect(dbRes.value.items.length).toBe(1);
+      }
+    },
+    { arbitrary: { runs: 40 } }
+  );
 });

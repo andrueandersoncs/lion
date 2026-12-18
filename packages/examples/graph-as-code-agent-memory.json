@@ -79,8 +79,17 @@
           ]
         ],
         [
-          "reachesLedger",
-          ["query", ["reaches", ["quote", "planner"], "?dst"]]
+          "whyLedger",
+          [
+            "if",
+            "sim",
+            [
+              "assuming",
+              [["link", ["quote", "planner"], ["quote", "ledger"], ["quote", "bypass_attempt"]]],
+              ["why", ["reaches", ["quote", "planner"], ["quote", "ledger"]]]
+            ],
+            ["why", ["reaches", ["quote", "planner"], ["quote", "ledger"]]]
+          ]
         ],
         [
           "balanceGuard",
@@ -100,7 +109,11 @@
         ],
         [
           "guardVerified",
-          ["get", ["verify", ["get", "balanceGuard", ["quote", "certId"]]], ["quote", "ok"]]
+          [
+            "and",
+            ["=", ["get", "balanceGuard", ["quote", "status"]], ["quote", "unsat"]],
+            ["get", ["verify", ["get", "balanceGuard", ["quote", "certId"]]], ["quote", "ok"]]
+          ]
         ],
         [
           "gateSafety",
@@ -109,16 +122,33 @@
             {
               "kind": ["quote", "safety"],
               "sys": [
-                "quote",
-                {
-                  "states": ["proposed", "verified", "committed"],
-                  "init": ["proposed"],
-                  "step": {
-                    "proposed": ["verified"],
-                    "verified": ["committed"],
-                    "committed": ["committed"]
+                "if",
+                "sim",
+                [
+                  "quote",
+                  {
+                    "states": ["proposed", "verified", "committed", "committed_unverified"],
+                    "init": ["proposed"],
+                    "step": {
+                      "proposed": ["verified", "committed_unverified"],
+                      "verified": ["committed"],
+                      "committed": ["committed"],
+                      "committed_unverified": ["committed_unverified"]
+                    }
                   }
-                }
+                ],
+                [
+                  "quote",
+                  {
+                    "states": ["proposed", "verified", "committed"],
+                    "init": ["proposed"],
+                    "step": {
+                      "proposed": ["verified"],
+                      "verified": ["committed"],
+                      "committed": ["committed"]
+                    }
+                  }
+                ]
               ],
               "prop": ["quote", ["proposed", "verified", "committed"]]
             }
@@ -126,7 +156,11 @@
         ],
         [
           "gateVerified",
-          ["get", ["verify", ["get", "gateSafety", ["quote", "certId"]]], ["quote", "ok"]]
+          [
+            "and",
+            ["=", ["get", "gateSafety", ["quote", "status"]], ["quote", "safe"]],
+            ["get", ["verify", ["get", "gateSafety", ["quote", "certId"]]], ["quote", "ok"]]
+          ]
         ]
       ],
       [
@@ -161,8 +195,9 @@
           [
             "ui/metric",
             {
-              "label": ["quote", "Planner reachability"],
-              "value": ["len", "reachesLedger"]
+              "label": ["quote", "Commit gate status"],
+              "value": ["if", "gateVerified", ["quote", "VERIFIED"], ["quote", "BYPASS CAUGHT"]],
+              "tone": ["if", "gateVerified", ["quote", "ok"], ["quote", "error"]]
             }
           ]
         ],
@@ -193,9 +228,42 @@
             "ui/stack",
             { "gap": ["quote", "md"] },
             [
+              "if",
+              "sim",
+              [
+                "ui/alert",
+                {
+                  "tone": ["quote", "error"],
+                  "title": ["quote", "Speculative bypass violates commit gate"]
+                },
+                [
+                  "quote",
+                  "The speculative planner -> ledger link skips verifier & policy, producing a TLA+ counterexample trace to committed_unverified."
+                ]
+              ],
+              [
+                "ui/alert",
+                {
+                  "tone": ["quote", "ok"],
+                  "title": ["quote", "Governed write path certified"]
+                },
+                [
+                  "quote",
+                  "Every planner write traverses snapshot -> verifier -> policy before reaching the escrow ledger."
+                ]
+              ]
+            ],
+            [
               "ui/why",
-              { "title": ["quote", "Provenance: planner reaches ledger"] },
-              ["why", ["reaches", ["quote", "planner"], ["quote", "ledger"]]]
+              {
+                "title": [
+                  "if",
+                  "sim",
+                  ["quote", "Provenance (speculative assuming): direct bypass edge"],
+                  ["quote", "Provenance: planner reaches ledger via governed gate"]
+                ]
+              },
+              "whyLedger"
             ],
             [
               "ui/proof",

@@ -1,270 +1,262 @@
-[
-  "begin",
-  ["rel", "claim", ["quote", ["str", "str", "rat", "str"]]],
+["begin",
+  ["rel", "claim", ["quote", ["str", "str", "str", "str"]]],
   ["rel", "svc", ["quote", ["str"]]],
   ["rel", "depends", ["quote", ["str", "str"]]],
   ["rel", "reaches", ["quote", ["str", "str"]]],
   ["rel", "reaches_without", ["quote", ["str", "str", "str"]]],
   ["rel", "dominator", ["quote", ["str", "str", "str"]]],
   ["rel", "disputed", ["quote", ["str"]]],
-
-  ["fact", "claim", ["quote", "q4-filing"], ["quote", "uptime"], ["rat", "994/10"], ["quote", "Q4 availability was 99.4%"]],
-  ["fact", "claim", ["quote", "blog-post"], ["quote", "uptime"], ["rat", "999/10"], ["quote", "Nearly 99.9% uptime all quarter"]],
-  ["fact", "svc", ["quote", "checkout"]],
-  ["fact", "svc", ["quote", "billing"]],
-  ["fact", "svc", ["quote", "auth"]],
-  ["fact", "svc", ["quote", "db"]],
-  ["fact", "svc", ["quote", "cache"]],
-  ["fact", "depends", ["quote", "checkout"], ["quote", "auth"]],
-  ["fact", "depends", ["quote", "billing"], ["quote", "auth"]],
-  ["fact", "depends", ["quote", "auth"], ["quote", "db"]],
-  ["fact", "depends", ["quote", "checkout"], ["quote", "cache"]],
-
-  [
-    "rule",
-    "r-disputed",
-    ["disputed", "?m"],
+  ["rule", "r-disputed", ["disputed", "?m"],
     ["claim", "?s1", "?m", "?v1", "?_"],
     ["claim", "?s2", "?m", "?v2", "?_"],
-    ["when", ["not", ["=", "?v1", "?v2"]]]
-  ],
+    ["when", ["not", ["=", "?v1", "?v2"]]]],
   ["rule", "r-reach-base", ["reaches", "?a", "?b"], ["depends", "?a", "?b"]],
-  [
-    "rule",
-    "r-reach-step",
-    ["reaches", "?a", "?c"],
+  ["rule", "r-reach-step", ["reaches", "?a", "?c"],
     ["reaches", "?a", "?b"],
-    ["depends", "?b", "?c"]
-  ],
-  [
-    "rule",
-    "r-rwo-base",
-    ["reaches_without", "?a", "?b", "?skip"],
+    ["depends", "?b", "?c"]],
+  ["rule", "r-rwo-base", ["reaches_without", "?a", "?b", "?skip"],
     ["depends", "?a", "?b"],
     ["svc", "?skip"],
-    ["when", ["and", ["not", ["=", "?a", "?skip"]], ["not", ["=", "?b", "?skip"]]]]
-  ],
-  [
-    "rule",
-    "r-rwo-step",
-    ["reaches_without", "?a", "?c", "?skip"],
+    ["when", ["and", ["not", ["=", "?a", "?skip"]], ["not", ["=", "?b", "?skip"]]]]],
+  ["rule", "r-rwo-step", ["reaches_without", "?a", "?c", "?skip"],
     ["reaches_without", "?a", "?b", "?skip"],
     ["depends", "?b", "?c"],
-    ["when", ["not", ["=", "?c", "?skip"]]]
-  ],
-  [
-    "rule",
-    "r-dom",
-    ["dominator", "?src", "?dst", "?mid"],
+    ["when", ["not", ["=", "?c", "?skip"]]]],
+  ["rule", "r-dom", ["dominator", "?src", "?dst", "?mid"],
     ["reaches", "?src", "?dst"],
     ["svc", "?mid"],
     ["when", ["and", ["not", ["=", "?mid", "?src"]], ["not", ["=", "?mid", "?dst"]]]],
-    ["not", ["reaches_without", "?src", "?dst", "?mid"]]
-  ],
-  [
-    "fn",
-    [],
-    [
-      "let",
-      [
-        ["claimRows", ["query", ["claim", "?s", "?m", "?v", "?q"]]],
-        [
-          "claimsTable",
-          [
-            "map",
-            [
-              "fn",
-              ["r"],
-              [
-                "list",
-                ["get", "r", ["quote", "?s"]],
-                ["get", "r", ["quote", "?m"]],
-                ["json/encode", ["get", "r", ["quote", "?v"]]],
-                ["get", "r", ["quote", "?q"]]
-              ]
-            ],
-            "claimRows"
-          ]
-        ],
-        [
-          "hasBlog",
-          [
-            "=",
-            [
-              "truth",
-              [
-                "claim",
-                ["quote", "blog-post"],
-                ["quote", "uptime"],
-                ["rat", "999/10"],
-                ["quote", "Nearly 99.9% uptime all quarter"]
-              ]
-            ],
-            "bel/T"
-          ]
-        ],
-        ["hasDispute", ["=", ["truth", ["disputed", ["quote", "uptime"]]], "bel/T"]],
-        [
-          "spofs",
-          [
-            "map",
-            ["fn", ["r"], ["get", "r", ["quote", "?d"]]],
-            ["query", ["dominator", ["quote", "checkout"], ["quote", "db"], "?d"]]
-          ]
-        ],
-        ["hasSpof", [">", ["len", "spofs"], 0]],
-        [
-          "marginProof",
-          [
-            "prove",
-            {
-              "kind": ["quote", "lra"],
-              "sys": [
-                "quote",
-                [
-                  { "coeffs": [-1, 0], "rhs": -120 },
-                  { "coeffs": [1, 0], "rhs": 150 },
-                  { "coeffs": [0, -1], "rhs": -90 },
-                  { "coeffs": [0, 1], "rhs": 105 },
-                  { "coeffs": [9, -10], "rhs": 0, "strict": true }
-                ]
-              ]
-            }
-          ]
-        ],
-        [
-          "marginVerified",
-          ["get", ["verify", ["get", "marginProof", ["quote", "certId"]]], ["quote", "ok"]]
-        ]
-      ],
-      [
-        "ui/stack",
-        { "gap": ["quote", "lg"] },
-        [
-          "ui/hero",
+    ["not", ["reaches_without", "?src", "?dst", "?mid"]]],
+  ["store/commit", ["store/rev"], {"step": 0, "cost_hi": 105}],
+  ["fn", [],
+    ["let",
+      [["step", ["store/get", ["quote", "step"]]],
+       ["costHi", ["store/get", ["quote", "cost_hi"]]],
+       ["claimRows", ["query", ["claim", "?s", "?m", "?v", "?q"]]],
+       ["claimsTable",
+         ["map",
+           ["fn", ["r"],
+             ["list",
+               ["get", "r", ["quote", "?s"]],
+               ["get", "r", ["quote", "?v"]],
+               ["get", "r", ["quote", "?q"]]]],
+           "claimRows"]],
+       ["hasDispute", ["=", ["truth", ["disputed", ["quote", "uptime"]]], "bel/T"]],
+       ["whyDispute", ["why", ["disputed", ["quote", "uptime"]]]],
+       ["spofs",
+         ["map",
+           ["fn", ["r"], ["get", "r", ["quote", "?d"]]],
+           ["query", ["dominator", ["quote", "checkout"], ["quote", "db"], "?d"]]]],
+       ["hasTopo", [">=", "step", 3]],
+       ["hasSpof", [">", ["len", "spofs"], 0]],
+       ["marginProof",
+         ["prove",
+           {
+             "kind": ["quote", "lra"],
+             "sys": ["list",
+               {"coeffs": ["quote", [-1, 0]], "rhs": -120},
+               {"coeffs": ["quote", [1, 0]], "rhs": 150},
+               {"coeffs": ["quote", [0, -1]], "rhs": -90},
+               {"coeffs": ["quote", [0, 1]], "rhs": "costHi"},
+               {"coeffs": ["quote", [9, -10]], "rhs": 0, "strict": true}]
+           }]],
+       ["marginSafe", ["=", ["get", "marginProof", ["quote", "status"]], ["quote", "unsat"]]],
+       ["marginVerified",
+         ["and",
+           "marginSafe",
+           ["get", ["verify", ["get", "marginProof", ["quote", "certId"]]], ["quote", "ok"]]]],
+       ["eventBadge",
+         ["fn", ["idx"],
+           ["if", [">=", "step", "idx"],
+             ["ui/badge", {"tone": ["quote", "ok"]}, ["quote", "live"]],
+             ["ui/badge", {"tone": ["quote", "muted"]}, ["quote", "wait"]]]]],
+       ["stepAction",
+         ["if", ["=", "step", 0],
+           ["quote",
+             ["begin",
+               ["fact", "claim", ["quote", "q4-filing"], ["quote", "uptime"], ["quote", "99.4%"], ["quote", "Q4 availability was 99.4%"]],
+               ["store/commit", ["store/rev"], {"step": 1}]]],
+           ["if", ["=", "step", 1],
+             ["quote",
+               ["begin",
+                 ["fact", "claim", ["quote", "blog-post"], ["quote", "uptime"], ["quote", "99.9%"], ["quote", "Nearly 99.9% uptime all quarter"]],
+                 ["store/commit", ["store/rev"], {"step": 2}]]],
+             ["if", ["=", "step", 2],
+               ["quote",
+                 ["begin",
+                   ["fact", "svc", ["quote", "checkout"]],
+                   ["fact", "svc", ["quote", "billing"]],
+                   ["fact", "svc", ["quote", "auth"]],
+                   ["fact", "svc", ["quote", "db"]],
+                   ["fact", "svc", ["quote", "cache"]],
+                   ["fact", "depends", ["quote", "checkout"], ["quote", "auth"]],
+                   ["fact", "depends", ["quote", "billing"], ["quote", "auth"]],
+                   ["fact", "depends", ["quote", "auth"], ["quote", "db"]],
+                   ["fact", "depends", ["quote", "checkout"], ["quote", "cache"]],
+                   ["store/commit", ["store/rev"], {"step": 3, "cost_hi": 112}]]],
+               ["if", ["=", "step", 3],
+                 ["quote",
+                   ["begin",
+                     ["retract", "claim", ["quote", "blog-post"], ["quote", "uptime"], ["quote", "99.9%"], ["quote", "Nearly 99.9% uptime all quarter"]],
+                     ["fact", "claim", ["quote", "status-page"], ["quote", "uptime"], ["quote", "99.4%"], ["quote", "Measured 99.4% quarterly uptime"]],
+                     ["store/commit", ["store/rev"], {"step": 4}]]],
+                 ["quote",
+                   ["begin",
+                     ["fact", "svc", ["quote", "auth-backup"]],
+                     ["fact", "depends", ["quote", "checkout"], ["quote", "auth-backup"]],
+                     ["fact", "depends", ["quote", "auth-backup"], ["quote", "db"]],
+                     ["store/commit", ["store/rev"], {"step": 5, "cost_hi": 105}]]]]]]]],
+       ["ingestAllAction",
+         ["quote",
+           ["begin",
+             ["fact", "claim", ["quote", "q4-filing"], ["quote", "uptime"], ["quote", "99.4%"], ["quote", "Q4 availability was 99.4%"]],
+             ["retract", "claim", ["quote", "blog-post"], ["quote", "uptime"], ["quote", "99.9%"], ["quote", "Nearly 99.9% uptime all quarter"]],
+             ["fact", "claim", ["quote", "status-page"], ["quote", "uptime"], ["quote", "99.4%"], ["quote", "Measured 99.4% quarterly uptime"]],
+             ["fact", "svc", ["quote", "checkout"]],
+             ["fact", "svc", ["quote", "billing"]],
+             ["fact", "svc", ["quote", "auth"]],
+             ["fact", "svc", ["quote", "db"]],
+             ["fact", "svc", ["quote", "cache"]],
+             ["fact", "svc", ["quote", "auth-backup"]],
+             ["fact", "depends", ["quote", "checkout"], ["quote", "auth"]],
+             ["fact", "depends", ["quote", "billing"], ["quote", "auth"]],
+             ["fact", "depends", ["quote", "auth"], ["quote", "db"]],
+             ["fact", "depends", ["quote", "checkout"], ["quote", "cache"]],
+             ["fact", "depends", ["quote", "checkout"], ["quote", "auth-backup"]],
+             ["fact", "depends", ["quote", "auth-backup"], ["quote", "db"]],
+             ["store/commit", ["store/rev"], {"step": 5, "cost_hi": 105}]]]],
+       ["resetAction",
+         ["quote",
+           ["begin",
+             ["retract", "claim", ["quote", "q4-filing"], ["quote", "uptime"], ["quote", "99.4%"], ["quote", "Q4 availability was 99.4%"]],
+             ["retract", "claim", ["quote", "blog-post"], ["quote", "uptime"], ["quote", "99.9%"], ["quote", "Nearly 99.9% uptime all quarter"]],
+             ["retract", "claim", ["quote", "status-page"], ["quote", "uptime"], ["quote", "99.4%"], ["quote", "Measured 99.4% quarterly uptime"]],
+             ["retract", "svc", ["quote", "checkout"]],
+             ["retract", "svc", ["quote", "billing"]],
+             ["retract", "svc", ["quote", "auth"]],
+             ["retract", "svc", ["quote", "db"]],
+             ["retract", "svc", ["quote", "cache"]],
+             ["retract", "svc", ["quote", "auth-backup"]],
+             ["retract", "depends", ["quote", "checkout"], ["quote", "auth"]],
+             ["retract", "depends", ["quote", "billing"], ["quote", "auth"]],
+             ["retract", "depends", ["quote", "auth"], ["quote", "db"]],
+             ["retract", "depends", ["quote", "checkout"], ["quote", "cache"]],
+             ["retract", "depends", ["quote", "checkout"], ["quote", "auth-backup"]],
+             ["retract", "depends", ["quote", "auth-backup"], ["quote", "db"]],
+             ["store/commit", ["store/rev"], {"step": 0, "cost_hi": 105}]]]]],
+      ["ui/stack", {"gap": ["quote", "lg"]},
+        ["ui/hero",
           {
             "eyebrow": ["quote", "Building Block · Streaming Evidence"],
-            "title": ["quote", "Ingest facts into a reactive Datalog + LRA proof UI"],
-            "subtitle": [
-              "quote",
-              "Contradiction alerts, graph bottlenecks, and exact-Q financial margin proofs update live as claims are asserted or retracted."
-            ]
-          }
-        ],
-        [
-          "ui/row",
-          { "gap": ["quote", "md"] },
-          [
-            "ui/metric",
-            { "label": ["quote", "Sources ingested"], "value": ["len", "claimRows"] }
-          ],
-          [
-            "ui/metric",
+            "title": ["quote", "Incremental Fact Ingestion & Live Proofs"],
+            "subtitle": ["quote", "Step through five incoming evidence events to watch contradiction alerts, why traces, graph bottlenecks, and exact-rational margin proofs react in real time."]
+          }],
+        ["ui/row", {"gap": ["quote", "md"]},
+          ["ui/metric",
             {
-              "label": ["quote", "Disputes"],
+              "label": ["quote", "Events ingested"],
+              "value": ["concat", ["json/encode", "step"], ["quote", " / 5"]],
+              "tone": ["if", ["=", "step", 5], ["quote", "ok"], ["quote", "accent"]]
+            }],
+          ["ui/metric",
+            {
+              "label": ["quote", "Active disputes"],
               "value": ["if", "hasDispute", ["quote", "1"], ["quote", "0"]],
               "tone": ["if", "hasDispute", ["quote", "warn"], ["quote", "ok"]]
-            }
-          ],
-          [
-            "ui/metric",
+            }],
+          ["ui/metric",
             {
               "label": ["quote", "Single point of failure"],
-              "value": ["if", "hasSpof", ["nth", "spofs", 0], ["quote", "none"]],
-              "tone": ["if", "hasSpof", ["quote", "warn"], ["quote", "ok"]]
-            }
-          ]
-        ],
-        [
-          "if",
-          "hasDispute",
-          [
-            "ui/alert",
+              "value": ["if", "hasTopo", ["if", "hasSpof", ["nth", "spofs", 0], ["quote", "none"]], ["quote", "pending"]],
+              "tone": ["if", "hasSpof", ["quote", "warn"], ["if", "hasTopo", ["quote", "ok"], ["quote", "muted"]]]
+            }],
+          ["ui/metric",
             {
-              "tone": ["quote", "warn"],
-              "title": ["quote", "Source contradiction detected"]
-            },
-            [
-              "quote",
-              "q4-filing reports 99.4% uptime while blog-post claims 99.9%."
-            ]
-          ],
-          [
-            "ui/alert",
-            {
-              "tone": ["quote", "ok"],
-              "title": ["quote", "All ingested claims agree"]
-            },
-            ["quote", "No conflicting uptime figures remain in the database."]
-          ]
-        ],
-        [
-          "ui/row",
-          { "gap": ["quote", "sm"] },
-          [
-            "if",
-            "hasBlog",
-            [
-              "ui/button",
+              "label": ["quote", "Margin >= 10% proof"],
+              "value": ["if", "marginVerified", ["quote", "PROVED"], ["quote", "BREACHED"]],
+              "tone": ["if", "marginVerified", ["quote", "ok"], ["quote", "error"]]
+            }]],
+        ["ui/row", {"gap": ["quote", "sm"]},
+          ["if", ["<", "step", 5],
+            ["ui/button",
               {
-                "label": ["quote", "Retract unverified blog-post claim"],
-                "tone": ["quote", "secondary"],
-                "onClick": [
-                  "quote",
-                  [
-                    "retract",
-                    "claim",
-                    ["quote", "blog-post"],
-                    ["quote", "uptime"],
-                    ["rat", "999/10"],
-                    ["quote", "Nearly 99.9% uptime all quarter"]
-                  ]
-                ]
-              }
-            ],
-            [
-              "ui/button",
-              {
-                "label": ["quote", "Re-ingest conflicting blog-post claim"],
+                "label": ["concat", ["quote", "Ingest next event ("], ["json/encode", ["+", "step", 1]], ["quote", "/5) →"]],
                 "tone": ["quote", "primary"],
-                "onClick": [
-                  "quote",
-                  [
-                    "fact",
-                    "claim",
-                    ["quote", "blog-post"],
-                    ["quote", "uptime"],
-                    ["rat", "999/10"],
-                    ["quote", "Nearly 99.9% uptime all quarter"]
-                  ]
-                ]
-              }
-            ]
-          ]
-        ],
-        [
-          "ui/card",
-          {
-            "title": ["quote", "Ingested claims"],
-            "subtitle": ["quote", "Verbatim quotes queried directly from DatalogEngine"]
-          },
-          [
-            "ui/table",
+                "onClick": "stepAction"
+              }],
+            null],
+          ["if", ["<", "step", 5],
+            ["ui/button",
+              {
+                "label": ["quote", "Ingest all remaining"],
+                "tone": ["quote", "secondary"],
+                "onClick": "ingestAllAction"
+              }],
+            null],
+          ["if", [">", "step", 0],
+            ["ui/button",
+              {
+                "label": ["quote", "Reset stream"],
+                "tone": ["quote", "secondary"],
+                "onClick": "resetAction"
+              }],
+            null]],
+        ["if", ["=", "step", 0],
+          ["ui/alert",
+            {"tone": ["quote", "info"], "title": ["quote", "Stream ready (0 / 5 events ingested)"]},
+            ["quote", "Click \"Ingest next event\" to stream facts into DatalogEngine one chunk at a time and watch rules and proofs recompute live."]],
+          ["if", "hasDispute",
+            ["ui/alert",
+              {"tone": ["quote", "warn"], "title": ["quote", "Source contradiction detected"]},
+              ["quote", "q4-filing reports 99.4% uptime while blog-post claims 99.9%."]],
+            ["if", ["not", "marginVerified"],
+              ["ui/alert",
+                {"tone": ["quote", "error"], "title": ["quote", "Cost spike breached the 10% margin invariant"]},
+                ["quote", "Cloud cost rose to $112 while revenue can dip to $120 — LRA synthesized a counterexample below 10% margin."]],
+              ["ui/alert",
+                {"tone": ["quote", "ok"], "title": ["quote", "All ingested claims and invariants hold"]},
+                ["if", ["=", "step", 5],
+                  ["quote", "All 5 events ingested: claims agree at 99.4%, failover removes the auth SPOF, and the 10% margin proof is re-certified."],
+                  ["quote", "No conflicting uptime figures in the database so far."]]]]]],
+        ["ui/grid", {"columns": 2, "gap": ["quote", "lg"]},
+          ["ui/card",
             {
-              "columns": ["quote", ["Source", "Metric", "Value", "Verbatim quote"]],
-              "rows": "claimsTable"
-            }
-          ]
-        ],
-        [
-          "ui/proof",
-          {
-            "title": ["quote", "Streamed financial margin invariant (rev in [120,150], cost in [90,105] => margin >= 10%)"],
-            "valid": "marginVerified"
-          },
-          "marginProof"
-        ]
-      ]
-    ]
-  ]
-]
+              "title": ["quote", "Incoming evidence stream"],
+              "subtitle": ["quote", "Each event asserts or retracts canonical facts in DatalogEngine"]
+            },
+            ["ui/table",
+              {
+                "columns": ["quote", ["Event", "Effect", "State"]],
+                "rows": ["list",
+                  ["list", ["quote", "1. q4-filing"], ["quote", "Assert uptime = 99.4%"], ["eventBadge", 1]],
+                  ["list", ["quote", "2. blog-post"], ["quote", "Assert uptime = 99.9% (conflict)"], ["eventBadge", 2]],
+                  ["list", ["quote", "3. infra + cost"], ["quote", "Load service graph + cost -> $112"], ["eventBadge", 3]],
+                  ["list", ["quote", "4. status-page"], ["quote", "Retract blog-post; assert 99.4%"], ["eventBadge", 4]],
+                  ["list", ["quote", "5. failover + fix"], ["quote", "Add auth-backup; cost -> $105"], ["eventBadge", 5]]]
+              }]],
+          ["ui/stack", {"gap": ["quote", "md"]},
+            ["ui/card",
+              {
+                "title": ["quote", "Ingested claims"],
+                "subtitle": ["quote", "Live query over DatalogEngine"]
+              },
+              ["if", [">", ["len", "claimsTable"], 0],
+                ["ui/table",
+                  {
+                    "columns": ["quote", ["Source", "Uptime", "Quote"]],
+                    "rows": "claimsTable"
+                  }],
+                ["ui/text", {"tone": ["quote", "muted"]}, ["quote", "No claims ingested yet. Click \"Ingest next event (1/5) →\" to begin streaming."]]]],
+            ["ui/why",
+              {
+                "title": ["if", "hasDispute",
+                  ["quote", "Why is uptime disputed?"],
+                  ["quote", "Why is there no uptime dispute?"]]
+              },
+              "whyDispute"],
+            ["ui/proof",
+              {
+                "title": ["concat", ["quote", "Live margin invariant (rev in [120,150], cost in [90,"], ["json/encode", "costHi"], ["quote", "] => margin >= 10%)"]],
+                "valid": "marginVerified"
+              },
+              "marginProof"]]]]]]]

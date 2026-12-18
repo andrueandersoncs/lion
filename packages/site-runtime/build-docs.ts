@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { formatLionProgram, type JsonExpr } from "@lionlang/core";
 import { escapeHtml, escapeHtmlAttr } from "@lionlang/ui/html";
 import { renderUiToHtml } from "@lionlang/ui/ssr";
 import { assetVersion, stampPage, syncStaticAssets } from "./site.ts";
@@ -87,14 +88,22 @@ const warmupEvaluator = () =>
 const sleepMs = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
+const formatExampleSource = (raw: string): string => {
+  try {
+    return formatLionProgram(JSON.parse(raw) as JsonExpr).trimEnd();
+  } catch {
+    return raw;
+  }
+};
+
 const runExampleBlock = async (pageId: string, block: DocBlock) => {
   const name = typeof block.payload.name === "string" ? block.payload.name : "";
   const expectMode =
     typeof block.payload.expect === "string" ? block.payload.expect : undefined;
   const source =
     typeof block.payload.source === "string"
-      ? block.payload.source
-      : JSON.stringify(block.payload.program, null, 2);
+      ? formatExampleSource(block.payload.source)
+      : formatLionProgram(block.payload.program as JsonExpr).trimEnd();
   if (!name) {
     return fail(
       `An example block in "${pageId}" (seq ${block.seq}) has no name.`

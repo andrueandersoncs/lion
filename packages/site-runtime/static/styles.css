@@ -29,7 +29,7 @@
   --code-key: #7ee787;
   --code-fn: #fbbf24;
   --code-var: #ffa657;
-  --radius: 14px;
+  --radius: 12px;
   --radius-sm: 8px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --font-sans:
@@ -158,8 +158,8 @@ main,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  max-width: 1200px;
-  padding: 1rem 1.5rem;
+  max-width: 1380px;
+  padding: 0.85rem 1.5rem;
   margin: 0 auto;
 }
 
@@ -188,6 +188,7 @@ main,
 .logo-icon {
   font-size: 1.4rem;
   font-weight: 700;
+  line-height: 1;
   color: var(--foreground);
   letter-spacing: -0.02em;
 }
@@ -304,12 +305,16 @@ main,
   display: block;
 }
 
-.mobile-menu a {
+.mobile-menu a,
+.mobile-menu .nav-current {
   display: block;
   padding: 0.75rem 1rem;
   font-weight: 500;
-  color: var(--muted);
   text-decoration: none;
+}
+
+.mobile-menu a {
+  color: var(--muted);
 }
 
 .mobile-menu a:hover {
@@ -1683,8 +1688,18 @@ main,
   --kind: var(--code-bracket);
 }
 
+.docs-page,
+.blog-page {
+  background-image: radial-gradient(
+    ellipse 70% 42% at 50% -10%,
+    rgba(245, 158, 11, 0.1),
+    transparent 70%
+  );
+  background-repeat: no-repeat;
+}
+
 .docs-page .nav {
-  background-color: rgba(9, 9, 11, 0.92);
+  background-color: rgba(9, 9, 11, 0.88);
   border-bottom-color: var(--border);
 }
 
@@ -3908,9 +3923,18 @@ html:not(.js) .doc + .doc {
   transform: scaleX(-1);
 }
 .oracle-intro {
-  margin: 0 1rem clamp(1.5rem, 4svh, 3rem);
+  margin: 0 1rem clamp(1.25rem, 3.2svh, 2.25rem);
   font-size: clamp(0.9rem, 1.6vw, 1.125rem);
   text-wrap: balance;
+}
+.oracle-examples-label {
+  width: min(92%, 1040px);
+  margin: 0 auto 0.55rem;
+  font-size: 0.78rem;
+  color: var(--accent);
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
 }
 .oracle a {
   color: var(--accent);
@@ -3945,26 +3969,6 @@ html:not(.js) .doc + .doc {
   right: 0;
   left: auto;
   transform: translate(50%, -50%);
-}
-.oracle-terminal-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 0.65rem;
-  font-size: 0.82rem;
-  color: var(--muted);
-  border-top: 1px solid var(--border);
-}
-.oracle-terminal-foot a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 0.875rem;
-}
-.oracle-terminal-note code {
-  color: var(--foreground);
 }
 #task-example {
   min-width: 0;
@@ -4025,18 +4029,11 @@ html:not(.js) .doc + .doc {
   align-items: start;
   min-width: 0;
 }
-#task-example [data-ui-key="oracle-code-col"],
 #task-example [data-ui-key="oracle-result-col"] {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.75rem;
   min-width: 0;
-}
-#task-example [data-ui-key="code-label"] {
-  margin: 0;
-  font-size: 0.72rem;
-  color: var(--accent);
-  letter-spacing: 0.14em;
 }
 #task-example .lion-ui-code {
   max-width: 100%;
@@ -4116,22 +4113,25 @@ html:not(.js) .doc + .doc {
   outline: 2px solid var(--foreground);
   outline-offset: 4px;
 }
-#task-example .lion-ui-badge {
-  display: inline-flex;
-  align-self: flex-start;
+#task-example [data-ui-key="verdict"] {
+  display: block;
+  align-self: stretch;
   max-width: 100%;
-  padding: 0.3rem 0.65rem;
-  font-size: 0.82rem;
-  color: var(--accent);
+  padding: 0.2rem 0 0.2rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--foreground);
   white-space: normal;
-  background: var(--accent-muted);
-  border: 1px solid var(--border-strong);
+  background: transparent;
+  border: 0;
+  border-left: 2px solid var(--accent);
   border-radius: 0;
 }
-#task-example .lion-ui-badge.is-ok {
+#task-example [data-ui-key="verdict"].is-ok {
   color: #a4ffeb;
-  background: #6ee7b717;
-  border-color: #65a598;
+  background: transparent;
+  border-left-color: #65a598;
 }
 #task-example .lion-ui-why,
 #task-example .lion-ui-proof {
@@ -4356,6 +4356,9 @@ html:not(.js) .doc + .doc {
   }
   .oracle {
     padding-top: 4.5rem;
+  }
+  .oracle-examples-label {
+    width: min(94%, 1040px);
   }
   .oracle-terminal {
     width: min(94%, 1040px);

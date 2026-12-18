@@ -30,7 +30,59 @@
             0
           ]
         ],
-        ["total", ["-", "subtotal", "discount"]]
+        ["total", ["-", "subtotal", "discount"]],
+        [
+          "fmtUsd",
+          [
+            "fn",
+            ["v"],
+            [
+              "let",
+              [
+                ["neg", ["<", "v", 0]],
+                ["absV", ["if", "neg", ["-", 0, "v"], "v"]],
+                ["prefix", ["if", "neg", ["quote", "-$"], ["quote", "$"]]],
+                [
+                  "numStr",
+                  [
+                    "if",
+                    ["fits?", "absV", ["quote", "int"]],
+                    ["json/encode", "absV"],
+                    [
+                      "if",
+                      ["fits?", ["-", "absV", ["rat", 1, 4]], ["quote", "int"]],
+                      [
+                        "concat",
+                        ["json/encode", ["-", "absV", ["rat", 1, 4]]],
+                        ["quote", ".25"]
+                      ],
+                      [
+                        "if",
+                        ["fits?", ["-", "absV", ["rat", 1, 2]], ["quote", "int"]],
+                        [
+                          "concat",
+                          ["json/encode", ["-", "absV", ["rat", 1, 2]]],
+                          ["quote", ".50"]
+                        ],
+                        [
+                          "if",
+                          ["fits?", ["-", "absV", ["rat", 3, 4]], ["quote", "int"]],
+                          [
+                            "concat",
+                            ["json/encode", ["-", "absV", ["rat", 3, 4]]],
+                            ["quote", ".75"]
+                          ],
+                          ["nth", ["str/split", ["json/encode", "absV"], ["quote", "\""]], 3]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              ["concat", "prefix", "numStr"]
+            ]
+          ]
+        ]
       ],
       [
         "ui/stack",
@@ -124,7 +176,7 @@
                       "if",
                       "weekendErr",
                       ["quote", "Blocked"],
-                      ["concat", ["quote", "$"], ["json/encode", "total"]]
+                      ["fmtUsd", "total"]
                     ],
                     "tone": [
                       "if",
@@ -139,9 +191,10 @@
                   {
                     "label": ["quote", "Discount"],
                     "value": [
-                      "concat",
-                      ["quote", "-$"],
-                      ["json/encode", "discount"]
+                      "if",
+                      ["=", "discount", 0],
+                      ["quote", "$0"],
+                      ["fmtUsd", ["-", 0, "discount"]]
                     ],
                     "delta": [
                       "if",
@@ -187,17 +240,22 @@
                     [
                       "list",
                       ["quote", "Base stay ($120/night)"],
-                      ["concat", ["quote", "$"], ["json/encode", "base"]]
+                      ["fmtUsd", "base"]
                     ],
                     [
                       "list",
                       ["quote", "Extra guests ($25/night)"],
-                      ["concat", ["quote", "$"], ["json/encode", "extra"]]
+                      ["fmtUsd", "extra"]
                     ],
                     [
                       "list",
                       ["quote", "Promo discount"],
-                      ["concat", ["quote", "-$"], ["json/encode", "discount"]]
+                      [
+                        "if",
+                        ["=", "discount", 0],
+                        ["quote", "$0"],
+                        ["fmtUsd", ["-", 0, "discount"]]
+                      ]
                     ]
                   ]
                 }

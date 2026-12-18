@@ -85,7 +85,7 @@
               "quote",
               {
                 "text": [
-                  "Reads one or more Lion JSON programs from `file`s (evaluated sequentially against one `DatalogEngine`, each with a fresh top-level environment), `--eval` (`-e`), or stdin (when `file` is `-` or omitted while stdin is piped), evaluates them with all 50 canonical primitives and any `--bind` / `--bind-file` bindings, and prints the final result."
+                  "Reads one or more Lion JSON programs from `file`s (evaluated sequentially against one `DatalogEngine`, each with a fresh top-level environment), `--eval` (`-e`), or stdin (when `file` is `-` or omitted while stdin is piped), evaluates them with all 48 canonical primitives and any `--bind` / `--bind-file` bindings, and prints the final result."
                 ]
               }
             ]
