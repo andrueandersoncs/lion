@@ -516,6 +516,15 @@ export const preparePre = (
   };
 };
 
+export const checkHolePostSat = (
+  holeId: string,
+  holePost: readonly SymIneq[],
+  domain: WpDomain
+): string | undefined =>
+  holePost.length > 0 && solveLinear(holePost, domain).res.status === "unsat"
+    ? `specHole("${holeId}") postcondition is unsatisfiable under domain "${domain}"`
+    : undefined;
+
 export const ratRecordToVal = (rec: Readonly<Record<string, Rational>>): Val =>
   vObj(Object.entries(rec).map(([k, r]) => [k, vRat(r)]));
 

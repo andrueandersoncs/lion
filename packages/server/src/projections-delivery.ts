@@ -264,7 +264,11 @@ const invokeSink = async (
     ctx.source.revision
   );
   const targetStore = sink.objectStore ?? ctx.objectStore;
-  const prefix = sink.prefix ?? DEFAULT_ENTITY_PREFIX;
+  const prefix =
+    sink.prefix ??
+    (ctx.source.scopeDomain === undefined
+      ? DEFAULT_ENTITY_PREFIX
+      : `${ctx.source.distributedStore.prefix}${DEFAULT_ENTITY_PREFIX}`);
   const graph = sink.graph ?? entry.normalized.graph;
   const entityCol =
     sink.entityColumn ?? entry.normalized.config.select?.entityColumn ?? 0;

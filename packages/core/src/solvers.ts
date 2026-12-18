@@ -73,6 +73,12 @@ export const sharedVarTerm = (vName: string): FTerm =>
   ftApp(`var:${vName}`, []);
 
 const makeEqLinIneqs = (i: number, j: number): readonly [LinIneq, LinIneq] => {
+  if (i === j) {
+    return [
+      { coeffs: [], rhs: RAT_ZERO },
+      { coeffs: [], rhs: RAT_ZERO },
+    ];
+  }
   const len = Math.max(i, j) + 1;
   const c1: Rational[] = Array.from({ length: len }, () => RAT_ZERO);
   const c2: Rational[] = Array.from({ length: len }, () => RAT_ZERO);

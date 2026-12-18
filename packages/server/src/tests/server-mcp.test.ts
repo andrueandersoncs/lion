@@ -759,6 +759,40 @@ describe("HTTP + SSE + Streamable MCP Lion server", () => {
         } finally {
           await srvA.close();
         }
+
+        // Round-6 Blocker 4: manageBranch fork MUST enforce scopeDomain (403) and NEVER overwrite existing branches post-GC!
+        const forkStore = openDistributedStore(new MemoryObjectStore());
+        const forkA = await LionRuntimeSession.create({
+          distributedStore: forkStore,
+          scopeDomain: "tenant-a",
+        });
+        const forkB = await LionRuntimeSession.create({
+          distributedStore: forkStore,
+          scopeDomain: "tenant-b",
+        });
+        await forkA.manageBranch({ action: "fork", name: "branch-a" });
+        await forkA.commit(
+          ["begin", ["rel", "s", ["quote", ["int"]]], ["fact", "s", n]],
+          { branch: "branch-a" }
+        );
+        await forkA.commit(["fact", "s", n + 1], { branch: "branch-a" });
+        const headBeforeGc = (await forkStore.getBranchHead("branch-a"))
+          ?.headCommitId;
+        await forkStore.gc({ maxHistoryDepth: 1 });
+        await expect(
+          forkB.manageBranch({
+            action: "fork",
+            from: "main",
+            name: "branch-a",
+          })
+        ).rejects.toThrow(/scopeDomain/);
+        expect((await forkStore.getBranchHead("branch-a"))?.headCommitId).toBe(
+          headBeforeGc
+        );
+        // Even direct createBranch on an existing branch after GC MUST throw ConflictError (never overwrite)!
+        await expect(forkStore.createBranch("branch-a")).rejects.toThrow(
+          /already exists/
+        );
       }),
     { arbitrary: { runs: 5 } }
   );

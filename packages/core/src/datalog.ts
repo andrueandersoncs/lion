@@ -231,16 +231,6 @@ export class DatalogEngine {
     return ftConst(v);
   };
 
-  private activeBaseKeys(): Set<string> {
-    const s = new Set<string>();
-    for (const [k, w] of this.baseFacts) {
-      if (w > 0n) {
-        s.add(k);
-      }
-    }
-    return s;
-  }
-
   /** Purely monotone positive fixpoint operator `T_P(negBlocked)` with congruence-bridge closure. */
   private positiveFixpoint(
     baseKeys: ReadonlySet<string>,
@@ -451,8 +441,18 @@ export class DatalogEngine {
 
   /** Computes the exact 3-valued Well-Founded Semantics `(lo, hi)` via alternating fixpoint. */
   evaluateWFS(maxAlternations = 128): WfsSnapshot {
-    const baseKeys = this.activeBaseKeys();
-    const atomsByKey = new Map<string, GroundAtom>(this.atomTable);
+    const baseKeys = new Set<string>();
+    const activeAtoms = new Map<string, GroundAtom>();
+    for (const [k, w] of this.baseFacts) {
+      if (w > 0n) {
+        baseKeys.add(k);
+        const a = this.atomTable.get(k);
+        if (a !== undefined) {
+          activeAtoms.set(k, a);
+        }
+      }
+    }
+    const atomsByKey = new Map<string, GroundAtom>(activeAtoms);
     const groundedByKey = new Map<string, GroundRuleInstance>();
     let lo = new Set<string>();
     let hi = new Set<string>();
@@ -463,7 +463,7 @@ export class DatalogEngine {
     let steering: Outcome<never, string> | undefined;
 
     for (let iter = 0; iter < maxAlternations; iter++) {
-      const hiAtoms = new Map<string, GroundAtom>(this.atomTable);
+      const hiAtoms = new Map<string, GroundAtom>(activeAtoms);
       const hiStep = this.positiveFixpoint(
         baseKeys,
         lo,
@@ -476,7 +476,7 @@ export class DatalogEngine {
         break;
       }
       const nextHi = hiStep.derived;
-      const loAtoms = new Map<string, GroundAtom>(this.atomTable);
+      const loAtoms = new Map<string, GroundAtom>(activeAtoms);
       const loStep = this.positiveFixpoint(
         baseKeys,
         nextHi,

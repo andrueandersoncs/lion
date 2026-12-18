@@ -1213,6 +1213,50 @@ describe("Layer 5: Unified 5-in-1 JSON S-Expression Language", () => {
         ]),
       });
       expect(directOverflow.status).toBe("unknown");
+
+      // 8. Round-6 Blocker 1: duplicate sharedVars coordinate (x:0, y:0) MUST keep x = y tautological (NEVER force x_0 = 0!)
+      const dupSat = k.eval([
+        "prove",
+        [
+          "quote",
+          {
+            atoms: {
+              "1": { coeffs: [1], rhs: n + 1, tag: "lin" },
+              "2": { coeffs: [-1], rhs: -(n + 1), tag: "lin" },
+              "3": { lhs: { var: "x" }, rhs: { var: "y" }, tag: "eq" },
+            },
+            cnf: [[1], [2], [3]],
+            domain: "int",
+            kind: "smt",
+            sharedVars: { x: 0, y: 0 },
+          },
+        ],
+      ]);
+      expect(dupSat.tag).toBe("ok");
+      if (dupSat.tag === "ok" && dupSat.value.tag === "obj") {
+        expect(objGet(dupSat.value, "status")).toEqual(vStr("sat"));
+      }
+      const dupUnsat = k.eval([
+        "prove",
+        [
+          "quote",
+          {
+            atoms: {
+              "1": { coeffs: [1], rhs: n + 1, tag: "lin" },
+              "2": { coeffs: [-1], rhs: -(n + 1), tag: "lin" },
+              "3": { lhs: { var: "x" }, rhs: { var: "y" }, tag: "eq" },
+            },
+            cnf: [[1], [2], [-3]],
+            domain: "int",
+            kind: "smt",
+            sharedVars: { x: 0, y: 0 },
+          },
+        ],
+      ]);
+      expect(dupUnsat.tag).toBe("ok");
+      if (dupUnsat.tag === "ok" && dupUnsat.value.tag === "obj") {
+        expect(objGet(dupUnsat.value, "status")).toEqual(vStr("unsat"));
+      }
     },
     { arbitrary: { runs: 15 } }
   );

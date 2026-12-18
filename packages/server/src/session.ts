@@ -74,6 +74,7 @@ import {
   assertStoreRefScope,
   assertWithinFactBudget,
   createSessionFuel,
+  durationExceededError,
   loadCommitReceipt,
   publishSessionCheckpoint,
   readSessionCheckpoint,
@@ -302,18 +303,18 @@ export class LionRuntimeSession {
     return this.requireBranch(branchName).db;
   }
 
-  private makeKernelState(db: DatalogEngine, caps: CapInterface): KernelState {
-    return new KernelState({
-      caps,
-      db,
-      fuel: createSessionFuel(this.fuelBudget, this.maxDurationMs).fuel,
-    });
+  private makeKernelState(db: DatalogEngine, caps: CapInterface) {
+    const bounded = createSessionFuel(this.fuelBudget, this.maxDurationMs);
+    return {
+      bounded,
+      state: new KernelState({ caps, db, fuel: bounded.fuel }),
+    };
   }
 
   private notifyWatchers(branch: BranchRuntimeState): void {
     for (const sub of branch.watchers) {
       try {
-        const state = this.makeKernelState(branch.db, this.readCaps);
+        const { state } = this.makeKernelState(branch.db, this.readCaps);
         const outcome = runEval(sub.queryExpr, this.baseEnv, state);
         if (outcome.tag !== "ok") {
           continue;
@@ -374,9 +375,12 @@ export class LionRuntimeSession {
   } {
     const branch = this.requireBranch(branchName);
     const queryExpr = liftWireExpr(query);
-    const state = this.makeKernelState(branch.db, this.readCaps);
+    const { bounded, state } = this.makeKernelState(branch.db, this.readCaps);
     const outcome = runEval(queryExpr, this.baseEnv, state);
     if (outcome.tag !== "ok") {
+      if (outcome.tag === "outOfFuel" && bounded.didExceedDuration()) {
+        throw durationExceededError(this.maxDurationMs);
+      }
       throw outcomeToApiError(outcome);
     }
     const initialMap = extractWatchAnswerMap(outcome.value);

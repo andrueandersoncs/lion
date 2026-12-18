@@ -495,6 +495,11 @@ export const executeSessionManageBranch = async (
     if (ctx.branchMap.has(branchName)) {
       throw new ConflictError(`Branch "${branchName}" already exists.`);
     }
+    await assertStoreRefScope(
+      ctx.distributedStore,
+      ctx.scopeDomain,
+      branchName
+    );
     const created = await ctx.distributedStore.createBranch(
       branchName,
       source.headCommitId ?? undefined

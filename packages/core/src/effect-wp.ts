@@ -29,6 +29,7 @@ import {
   ZERO_NORM,
 } from "./effect-wp-ir.ts";
 import {
+  checkHolePostSat,
   isIntegralNorm,
   makeEnv,
   makeProgEnv,
@@ -68,7 +69,7 @@ interface CollectCtx {
   readonly holeObligations: HoleObligation[];
   readonly initState: ReadonlyMap<string, NormExpr>;
   readonly inputVar?: string;
-  invalidReason?: string;
+  invalidReason?: string | undefined;
   readonly mode: WpMode;
   nextFresh: number;
   readonly ranking?: WpExpr;
@@ -285,10 +286,10 @@ const collectLeaves = (
         );
       }
       const id = ctx.nextFresh++;
-      const freshVar = varExpr(`${ctx.freshPrefix}_rec_${id}`);
+      const freshVar = varExpr(`${ctx.freshPrefix}_r_${id}_ret`);
       const postSt = new Map(state);
       for (const sv of ctx.stateVars) {
-        postSt.set(sv, varExpr(`${ctx.freshPrefix}_rec_${id}_${sv}`));
+        postSt.set(sv, varExpr(`${ctx.freshPrefix}_r_${id}_st_${sv}`));
       }
       const postEnv = makeEnv(postSt, recLocs, state, freshVar);
       return collectLeaves(
@@ -315,20 +316,19 @@ const collectLeaves = (
         promisedPost: stmt.post,
       });
       const id = ctx.nextFresh++;
-      const freshVar = varExpr(`${ctx.freshPrefix}_hole_${stmt.id}_${id}`);
+      const freshVar = varExpr(`${ctx.freshPrefix}_h_${id}_ret`);
       const postSt = new Map(state);
       for (const sv of stmt.modifies ?? []) {
-        postSt.set(
-          sv,
-          varExpr(`${ctx.freshPrefix}_hole_${stmt.id}_${id}_${sv}`)
-        );
+        postSt.set(sv, varExpr(`${ctx.freshPrefix}_h_${id}_st_${sv}`));
       }
       const postEnv = makeEnv(postSt, EMPTY_LOCALS, state, freshVar);
+      const holePost = stmt.post.flatMap((p) => toSymIneqs(p, postEnv));
+      ctx.invalidReason ??= checkHolePostSat(stmt.id, holePost, ctx.domain);
       return collectLeaves(
         stmt.body,
         postSt,
         new Map([...locals, [stmt.bind, freshVar]]),
-        [...assumptions, ...stmt.post.flatMap((p) => toSymIneqs(p, postEnv))],
+        [...assumptions, ...holePost],
         ctx
       );
     }

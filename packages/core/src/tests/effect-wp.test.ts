@@ -1300,6 +1300,48 @@ describe("Lion S-expression `prove wp` / `prove refine` / `verify` integration",
         },
       ]);
       expect(typoRefine.tag).toBe("err");
+
+      // 11. Round-6 Blocker 2 & Risk 3: distinct specHoles with colliding id/stateVar prefixes MUST NOT share symbolic vars,
+      // and unsatisfiable specHole.post under domain:"int" MUST fail fast as unknown!
+      const collidingHoles = verifyEffectWp({
+        domain: "int",
+        post: [eq(v("result"), lit(val))],
+        pre: [eq(v("1"), lit(0))],
+        program: {
+          bind: "r0",
+          body: {
+            bind: "r",
+            body: { expr: v("r"), tag: "ret" },
+            id: "h_0",
+            post: [],
+            pre: [],
+            tag: "specHole",
+          },
+          id: "h",
+          modifies: ["1"],
+          post: [eq(v("1"), lit(val))],
+          pre: [],
+          tag: "specHole",
+        },
+        stateVars: ["1"],
+      });
+      expect(collidingHoles.status).toBe("counterexample");
+
+      const unsatHolePost = verifyEffectWp({
+        domain: "int",
+        post: [eq(v("result"), lit(val))],
+        pre: [],
+        program: {
+          bind: "r",
+          body: { error: "unreachable-if-vacuous", tag: "raise" },
+          id: "hUnsat",
+          post: [eq(v("result", 2), lit(1))],
+          pre: [],
+          tag: "specHole",
+        },
+        stateVars: [],
+      });
+      expect(unsatHolePost.status).toBe("unknown");
     },
     { arbitrary: { runs: 15 } }
   );

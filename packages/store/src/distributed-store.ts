@@ -157,6 +157,9 @@ export class DistributedStore {
 
   async createBranch(branch: string, fromRef?: string): Promise<BranchRef> {
     const valid = validateBranchName(branch);
+    if ((await this.getBranchHead(valid)) !== undefined) {
+      throw new ConflictError(`Branch "${valid}" already exists.`);
+    }
     let headCommitId: string | null = null;
     if (fromRef !== undefined) {
       const resolved = await this.resolveRef(fromRef);

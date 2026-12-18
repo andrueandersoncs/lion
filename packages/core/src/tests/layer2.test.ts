@@ -967,6 +967,21 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           }
         }
       }
+
+      // Round-6 Blocker 3: negative-weight Z-set tombstone MUST NOT break `prove wfs` / `verifyWfsWorld`!
+      const tombProve = createKernel();
+      tombProve.state.db.assertFact("ghost", [vRat(rat(BigInt(n)))], -1n);
+      tombProve.state.db.assertFact("real", [vRat(rat(BigInt(n)))], 1n);
+      const tombRes = tombProve.eval([
+        "prove",
+        ["quote", { args: [n], kind: "wfs", rel: "real" }],
+      ]);
+      expect(tombRes.tag).toBe("ok");
+      if (tombRes.tag === "ok" && tombRes.value.tag === "obj") {
+        expect(
+          tombRes.value.fields.find(([fk]) => fk === "status")?.[1]
+        ).toEqual({ tag: "str", value: "proved" });
+      }
     },
     { arbitrary: { runs: 20 } }
   );
