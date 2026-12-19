@@ -170,16 +170,16 @@ const isGoalReady = (g: BodyGoal, states: readonly MatchState[]): boolean => {
       return g.goal.args.every(
         (a) => a.tag === "val" || states.every((st) => st.env.has(a.name))
       );
-    case "eq": {
-      const left = g.left;
-      const right = g.right;
-      if (left.tag === "val" || right.tag === "val") {
-        return true;
-      }
-      return states.every(
-        (st) => st.env.has(left.name) || st.env.has(right.name)
+    case "eq":
+      return (
+        g.left.tag === "val" ||
+        g.right.tag === "val" ||
+        states.every(
+          (st) =>
+            st.env.has((g.left as { name: string }).name) ||
+            st.env.has((g.right as { name: string }).name)
+        )
       );
-    }
     case "filter":
     case "compute":
       return g.freeVars.every((v) => states.every((st) => st.env.has(v)));
@@ -201,20 +201,14 @@ export const createPosIndex = (): PosIndex => ({
 });
 
 export const addAtomToPosIndex = (idx: PosIndex, a: GroundAtom): void => {
-  let list = idx.byRel.get(a.rel);
-  if (list === undefined) {
-    list = [];
-    idx.byRel.set(a.rel, list);
-  }
+  const list = idx.byRel.get(a.rel) ?? [];
   list.push(a);
+  idx.byRel.set(a.rel, list);
   for (let i = 0; i < a.args.length; i++) {
     const k = `${a.rel}#${i}=${valKey(a.args[i] as Val)}`;
-    let bucket = idx.byRelArg.get(k);
-    if (bucket === undefined) {
-      bucket = [];
-      idx.byRelArg.set(k, bucket);
-    }
+    const bucket = idx.byRelArg.get(k) ?? [];
     bucket.push(a);
+    idx.byRelArg.set(k, bucket);
   }
 };
 
@@ -237,6 +231,27 @@ const stepGoal = (
   overrideCandidates?: readonly GroundAtom[]
 ): MatchBodyResult => {
   const next: MatchState[] = [];
+  const memo =
+    (g.tag === "filter" || g.tag === "compute") &&
+    g.freeVars.length > 0 &&
+    states.length > 1
+      ? new Map<string, Outcome<boolean | Val, string>>()
+      : undefined;
+  const runMemo = <T extends boolean | Val>(
+    vars: readonly string[],
+    env: ReadonlyMap<string, Val>,
+    fn: (e: ReadonlyMap<string, Val>) => Outcome<T, string>
+  ): Outcome<T, string> => {
+    if (!memo) {
+      return fn(env);
+    }
+    const k = JSON.stringify(
+      vars.map((v) => (env.has(v) ? valKey(env.get(v) as Val) : null))
+    );
+    const out = (memo.get(k) as Outcome<T, string> | undefined) ?? fn(env);
+    memo.set(k, out);
+    return out;
+  };
   for (const st of states) {
     switch (g.tag) {
       case "pos": {
@@ -287,43 +302,32 @@ const stepGoal = (
             }
           }
           if (matched) {
-            const posKeys = [...st.posKeys, atomKey(atom.rel, atom.args)];
-            const negKeys = [...st.negKeys];
-            if (usedCong) {
-              for (const pk of egdPremises.posKeys) {
-                if (!posKeys.includes(pk)) {
-                  posKeys.push(pk);
-                }
-              }
-              for (const nk of egdPremises.negKeys) {
-                if (!negKeys.includes(nk)) {
-                  negKeys.push(nk);
-                }
-              }
-            }
+            const posKeys = usedCong
+              ? [
+                  ...new Set([
+                    ...st.posKeys,
+                    atomKey(atom.rel, atom.args),
+                    ...egdPremises.posKeys,
+                  ]),
+                ]
+              : [...st.posKeys, atomKey(atom.rel, atom.args)];
+            const negKeys = usedCong
+              ? [...new Set([...st.negKeys, ...egdPremises.negKeys])]
+              : [...st.negKeys];
             next.push({ env: nextEnv, posKeys, negKeys });
           }
         }
         break;
       }
       case "neg": {
-        const resolved: Val[] = [];
-        let ready = true;
-        for (const a of g.goal.args) {
-          const v = resolveArg(a, st.env);
-          if (v === undefined) {
-            ready = false;
-            break;
-          }
-          resolved.push(v);
-        }
-        if (ready) {
+        const resolved = g.goal.args.map((a) => resolveArg(a, st.env));
+        if (resolved.every((v): v is Val => v !== undefined)) {
           const k = atomKey(g.goal.rel, resolved);
           if (!negBlocked.has(k)) {
             next.push({
               env: new Map(st.env),
-              posKeys: st.posKeys,
               negKeys: [...st.negKeys, k],
+              posKeys: st.posKeys,
             });
           }
         }
@@ -354,7 +358,7 @@ const stepGoal = (
         break;
       }
       case "filter": {
-        const res = g.evalFn(st.env);
+        const res = runMemo(g.freeVars, st.env, g.evalFn);
         if (res.tag !== "ok") {
           return { states: [], steering: res as Outcome<never, string> };
         }
@@ -364,7 +368,7 @@ const stepGoal = (
         break;
       }
       case "compute": {
-        const res = g.evalFn(st.env);
+        const res = runMemo(g.freeVars, st.env, g.evalFn);
         if (res.tag !== "ok") {
           return { states: [], steering: res as Outcome<never, string> };
         }
@@ -564,9 +568,7 @@ export const matchRuleBody = (
     if (mr.steering !== undefined) {
       return mr;
     }
-    for (const s of mr.states) {
-      all.push(s);
-    }
+    all.push(...mr.states);
   }
   return { states: all };
 };

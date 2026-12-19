@@ -406,65 +406,110 @@ export const valChildren = (v: Val): readonly Val[] =>
         ? v.fields.map(([, fv]) => fv)
         : [];
 
+export type UnifyResult = "ok" | "conflict" | "budget";
+
+export const canonObjMap = (
+  fields: readonly (readonly [string, Val])[]
+): Map<string, Val> => {
+  const m = new Map<string, Val>();
+  for (const [k, v] of fields) {
+    if (!m.has(k)) {
+      m.set(k, v);
+    }
+  }
+  return m;
+};
+
 /**
- * Single-environment Robinson first-order unifier with strict occurs check and node budget.
- * Only DB-minted branded Skolems (`isSkolemVal`) act as unification variables.
+ * Single-environment Robinson first-order unifier with path-compressed `deref`,
+ * strict occurs check, and node budget. Only branded DB Skolems (`isSkolemVal`)
+ * act as unification variables.
  */
 export const createValUnifier = (
   valToTerm: (x: Val) => FTerm,
-  maxBudget = 4096
+  maxBudget = 4096,
+  relaxOpaque = false
 ) => {
   const subst = new Map<string, Val>();
   let unifyBudget = maxBudget;
 
   const deref = (v: Val, lim: { n: number }): Val | undefined => {
     let cur = v;
+    const trail: string[] = [];
     while (isSkolemVal(cur, valToTerm)) {
       if (--lim.n <= 0) {
         return undefined;
       }
-      const next = subst.get(valKey(cur));
+      const k = valKey(cur);
+      const next = subst.get(k);
       if (next === undefined) {
         break;
       }
+      trail.push(k);
       cur = next;
+    }
+    for (const k of trail) {
+      subst.set(k, cur);
     }
     return cur;
   };
 
-  const occurs = (skKey: string, t: Val, lim: { n: number }): boolean => {
-    if (--lim.n <= 0) {
-      return true;
+  const occurs = (
+    skKey: string,
+    t: Val,
+    lim: { n: number }
+  ): "no" | "yes" | "budget" => {
+    const cur = --lim.n <= 0 ? undefined : deref(t, lim);
+    if (cur === undefined) {
+      return "budget";
     }
-    const cur = deref(t, lim);
-    return cur === undefined
-      ? true
-      : isSkolemVal(cur, valToTerm)
-        ? valKey(cur) === skKey
-        : valChildren(cur).some((c) => occurs(skKey, c, lim));
+    if (isSkolemVal(cur, valToTerm)) {
+      return valKey(cur) === skKey ? "yes" : "no";
+    }
+    for (const c of valChildren(cur)) {
+      const r = occurs(skKey, c, lim);
+      if (r !== "no") {
+        return r;
+      }
+    }
+    return "no";
   };
 
-  const bind = (sk: Val, target: Val): boolean => {
+  const bind = (sk: Val, target: Val): UnifyResult => {
     const k = valKey(sk);
-    if (occurs(k, target, { n: maxBudget })) {
-      return false;
+    const occ = occurs(k, target, { n: maxBudget });
+    if (occ !== "no") {
+      return occ === "yes" ? "conflict" : "budget";
     }
     subst.set(k, target);
-    return true;
+    return "ok";
   };
 
-  const unify = (a: Val, b: Val): boolean => {
-    if (--unifyBudget <= 0) {
-      return false;
+  const isOpaque = (v: Val): boolean =>
+    v.tag === "hole" || (v.tag === "unknown" && !isSkolemVal(v, valToTerm));
+
+  const unifyLists = (a: readonly Val[], b: readonly Val[]): UnifyResult => {
+    if (a.length !== b.length) {
+      return "conflict";
     }
+    for (let i = 0; i < a.length; i++) {
+      const r = unify(a[i] as Val, b[i] as Val);
+      if (r !== "ok") {
+        return r;
+      }
+    }
+    return "ok";
+  };
+
+  const unify = (a: Val, b: Val): UnifyResult => {
     const lim = { n: maxBudget };
-    const x = deref(a, lim);
-    const y = deref(b, lim);
+    const x = --unifyBudget <= 0 ? undefined : deref(a, lim);
+    const y = x === undefined ? undefined : deref(b, lim);
     if (x === undefined || y === undefined) {
-      return false;
+      return "budget";
     }
     if (valEq(x, y)) {
-      return true;
+      return "ok";
     }
     if (isSkolemVal(x, valToTerm)) {
       return bind(x, y);
@@ -472,34 +517,34 @@ export const createValUnifier = (
     if (isSkolemVal(y, valToTerm)) {
       return bind(y, x);
     }
+    if (relaxOpaque && (isOpaque(x) || isOpaque(y))) {
+      return "ok";
+    }
     if (x.tag !== y.tag) {
-      return false;
+      return "conflict";
     }
     if (x.tag === "arr" && y.tag === "arr") {
-      return (
-        x.items.length === y.items.length &&
-        x.items.every((xi, i) => unify(xi, y.items[i] as Val))
-      );
+      return unifyLists(x.items, y.items);
     }
     if (x.tag === "adt" && y.tag === "adt") {
-      return (
-        x.ctor === y.ctor &&
-        x.args.length === y.args.length &&
-        x.args.every((xi, i) => unify(xi, y.args[i] as Val))
-      );
+      return x.ctor === y.ctor ? unifyLists(x.args, y.args) : "conflict";
     }
-    if (
-      x.tag === "obj" &&
-      y.tag === "obj" &&
-      x.fields.length === y.fields.length
-    ) {
-      const yMap = new Map(y.fields);
-      return x.fields.every(([k, xv]) => {
+    if (x.tag === "obj" && y.tag === "obj") {
+      const xMap = canonObjMap(x.fields);
+      const yMap = canonObjMap(y.fields);
+      if (xMap.size !== yMap.size) {
+        return "conflict";
+      }
+      for (const [k, xv] of xMap) {
         const yv = yMap.get(k);
-        return yv !== undefined && unify(xv, yv);
-      });
+        const r = yv === undefined ? "conflict" : unify(xv, yv);
+        if (r !== "ok") {
+          return r;
+        }
+      }
+      return "ok";
     }
-    return false;
+    return "conflict";
   };
 
   const applyList = (
@@ -546,51 +591,4 @@ export const createValUnifier = (
   };
 
   return { apply: (v: Val) => applyWith(v, { n: maxBudget }), unify };
-};
-
-export interface EgdClassIndex {
-  get(v: Val): {
-    readonly bucket: ReadonlyMap<string, Val> | undefined;
-    readonly rep: string;
-  };
-  nonTrivialVals(): readonly Val[];
-}
-
-/** Merge-version-tracked equivalence-class index that auto-reconciles if `cong.register` merges classes. */
-export const createEgdClassIndex = (
-  cong: CongruenceEngine,
-  egdVals: readonly Val[],
-  valToTerm: (x: Val) => FTerm
-): EgdClassIndex => {
-  let regKeys: (readonly [string, Val])[] | undefined;
-  let classes: Map<string, Map<string, Val>> | undefined;
-  let cachedVersion = -1;
-
-  const ensure = (): Map<string, Map<string, Val>> => {
-    regKeys ??= egdVals.map((v) => [cong.register(valToTerm(v)), v] as const);
-    if (classes === undefined || cachedVersion !== cong.mergeVersion) {
-      classes = new Map();
-      for (const [rk, v] of regKeys) {
-        const rep = cong.find(rk);
-        const bucket = classes.get(rep) ?? new Map<string, Val>();
-        classes.set(rep, bucket);
-        bucket.set(valKey(v), v);
-      }
-      cachedVersion = cong.mergeVersion;
-    }
-    return classes;
-  };
-
-  return {
-    get(v) {
-      const k = cong.register(valToTerm(v));
-      const map = ensure();
-      const rep = cong.find(k);
-      return { bucket: map.get(rep), rep };
-    },
-    nonTrivialVals: () =>
-      [...ensure().values()].flatMap((b) =>
-        b.size > 1 ? [...b.values()] : []
-      ),
-  };
 };

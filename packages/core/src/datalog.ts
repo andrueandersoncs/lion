@@ -27,7 +27,12 @@ import {
   type WfsRoundSnapshot,
   type WfsSnapshot,
 } from "./datalog-ir.ts";
-import { checkRowFitsCong, findPeerSchemaViolation } from "./datalog-schema.ts";
+import {
+  assertEgdValEq,
+  checkEgdStructuralConflict,
+  checkRowFitsCong,
+  findPeerSchemaViolation,
+} from "./datalog-schema.ts";
 import { err, type Outcome, ok } from "./effect.ts";
 import {
   CongruenceEngine,
@@ -83,6 +88,12 @@ const lineageOf = (db: DatalogEngine): string => {
   const fresh = `e${nextEngineLineage++}`;
   ENGINE_LINEAGES.set(db, fresh);
   return fresh;
+};
+
+const addKeys = (dst: Set<string>, src: readonly string[]): void => {
+  for (const k of src) {
+    dst.add(k);
+  }
 };
 
 export class DatalogEngine {
@@ -205,30 +216,27 @@ export class DatalogEngine {
     const k = ftermKey(term);
     const brand = JSON.stringify([lineageOf(this), k]);
     let id = this.skolemIds.get(k);
-    if (id === undefined) {
-      id = this.nextSkolemId;
-      this.nextSkolemId = id + 1;
-      this.skolemIds.set(k, id);
-      this.skolemTerms.set(id, term);
-      const val = vSkolem(id, brand);
-      this.skolemVals.set(id, val);
-      return val;
+    if (id !== undefined) {
+      return this.skolemVals.get(id) ?? vSkolem(id, brand);
     }
-    return this.skolemVals.get(id) ?? vSkolem(id, brand);
+    id = this.nextSkolemId++;
+    this.skolemIds.set(k, id);
+    this.skolemTerms.set(id, term);
+    const val = vSkolem(id, brand);
+    this.skolemVals.set(id, val);
+    return val;
   }
 
   valToTerm = (v: Val): FTerm => {
     const brand = getSkolemBrand(v);
-    if (brand !== undefined && v.tag === "unknown") {
-      const term = this.skolemTerms.get(v.id);
-      if (
-        term !== undefined &&
-        JSON.stringify([lineageOf(this), ftermKey(term)]) === brand
-      ) {
-        return term;
-      }
-    }
-    return ftConst(v);
+    const term =
+      brand !== undefined && v.tag === "unknown"
+        ? this.skolemTerms.get(v.id)
+        : undefined;
+    return term !== undefined &&
+      JSON.stringify([lineageOf(this), ftermKey(term)]) === brand
+      ? term
+      : ftConst(v);
   };
 
   /** Purely monotone positive fixpoint operator `T_P(negBlocked)` with congruence-bridge closure. */
@@ -258,8 +266,18 @@ export class DatalogEngine {
     const mkStep = (
       converged: boolean,
       steering?: Outcome<never, string>,
-      deferredSchemaErr?: Outcome<never, string>
-    ) => ({ cong, converged, deferredSchemaErr, derived, proofs, steering });
+      deferredSchemaErr?: Outcome<never, string>,
+      egdConflict: "ok" | "conflict" | "budget" = "ok"
+    ) => ({
+      cong,
+      converged,
+      deferredSchemaErr,
+      derived,
+      egdConflict,
+      proofs,
+      steering,
+    });
+    const toTerm = this.valToTerm;
     for (let round = 0; round < maxRounds; round++) {
       let changed = false;
       let deferredSchemaErr: Outcome<never, string> | undefined;
@@ -291,17 +309,18 @@ export class DatalogEngine {
             const lv = resolveArg(rule.egdEq[0], m.env);
             const rv = resolveArg(rule.egdEq[1], m.env);
             if (lv !== undefined && rv !== undefined) {
-              const lt = this.valToTerm(lv);
-              const rt = this.valToTerm(rv);
-              if (!cong.areEqual(lt, rt)) {
-                cong.assertEq(lt, rt);
-                egdVals.push(lv, rv);
-                for (const pk of m.posKeys) {
-                  egdPos.add(pk);
-                }
-                for (const nk of m.negKeys) {
-                  egdNeg.add(nk);
-                }
+              const eqRes = assertEgdValEq(cong, egdVals, lv, rv, toTerm);
+              if (eqRes === "overflow") {
+                return mkStep(
+                  false,
+                  err("EGD structural closure exceeded round limit"),
+                  undefined,
+                  "budget"
+                );
+              }
+              if (eqRes === "changed") {
+                addKeys(egdPos, m.posKeys);
+                addKeys(egdNeg, m.negKeys);
                 changed = true;
               }
             }
@@ -339,29 +358,17 @@ export class DatalogEngine {
               envWithExists.set(ev, this.internSkolem(sk));
             }
           }
-          const headArgs: Val[] = [];
-          let okHead = true;
-          for (const a of rule.head.args) {
-            const v = resolveArg(a, envWithExists);
-            if (v === undefined) {
-              okHead = false;
-              break;
-            }
-            headArgs.push(v);
-          }
-          if (!okHead) {
+          const rawHead = rule.head.args.map((a) =>
+            resolveArg(a, envWithExists)
+          );
+          if (rawHead.some((v) => v === undefined)) {
             continue;
           }
+          const headArgs = rawHead as Val[];
           const cols = this.schemas.get(rule.head.rel);
           let usedCongSchema = false;
           if (cols !== undefined) {
-            const fit = checkRowFitsCong(
-              headArgs,
-              cols,
-              cong,
-              egdVals,
-              this.valToTerm
-            );
+            const fit = checkRowFitsCong(headArgs, cols, cong, egdVals, toTerm);
             if (fit === "fail" || fit === "defer") {
               const e = err(
                 `Rule "${rule.id}" derived row that does not fit schema for relation "${rule.head.rel}"`
@@ -389,19 +396,19 @@ export class DatalogEngine {
           const gKey = JSON.stringify([rule.id, hk, posBody, negBody]);
           if (!groundedByKey.has(gKey)) {
             groundedByKey.set(gKey, {
-              ruleId: rule.id,
               head: hk,
-              posBody,
               negBody,
+              posBody,
+              ruleId: rule.id,
             });
           }
           if (!derived.has(hk)) {
             derived.add(hk);
             proofs.set(hk, {
               groundKey: gKey,
-              ruleId: rule.id,
-              posKeys: posBody,
               negKeys: negBody,
+              posKeys: posBody,
+              ruleId: rule.id,
             });
             changed = true;
           }
@@ -437,20 +444,25 @@ export class DatalogEngine {
       prevDeltaByRel = nextDeltaByRel;
       prevCongEqCount = cong.eqs.length;
       if (!changed) {
+        const egdConflict = checkEgdStructuralConflict(cong, egdVals, toTerm);
+        if (egdConflict === "budget") {
+          return mkStep(false, err("EGD unification budget exceeded"));
+        }
         const peerErr = findPeerSchemaViolation(
           derived,
           atomsByKey,
           this.schemas,
           cong,
           egdVals,
-          this.valToTerm
+          toTerm
         );
         const stepErr =
           deferredSchemaErr ?? (peerErr ? err(peerErr) : undefined);
-        const hasConflict = cong.findRigidConflict() !== undefined;
-        return stepErr !== undefined && hasNoNegation && !hasConflict
-          ? mkStep(false, stepErr)
-          : mkStep(true, undefined, stepErr);
+        return stepErr !== undefined &&
+          hasNoNegation &&
+          egdConflict !== "conflict"
+          ? mkStep(false, stepErr, undefined, egdConflict)
+          : mkStep(true, undefined, stepErr, egdConflict);
       }
     }
     return mkStep(false);
@@ -473,6 +485,7 @@ export class DatalogEngine {
     const groundedByKey = new Map<string, GroundRuleInstance>();
     let [lo, hi] = [new Set<string>(), new Set<string>()];
     let lastCong = new CongruenceEngine();
+    let lastLoConflict = false;
     let lastProofs = new Map<string, WfsProofRecord>();
     const rounds: WfsRoundSnapshot[] = [];
     let converged = false;
@@ -489,9 +502,8 @@ export class DatalogEngine {
         steering = hiStep.steering;
         break;
       }
-      const nextHi = hiStep.derived;
       const loAtoms = new Map(activeAtoms);
-      const loStep = runStep(nextHi, loAtoms);
+      const loStep = runStep(hiStep.derived, loAtoms);
       if (loStep.steering !== undefined || !loStep.converged) {
         steering = loStep.steering;
         break;
@@ -501,32 +513,26 @@ export class DatalogEngine {
           atomsByKey.set(k, a);
         }
       }
-      const nextLo = loStep.derived;
+      const [nextLo, nextHi] = [loStep.derived, hiStep.derived];
       rounds.push({ hi: nextHi, lo: nextLo, proofs: loStep.proofs });
       lastProofs = loStep.proofs;
       lastCong = loStep.cong;
+      lastLoConflict = loStep.egdConflict === "conflict";
       const done =
         nextLo.size === lo.size &&
         nextHi.size === hi.size &&
         [...nextLo].every((k) => lo.has(k)) &&
         [...nextHi].every((k) => hi.has(k));
-      lo = nextLo;
-      hi = nextHi;
+      [lo, hi] = [nextLo, nextHi];
       if (done) {
-        const finalErr =
-          loStep.cong.findRigidConflict() === undefined
-            ? (loStep.deferredSchemaErr ?? hiStep.deferredSchemaErr)
-            : undefined;
-        if (finalErr === undefined) {
-          converged = true;
-        } else {
-          steering = finalErr;
-        }
+        steering = lastLoConflict
+          ? undefined
+          : (loStep.deferredSchemaErr ?? hiStep.deferredSchemaErr);
+        converged = steering === undefined;
         break;
       }
     }
-    const inconsistent =
-      converged && lastCong.findRigidConflict() !== undefined;
+    const inconsistent = converged && lastLoConflict;
     return {
       atomsByKey,
       baseKeys,

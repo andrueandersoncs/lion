@@ -17,7 +17,7 @@ import {
   type WfsSnapshot,
   type WhyExplanation,
 } from "./datalog-ir.ts";
-import { checkRowFitsCong } from "./datalog-schema.ts";
+import { assertEgdValEq, checkRowFitsCong } from "./datalog-schema.ts";
 import { CongruenceEngine, type FTerm, ftermKey } from "./euf-chase.ts";
 import {
   BEL_C,
@@ -200,15 +200,12 @@ export const dedupQueryEnvs = (
   states: readonly { readonly env: ReadonlyMap<string, Val> }[]
 ): readonly ReadonlyMap<string, Val>[] => {
   const seen = new Set<string>();
-  const out: ReadonlyMap<string, Val>[] = [];
-  for (const m of states) {
-    const rk = valKey(vObj([...m.env.entries()]));
-    if (!seen.has(rk)) {
-      seen.add(rk);
-      out.push(m.env);
-    }
-  }
-  return out;
+  return states
+    .filter((m) => {
+      const rk = valKey(vObj([...m.env.entries()]));
+      return !seen.has(rk) && Boolean(seen.add(rk));
+    })
+    .map((m) => m.env);
 };
 
 /** Builds a causal `why` explanation for true, false, undecided, or inconsistent atoms. */
@@ -373,59 +370,73 @@ export const buildWfsCert = (
 
 const EMPTY_NEG: ReadonlySet<string> = new Set();
 
+type LocalEgdCache = Map<
+  string,
+  { readonly cong: CongruenceEngine; readonly vals: readonly Val[] } | null
+>;
+
 const verifyGroundRuleAgainstDb = (
   gr: GroundRuleInstance,
   rules: readonly DatalogRule[],
   schemas: ReadonlyMap<string, readonly Schema[]>,
   snap: WfsSnapshot,
-  valToTerm: (v: Val) => FTerm
+  valToTerm: (v: Val) => FTerm,
+  egdCache: LocalEgdCache
 ): boolean => {
   const headAtom = snap.atomsByKey.get(gr.head);
-  if (headAtom === undefined) {
+  const posAtoms = gr.posBody
+    .map((pk) => snap.atomsByKey.get(pk))
+    .filter((a): a is GroundAtom => a !== undefined);
+  if (headAtom === undefined || posAtoms.length !== gr.posBody.length) {
     return false;
   }
-  const posAtoms: GroundAtom[] = [];
-  for (const pk of gr.posBody) {
-    const a = snap.atomsByKey.get(pk);
-    if (a === undefined) {
-      return false;
-    }
-    posAtoms.push(a);
-  }
   const negSet = new Set(gr.negBody);
-  const localCong = new CongruenceEngine();
-  const localEgdVals: Val[] = [];
-  for (let round = 0; round < 1024; round++) {
-    let added = false;
-    for (const r of rules) {
-      if (r.egdEq === undefined) {
-        continue;
-      }
-      const res = matchBody(r.body, posAtoms, EMPTY_NEG, localCong, valToTerm);
-      if (res.steering !== undefined) {
-        continue;
-      }
-      for (const m of res.states) {
-        if (!m.negKeys.every((nk) => negSet.has(nk))) {
+  const ck = JSON.stringify([
+    [...new Set(gr.posBody)].sort(),
+    [...negSet].sort(),
+  ]);
+  let cached = egdCache.get(ck);
+  if (cached === undefined) {
+    const built = new CongruenceEngine();
+    const vals: Val[] = [];
+    for (let round = 0; round < 1024; round++) {
+      let added = false;
+      for (const r of rules) {
+        if (r.egdEq === undefined) {
           continue;
         }
-        const lv = resolveArg(r.egdEq[0], m.env);
-        const rv = resolveArg(r.egdEq[1], m.env);
-        if (lv !== undefined && rv !== undefined) {
-          const lt = valToTerm(lv);
-          const rt = valToTerm(rv);
-          if (!localCong.areEqual(lt, rt)) {
-            localCong.assertEq(lt, rt);
-            localEgdVals.push(lv, rv);
-            added = true;
+        const res = matchBody(r.body, posAtoms, EMPTY_NEG, built, valToTerm);
+        if (res.steering !== undefined) {
+          continue;
+        }
+        for (const m of res.states) {
+          if (!m.negKeys.every((nk) => negSet.has(nk))) {
+            continue;
+          }
+          const lv = resolveArg(r.egdEq[0], m.env);
+          const rv = resolveArg(r.egdEq[1], m.env);
+          if (lv !== undefined && rv !== undefined) {
+            const eqRes = assertEgdValEq(built, vals, lv, rv, valToTerm);
+            if (eqRes === "overflow") {
+              egdCache.set(ck, null);
+              return false;
+            }
+            added ||= eqRes === "changed";
           }
         }
       }
+      if (!added) {
+        break;
+      }
     }
-    if (!added) {
-      break;
-    }
+    cached = { cong: built, vals };
+    egdCache.set(ck, cached);
   }
+  if (cached === null) {
+    return false;
+  }
+  const localCong = cached.cong.clone();
+  const localEgdVals = cached.vals;
   const cols = schemas.get(headAtom.rel);
   const fit =
     cols === undefined
@@ -566,25 +577,21 @@ export const verifyWfsWorld = (
     return false;
   }
   const worldRuleSigs = new Set<string>();
+  const egdCache: LocalEgdCache = new Map();
   for (const gr of world.groundRules) {
     if (
       !(
         univ.has(gr.head) &&
         gr.posBody.every((p) => univ.has(p)) &&
-        gr.negBody.every((n) => univ.has(n))
+        gr.negBody.every((n) => univ.has(n)) &&
+        verifyGroundRuleAgainstDb(gr, rules, schemas, snap, valToTerm, egdCache)
       )
     ) {
       return false;
     }
-    if (!verifyGroundRuleAgainstDb(gr, rules, schemas, snap, valToTerm)) {
-      return false;
-    }
     worldRuleSigs.add(groundRuleSignature(gr));
   }
-  for (const expected of snap.groundedByKey.values()) {
-    if (!worldRuleSigs.has(groundRuleSignature(expected))) {
-      return false;
-    }
-  }
-  return true;
+  return [...snap.groundedByKey.values()].every((e) =>
+    worldRuleSigs.has(groundRuleSignature(e))
+  );
 };
