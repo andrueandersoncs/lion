@@ -1111,6 +1111,76 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           );
         }
       }
+
+      // Round-9 Blocker 3: congruence-aware schema fitting on typed relations (`tc` + rule-order-invariant `copy`),
+      // while still rejecting un-equated Skolems, wrong-type-equated Skolems, and rigid ill-typed constants!
+      const tcK = createKernel();
+      const tcRes = tcK.eval([
+        "begin",
+        ["rel", "edge", ["quote", ["int", "int"]]],
+        ["rel", "out", ["quote", ["int"]]],
+        ["fact", "edge", n, n + 1],
+        ["fact", "edge", n + 1, n + 2],
+        ["fact", "seed", ["quote", "k"]],
+        // Declare `copy` BEFORE `eqSk` to verify rule-order invariance!
+        ["rule", "copy", ["out", "?s"], ["box", "?s"]],
+        ["rule", "mkSk", ["exists", ["?s"], ["box", "?s"]], ["seed", "?k"]],
+        ["rule", "eqSk", ["=", "?s", n], ["box", "?s"]],
+        [
+          "rule",
+          "tc",
+          ["edge", "?x", "?z"],
+          ["edge", "?x", "?y"],
+          ["edge", "?y", "?z"],
+        ],
+        ["query", ["edge", n, n + 2]],
+      ]);
+      expect(tcRes.tag).toBe("ok");
+      if (tcRes.tag === "ok" && tcRes.value.tag === "arr") {
+        expect(tcRes.value.items.length).toBe(1);
+      }
+      for (const claim of [
+        { args: [n, n + 2], kind: "wfs", rel: "edge" },
+        { args: [n], kind: "wfs", rel: "out" },
+      ]) {
+        const pr = tcK.eval(["prove", ["quote", claim]]);
+        expect(pr.tag).toBe("ok");
+        if (pr.tag === "ok" && pr.value.tag === "obj") {
+          expect(pr.value.fields.find(([fk]) => fk === "status")?.[1]).toEqual({
+            tag: "str",
+            value: "proved",
+          });
+        }
+      }
+      // Un-equated Skolem into typed `int` relation MUST fail schema check:
+      const badUnequated = createKernel();
+      const badUnequatedRes = badUnequated.eval([
+        "begin",
+        ["rel", "out", ["quote", ["int"]]],
+        ["fact", "seed", ["quote", "k"]],
+        ["rule", "mkSk", ["exists", ["?s"], ["box", "?s"]], ["seed", "?k"]],
+        ["rule", "bad", ["out", "?s"], ["box", "?s"]],
+        ["query", ["out", "?x"]],
+      ]);
+      expect(badUnequatedRes.tag).toBe("err");
+      if (badUnequatedRes.tag === "err") {
+        expect(badUnequatedRes.error).toContain("does not fit schema");
+      }
+      // Skolem equated to WRONG type (`str` into `int`) MUST also fail schema check:
+      const badWrongPeer = createKernel();
+      const badWrongPeerRes = badWrongPeer.eval([
+        "begin",
+        ["rel", "out", ["quote", ["int"]]],
+        ["fact", "seed", ["quote", "k"]],
+        ["rule", "mkSk", ["exists", ["?s"], ["box", "?s"]], ["seed", "?k"]],
+        ["rule", "eqStr", ["=", "?s", ["quote", "not-an-int"]], ["box", "?s"]],
+        ["rule", "bad", ["out", "?s"], ["box", "?s"]],
+        ["query", ["out", "?x"]],
+      ]);
+      expect(badWrongPeerRes.tag).toBe("err");
+      if (badWrongPeerRes.tag === "err") {
+        expect(badWrongPeerRes.error).toContain("does not fit schema");
+      }
     },
     { arbitrary: { runs: 20 } }
   );

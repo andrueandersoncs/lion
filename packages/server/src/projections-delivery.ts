@@ -5,6 +5,7 @@
  */
 
 import type { ObjectStore } from "@lionlang/store/browser";
+import { ApiError } from "./http-utils.ts";
 import {
   clampProjectionMaxAttempts,
   clampProjectionMaxEntities,
@@ -37,7 +38,7 @@ import {
 } from "./projections-selectors.ts";
 import { loadDatabaseAtEpoch } from "./projections-wal.ts";
 import {
-  assertCommitScopeDomain,
+  assertResolvedCommitScope,
   checkpointObjectKey,
   type SessionCheckpointRecord,
 } from "./session-scope.ts";
@@ -213,30 +214,43 @@ export const readPublishedWatermark = async (
       ),
       `checkpoint "${ctx.branch}"`
     );
-    if (ctx.source.scopeDomain !== undefined && cp?.commitId != null) {
-      const cpCommit = await ctx.source.distributedStore.getCommit(cp.commitId);
-      if (cpCommit === undefined) {
-        throw new Error(
-          `Checkpoint commit "${cp.commitId}" for branch "${ctx.branch}" is unavailable.`
+    if (ctx.source.scopeDomain !== undefined && cp !== undefined) {
+      if (cp.commitId != null) {
+        await assertResolvedCommitScope(
+          ctx.source.distributedStore,
+          ctx.source.scopeDomain,
+          cp.commitId
         );
+      } else if (cp.revision > 0) {
+        throw new ApiError({
+          code: "forbidden",
+          details: { branch: ctx.branch, expected: ctx.source.scopeDomain },
+          message: `Checkpoint for branch "${ctx.branch}" has no verified commit for scopeDomain "${ctx.source.scopeDomain}".`,
+          tag: "PermissionError",
+        });
       }
-      assertCommitScopeDomain(ctx.source.scopeDomain, cpCommit);
     }
     return cp?.revision ?? 0;
   }
   const head = await ctx.source.distributedStore.getBranchHead(ctx.branch);
-  if (ctx.source.scopeDomain !== undefined && head?.headCommitId != null) {
-    const headCommit = await ctx.source.distributedStore.getCommit(
-      head.headCommitId
-    );
-    if (headCommit === undefined) {
-      throw new Error(
-        `Branch "${ctx.branch}" head commit "${head.headCommitId}" is unavailable.`
+  const wm = Math.max(head?.epoch ?? 0, ctx.source.revision);
+  if (ctx.source.scopeDomain !== undefined) {
+    if (head?.headCommitId != null) {
+      await assertResolvedCommitScope(
+        ctx.source.distributedStore,
+        ctx.source.scopeDomain,
+        head.headCommitId
       );
+    } else if (wm > 0) {
+      throw new ApiError({
+        code: "forbidden",
+        details: { branch: ctx.branch, expected: ctx.source.scopeDomain },
+        message: `Branch "${ctx.branch}" has no verified commit for scopeDomain "${ctx.source.scopeDomain}".`,
+        tag: "PermissionError",
+      });
     }
-    assertCommitScopeDomain(ctx.source.scopeDomain, headCommit);
   }
-  return Math.max(head?.epoch ?? 0, ctx.source.revision);
+  return wm;
 };
 
 const invokeSink = async (

@@ -23,7 +23,6 @@ import {
   matchRuleBody,
   type RelGoal,
   resolveArg,
-  type WfsCert,
   type WfsProofRecord,
   type WfsRoundSnapshot,
   type WfsSnapshot,
@@ -32,6 +31,7 @@ import {
 import { err, type Outcome, ok } from "./effect.ts";
 import {
   CongruenceEngine,
+  checkRowFitsCong,
   type FTerm,
   ftConst,
   ftermKey,
@@ -77,13 +77,13 @@ let nextRuleUid = 1;
 const ENGINE_LINEAGES = new WeakMap<DatalogEngine, string>();
 const freshRuleUid = (): number => nextRuleUid++;
 const lineageOf = (db: DatalogEngine): string => {
-  let id = ENGINE_LINEAGES.get(db);
-  if (id === undefined) {
-    id = `e${nextEngineLineage}`;
-    nextEngineLineage += 1;
-    ENGINE_LINEAGES.set(db, id);
+  const id = ENGINE_LINEAGES.get(db);
+  if (id !== undefined) {
+    return id;
   }
-  return id;
+  const fresh = `e${nextEngineLineage++}`;
+  ENGINE_LINEAGES.set(db, fresh);
+  return fresh;
 };
 
 export class DatalogEngine {
@@ -118,18 +118,20 @@ export class DatalogEngine {
     const prevW = map.get(k) ?? 0n;
     const nextW = prevW + weight;
     if (this.maxBaseFacts !== undefined) {
-      if (prevW === 0n && nextW !== 0n && map.size >= this.maxBaseFacts) {
-        return err(
-          `Database fact count (${map.size + 1}) exceeds configured maxFacts limit (${this.maxBaseFacts}).`
-        );
-      }
-      if (prevW < 0n && nextW > 0n && map.size > this.maxBaseFacts) {
+      const lim = this.maxBaseFacts;
+      let over = -1;
+      if (prevW === 0n && nextW !== 0n && map.size >= lim) {
+        over = map.size;
+      } else if (prevW < 0n && nextW > 0n && map.size > lim) {
         const active = [...map.values()].filter((w) => w > 0n).length;
-        if (active >= this.maxBaseFacts) {
-          return err(
-            `Database fact count (${active + 1}) exceeds configured maxFacts limit (${this.maxBaseFacts}).`
-          );
+        if (active >= lim) {
+          over = active;
         }
+      }
+      if (over >= 0) {
+        return err(
+          `Database fact count (${over + 1}) exceeds configured maxFacts limit (${lim}).`
+        );
       }
     }
     if (nextW === 0n) {
@@ -145,12 +147,12 @@ export class DatalogEngine {
 
   retractFact(rel: string, args: readonly Val[]): void {
     const k = atomKey(rel, args);
-    const w = zWeight(this.baseFacts, k);
-    if (w !== 0n) {
-      (this.baseFacts as Map<string, bigint>).delete(k);
-      this.atomTable.delete(k);
-      this.version += 1;
+    if (zWeight(this.baseFacts, k) === 0n) {
+      return;
     }
+    (this.baseFacts as Map<string, bigint>).delete(k);
+    this.atomTable.delete(k);
+    this.version += 1;
   }
 
   addRule(rule: DatalogRule): void {
@@ -160,9 +162,9 @@ export class DatalogEngine {
   }
 
   private ruleUidAt(idx: number, rule: DatalogRule): number {
-    const entry = this.ruleUids[idx];
-    if (entry !== undefined && entry[0] === rule) {
-      return entry[1];
+    const e = this.ruleUids[idx];
+    if (e?.[0] === rule) {
+      return e[1];
     }
     const uid = freshRuleUid();
     this.ruleUids[idx] = [rule, uid];
@@ -178,24 +180,23 @@ export class DatalogEngine {
 
   clone(): DatalogEngine {
     const copy = new DatalogEngine();
-    const copyEntries = <K, V>(src: ReadonlyMap<K, V>, dst: Map<K, V>) => {
-      for (const [k, v] of src) {
-        dst.set(k, v);
+    const cp = <K, V>(s: ReadonlyMap<K, V>, d: Map<K, V>) => {
+      for (const [k, v] of s) {
+        d.set(k, v);
       }
     };
-    copyEntries(this.schemas, copy.schemas);
+    cp(this.schemas, copy.schemas);
     copy.baseFacts = new Map(this.baseFacts);
-    copyEntries(this.atomTable, copy.atomTable);
-    for (let i = 0; i < this.rules.length; i++) {
-      const r = this.rules[i] as DatalogRule;
+    cp(this.atomTable, copy.atomTable);
+    this.rules.forEach((r, i) => {
       copy.rules.push(r);
       copy.ruleUids.push([r, this.ruleUidAt(i, r)]);
-    }
+    });
     ENGINE_LINEAGES.set(copy, lineageOf(this));
     copy.nextSkolemId = this.nextSkolemId;
-    copyEntries(this.skolemIds, copy.skolemIds);
-    copyEntries(this.skolemTerms, copy.skolemTerms);
-    copyEntries(this.skolemVals, copy.skolemVals);
+    cp(this.skolemIds, copy.skolemIds);
+    cp(this.skolemTerms, copy.skolemTerms);
+    cp(this.skolemVals, copy.skolemVals);
     copy.maxBaseFacts = this.maxBaseFacts;
     copy.version = this.version;
     return copy;
@@ -254,6 +255,7 @@ export class DatalogEngine {
     const hasNoNegation = this.rules.every((r) =>
       r.body.every((g) => g.tag !== "neg")
     );
+    const hasEgdRules = this.rules.some((r) => r.egdEq !== undefined);
     const posIndex = createPosIndex();
     const indexedKeys = new Set<string>();
     syncIndexDelta(
@@ -266,8 +268,16 @@ export class DatalogEngine {
     let prevDeltaByRel = new Map<string, GroundAtom[]>();
     let prevCongEqCount = 0;
 
+    const failStep = (steering: Outcome<never, string>) => ({
+      cong,
+      converged: false,
+      derived,
+      proofs,
+      steering,
+    });
     for (let round = 0; round < maxRounds; round++) {
       let changed = false;
+      let deferredSchemaErr: Outcome<never, string> | undefined;
       const nextDeltaByRel = new Map<string, GroundAtom[]>();
       const deltaMap =
         round > 0 && cong.eqs.length === 0 && prevCongEqCount === 0
@@ -286,13 +296,7 @@ export class DatalogEngine {
           deltaMap
         );
         if (matchRes.steering !== undefined) {
-          return {
-            cong,
-            converged: false,
-            derived,
-            proofs,
-            steering: matchRes.steering,
-          };
+          return failStep(matchRes.steering);
         }
         for (const m of matchRes.states) {
           if (rule.egdEq !== undefined) {
@@ -361,16 +365,26 @@ export class DatalogEngine {
             continue;
           }
           const cols = this.schemas.get(rule.head.rel);
-          if (cols !== undefined && !fitsRow(headArgs, cols)) {
-            return {
+          let usedCongSchema = false;
+          if (cols !== undefined) {
+            const fit = checkRowFitsCong(
+              headArgs,
+              cols,
               cong,
-              converged: false,
-              derived,
-              proofs,
-              steering: err(
+              egdVals,
+              this.valToTerm
+            );
+            if (fit === "fail") {
+              const e = err(
                 `Rule "${rule.id}" derived row that does not fit schema for relation "${rule.head.rel}"`
-              ),
-            };
+              );
+              if (hasEgdRules && headArgs.some((v) => v.tag === "unknown")) {
+                deferredSchemaErr ??= e;
+                continue;
+              }
+              return failStep(e);
+            }
+            usedCongSchema = fit === "cong";
           }
           const hk = atomKey(rule.head.rel, headArgs);
           let atom = atomsByKey.get(hk);
@@ -378,10 +392,11 @@ export class DatalogEngine {
             atom = { rel: rule.head.rel, args: headArgs };
             atomsByKey.set(hk, atom);
           }
-          const posBody = usedCongSkolem
+          const needsEgd = usedCongSkolem || usedCongSchema;
+          const posBody = needsEgd
             ? [...new Set([...m.posKeys, ...egdPos])]
             : m.posKeys;
-          const negBody = usedCongSkolem
+          const negBody = needsEgd
             ? [...new Set([...m.negKeys, ...egdNeg])]
             : m.negKeys;
           const gKey = `${rule.id}|${hk}|${posBody.join(",")}|${negBody.join(",")}`;
@@ -433,7 +448,9 @@ export class DatalogEngine {
       prevCongEqCount = cong.eqs.length;
 
       if (!changed) {
-        return { cong, converged: true, derived, proofs };
+        return deferredSchemaErr === undefined
+          ? { cong, converged: true, derived, proofs }
+          : failStep(deferredSchemaErr);
       }
     }
     return { cong, converged: false, derived, proofs };
@@ -447,12 +464,12 @@ export class DatalogEngine {
       if (w > 0n) {
         baseKeys.add(k);
         const a = this.atomTable.get(k);
-        if (a !== undefined) {
+        if (a) {
           activeAtoms.set(k, a);
         }
       }
     }
-    const atomsByKey = new Map<string, GroundAtom>(activeAtoms);
+    const atomsByKey = new Map(activeAtoms);
     const groundedByKey = new Map<string, GroundRuleInstance>();
     let lo = new Set<string>();
     let hi = new Set<string>();
@@ -463,7 +480,7 @@ export class DatalogEngine {
     let steering: Outcome<never, string> | undefined;
 
     for (let iter = 0; iter < maxAlternations; iter++) {
-      const hiAtoms = new Map<string, GroundAtom>(activeAtoms);
+      const hiAtoms = new Map(activeAtoms);
       const hiStep = this.positiveFixpoint(
         baseKeys,
         lo,
@@ -472,11 +489,10 @@ export class DatalogEngine {
       );
       if (hiStep.steering !== undefined || !hiStep.converged) {
         steering = hiStep.steering;
-        converged = false;
         break;
       }
       const nextHi = hiStep.derived;
-      const loAtoms = new Map<string, GroundAtom>(activeAtoms);
+      const loAtoms = new Map(activeAtoms);
       const loStep = this.positiveFixpoint(
         baseKeys,
         nextHi,
@@ -485,11 +501,10 @@ export class DatalogEngine {
       );
       if (loStep.steering !== undefined || !loStep.converged) {
         steering = loStep.steering;
-        converged = false;
         break;
       }
-      for (const map of [loAtoms, hiAtoms]) {
-        for (const [k, a] of map) {
+      for (const m of [loAtoms, hiAtoms]) {
+        for (const [k, a] of m) {
           if (!atomsByKey.has(k)) {
             atomsByKey.set(k, a);
           }
@@ -499,14 +514,14 @@ export class DatalogEngine {
       rounds.push({ hi: nextHi, lo: nextLo, proofs: loStep.proofs });
       lastProofs = loStep.proofs;
       lastCong = loStep.cong;
-      const convergedNow =
+      const done =
         nextLo.size === lo.size &&
         nextHi.size === hi.size &&
         [...nextLo].every((k) => lo.has(k)) &&
         [...nextHi].every((k) => hi.has(k));
       lo = nextLo;
       hi = nextHi;
-      if (convergedNow) {
+      if (done) {
         converged = true;
         break;
       }
@@ -540,13 +555,7 @@ export class DatalogEngine {
     const k = atomKey(rel, args);
     const lo = snap.loKeys.has(k);
     const hi = snap.hiKeys.has(k);
-    if (lo && hi) {
-      return BEL_T;
-    }
-    if (!lo && hi) {
-      return BEL_U;
-    }
-    return BEL_F;
+    return lo && hi ? BEL_T : !lo && hi ? BEL_U : BEL_F;
   }
 
   /** Query all certainly-true (`BEL_T`) bindings for a relation goal. */
@@ -584,11 +593,7 @@ export class DatalogEngine {
   }
 
   /** Emits an indexed De Bruijn `WfsCert` for any converged, consistent, hole-free `BEL_T` atom. */
-  emitWfsCert(
-    rel: string,
-    args: readonly Val[],
-    snap = this.evaluateWFS()
-  ): WfsCert | undefined {
+  emitWfsCert(rel: string, args: readonly Val[], snap = this.evaluateWFS()) {
     return buildWfsCert(rel, args, snap);
   }
 }

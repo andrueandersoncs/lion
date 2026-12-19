@@ -1444,10 +1444,55 @@ describe("Layer 5: Unified 5-in-1 JSON S-Expression Language", () => {
         checkOne("outRecCap", parityVal);
       }
 
-      // 11. Round-8 Blocker 2 & strict uniformity: asymmetric `or` patterns MUST be rejected consistently
-      // across evaluate, matchPattern, analyze, Datalog rules, and reloaded snapshots, while symmetric `or` works;
-      // and `prove lra`/`lia` MUST reject non-boolean `strict`!
-      expect(evaluate(["match", n, [["or", 0, "x"], "x"]]).tag).toBe("err");
+      // 11. Round-8/9 Blockers 1, 2 & 4: asymmetric/empty `or` patterns MUST be rejected with the exact
+      // pattern error (including with fallback arms, unreachable arms, and Datalog `bind`), while boolean
+      // `or` scrutinees & symmetric `or` patterns work; and `prove lra`/`lia`/`smt` reject non-boolean `strict`!
+      const expectErrSubstr = (
+        res: ReturnType<typeof evaluate>,
+        substr: string
+      ) => {
+        expect(res.tag).toBe("err");
+        if (res.tag === "err") {
+          expect(res.error).toContain(substr);
+        }
+      };
+      expectErrSubstr(
+        evaluate(["match", n, [["or", 0, "x"], "x"]]),
+        "exact same variables"
+      );
+      expectErrSubstr(
+        evaluate(["match", n, [["or", 0, "x"], "x"], ["_", 999]]),
+        "exact same variables"
+      );
+      expectErrSubstr(
+        evaluate(["match", n, [["or"], 1], ["_", 999]]),
+        "at least one alternative"
+      );
+      expectErrSubstr(
+        evaluate(["match", n, [n, 42], [["or", n + 1, "x"], "x"]]),
+        "exact same variables"
+      );
+      // Scrutinee `["or", true, false]` MUST NOT be mis-validated as a pattern!
+      expect(
+        evaluate(["match", ["or", true, false], [true, 1], [false, 0]])
+      ).toEqual({ tag: "ok", value: vRat(rat(1n)) });
+      // Malformed `adt`/`as` shapes stay aligned between `analyze` and `evaluate`:
+      expect(
+        analyze([
+          "match",
+          n,
+          [["or", ["adt", 123, ["or", 0, "y"]], 42], 1],
+          ["_", 0],
+        ]).diagnostics.some((d) => d.code === "asymmetric-or-pattern")
+      ).toBe(false);
+      expect(
+        analyze([
+          "match",
+          n,
+          [["or", ["as", "x", ["or", 0, "y"], "extra"], 42], 1],
+          ["_", 0],
+        ]).diagnostics.some((d) => d.code === "asymmetric-or-pattern")
+      ).toBe(false);
       expect(
         matchPattern(["or", 0, "x"], vRat(rat(BigInt(n))), new Map())
       ).toBe(false);
@@ -1457,7 +1502,7 @@ describe("Layer 5: Unified 5-in-1 JSON S-Expression Language", () => {
         )
       ).toBe(true);
       const asymRule = createKernel();
-      expect(
+      expectErrSubstr(
         asymRule.eval([
           "begin",
           ["rel", "p", ["quote", ["int"]]],
@@ -1471,12 +1516,17 @@ describe("Layer 5: Unified 5-in-1 JSON S-Expression Language", () => {
               "rAsym",
               ["out", "?v"],
               ["p", "?s"],
-              ["bind", "?v", ["match", "?s", [["or", 0, "x"], "x"]]],
+              [
+                "bind",
+                "?v",
+                ["match", "?s", [["or", 0, "x"], "x"], ["_", 999]],
+              ],
             ],
           ],
           ["query", ["out", "?v"]],
-        ]).tag
-      ).toBe("err");
+        ]),
+        "exact same variables"
+      );
       const symRule = createKernel();
       expect(
         symRule.eval([
@@ -1519,18 +1569,22 @@ describe("Layer 5: Unified 5-in-1 JSON S-Expression Language", () => {
           expect(vals).toContainEqual(vRat(rat(BigInt(baseVal + 2))));
         }
       }
-      expect(
-        k.eval([
-          "prove",
-          [
-            "quote",
-            {
-              inequalities: [{ coeffs: [1], rhs: n, strict: "true" }],
-              kind: "lra",
-            },
-          ],
-        ]).tag
-      ).toBe("err");
+      // Non-vacuous `strict` boolean check using canonical `sys` key for BOTH `lra` and `lia`!
+      for (const kind of ["lra", "lia"] as const) {
+        expectErrSubstr(
+          k.eval([
+            "prove",
+            [
+              "quote",
+              {
+                kind,
+                sys: [{ coeffs: [1], rhs: n, strict: "true" }],
+              },
+            ],
+          ]),
+          "strict field must be boolean"
+        );
+      }
     },
     { arbitrary: { runs: 15 } }
   );

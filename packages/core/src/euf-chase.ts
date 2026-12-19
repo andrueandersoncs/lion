@@ -3,7 +3,14 @@
  * rigid-constant conflict detection, and Datalog+- Skolem/EGD chase
  * corresponding to `ChaseEUF.lean`.
  */
-import { type Val, valEq, valKey } from "./value.ts";
+import {
+  fits,
+  fitsRow,
+  type Schema,
+  type Val,
+  valEq,
+  valKey,
+} from "./value.ts";
 
 /* ── 1. Unified First-Order Terms (`FTerm`) ────────────────────────────── */
 
@@ -424,3 +431,45 @@ export class CongruenceEngine {
     return copy;
   }
 }
+
+/**
+ * Congruence-aware schema check: returns `"ok"` if `args` directly satisfies `cols`,
+ * `"cong"` if any `unknown` Skolem argument fits only via an EGD-equated peer in `egdVals`,
+ * or `"fail"` if any rigid constant or un-equated Skolem fails its column schema.
+ */
+export const checkRowFitsCong = (
+  args: readonly Val[],
+  cols: readonly Schema[],
+  cong: CongruenceEngine,
+  egdVals: readonly Val[],
+  valToTerm: (v: Val) => FTerm
+): "ok" | "cong" | "fail" => {
+  if (args.length !== cols.length) {
+    return "fail";
+  }
+  if (fitsRow(args, cols)) {
+    return "ok";
+  }
+  if (cong.eqs.length === 0) {
+    return "fail";
+  }
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i] as Val;
+    const col = cols[i] as Schema;
+    if (fits(arg, col)) {
+      continue;
+    }
+    if (arg.tag !== "unknown") {
+      return "fail";
+    }
+    const at = valToTerm(arg);
+    const hasPeer = egdVals.some(
+      (v) =>
+        v.tag !== "unknown" && fits(v, col) && cong.areEqual(at, valToTerm(v))
+    );
+    if (!hasPeer) {
+      return "fail";
+    }
+  }
+  return "cong";
+};

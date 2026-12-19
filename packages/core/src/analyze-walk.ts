@@ -108,7 +108,7 @@ const addPatBinders = (
     ctx.bindings.push({ name: pat, path: patPath });
   } else if (Array.isArray(pat)) {
     const ph = pat[0];
-    if (ph === "as" && typeof pat[1] === "string") {
+    if (ph === "as" && pat.length === 3 && typeof pat[1] === "string") {
       if (pat[1] !== "_") {
         armScope.add(pat[1]);
         ctx.bindings.push({ name: pat[1], path: [...patPath, 1] });
@@ -160,7 +160,7 @@ const addPatBinders = (
           armScope.add(v);
         }
       }
-    } else if (ph === "adt" || ph === "list") {
+    } else if ((ph === "adt" && typeof pat[1] === "string") || ph === "list") {
       const start = ph === "adt" ? 2 : 1;
       for (let j = start; j < pat.length; j++) {
         addPatBinders(pat[j] as JsonExpr, [...patPath, j], armScope, ctx);

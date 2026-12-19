@@ -5,6 +5,7 @@
 
 import { DatalogEngine } from "@lionlang/core";
 import type { BranchRef, DistributedStore } from "@lionlang/store/browser";
+import { ApiError } from "./http-utils.ts";
 import {
   canAdvanceChunkKey,
   isWalEntryInWatermarkWindow,
@@ -15,7 +16,10 @@ import {
   type ProjectionWalCursor,
   parseSeqFromWalPath,
 } from "./projections-types.ts";
-import { assertCommitScopeDomain } from "./session-scope.ts";
+import {
+  assertCommitScopeDomain,
+  assertResolvedCommitScope,
+} from "./session-scope.ts";
 import { readJsonObject } from "./wire.ts";
 
 export interface ProjectionWalEntry {
@@ -69,15 +73,15 @@ export const loadDatabaseAtEpoch = async (
       ref === undefined
         ? ((await store.getBranchHead(branch))?.headCommitId ?? null)
         : ref.headCommitId;
-    if (commitId !== null) {
-      const commit = await store.getCommit(commitId);
-      if (commit === undefined) {
-        throw new Error(
-          `Projection history is unavailable at revision ${targetRevision}. Backfill from a current snapshot.`
-        );
-      }
-      assertCommitScopeDomain(scopeDomain, commit);
+    if (commitId === null) {
+      throw new ApiError({
+        code: "forbidden",
+        details: { branch, expected: scopeDomain, targetRevision },
+        message: `Projection history at ${branch}@${targetRevision} has no verified commit for scopeDomain "${scopeDomain}".`,
+        tag: "PermissionError",
+      });
     }
+    await assertResolvedCommitScope(store, scopeDomain, commitId);
   }
   if (targetRevision === liveRevision) {
     return liveDb;
@@ -196,6 +200,9 @@ export const computeWindowDatoms = async (
   const changedDatoms: ProjectionDatom[] = [];
 
   for (const entry of entries) {
+    if (entry.commitId !== null && scopeDomain !== undefined) {
+      await assertResolvedCommitScope(store, scopeDomain, entry.commitId);
+    }
     const nextDb =
       entry.commitId === null
         ? new DatalogEngine()

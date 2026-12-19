@@ -297,10 +297,12 @@ export const evalMatchArms = (
   env: Env,
   state: KernelState,
   evalFn: (expr: JsonExpr, env: Env, state: KernelState) => MComp<RuntimeVal>,
-  bindFn: <A, B>(m: MComp<A>, f: (a: A) => MComp<B>) => MComp<B>
+  bindFn: <A, B>(m: MComp<A>, f: (a: A) => MComp<B>) => MComp<B>,
+  validated = false
 ): MComp<RuntimeVal> => {
-  if (idx === 0) {
-    for (const branch of arms) {
+  if (!validated) {
+    for (let k = idx; k < arms.length; k += 1) {
+      const branch = arms[k];
       if (
         Array.isArray(branch) &&
         (branch.length === 2 || branch.length === 3)
@@ -367,7 +369,7 @@ export const evalMatchArms = (
       }
       return gv.value
         ? evalFn(bodyExpr, nextEnv, state)
-        : evalMatchArms(arms, nextIdx, scrut, env, state, evalFn, bindFn);
+        : evalMatchArms(arms, nextIdx, scrut, env, state, evalFn, bindFn, true);
     });
   }
   return { tag: "done", outcome: err("match: non-exhaustive pattern match") };

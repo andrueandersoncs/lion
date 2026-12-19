@@ -17,7 +17,10 @@ import {
 } from "../distributed-http.ts";
 import { createProjectionManager } from "../projections.ts";
 import { createSessionProjectionSource } from "../projections-http.ts";
-import { loadDatabaseAtEpoch } from "../projections-wal.ts";
+import {
+  computeWindowDatoms,
+  loadDatabaseAtEpoch,
+} from "../projections-wal.ts";
 import { startLionServer } from "../server.ts";
 import { LionRuntimeSession } from "../session.ts";
 import { handleMcpRequest } from "../session-mcp.ts";
@@ -935,6 +938,63 @@ describe("HTTP + SSE + Streamable MCP Lion server", () => {
               rawDisA,
               "main",
               projSrvA.session.revision,
+              projSrvA.session.database,
+              projSrvA.session.revision,
+              "tenant-b"
+            )
+          ).rejects.toThrow(/scopeDomain/);
+          // Round-9 Blocker 2: ghost/uncommitted branch, empty DistributedStore, and direct computeWindowDatoms
+          // MUST all fail closed under scopeDomain without leaking Tenant A's liveDb or snapshots!
+          const ghostMgr = await createProjectionManager({
+            objectStore: crossObjStore,
+            projections: [
+              {
+                graph: "items",
+                name: "ghost-p",
+                select: { relations: ["item"] },
+                sink: { kind: "object-store" },
+                watermarkMode: "manifest",
+              },
+            ],
+            source: {
+              branch: "ghost",
+              database: projSrvA.session.database,
+              distributedStore: rawDisA,
+              revision: projSrvA.session.revision,
+              scopeDomain: "tenant-b",
+            },
+          });
+          await expect(ghostMgr.publishedWatermark("manifest")).rejects.toThrow(
+            /scopeDomain/
+          );
+          await expect(ghostMgr.backfill("ghost-p")).rejects.toThrow(
+            /scopeDomain/
+          );
+          await expect(
+            loadDatabaseAtEpoch(
+              rawDisA,
+              "ghost",
+              projSrvA.session.revision,
+              projSrvA.session.database,
+              projSrvA.session.revision,
+              "tenant-b"
+            )
+          ).rejects.toThrow(/scopeDomain/);
+          const headA = await rawDisA.getBranchHead("main");
+          expect(headA?.headCommitId).toBeTruthy();
+          await expect(
+            computeWindowDatoms(
+              rawDisA,
+              "main",
+              0,
+              [
+                {
+                  commitId: headA?.headCommitId ?? null,
+                  key: "k",
+                  revision: 1,
+                  timestampMs: 0,
+                },
+              ],
               projSrvA.session.database,
               projSrvA.session.revision,
               "tenant-b"

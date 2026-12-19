@@ -391,7 +391,7 @@ export const collectPatVars = (pat: JsonExpr, out: Set<string>): void => {
     return;
   }
   const tag = pat[0];
-  if (tag === "adt" && pat.length >= 2) {
+  if (tag === "adt" && pat.length >= 2 && typeof pat[1] === "string") {
     for (let i = 2; i < pat.length; i += 1) {
       collectPatVars(pat[i] as JsonExpr, out);
     }

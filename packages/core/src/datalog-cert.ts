@@ -17,14 +17,18 @@ import {
   type WfsSnapshot,
   type WhyExplanation,
 } from "./datalog-ir.ts";
-import { CongruenceEngine, type FTerm, ftermKey } from "./euf-chase.ts";
+import {
+  CongruenceEngine,
+  checkRowFitsCong,
+  type FTerm,
+  ftermKey,
+} from "./euf-chase.ts";
 import {
   BEL_C,
   BEL_F,
   BEL_T,
   BEL_U,
   containsHole,
-  fitsRow,
   type Schema,
   type Val,
   vArr,
@@ -395,6 +399,7 @@ const verifyGroundRuleAgainstDb = (
   }
   const negSet = new Set(gr.negBody);
   const localCong = new CongruenceEngine();
+  const localEgdVals: Val[] = [];
   for (let round = 0; round < 1024; round++) {
     let added = false;
     for (const r of rules) {
@@ -416,6 +421,7 @@ const verifyGroundRuleAgainstDb = (
           const rt = valToTerm(rv);
           if (!localCong.areEqual(lt, rt)) {
             localCong.assertEq(lt, rt);
+            localEgdVals.push(lv, rv);
             added = true;
           }
         }
@@ -442,7 +448,16 @@ const verifyGroundRuleAgainstDb = (
     }
   }
   const cols = schemas.get(headAtom.rel);
-  if (cols !== undefined && !fitsRow(headAtom.args, cols)) {
+  if (
+    cols !== undefined &&
+    checkRowFitsCong(
+      headAtom.args,
+      cols,
+      localCong,
+      localEgdVals,
+      valToTerm
+    ) === "fail"
+  ) {
     return false;
   }
   for (let rIdx = 0; rIdx < rules.length; rIdx++) {
@@ -546,24 +561,13 @@ export const verifyWfsWorld = (
     return false;
   }
   const wBase = new Set(world.baseFacts);
-  if (wBase.size !== activeBaseKeys.size) {
-    return false;
-  }
-  for (const k of activeBaseKeys) {
-    if (!wBase.has(k)) {
-      return false;
-    }
-  }
   const univ = new Set(world.universe);
-  for (const k of activeBaseKeys) {
-    if (!univ.has(k)) {
-      return false;
-    }
-  }
-  for (const k of snap.atomsByKey.keys()) {
-    if (!univ.has(k)) {
-      return false;
-    }
+  if (
+    wBase.size !== activeBaseKeys.size ||
+    ![...activeBaseKeys].every((k) => wBase.has(k) && univ.has(k)) ||
+    ![...snap.atomsByKey.keys()].every((k) => univ.has(k))
+  ) {
+    return false;
   }
   const worldRuleSigs = new Set<string>();
   for (const gr of world.groundRules) {

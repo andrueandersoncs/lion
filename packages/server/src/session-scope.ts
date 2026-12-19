@@ -196,6 +196,26 @@ export const assertCommitScopeDomain = (
   }
 };
 
+export const assertResolvedCommitScope = async (
+  store: Pick<ScopedStoreLike, "getCommit">,
+  scopeDomain: string | undefined,
+  commitId: string
+): Promise<void> => {
+  if (scopeDomain === undefined) {
+    return;
+  }
+  const commit = await store.getCommit(commitId);
+  if (commit === undefined) {
+    throw new ApiError({
+      code: "forbidden",
+      details: { commitId, expected: scopeDomain },
+      message: `Commit "${commitId}" is unavailable for scopeDomain "${scopeDomain}".`,
+      tag: "PermissionError",
+    });
+  }
+  assertCommitScopeDomain(scopeDomain, commit);
+};
+
 export const assertStoreRefScope = async (
   store: Pick<ScopedStoreLike, "getBranchHead" | "getCommit" | "resolveRef">,
   scopeDomain: string | undefined,
@@ -208,7 +228,7 @@ export const assertStoreRefScope = async (
   const cid =
     head === undefined ? await store.resolveRef(refName) : head.headCommitId;
   if (cid != null) {
-    assertCommitScopeDomain(scopeDomain, await store.getCommit(cid));
+    await assertResolvedCommitScope(store, scopeDomain, cid);
   }
 };
 
@@ -247,18 +267,12 @@ export const assertStoreGcScope = async (
   }
   for (const b of await store.listBranches()) {
     if (b.headCommitId !== null) {
-      assertCommitScopeDomain(
-        scopeDomain,
-        await store.getCommit(b.headCommitId)
-      );
+      await assertResolvedCommitScope(store, scopeDomain, b.headCommitId);
     }
   }
   if (store.gcRoots !== undefined) {
     for (const root of await store.gcRoots.list()) {
-      assertCommitScopeDomain(
-        scopeDomain,
-        await store.getCommit(root.commitId)
-      );
+      await assertResolvedCommitScope(store, scopeDomain, root.commitId);
     }
   }
 };
