@@ -69,11 +69,8 @@ export const materializeCongruenceBridges = (
     }
   };
   for (const ak of derived) {
-    const a = atomsByKey.get(ak);
-    if (a !== undefined) {
-      for (const arg of a.args) {
-        trackVal(arg);
-      }
+    for (const arg of atomsByKey.get(ak)?.args ?? []) {
+      trackVal(arg);
     }
   }
   for (const ev of egdVals) {
@@ -126,7 +123,7 @@ export const materializeCongruenceBridges = (
         }
         const posKeys = [...new Set([ak, ...egdPos])];
         const negKeys = [...egdNeg];
-        const gKey = `$egd_cong|${hk}|${posKeys.join(",")}|${negKeys.join(",")}`;
+        const gKey = JSON.stringify(["$egd_cong", hk, posKeys, negKeys]);
         if (!atomsByKey.has(hk)) {
           atomsByKey.set(hk, { rel: a.rel, args: nextArgs });
         }
@@ -544,7 +541,12 @@ const verifyGroundRuleAgainstDb = (
 };
 
 const groundRuleSignature = (gr: GroundRuleInstance): string =>
-  `${gr.ruleId}|${gr.head}|${[...gr.posBody].sort().join(",")}|${[...gr.negBody].sort().join(",")}`;
+  JSON.stringify([
+    gr.ruleId,
+    gr.head,
+    [...gr.posBody].sort(),
+    [...gr.negBody].sort(),
+  ]);
 
 /** Independently verifies a `LogicWorld` against actual DB base facts, schemas, and rules. */
 export const verifyWfsWorld = (

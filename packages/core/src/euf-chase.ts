@@ -4,8 +4,8 @@
  * corresponding to `ChaseEUF.lean`.
  */
 import {
+  containsHole,
   fits,
-  fitsRow,
   type Schema,
   type Val,
   valEq,
@@ -119,29 +119,29 @@ export const checkCongCert = (
         checkCongCert(eqs, cert.right, cert.mid, rhs)
       );
     case "congApp":
+    case "congSkolem": {
+      if (lhs.tag === "const" || rhs.tag === "const") {
+        return false;
+      }
+      const okHead =
+        cert.tag === "congApp"
+          ? lhs.tag === "app" &&
+            rhs.tag === "app" &&
+            lhs.fn === cert.fn &&
+            rhs.fn === cert.fn
+          : lhs.tag === "skolem" &&
+            rhs.tag === "skolem" &&
+            lhs.ruleId === cert.ruleId &&
+            rhs.ruleId === cert.ruleId;
       return (
-        lhs.tag === "app" &&
-        rhs.tag === "app" &&
-        lhs.fn === cert.fn &&
-        rhs.fn === cert.fn &&
+        okHead &&
         lhs.args.length === rhs.args.length &&
         lhs.args.length === cert.args.length &&
         cert.args.every((sub, i) =>
           checkCongCert(eqs, sub, lhs.args[i] as FTerm, rhs.args[i] as FTerm)
         )
       );
-    case "congSkolem":
-      return (
-        lhs.tag === "skolem" &&
-        rhs.tag === "skolem" &&
-        lhs.ruleId === cert.ruleId &&
-        rhs.ruleId === cert.ruleId &&
-        lhs.args.length === rhs.args.length &&
-        lhs.args.length === cert.args.length &&
-        cert.args.every((sub, i) =>
-          checkCongCert(eqs, sub, lhs.args[i] as FTerm, rhs.args[i] as FTerm)
-        )
-      );
+    }
     default: {
       const _exhaustive: never = cert;
       return _exhaustive;
@@ -150,29 +150,16 @@ export const checkCongCert = (
 };
 
 /** Non-rigid chase nulls (`unknown`) and typed `hole`s (at any depth) are NOT rigid constants and cannot trigger rigid conflicts. */
-export const isRigidConstant = (v: Val): boolean => {
-  switch (v.tag) {
-    case "unknown":
-    case "hole":
-      return false;
-    case "arr":
-      return v.items.every(isRigidConstant);
-    case "obj":
-      return v.fields.every(([, fv]) => isRigidConstant(fv));
-    case "adt":
-      return v.args.every(isRigidConstant);
-    case "null":
-    case "bool":
-    case "rat":
-    case "str":
-    case "bel":
-      return true;
-    default: {
-      const _exhaustive: never = v;
-      return _exhaustive;
-    }
-  }
-};
+export const isRigidConstant = (v: Val): boolean =>
+  v.tag === "unknown" || v.tag === "hole"
+    ? false
+    : v.tag === "arr"
+      ? v.items.every(isRigidConstant)
+      : v.tag === "obj"
+        ? v.fields.every(([, fv]) => isRigidConstant(fv))
+        : v.tag === "adt"
+          ? v.args.every(isRigidConstant)
+          : true;
 
 export const checkCongConflictCert = (
   eqs: readonly (readonly [FTerm, FTerm])[],
@@ -281,8 +268,11 @@ export class CongruenceEngine {
         if (t === undefined || (t.tag !== "app" && t.tag !== "skolem")) {
           continue;
         }
-        const head = t.tag === "app" ? `f:${t.fn}` : `sk:${t.ruleId}`;
-        const sig = `${head}(${t.args.map((a) => this.find(ftermKey(a))).join(",")})`;
+        const sig = JSON.stringify([
+          t.tag,
+          t.tag === "app" ? t.fn : t.ruleId,
+          ...t.args.map((a) => this.find(ftermKey(a))),
+        ]);
         const prevKey = sigMap.get(sig);
         if (prevKey === undefined) {
           sigMap.set(sig, k);
@@ -342,27 +332,25 @@ export class CongruenceEngine {
     if (!visited.has(kb)) {
       return undefined;
     }
-    const steps: { from: string; to: string; cert: CongCert }[] = [];
+    let acc: CongCert | undefined;
     let node = kb;
     while (node !== ka) {
       const step = prev.get(node);
       if (step === undefined) {
         return undefined;
       }
-      steps.push({ from: step.from, to: node, cert: step.cert });
+      acc =
+        acc === undefined
+          ? step.cert
+          : {
+              tag: "trans",
+              mid: this.terms.get(node) as FTerm,
+              left: step.cert,
+              right: acc,
+            };
       node = step.from;
     }
-    steps.reverse();
-    let acc = steps[0]?.cert;
-    if (acc === undefined) {
-      return { tag: "refl" };
-    }
-    for (let i = 1; i < steps.length; i++) {
-      const step = steps[i] as { from: string; to: string; cert: CongCert };
-      const midTerm = this.terms.get(step.from) as FTerm;
-      acc = { tag: "trans", mid: midTerm, left: acc, right: step.cert };
-    }
-    return acc;
+    return acc ?? { tag: "refl" };
   }
 
   /** Detect any hard rigid-constant merge contradiction with a verified `CongCert`. */
@@ -432,17 +420,100 @@ export class CongruenceEngine {
   }
 }
 
-/**
- * Congruence-aware schema check:
- * - When `strictPeers` is `false` (used during `T_P` fixpoints and `verifyGroundRuleAgainstDb`
- *   to preserve Knaster-Tarski antitonicity in `negBlocked`), returns `"ok"` if `args` fits `cols`,
- *   `"cong"` if an `unknown` Skolem fits via a non-`unknown` EGD peer, `"defer"` if every failing
- *   column is an un-equated `unknown` Skolem, or `"fail"` on arity or non-`unknown` mismatch
- *   (including any `hole`, since holes never fit schemas).
- * - When `strictPeers` is `true` (used post-fixpoint in `findPeerSchemaViolation`),
- *   also returns `"fail"` if an `unknown` Skolem is EGD-equated to any non-`unknown`
- *   peer violating `cols` (e.g. `["not", "int"]` with `?s = 42` or a `hole`).
- */
+const isSkolemVal = (v: Val, valToTerm: (x: Val) => FTerm): boolean =>
+  v.tag === "unknown" && valToTerm(v).tag === "skolem";
+
+const hasSkolemVal = (v: Val, valToTerm: (x: Val) => FTerm): boolean =>
+  isSkolemVal(v, valToTerm) ||
+  (v.tag === "arr" && v.items.some((x) => hasSkolemVal(x, valToTerm))) ||
+  (v.tag === "obj" && v.fields.some(([, x]) => hasSkolemVal(x, valToTerm))) ||
+  (v.tag === "adt" && v.args.some((x) => hasSkolemVal(x, valToTerm)));
+
+const MAX_CONG_COMBOS = 256;
+
+const expandCongVals = (
+  root: Val,
+  cong: CongruenceEngine,
+  egdVals: readonly Val[],
+  valToTerm: (x: Val) => FTerm,
+  strictPeers: boolean
+): Val[] | undefined => {
+  const go = (
+    v: Val,
+    depth: number,
+    seen: ReadonlySet<string>
+  ): Val[] | undefined => {
+    if (isSkolemVal(v, valToTerm)) {
+      const vk = valKey(v);
+      if (depth <= 0 || seen.has(vk)) {
+        return [v];
+      }
+      const nextSeen = new Set(seen).add(vk);
+      const st = valToTerm(v);
+      const peers = new Map<string, Val>();
+      for (const ev of egdVals) {
+        if (!isSkolemVal(ev, valToTerm) && cong.areEqual(st, valToTerm(ev))) {
+          peers.set(valKey(ev), ev);
+        }
+      }
+      if (peers.size === 0) {
+        return [v];
+      }
+      const out = new Map<string, Val>(strictPeers ? [] : [[vk, v]]);
+      for (const peer of peers.values()) {
+        if (containsHole(peer)) {
+          if (strictPeers) {
+            return undefined;
+          }
+          continue;
+        }
+        const sub = go(peer, depth - 1, nextSeen);
+        if (sub === undefined) {
+          return undefined;
+        }
+        for (const sv of sub) {
+          out.set(valKey(sv), sv);
+        }
+      }
+      return out.size > 0 ? [...out.values()] : [v];
+    }
+    if (!hasSkolemVal(v, valToTerm)) {
+      return strictPeers && containsHole(v) ? undefined : [v];
+    }
+    const mapKids = (
+      xs: readonly Val[],
+      build: (items: readonly Val[]) => Val
+    ): Val[] | undefined => {
+      let acc: Val[][] = [[]];
+      for (const x of xs) {
+        const opts = go(x, depth, seen);
+        if (opts === undefined || acc.length * opts.length > MAX_CONG_COMBOS) {
+          return undefined;
+        }
+        acc = acc.flatMap((p) => opts.map((o) => [...p, o]));
+      }
+      return acc.map(build);
+    };
+    if (v.tag === "arr") {
+      return mapKids(v.items, (items) => ({ tag: "arr", items }));
+    }
+    if (v.tag === "obj") {
+      return mapKids(
+        v.fields.map(([, fv]) => fv),
+        (vals) => ({
+          tag: "obj",
+          fields: v.fields.map(([k], i) => [k, vals[i] as Val] as const),
+        })
+      );
+    }
+    return v.tag === "adt"
+      ? mapKids(v.args, (args) => ({ tag: "adt", ctor: v.ctor, args }))
+      : [v];
+  };
+  return go(root, 8, new Set());
+};
+
+/** Congruence-aware schema check over branded DB Skolems (top-level and nested in `arr`/`obj`/`adt`). */
 export const checkRowFitsCong = (
   args: readonly Val[],
   cols: readonly Schema[],
@@ -454,47 +525,39 @@ export const checkRowFitsCong = (
   if (args.length !== cols.length) {
     return "fail";
   }
-  if (cong.eqs.length === 0) {
-    if (fitsRow(args, cols)) {
-      return "ok";
-    }
-    for (let i = 0; i < args.length; i += 1) {
-      if (
-        !fits(args[i] as Val, cols[i] as Schema) &&
-        args[i]?.tag !== "unknown"
-      ) {
-        return "fail";
-      }
-    }
-    return "defer";
-  }
   let usedCong = false;
   let needsDefer = false;
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i] as Val;
     const col = cols[i] as Schema;
-    if (arg.tag === "unknown") {
-      const at = valToTerm(arg);
-      let hasFitPeer = false;
-      for (const v of egdVals) {
-        if (v.tag === "unknown" || !cong.areEqual(at, valToTerm(v))) {
-          continue;
-        }
-        if (fits(v, col)) {
-          hasFitPeer = true;
-        } else if (strictPeers) {
-          return "fail";
-        }
-      }
+    if (!hasSkolemVal(arg, valToTerm)) {
       if (!fits(arg, col)) {
-        if (hasFitPeer) {
-          usedCong = true;
-        } else {
-          needsDefer = true;
-        }
+        return "fail";
       }
-    } else if (!fits(arg, col)) {
-      return "fail";
+      continue;
+    }
+    const baseFits = fits(arg, col);
+    if (cong.eqs.length === 0) {
+      if (!baseFits) {
+        needsDefer = true;
+      }
+      continue;
+    }
+    if (!strictPeers && baseFits) {
+      continue;
+    }
+    const cands = expandCongVals(arg, cong, egdVals, valToTerm, strictPeers);
+    if (strictPeers) {
+      if (cands === undefined || !cands.every((c) => fits(c, col))) {
+        return "fail";
+      }
+      if (!baseFits) {
+        usedCong = true;
+      }
+    } else if (cands?.some((c) => fits(c, col))) {
+      usedCong = true;
+    } else {
+      needsDefer = true;
     }
   }
   return needsDefer ? "defer" : usedCong ? "cong" : "ok";
@@ -521,11 +584,9 @@ export const findPeerSchemaViolation = (
   }
   for (const ak of derived) {
     const a = atomsByKey.get(ak);
-    if (a === undefined) {
-      continue;
-    }
-    const cols = schemas.get(a.rel);
+    const cols = a ? schemas.get(a.rel) : undefined;
     if (
+      a !== undefined &&
       cols !== undefined &&
       checkRowFitsCong(a.args, cols, cong, egdVals, valToTerm, true) === "fail"
     ) {

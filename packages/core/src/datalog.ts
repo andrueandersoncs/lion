@@ -389,7 +389,7 @@ export class DatalogEngine {
           const negBody = needsEgd
             ? [...new Set([...m.negKeys, ...egdNeg])]
             : m.negKeys;
-          const gKey = `${rule.id}|${hk}|${posBody.join(",")}|${negBody.join(",")}`;
+          const gKey = JSON.stringify([rule.id, hk, posBody, negBody]);
           if (!groundedByKey.has(gKey)) {
             groundedByKey.set(gKey, {
               ruleId: rule.id,

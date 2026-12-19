@@ -338,8 +338,8 @@ const stepGoal = (
           } else if (cong.areEqual(valToTerm(lv), valToTerm(rv))) {
             next.push({
               env: st.env,
-              posKeys: [...st.posKeys, ...egdPremises.posKeys],
-              negKeys: [...st.negKeys, ...egdPremises.negKeys],
+              posKeys: [...new Set([...st.posKeys, ...egdPremises.posKeys])],
+              negKeys: [...new Set([...st.negKeys, ...egdPremises.negKeys])],
             });
           }
         } else if (lv !== undefined && g.right.tag === "var") {

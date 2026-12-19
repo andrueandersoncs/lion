@@ -1726,6 +1726,273 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           multiProve.value.fields.find(([fk]) => fk === "status")?.[1]
         ).toEqual({ tag: "str", value: "proved" });
       }
+
+      // Round-15 Blocker 1: `gKey` and `groundRuleSignature` MUST NOT collide under `|` or `,`
+      // delimiter injection in ruleIds / relation names! Both pipe and comma exploits must prove valid
+      // `BEL_T` atoms AND reject forged `BEL_F` worlds in `verifyWfsWorld`!
+      const pipeK = createKernel();
+      expect(
+        pipeK.eval([
+          "begin",
+          ["fact", "c"],
+          ["fact", "x"],
+          ["rule", "r|a()", ["b"], ["c"], ["not", ["d"]]],
+          ["rule", "r", ["a"], ["b"], ["not", ["c()|d"]]],
+          ["rule", "win", ["fake"], ["x"], ["not", ["a"]]],
+        ]).tag
+      ).toBe("ok");
+      const pipeSnap = pipeK.state.db.evaluateWFS();
+      expect(pipeSnap.converged).toBe(true);
+      expect(pipeK.state.db.truthOf("a", [], pipeSnap)).toEqual(BEL_T);
+      expect(pipeK.state.db.truthOf("fake", [], pipeSnap)).toEqual(BEL_F);
+      for (const rel of ["a", "b"] as const) {
+        const pr = pipeK.eval([
+          "prove",
+          ["quote", { args: [], kind: "wfs", rel }],
+        ]);
+        expect(pr.tag).toBe("ok");
+        if (pr.tag === "ok" && pr.value.tag === "obj") {
+          expect(pr.value.fields.find(([fk]) => fk === "status")?.[1]).toEqual({
+            tag: "str",
+            value: "proved",
+          });
+        }
+      }
+      const pipeCert = pipeK.state.db.emitWfsCert("a", [], pipeSnap);
+      expect(pipeCert).toBeDefined();
+      if (pipeCert !== undefined) {
+        const droppedARule = pipeCert.groundRules.filter(
+          (gr) => gr.head !== atomKey("a", [])
+        );
+        expect(droppedARule.length).toBeLessThan(pipeCert.groundRules.length);
+        expect(
+          verifyWfsWorld(
+            pipeK.state.db.rules,
+            pipeK.state.db.schemas,
+            new Set([atomKey("c", []), atomKey("x", [])]),
+            pipeK.state.db.valToTerm,
+            {
+              baseFacts: pipeCert.baseFacts,
+              groundRules: droppedARule,
+              universe: pipeCert.universe,
+            },
+            pipeSnap
+          )
+        ).toBe(false);
+      }
+
+      const commaK = createKernel();
+      expect(
+        commaK.eval([
+          "begin",
+          ["fact", "p"],
+          ["fact", "b"],
+          ["rule", "r", ["a"], ["p"], ["not", ["b"]], ["not", ["c"]]],
+          ["rule", "r", ["a"], ["p"], ["not", ["b(),c"]]],
+          ["rule", "win", ["fake"], ["p"], ["not", ["a"]]],
+        ]).tag
+      ).toBe("ok");
+      const commaSnap = commaK.state.db.evaluateWFS();
+      expect(commaSnap.converged).toBe(true);
+      expect(commaK.state.db.truthOf("a", [], commaSnap)).toEqual(BEL_T);
+      expect(commaK.state.db.truthOf("fake", [], commaSnap)).toEqual(BEL_F);
+      const commaProve = commaK.eval([
+        "prove",
+        ["quote", { args: [], kind: "wfs", rel: "a" }],
+      ]);
+      expect(commaProve.tag).toBe("ok");
+      if (commaProve.tag === "ok" && commaProve.value.tag === "obj") {
+        expect(
+          commaProve.value.fields.find(([fk]) => fk === "status")?.[1]
+        ).toEqual({ tag: "str", value: "proved" });
+      }
+      const commaCert = commaK.state.db.emitWfsCert("a", [], commaSnap);
+      expect(commaCert).toBeDefined();
+      if (commaCert !== undefined) {
+        const onlyDeadARule = commaCert.groundRules.filter(
+          (gr) =>
+            !(
+              gr.head === atomKey("a", []) &&
+              gr.negBody.includes(atomKey("b(),c", []))
+            )
+        );
+        expect(onlyDeadARule.length).toBeLessThan(commaCert.groundRules.length);
+        expect(
+          verifyWfsWorld(
+            commaK.state.db.rules,
+            commaK.state.db.schemas,
+            new Set([atomKey("p", []), atomKey("b", [])]),
+            commaK.state.db.valToTerm,
+            {
+              baseFacts: commaCert.baseFacts,
+              groundRules: onlyDeadARule,
+              universe: commaCert.universe,
+            },
+            commaSnap
+          )
+        ).toBe(false);
+      }
+
+      // Round-15 Blocker 2: nested Skolems inside `arr`/`obj`/`adt` (and multi-hop Skolem peers)
+      // MUST enforce schema peer violations and reject equated holes, while valid compound Skolems prove cleanly!
+      for (const [schemaExpr, bindExpr] of [
+        [
+          ["arr", ["not", "int"]],
+          ["list", "?s"],
+        ],
+        [["obj", [["x", ["not", "int"]]]], { x: "?s" }],
+        [
+          ["adt", "Wrap", [["not", "int"]]],
+          ["adt", "Wrap", "?s"],
+        ],
+      ] as const) {
+        const compBad = createKernel();
+        expect(
+          compBad.eval([
+            "begin",
+            ["rel", "out", ["quote", [schemaExpr]]],
+            ["fact", "seed", 1],
+            [
+              "rule",
+              "mkSk",
+              ["exists", ["?s"], ["sbox", "?s"]],
+              ["seed", "?x"],
+            ],
+            ["rule", "eqS", ["=", "?s", n + 42], ["sbox", "?s"]],
+            [
+              "rule",
+              "mkOut",
+              ["out", "?a"],
+              ["sbox", "?s"],
+              ["when", ["not", ["fits?", "?s", ["quote", "int"]]]],
+              ["bind", "?a", bindExpr],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sComp = compBad.state.db.evaluateWFS();
+        expect(sComp.converged).toBe(false);
+        expect(sComp.steering?.tag).toBe("err");
+        if (sComp.steering?.tag === "err") {
+          expect(sComp.steering.error).toContain("does not fit schema");
+        }
+      }
+      // Equated hole leaked inside `["arr", "any"]` MUST fail closed:
+      const compHole = createKernel();
+      expect(
+        compHole.eval([
+          "begin",
+          ["rel", "out", ["quote", [["arr", "any"]]]],
+          ["fact", "seed", 1],
+          ["fact", "hbox", ["hole", "h"]],
+          ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", "?x"]],
+          ["rule", "eqH", ["=", "?s", "?h"], ["sbox", "?s"], ["hbox", "?h"]],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?a"],
+            ["sbox", "?s"],
+            ["when", ["fits?", "?s", ["quote", "any"]]],
+            ["bind", "?a", ["list", "?s"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sCompHole = compHole.state.db.evaluateWFS();
+      expect(sCompHole.converged).toBe(false);
+      expect(sCompHole.steering?.tag).toBe("err");
+      if (sCompHole.steering?.tag === "err") {
+        expect(sCompHole.steering.error).toContain("does not fit schema");
+      }
+      // Multi-hop Skolem peer (`?s1 = [?s2], ?s2 = n + 42`) violating `["not", ["arr", "int"]]` MUST fail closed:
+      const multiHop = createKernel();
+      expect(
+        multiHop.eval([
+          "begin",
+          ["rel", "out", ["quote", [["not", ["arr", "int"]]]]],
+          ["fact", "seed", 1],
+          ["rule", "mk1", ["exists", ["?s1"], ["b1", "?s1"]], ["seed", "?x"]],
+          ["rule", "mk2", ["exists", ["?s2"], ["b2", "?s2"]], ["seed", "?x"]],
+          ["rule", "eq2", ["=", "?s2", n + 42], ["b2", "?s2"]],
+          [
+            "rule",
+            "eq1",
+            ["=", "?s1", "?a"],
+            ["b1", "?s1"],
+            ["b2", "?s2"],
+            ["when", ["not", ["fits?", "?s2", ["quote", "int"]]]],
+            ["bind", "?a", ["list", "?s2"]],
+          ],
+          ["rule", "mkOut", ["out", "?s1"], ["b1", "?s1"]],
+        ]).tag
+      ).toBe("ok");
+      const sMultiHop = multiHop.state.db.evaluateWFS();
+      expect(sMultiHop.converged).toBe(false);
+      expect(sMultiHop.steering?.tag).toBe("err");
+      // Valid compound Skolem (`["arr", "int"]`, `?s = n + 42`) converges and proves WFS cleanly:
+      const compOk = createKernel();
+      expect(
+        compOk.eval([
+          "begin",
+          ["rel", "out", ["quote", [["arr", "int"]]]],
+          ["fact", "seed", 1],
+          ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", "?x"]],
+          ["rule", "eqS", ["=", "?s", n + 42], ["sbox", "?s"]],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?a"],
+            ["sbox", "?s"],
+            ["bind", "?a", ["list", "?s"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const compOkProve = compOk.eval([
+        "prove",
+        ["quote", { args: [[n + 42]], kind: "wfs", rel: "out" }],
+      ]);
+      expect(compOkProve.tag).toBe("ok");
+      if (compOkProve.tag === "ok" && compOkProve.value.tag === "obj") {
+        expect(
+          compOkProve.value.fields.find(([fk]) => fk === "status")?.[1]
+        ).toEqual({ tag: "str", value: "proved" });
+      }
+
+      // Round-15 Blocker 3: foreign unbranded `{"$unknown": 99}` MUST NOT spoof DB-minted Skolems
+      // (neither direct insertion into `["int"]` nor peer validation bypass on equated Skolem)!
+      const foreignDirect = createKernel();
+      expect(
+        foreignDirect.eval([
+          "begin",
+          ["rel", "out", ["quote", ["int"]]],
+          ["fact", "ubox", ["quote", { $unknown: 99 }]],
+          ["rule", "eqU", ["=", "?u", n + 42], ["ubox", "?u"]],
+          ["rule", "mkOut", ["out", "?u"], ["ubox", "?u"]],
+        ]).tag
+      ).toBe("ok");
+      const sForeignDirect = foreignDirect.state.db.evaluateWFS();
+      expect(sForeignDirect.converged).toBe(false);
+      expect(sForeignDirect.steering?.tag).toBe("err");
+      if (sForeignDirect.steering?.tag === "err") {
+        expect(sForeignDirect.steering.error).toContain("does not fit schema");
+      }
+      const foreignPeer = createKernel();
+      expect(
+        foreignPeer.eval([
+          "begin",
+          ["rel", "out", ["quote", ["int"]]],
+          ["fact", "seed", 1],
+          ["fact", "ubox", ["quote", { $unknown: 99 }]],
+          ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", "?x"]],
+          ["rule", "eq1", ["=", "?s", n + 42], ["sbox", "?s"]],
+          ["rule", "eq2", ["=", "?s", "?u"], ["sbox", "?s"], ["ubox", "?u"]],
+          ["rule", "mkOut", ["out", "?s"], ["sbox", "?s"]],
+        ]).tag
+      ).toBe("ok");
+      const sForeignPeer = foreignPeer.state.db.evaluateWFS();
+      expect(sForeignPeer.converged).toBe(false);
+      expect(sForeignPeer.steering?.tag).toBe("err");
+      if (sForeignPeer.steering?.tag === "err") {
+        expect(sForeignPeer.steering.error).toContain("does not fit schema");
+      }
     },
     { arbitrary: { runs: 20 } }
   );
