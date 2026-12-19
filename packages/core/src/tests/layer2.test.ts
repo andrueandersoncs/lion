@@ -1349,14 +1349,52 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ["fact", "out", n + 42],
           ["fact", "box", ["hole", "h"]],
           ["rule", "eqH", ["=", "?x", n + 42], ["box", "?x"]],
+          [
+            "rule",
+            "contra",
+            ["contradiction", 1],
+            ["out", ["hole", "h"]],
+            ["not", ["out", ["hole", "h"]]],
+          ],
         ]).tag
       ).toBe("ok");
       const holeEgdSnap = holeEgdK.state.db.evaluateWFS();
+      expect(holeEgdSnap.converged).toBe(false);
+      expect(holeEgdSnap.steering?.tag).toBe("err");
+      if (holeEgdSnap.steering?.tag === "err") {
+        expect(holeEgdSnap.steering.error).toContain("does not fit schema");
+      }
       expect(
-        holeEgdK.state.db.truthOf(
-          "out",
-          [{ label: "h", tag: "hole" }],
-          holeEgdSnap
+        holeEgdK.eval([
+          "prove",
+          ["quote", { args: [1], kind: "wfs", rel: "contradiction" }],
+        ]).tag
+      ).toBe("err");
+      // Untyped control: without `rel out`, `out(hole("h"))` is materialized by `$egd_cong`,
+      // so `not out(hole("h"))` is blocked and `contradiction(1)` is `BEL_F`!
+      const untypedHoleK = createKernel();
+      expect(
+        untypedHoleK.eval([
+          "begin",
+          ["fact", "out", n + 42],
+          ["fact", "box", ["hole", "h"]],
+          ["rule", "eqH", ["=", "?x", n + 42], ["box", "?x"]],
+          [
+            "rule",
+            "contra",
+            ["contradiction", 1],
+            ["out", ["hole", "h"]],
+            ["not", ["out", ["hole", "h"]]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const untypedHoleSnap = untypedHoleK.state.db.evaluateWFS();
+      expect(untypedHoleSnap.converged).toBe(true);
+      expect(
+        untypedHoleK.state.db.truthOf(
+          "contradiction",
+          [vRat(rat(1n))],
+          untypedHoleSnap
         )
       ).toEqual(BEL_F);
 
@@ -1480,37 +1518,76 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         anti2A.state.db.truthOf("out_ok", [vRat(rat(1n))], snap2A)
       ).toEqual(BEL_U);
 
-      // Round-12 Blocker 3: Skolem equated to BOTH valid `int` AND non-rigid `["hole", "h"]` MUST succeed!
-      const holePeerK = createKernel();
-      expect(
-        holePeerK.eval([
+      // Round-14 Blocker 2: deriving a hole into a typed relation MUST fail closed identically
+      // regardless of rule ordering (`eqH` before `mkOut`, `mkOut` before `eqH`) or unrelated negation!
+      for (const prog of [
+        [
           "begin",
           ["rel", "out", ["quote", ["int"]]],
-          ["fact", "out", n + 42],
-          ["fact", "seed", 1],
           ["fact", "hbox", ["hole", "h"]],
-          ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", "?x"]],
-          ["rule", "eqInt", ["=", "?s", n + 42], ["sbox", "?s"]],
           ["rule", "eqH", ["=", "?h", n + 42], ["hbox", "?h"]],
-          ["rule", "mkOut", ["out", "?s"], ["sbox", "?s"]],
-        ]).tag
-      ).toBe("ok");
-      const snapHolePeer = holePeerK.state.db.evaluateWFS();
-      expect(snapHolePeer.converged).toBe(true);
-      expect(
-        holePeerK.state.db.truthOf(
-          "out",
-          [vRat(rat(BigInt(n + 42)))],
-          snapHolePeer
-        )
-      ).toEqual(BEL_T);
-      expect(
-        holePeerK.state.db.truthOf(
-          "out",
-          [{ label: "h", tag: "hole" }],
-          snapHolePeer
-        )
-      ).toEqual(BEL_F);
+          ["rule", "mkOut", ["out", "?h"], ["hbox", "?h"]],
+        ],
+        [
+          "begin",
+          ["rel", "out", ["quote", ["int"]]],
+          ["fact", "hbox", ["hole", "h"]],
+          ["rule", "mkOut", ["out", "?h"], ["hbox", "?h"]],
+          ["rule", "eqH", ["=", "?h", n + 42], ["hbox", "?h"]],
+        ],
+        [
+          "begin",
+          ["rel", "out", ["quote", ["int"]]],
+          ["fact", "hbox", ["hole", "h"]],
+          ["rule", "mkOut", ["out", "?h"], ["hbox", "?h"]],
+          ["rule", "eqH", ["=", "?h", n + 42], ["hbox", "?h"]],
+          ["rule", "unrelated", ["u", 1], ["not", ["never", 1]]],
+        ],
+      ] as const) {
+        const kOrd = createKernel();
+        expect(kOrd.eval(prog).tag).toBe("ok");
+        const sOrd = kOrd.state.db.evaluateWFS();
+        expect(sOrd.converged).toBe(false);
+        expect(sOrd.steering?.tag).toBe("err");
+        if (sOrd.steering?.tag === "err") {
+          expect(sOrd.steering.error).toContain("does not fit schema");
+        }
+      }
+
+      // Round-14 Blocker 3: equated hole on col 0 MUST NOT mask a live `["not", "int"]`
+      // peer violation on col 1 — BOTH `["hole", "h"]` and EGD-equal concrete `n + 42` fail closed!
+      for (const col0 of [["hole", "h"], n + 42] as const) {
+        const kMask = createKernel();
+        expect(
+          kMask.eval([
+            "begin",
+            ["rel", "out", ["quote", ["int", ["not", "int"]]]],
+            ["fact", "seed", 1],
+            ["fact", "hbox", ["hole", "h"]],
+            [
+              "rule",
+              "mkSk",
+              ["exists", ["?s"], ["sbox", "?s"]],
+              ["seed", "?x"],
+            ],
+            ["rule", "eqH", ["=", "?h", n + 42], ["hbox", "?h"]],
+            ["rule", "eqS", ["=", "?s", n + 99], ["sbox", "?s"]],
+            [
+              "rule",
+              "mkOut",
+              ["out", col0, "?s"],
+              ["sbox", "?s"],
+              ["when", ["not", ["fits?", "?s", ["quote", "int"]]]],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sMask = kMask.state.db.evaluateWFS();
+        expect(sMask.converged).toBe(false);
+        expect(sMask.steering?.tag).toBe("err");
+        if (sMask.steering?.tag === "err") {
+          expect(sMask.steering.error).toContain("does not fit schema");
+        }
+      }
 
       // Round-13 Blocker 1: transient hi0 dead-EGD `$egd_cong` ground rules MUST verify in `verifyWfsWorld` / `prove wfs`,
       // while forged `$egd_cong` rules inserting a violating concrete int into `["not", "int"]` MUST still be rejected!
@@ -1607,36 +1684,48 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         ).toBe(false);
       }
 
-      // Round-13 Blocker 2: an EGD-equated hole on col 0 MUST NOT mask an un-equated Skolem on col 1,
-      // while equating col 1 to a fitting `int` MUST let WFS converge cleanly without leaking the hole!
-      const multiColHoleK = createKernel();
+      // Multi-column Skolem+EGD order-independence: `mkOut` declared BEFORE `eq1`/`eq2` fails when
+      // col 1 is un-equated, and converges + proves WFS cleanly once both Skolems fit `["int", "int"]`!
+      const multiSkK = createKernel();
       expect(
-        multiColHoleK.eval([
+        multiSkK.eval([
           "begin",
           ["rel", "out", ["quote", ["int", "int"]]],
           ["fact", "seed", 1],
-          ["fact", "hbox", ["hole", "h"]],
-          ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", "?x"]],
-          ["rule", "eqH", ["=", "?h", n + 42], ["hbox", "?h"]],
-          ["rule", "mkOut", ["out", ["hole", "h"], "?s"], ["sbox", "?s"]],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?s1", "?s2"],
+            ["b1", "?s1"],
+            ["b2", "?s2"],
+          ],
+          ["rule", "mk1", ["exists", ["?s1"], ["b1", "?s1"]], ["seed", "?x"]],
+          ["rule", "mk2", ["exists", ["?s2"], ["b2", "?s2"]], ["seed", "?x"]],
+          ["rule", "eq1", ["=", "?s1", n + 42], ["b1", "?s1"]],
         ]).tag
       ).toBe("ok");
-      const badMultiSnap = multiColHoleK.state.db.evaluateWFS();
+      const badMultiSnap = multiSkK.state.db.evaluateWFS();
       expect(badMultiSnap.converged).toBe(false);
       expect(badMultiSnap.steering?.tag).toBe("err");
       if (badMultiSnap.steering?.tag === "err") {
         expect(badMultiSnap.steering.error).toContain("does not fit schema");
       }
       expect(
-        multiColHoleK.eval(["rule", "eqS", ["=", "?s", n + 99], ["sbox", "?s"]])
-          .tag
+        multiSkK.eval(["rule", "eq2", ["=", "?s2", n + 99], ["b2", "?s2"]]).tag
       ).toBe("ok");
-      const goodMultiSnap = multiColHoleK.state.db.evaluateWFS();
+      const goodMultiSnap = multiSkK.state.db.evaluateWFS();
       expect(goodMultiSnap.converged).toBe(true);
       expect(goodMultiSnap.steering).toBeUndefined();
-      expect([...goodMultiSnap.loKeys].some((k) => k.startsWith("out("))).toBe(
-        false
-      );
+      const multiProve = multiSkK.eval([
+        "prove",
+        ["quote", { args: [n + 42, n + 99], kind: "wfs", rel: "out" }],
+      ]);
+      expect(multiProve.tag).toBe("ok");
+      if (multiProve.tag === "ok" && multiProve.value.tag === "obj") {
+        expect(
+          multiProve.value.fields.find(([fk]) => fk === "status")?.[1]
+        ).toEqual({ tag: "str", value: "proved" });
+      }
     },
     { arbitrary: { runs: 20 } }
   );

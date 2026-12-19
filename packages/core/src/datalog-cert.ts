@@ -116,9 +116,7 @@ export const materializeCongruenceBridges = (
             false
           );
           if (fit !== "ok" && fit !== "cong") {
-            if (fit !== "skipHole" && !nextArgs.some(containsHole)) {
-              schemaErr ??= `Rule "$egd_cong" derived row that does not fit schema for relation "${a.rel}"`;
-            }
+            schemaErr ??= `Rule "$egd_cong" derived row that does not fit schema for relation "${a.rel}"`;
             continue;
           }
         }
@@ -452,21 +450,22 @@ const verifyGroundRuleAgainstDb = (
           false
         );
   const fitsSchema = fit === "ok" || fit === "cong";
-  if (gr.ruleId === "$egd_cong" && posAtoms.length > 0) {
-    const src = posAtoms[0] as GroundAtom;
-    if (
-      (fitsSchema || hasConflict) &&
-      src.rel === headAtom.rel &&
-      src.args.length === headAtom.args.length &&
-      headAtom.args.some((ha, i) => !valEq(src.args[i] as Val, ha)) &&
-      headAtom.args.every(
-        (ha, i) =>
-          valEq(src.args[i] as Val, ha) ||
-          localCong.areEqual(valToTerm(src.args[i] as Val), valToTerm(ha))
-      )
-    ) {
-      return true;
-    }
+  if (
+    gr.ruleId === "$egd_cong" &&
+    (fitsSchema || hasConflict) &&
+    posAtoms.some(
+      (src) =>
+        src.rel === headAtom.rel &&
+        src.args.length === headAtom.args.length &&
+        headAtom.args.some((ha, i) => !valEq(src.args[i] as Val, ha)) &&
+        headAtom.args.every(
+          (ha, i) =>
+            valEq(src.args[i] as Val, ha) ||
+            localCong.areEqual(valToTerm(src.args[i] as Val), valToTerm(ha))
+        )
+    )
+  ) {
+    return true;
   }
   if (!fitsSchema) {
     return false;

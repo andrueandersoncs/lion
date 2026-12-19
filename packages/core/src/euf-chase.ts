@@ -4,7 +4,6 @@
  * corresponding to `ChaseEUF.lean`.
  */
 import {
-  containsHole,
   fits,
   fitsRow,
   type Schema,
@@ -437,13 +436,12 @@ export class CongruenceEngine {
  * Congruence-aware schema check:
  * - When `strictPeers` is `false` (used during `T_P` fixpoints and `verifyGroundRuleAgainstDb`
  *   to preserve Knaster-Tarski antitonicity in `negBlocked`), returns `"ok"` if `args` fits `cols`,
- *   `"cong"` if an `unknown` Skolem fits via a hole-free non-`unknown` EGD peer, `"skipHole"` if a
- *   non-rigid hole column has a fitting peer (without masking any `"defer"`/`"fail"` column),
- *   `"defer"` if every failing column is an un-equated `unknown` Skolem, or `"fail"` on arity or
- *   non-`unknown` mismatch.
+ *   `"cong"` if an `unknown` Skolem fits via a non-`unknown` EGD peer, `"defer"` if every failing
+ *   column is an un-equated `unknown` Skolem, or `"fail"` on arity or non-`unknown` mismatch
+ *   (including any `hole`, since holes never fit schemas).
  * - When `strictPeers` is `true` (used post-fixpoint in `findPeerSchemaViolation`),
- *   also returns `"fail"` if an `unknown` Skolem is EGD-equated to any hole-free non-`unknown`
- *   peer violating `cols` (e.g. `["not", "int"]` with `?s = 42`).
+ *   also returns `"fail"` if an `unknown` Skolem is EGD-equated to any non-`unknown`
+ *   peer violating `cols` (e.g. `["not", "int"]` with `?s = 42` or a `hole`).
  */
 export const checkRowFitsCong = (
   args: readonly Val[],
@@ -452,7 +450,7 @@ export const checkRowFitsCong = (
   egdVals: readonly Val[],
   valToTerm: (v: Val) => FTerm,
   strictPeers = false
-): "ok" | "cong" | "skipHole" | "defer" | "fail" => {
+): "ok" | "cong" | "defer" | "fail" => {
   if (args.length !== cols.length) {
     return "fail";
   }
@@ -472,7 +470,6 @@ export const checkRowFitsCong = (
   }
   let usedCong = false;
   let needsDefer = false;
-  let skipHole = false;
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i] as Val;
     const col = cols[i] as Schema;
@@ -480,11 +477,7 @@ export const checkRowFitsCong = (
       const at = valToTerm(arg);
       let hasFitPeer = false;
       for (const v of egdVals) {
-        if (
-          v.tag === "unknown" ||
-          containsHole(v) ||
-          !cong.areEqual(at, valToTerm(v))
-        ) {
+        if (v.tag === "unknown" || !cong.areEqual(at, valToTerm(v))) {
           continue;
         }
         if (fits(v, col)) {
@@ -501,29 +494,10 @@ export const checkRowFitsCong = (
         }
       }
     } else if (!fits(arg, col)) {
-      if (
-        containsHole(arg) &&
-        egdVals.some(
-          (v) =>
-            v.tag !== "unknown" &&
-            !containsHole(v) &&
-            fits(v, col) &&
-            cong.areEqual(valToTerm(arg), valToTerm(v))
-        )
-      ) {
-        skipHole = true;
-      } else {
-        return "fail";
-      }
+      return "fail";
     }
   }
-  return needsDefer
-    ? "defer"
-    : skipHole
-      ? "skipHole"
-      : usedCong
-        ? "cong"
-        : "ok";
+  return needsDefer ? "defer" : usedCong ? "cong" : "ok";
 };
 
 /** Post-fixpoint check for consistent EGD peer schema violations (e.g. `["not", "int"]` + `?s = 42`). */

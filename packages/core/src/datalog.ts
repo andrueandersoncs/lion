@@ -363,9 +363,6 @@ export class DatalogEngine {
               egdVals,
               this.valToTerm
             );
-            if (fit === "skipHole") {
-              continue;
-            }
             if (fit === "fail" || fit === "defer") {
               const e = err(
                 `Rule "${rule.id}" derived row that does not fit schema for relation "${rule.head.rel}"`
