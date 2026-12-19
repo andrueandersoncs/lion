@@ -203,6 +203,9 @@ const parseLinIneqObj = (v: Val): Outcome<LinIneq, string> => {
     }
     coeffs.push(cv.value);
   }
+  if (sVal !== undefined && sVal.tag !== "bool") {
+    return err("lin atom strict field must be boolean");
+  }
   return ok({
     coeffs,
     rhs: rVal.value,

@@ -1342,6 +1342,64 @@ describe("Lion S-expression `prove wp` / `prove refine` / `verify` integration",
         stateVars: [],
       });
       expect(unsatHolePost.status).toBe("unknown");
+
+      // 12. Round-7 Risk 1: specHole.post contradicting reachable path assumptions on unmodified state
+      // MUST fail fast as unknown, while (a) modifying the var or (b) sitting on an unreachable branch works!
+      const contraHolePost = verifyEffectWp({
+        domain: "int",
+        post: [eq(v("result"), lit(val))],
+        pre: [{ lhs: lit(10), op: "<=", rhs: v("x") }],
+        program: {
+          bind: "r",
+          body: { error: "vacuous-if-unchecked", tag: "raise" },
+          id: "hContra",
+          modifies: [],
+          post: [eq(v("x"), lit(0))],
+          pre: [],
+          tag: "specHole",
+        },
+        stateVars: ["x"],
+      });
+      expect(contraHolePost.status).toBe("unknown");
+
+      const modHolePost = verifyEffectWp({
+        domain: "int",
+        post: [eq(v("x"), lit(0))],
+        pre: [{ lhs: lit(10), op: "<=", rhs: v("x") }],
+        program: {
+          bind: "r",
+          body: { expr: v("x"), tag: "ret" },
+          id: "hMod",
+          modifies: ["x"],
+          post: [eq(v("x"), lit(0))],
+          pre: [],
+          tag: "specHole",
+        },
+        stateVars: ["x"],
+      });
+      expect(modHolePost.status).toBe("incomplete");
+
+      const deadBranchHole = verifyEffectWp({
+        domain: "int",
+        post: [eq(v("result"), lit(val))],
+        pre: [{ lhs: lit(10), op: "<=", rhs: v("x") }],
+        program: {
+          cond: { lhs: v("x"), op: "<", rhs: lit(0) },
+          elseBranch: { expr: lit(val), tag: "ret" },
+          tag: "if",
+          thenBranch: {
+            bind: "r",
+            body: { expr: v("r"), tag: "ret" },
+            id: "hDead",
+            modifies: [],
+            post: [eq(v("x"), lit(0))],
+            pre: [],
+            tag: "specHole",
+          },
+        },
+        stateVars: ["x"],
+      });
+      expect(deadBranchHole.status).toBe("incomplete");
     },
     { arbitrary: { runs: 15 } }
   );

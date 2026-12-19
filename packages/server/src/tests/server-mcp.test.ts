@@ -15,6 +15,8 @@ import {
   DisHttpContext,
   dispatchDisHttpRequest,
 } from "../distributed-http.ts";
+import { createProjectionManager } from "../projections.ts";
+import { createSessionProjectionSource } from "../projections-http.ts";
 import { startLionServer } from "../server.ts";
 import { LionRuntimeSession } from "../session.ts";
 import { handleMcpRequest } from "../session-mcp.ts";
@@ -793,6 +795,136 @@ describe("HTTP + SSE + Streamable MCP Lion server", () => {
         await expect(forkStore.createBranch("branch-a")).rejects.toThrow(
           /already exists/
         );
+
+        // Round-7 Blocker 3: multi-tenant shared `projectionObjectStore` with separate raw `distributedStore`s
+        // MUST isolate both default entity sink keys (`entities/<scope>/...`) and default `statePrefix` (`projections/<scope>/...`),
+        // AND projections-wal MUST reject cross-tenant epoch commits on a shared raw `distributedStore`!
+        const sharedProjObjStore = new MemoryObjectStore();
+        const rawDisA = openDistributedStore(new MemoryObjectStore());
+        const rawDisB = openDistributedStore(new MemoryObjectStore());
+        const projSrvA = await startLionServer({
+          distributedStore: rawDisA,
+          port: 0,
+          projectionObjectStore: sharedProjObjStore,
+          projections: [
+            {
+              graph: "items",
+              name: "p-obj",
+              select: { relations: ["item"] },
+              sink: { kind: "object-store" },
+              watermarkMode: "manifest",
+            },
+          ],
+          scopeDomain: "tenant-a",
+        });
+        const projSrvB = await startLionServer({
+          distributedStore: rawDisB,
+          port: 0,
+          projectionObjectStore: sharedProjObjStore,
+          projections: [
+            {
+              graph: "items",
+              name: "p-obj",
+              select: { relations: ["item"] },
+              sink: { kind: "object-store" },
+              watermarkMode: "manifest",
+            },
+          ],
+          scopeDomain: "tenant-b",
+        });
+        try {
+          await projSrvA.session.commit([
+            "begin",
+            ["rel", "item", ["quote", ["str", "int"]]],
+            ["fact", "item", ["quote", "shared-id"], n],
+          ]);
+          await projSrvB.session.commit([
+            "begin",
+            ["rel", "item", ["quote", ["str", "int"]]],
+            ["fact", "item", ["quote", "shared-id"], n + 100],
+          ]);
+          await projSrvA.projections?.tick("p-obj");
+          await projSrvB.projections?.tick("p-obj");
+          const entityKeys = await sharedProjObjStore.list("entities/");
+          expect(entityKeys).toContain(
+            "entities/tenant-a/items/shared-id.json"
+          );
+          expect(entityKeys).toContain(
+            "entities/tenant-b/items/shared-id.json"
+          );
+          const docA = new TextDecoder().decode(
+            await sharedProjObjStore.get(
+              "entities/tenant-a/items/shared-id.json"
+            )
+          );
+          const docB = new TextDecoder().decode(
+            await sharedProjObjStore.get(
+              "entities/tenant-b/items/shared-id.json"
+            )
+          );
+          expect(docA).toContain(String(n));
+          expect(docB).toContain(String(n + 100));
+          expect(docA).not.toEqual(docB);
+          // Direct createProjectionManager without explicit statePrefix also scopes state by scopeDomain:
+          const directStore = new MemoryObjectStore();
+          await createProjectionManager({
+            objectStore: directStore,
+            projections: [
+              {
+                graph: "items",
+                name: "direct-p",
+                select: { relations: ["item"] },
+                sink: { kind: "object-store" },
+              },
+            ],
+            source: createSessionProjectionSource(projSrvA.session),
+          });
+          await createProjectionManager({
+            objectStore: directStore,
+            projections: [
+              {
+                graph: "items",
+                name: "direct-p",
+                select: { relations: ["item"] },
+                sink: { kind: "object-store" },
+              },
+            ],
+            source: createSessionProjectionSource(projSrvB.session),
+          });
+          const stateKeys = await directStore.list("projections/");
+          expect(stateKeys).toContain(
+            "projections/tenant-a/direct-p/state.json"
+          );
+          expect(stateKeys).toContain(
+            "projections/tenant-b/direct-p/state.json"
+          );
+          // Cross-tenant WAL read on rawDisA using tenant-b's scopeDomain MUST be rejected:
+          const crossTenantMgr = await createProjectionManager({
+            objectStore: new MemoryObjectStore(),
+            projections: [
+              {
+                graph: "items",
+                name: "cross-p",
+                select: { relations: ["item"] },
+                sink: { kind: "object-store" },
+                watermarkMode: "manifest",
+              },
+            ],
+            source: {
+              branch: "main",
+              database: projSrvA.session.database,
+              distributedStore: rawDisA,
+              revision: projSrvA.session.revision,
+              scopeDomain: "tenant-b",
+            },
+          });
+          await expect(crossTenantMgr.tick("cross-p")).rejects.toThrow(
+            /scopeDomain/
+          );
+        } finally {
+          await projSrvA.close();
+          await projSrvB.close();
+        }
       }),
     { arbitrary: { runs: 5 } }
   );

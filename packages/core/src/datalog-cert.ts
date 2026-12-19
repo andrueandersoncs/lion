@@ -385,10 +385,6 @@ const verifyGroundRuleAgainstDb = (
   if (headAtom === undefined) {
     return false;
   }
-  const cols = schemas.get(headAtom.rel);
-  if (cols !== undefined && !fitsRow(headAtom.args, cols)) {
-    return false;
-  }
   const posAtoms: GroundAtom[] = [];
   for (const pk of gr.posBody) {
     const a = snap.atomsByKey.get(pk);
@@ -441,6 +437,10 @@ const verifyGroundRuleAgainstDb = (
       const sa = src.args[i] as Val;
       return valEq(sa, ha) || localCong.areEqual(valToTerm(sa), valToTerm(ha));
     });
+  }
+  const cols = schemas.get(headAtom.rel);
+  if (cols !== undefined && !fitsRow(headAtom.args, cols)) {
+    return false;
   }
   for (let rIdx = 0; rIdx < rules.length; rIdx++) {
     const r = rules[rIdx] as DatalogRule;

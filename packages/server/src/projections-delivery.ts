@@ -261,14 +261,15 @@ const invokeSink = async (
     ctx.branch,
     snapWatermark,
     ctx.source.database,
-    ctx.source.revision
+    ctx.source.revision,
+    ctx.source.scopeDomain
   );
   const targetStore = sink.objectStore ?? ctx.objectStore;
   const prefix =
     sink.prefix ??
     (ctx.source.scopeDomain === undefined
       ? DEFAULT_ENTITY_PREFIX
-      : `${ctx.source.distributedStore.prefix}${DEFAULT_ENTITY_PREFIX}`);
+      : `${ctx.source.distributedStore.prefix}${DEFAULT_ENTITY_PREFIX}${encodeURIComponent(ctx.source.scopeDomain)}/`);
   const graph = sink.graph ?? entry.normalized.graph;
   const entityCol =
     sink.entityColumn ?? entry.normalized.config.select?.entityColumn ?? 0;

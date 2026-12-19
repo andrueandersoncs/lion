@@ -11,11 +11,13 @@ import {
   evaluate,
   ftApp,
   type JsonExpr,
+  loadDatabase,
   makeEqAtom,
   makeIntLinAtom,
   objGet,
   rat,
   ratCmp,
+  saveDatabase,
   solveSmt,
   V_FALSE,
   V_TRUE,
@@ -1256,6 +1258,190 @@ describe("Layer 5: Unified 5-in-1 JSON S-Expression Language", () => {
       expect(dupUnsat.tag).toBe("ok");
       if (dupUnsat.tag === "ok" && dupUnsat.value.tag === "obj") {
         expect(objGet(dupUnsat.value, "status")).toEqual(vStr("unsat"));
+      }
+
+      // 9. Round-7 Risk 3: prove smt MUST reject non-boolean `strict` on `lin` atoms!
+      const badStrict = k.eval([
+        "prove",
+        [
+          "quote",
+          {
+            atoms: {
+              "1": { coeffs: [1], rhs: n, strict: "yes", tag: "lin" },
+            },
+            cnf: [[1]],
+            domain: "int",
+            kind: "smt",
+          },
+        ],
+      ]);
+      expect(badStrict.tag).toBe("err");
+
+      // 10. Round-7 Blocker 1: rule snapshot inlining & free-var collection for 4-element `handle` return clause,
+      // guarded `match` arms, `obj`/`as`/`or` patterns, inline `letrec`, and captured mutual-recursion `letrec`!
+      const kRule = createKernel();
+      const baseVal = n + 3;
+      const ruleSetup = kRule.eval([
+        "let",
+        [
+          ["bias", 100],
+          ["x", 999],
+          ["even", 777],
+        ],
+        [
+          "letrec",
+          [
+            [
+              "isEven",
+              [
+                "fn",
+                ["m"],
+                ["if", ["=", "m", 0], true, ["isOdd", ["-", "m", 1]]],
+              ],
+            ],
+            [
+              "isOdd",
+              [
+                "fn",
+                ["m"],
+                ["if", ["=", "m", 0], false, ["isEven", ["-", "m", 1]]],
+              ],
+            ],
+          ],
+          [
+            "begin",
+            ["fact", "seed", baseVal],
+            ["fact", "rec", { x: baseVal }],
+            // (a) 4-element handle return clause with deferred ?v and captured `bias`
+            [
+              "rule",
+              "rHandle",
+              ["outHandle", "?y"],
+              ["seed", "?v"],
+              [
+                "bind",
+                "?y",
+                ["handle", ["+", "?v", 1], [], ["r", ["+", "r", "bias"]]],
+              ],
+            ],
+            // (b) 3-element guarded match arm with pattern var shadowing outer `x=999` + deferred ?v
+            [
+              "rule",
+              "rGuard",
+              ["outGuard", "?y"],
+              ["seed", "?v"],
+              [
+                "bind",
+                "?y",
+                [
+                  "match",
+                  "?v",
+                  ["x", ["when", [">", "x", 0]], ["+", "x", "bias"]],
+                  ["_", 0],
+                ],
+              ],
+            ],
+            // (c) `obj` & `as` patterns shadowing outer `x=999`, plus `?v` pattern binder (must NOT hang as free logic var!)
+            [
+              "rule",
+              "rPat",
+              ["outPat", "?y"],
+              ["rec", "?r"],
+              [
+                "bind",
+                "?y",
+                [
+                  "match",
+                  "?r",
+                  [
+                    ["as", "w", ["obj", { x: "x" }]],
+                    ["+", "x", ["get", "w", ["quote", "x"]]],
+                  ],
+                ],
+              ],
+            ],
+            [
+              "rule",
+              "rPatQ",
+              ["outPatQ", "?y"],
+              ["rec", "?r"],
+              [
+                "bind",
+                "?y",
+                [
+                  "match",
+                  "?r",
+                  [
+                    ["obj", { x: "?q" }],
+                    ["+", "?q", 1],
+                  ],
+                ],
+              ],
+            ],
+            // (d) inline `letrec` shadowing outer `even=777` + captured mutual-recursion `isEven`
+            [
+              "rule",
+              "rRecInline",
+              ["outRecInline", "?y"],
+              ["seed", "?v"],
+              [
+                "bind",
+                "?y",
+                [
+                  "letrec",
+                  [
+                    [
+                      "even",
+                      [
+                        "fn",
+                        ["m"],
+                        ["if", ["=", "m", 0], true, ["odd", ["-", "m", 1]]],
+                      ],
+                    ],
+                    [
+                      "odd",
+                      [
+                        "fn",
+                        ["m"],
+                        ["if", ["=", "m", 0], false, ["even", ["-", "m", 1]]],
+                      ],
+                    ],
+                  ],
+                  ["even", "?v"],
+                ],
+              ],
+            ],
+            [
+              "rule",
+              "rRecCap",
+              ["outRecCap", "?y"],
+              ["seed", "?v"],
+              ["bind", "?y", ["isEven", "?v"]],
+            ],
+          ],
+        ],
+      ]);
+      expect(ruleSetup.tag).toBe("ok");
+      const reloaded = loadDatabase(saveDatabase(kRule.state.db));
+      expect(reloaded.tag).toBe("ok");
+      if (reloaded.tag === "ok") {
+        const checkOne = (
+          rel: string,
+          expected: ReturnType<typeof vRat> | typeof V_TRUE | typeof V_FALSE
+        ) => {
+          for (const db of [kRule.state.db, reloaded.value]) {
+            const rows = db.query({ rel, args: [{ tag: "var", name: "?y" }] });
+            expect(rows.length).toBe(1);
+            expect(rows[0]?.get("?y")).toEqual(expected);
+          }
+        };
+        checkOne("outHandle", vRat(rat(BigInt(baseVal + 1 + 100))));
+        checkOne("outGuard", vRat(rat(BigInt(baseVal + 100))));
+        checkOne("outPat", vRat(rat(BigInt(baseVal * 2))));
+        checkOne("outPatQ", vRat(rat(BigInt(baseVal + 1))));
+        const parityVal = baseVal % 2 === 0 ? V_TRUE : V_FALSE;
+        checkOne("outRecInline", parityVal);
+        checkOne("outRecCap", parityVal);
       }
     },
     { arbitrary: { runs: 15 } }

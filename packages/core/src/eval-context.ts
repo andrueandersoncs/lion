@@ -406,18 +406,37 @@ export const collectPatVars = (pat: JsonExpr, out: Set<string>): void => {
     }
     return;
   }
-  if (Array.isArray(pat)) {
-    const start =
-      pat[0] === "adt" && pat.length >= 2 ? 2 : pat[0] === "list" ? 1 : -1;
-    if (start > 0) {
-      for (let i = start; i < pat.length; i += 1) {
-        collectPatVars(pat[i] as JsonExpr, out);
-      }
+  if (!Array.isArray(pat)) {
+    return;
+  }
+  const tag = pat[0];
+  if (tag === "adt" && pat.length >= 2) {
+    for (let i = 2; i < pat.length; i += 1) {
+      collectPatVars(pat[i] as JsonExpr, out);
+    }
+  } else if (tag === "list" || tag === "or") {
+    for (let i = 1; i < pat.length; i += 1) {
+      collectPatVars(pat[i] as JsonExpr, out);
+    }
+  } else if (tag === "as" && pat.length === 3 && typeof pat[1] === "string") {
+    if (pat[1] !== "_") {
+      out.add(pat[1]);
+    }
+    collectPatVars(pat[2] as JsonExpr, out);
+  } else if (
+    tag === "obj" &&
+    pat.length === 2 &&
+    pat[1] !== null &&
+    typeof pat[1] === "object" &&
+    !Array.isArray(pat[1])
+  ) {
+    for (const sub of Object.values(pat[1])) {
+      collectPatVars(sub as JsonExpr, out);
     }
   }
 };
 
-const addParams = (
+export const addParams = (
   base: ReadonlySet<string>,
   ps: readonly unknown[],
   extra?: string
@@ -480,8 +499,19 @@ export const collectFreeLogicVars = (
       walk(expr[2] as JsonExpr, addParams(bound, expr[1]));
       return;
     }
-    if (head === "let" && Array.isArray(expr[1]) && expr.length >= 3) {
+    if (
+      (head === "let" || head === "letrec") &&
+      Array.isArray(expr[1]) &&
+      expr.length >= 3
+    ) {
       const next = new Set(bound);
+      if (head === "letrec") {
+        for (const pair of expr[1]) {
+          if (Array.isArray(pair) && typeof pair[0] === "string") {
+            next.add(pair[0]);
+          }
+        }
+      }
       for (const pair of expr[1]) {
         if (
           Array.isArray(pair) &&
@@ -490,7 +520,7 @@ export const collectFreeLogicVars = (
         ) {
           const rhs = pair[1];
           const isFn =
-            !(next.has("fn") || env.has("fn")) &&
+            !((head === "letrec" ? bound : next).has("fn") || env.has("fn")) &&
             Array.isArray(rhs) &&
             rhs[0] === "fn";
           if (isFn && Array.isArray(rhs[1]) && rhs.length >= 3) {
@@ -511,17 +541,33 @@ export const collectFreeLogicVars = (
     }
     if (head === "match" && expr.length >= 3) {
       walk(expr[1] as JsonExpr);
-      for (let i = 2; i < expr.length; i += 1) {
-        const br = expr[i];
-        if (Array.isArray(br) && br.length === 2) {
+      for (const br of expr.slice(2)) {
+        if (!Array.isArray(br)) {
+          continue;
+        }
+        const isGuarded =
+          br.length === 3 &&
+          Array.isArray(br[1]) &&
+          br[1].length === 2 &&
+          br[1][0] === "when";
+        if (br.length === 2 || isGuarded) {
           const bBound = new Set(bound);
           collectPatVars(br[0] as JsonExpr, bBound);
-          walk(br[1] as JsonExpr, bBound);
+          if (isGuarded) {
+            walk((br[1] as readonly JsonExpr[])[1] as JsonExpr, bBound);
+            walk(br[2] as JsonExpr, bBound);
+          } else {
+            walk(br[1] as JsonExpr, bBound);
+          }
         }
       }
       return;
     }
-    if (head === "handle" && Array.isArray(expr[2]) && expr.length >= 3) {
+    if (
+      head === "handle" &&
+      Array.isArray(expr[2]) &&
+      (expr.length === 3 || expr.length === 4)
+    ) {
       walk(expr[1] as JsonExpr);
       for (const c of expr[2]) {
         if (
@@ -532,6 +578,14 @@ export const collectFreeLogicVars = (
         ) {
           walk(c[3] as JsonExpr, new Set([...bound, c[1], c[2]]));
         }
+      }
+      if (
+        expr.length === 4 &&
+        Array.isArray(expr[3]) &&
+        expr[3].length === 2 &&
+        typeof expr[3][0] === "string"
+      ) {
+        walk(expr[3][1] as JsonExpr, new Set([...bound, expr[3][0]]));
       }
       return;
     }

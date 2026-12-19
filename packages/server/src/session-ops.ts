@@ -38,6 +38,7 @@ import {
   assertWithinFactBudget,
   createSessionFuel,
   durationExceededError,
+  FACT_LIMIT_ERR_RE,
   loadCommitReceipt,
   mapFactBudgetError,
   receiptObjectKey,
@@ -45,6 +46,8 @@ import {
   scopedIdempotencyKey,
 } from "./session-scope.ts";
 import { encodeRuntimeVal, liftWireExpr, writeJsonObject } from "./wire.ts";
+
+export { fetchPeerDelta } from "./session-helpers.ts";
 
 export interface SessionOpsContext {
   readonly applyCommittedBranchState: (
@@ -69,8 +72,6 @@ export interface SessionOpsContext {
   readonly writeCaps: CapInterface;
 }
 
-const TRAILING_SLASHES_RE = /\/+$/;
-
 export const executeSessionEvalReadOnly = (
   ctx: SessionOpsContext,
   program: unknown,
@@ -90,7 +91,9 @@ export const executeSessionEvalReadOnly = (
     const report = runIncomplete(expr, ctx.baseEnv, state);
     if (
       report.outcome.tag === "blocked" ||
-      report.outcome.tag === "outOfFuel"
+      report.outcome.tag === "outOfFuel" ||
+      (report.outcome.tag === "err" &&
+        FACT_LIMIT_ERR_RE.test(report.outcome.error))
     ) {
       if (report.outcome.tag === "outOfFuel" && bounded.didExceedDuration()) {
         throw durationExceededError(ctx.maxDurationMs);
@@ -133,35 +136,6 @@ export const executeSessionEvalReadOnly = (
     revision: branch.revision,
     value: encodeRuntimeVal(outcome.value),
   };
-};
-
-export const fetchPeerDelta = async (
-  peerUrl: string,
-  authToken: string | undefined,
-  branchName?: string,
-  fetchFn: typeof fetch = globalThis.fetch
-): Promise<{
-  readonly base: string;
-  readonly delta: MonotonicDeltaPayload;
-}> => {
-  const base = peerUrl.replace(TRAILING_SLASHES_RE, "");
-  const headers: Record<string, string> =
-    authToken === undefined ? {} : { authorization: `Bearer ${authToken}` };
-  const qs =
-    branchName === undefined || branchName === "main"
-      ? ""
-      : `?branch=${encodeURIComponent(branchName)}`;
-  const res = await fetchFn(`${base}/v1/delta${qs}`, { headers });
-  if (!res.ok) {
-    throw new ApiError({
-      code: "bad_request",
-      message: `Peer sync failed with HTTP ${res.status} ${res.statusText}.`,
-    });
-  }
-  const payload = (await res.json()) as {
-    readonly delta: MonotonicDeltaPayload;
-  };
-  return { base, delta: payload.delta };
 };
 
 export const hydrateSessionBranches = async (

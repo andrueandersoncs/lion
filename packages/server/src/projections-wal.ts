@@ -15,6 +15,7 @@ import {
   type ProjectionWalCursor,
   parseSeqFromWalPath,
 } from "./projections-types.ts";
+import { assertCommitScopeDomain } from "./session-scope.ts";
 import { readJsonObject } from "./wire.ts";
 
 export interface ProjectionWalEntry {
@@ -49,7 +50,8 @@ export const loadDatabaseAtEpoch = async (
   branch: string,
   targetRevision: number,
   liveDb: DatalogEngine,
-  liveRevision: number
+  liveRevision: number,
+  scopeDomain?: string
 ): Promise<DatalogEngine> => {
   if (targetRevision <= 0) {
     return new DatalogEngine();
@@ -70,6 +72,12 @@ export const loadDatabaseAtEpoch = async (
   if (ref.headCommitId === null) {
     return new DatalogEngine();
   }
+  if (scopeDomain !== undefined) {
+    assertCommitScopeDomain(
+      scopeDomain,
+      await store.getCommit(ref.headCommitId)
+    );
+  }
   return store.loadSnapshot(ref.headCommitId);
 };
 
@@ -81,7 +89,8 @@ export const readWalWindowUpToWatermark = async (
   store: DistributedStore,
   branch: string,
   cursor: ProjectionWalCursor,
-  watermark: number
+  watermark: number,
+  scopeDomain?: string
 ): Promise<WalWindowReadResult> => {
   if (watermark <= cursor.lastSeq) {
     return { entries: [], nextCursor: cursor };
@@ -120,6 +129,7 @@ export const readWalWindowUpToWatermark = async (
           "Projection history is unavailable. Backfill from a current snapshot."
         );
       }
+      assertCommitScopeDomain(scopeDomain, commit);
     }
     entries.push({
       commitId: ref.headCommitId,
@@ -157,7 +167,8 @@ export const computeWindowDatoms = async (
   prevSeq: number,
   entries: readonly ProjectionWalEntry[],
   liveDb: DatalogEngine,
-  liveRevision: number
+  liveRevision: number,
+  scopeDomain?: string
 ): Promise<{
   readonly changedDatoms: readonly ProjectionDatom[];
   readonly dbAtWatermark: DatalogEngine;
@@ -167,7 +178,8 @@ export const computeWindowDatoms = async (
     branch,
     prevSeq,
     liveDb,
-    liveRevision
+    liveRevision,
+    scopeDomain
   );
   const changedDatoms: ProjectionDatom[] = [];
 

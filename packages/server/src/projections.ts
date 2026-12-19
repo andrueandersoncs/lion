@@ -104,7 +104,8 @@ const scanUpToWatermark = async (
     ctx.source.distributedStore,
     ctx.branch,
     entry.state.walCursor,
-    watermark
+    watermark,
+    ctx.source.scopeDomain
   );
   if (
     walWin.entries.length === 0 &&
@@ -119,7 +120,8 @@ const scanUpToWatermark = async (
     entry.state.walCursor.lastSeq,
     walWin.entries,
     ctx.source.database,
-    ctx.source.revision
+    ctx.source.revision,
+    ctx.source.scopeDomain
   );
   const matchedEntities =
     changedDatoms.length > 0
@@ -179,7 +181,8 @@ const stepBackfillFor = async (
     ctx.branch,
     bf.watermark,
     ctx.source.database,
-    ctx.source.revision
+    ctx.source.revision,
+    ctx.source.scopeDomain
   );
   const allEntities = collectAllActiveEntities(
     dbAtBackfill,
@@ -443,7 +446,10 @@ export const createProjectionManager = async (
     options.source.distributedStore.objectStore ??
     new MemoryObjectStore();
   const statePrefix = normalizeProjectionPrefix(
-    options.statePrefix ?? DEFAULT_STATE_PREFIX
+    options.statePrefix ??
+      (options.source.scopeDomain === undefined
+        ? DEFAULT_STATE_PREFIX
+        : `${options.source.distributedStore.prefix}${DEFAULT_STATE_PREFIX}${encodeURIComponent(options.source.scopeDomain)}/`)
   );
   const entries = new Map<string, ProjectionRuntimeEntry>();
   for (const cfg of options.projections ?? []) {

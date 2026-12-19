@@ -323,7 +323,12 @@ const collectLeaves = (
       }
       const postEnv = makeEnv(postSt, EMPTY_LOCALS, state, freshVar);
       const holePost = stmt.post.flatMap((p) => toSymIneqs(p, postEnv));
-      ctx.invalidReason ??= checkHolePostSat(stmt.id, holePost, ctx.domain);
+      ctx.invalidReason ??= checkHolePostSat(
+        stmt.id,
+        assumptions,
+        holePost,
+        ctx.domain
+      );
       return collectLeaves(
         stmt.body,
         postSt,

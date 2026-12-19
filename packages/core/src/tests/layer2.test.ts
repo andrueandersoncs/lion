@@ -3,7 +3,7 @@ import { Arbitrary, Schema } from "effect";
 import { atomKey, DatalogEngine } from "../datalog.ts";
 import { verifyWfsWorld } from "../datalog-cert.ts";
 import { ftApp } from "../euf-chase.ts";
-import { createKernel } from "../index.ts";
+import { BEL_F, createKernel } from "../index.ts";
 import {
   type Clause,
   type CNF,
@@ -981,6 +981,78 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         expect(
           tombRes.value.fields.find(([fk]) => fk === "status")?.[1]
         ).toEqual({ tag: "str", value: "proved" });
+      }
+
+      // Round-7 Blocker 2: `$egd_cong` bridges on typed relations preserve Leibniz extensionality
+      // (so `p(?x) ∧ not p(?x)` cannot prove contradiction) AND verify cleanly under `prove wfs`,
+      // while forged non-`$egd_cong` ground rules violating the schema are still rejected!
+      const schemaEgd = createKernel();
+      const label = `alice-${n}`;
+      const egdInit = schemaEgd.eval([
+        "begin",
+        ["rel", "seed", ["quote", ["str"]]],
+        ["rel", "p", ["quote", ["str"]]],
+        ["fact", "seed", ["quote", "k"]],
+        ["fact", "p", ["quote", label]],
+        ["rule", "mkSk", ["exists", ["?z"], ["sk", "?z"]], ["seed", "?k"]],
+        ["rule", "eqSk", ["=", "?z", ["quote", label]], ["sk", "?z"]],
+        ["rule", "noContra", ["contra"], ["p", "?x"], ["not", ["p", "?x"]]],
+      ]);
+      expect(egdInit.tag).toBe("ok");
+      const snapEgd = schemaEgd.state.db.evaluateWFS();
+      expect(snapEgd.converged).toBe(true);
+      expect(schemaEgd.state.db.truthOf("contra", [], snapEgd)).toEqual(BEL_F);
+      const pProve = schemaEgd.eval([
+        "prove",
+        ["quote", { args: [label], kind: "wfs", rel: "p" }],
+      ]);
+      expect(pProve.tag).toBe("ok");
+      if (pProve.tag === "ok" && pProve.value.tag === "obj") {
+        expect(
+          pProve.value.fields.find(([fk]) => fk === "status")?.[1]
+        ).toEqual({ tag: "str", value: "proved" });
+      }
+      // Forged non-`$egd_cong` ground rule targeting `p` with an integer MUST still be rejected by verifyWfsWorld:
+      const certEgd = schemaEgd.state.db.emitWfsCert(
+        "p",
+        [{ tag: "str", value: label }],
+        snapEgd
+      );
+      expect(certEgd).toBeDefined();
+      if (certEgd !== undefined) {
+        const badKey = atomKey("p", [vRat(rat(BigInt(n)))]);
+        const forgedSnap = {
+          ...snapEgd,
+          atomsByKey: new Map(snapEgd.atomsByKey).set(badKey, {
+            args: [vRat(rat(BigInt(n)))],
+            rel: "p",
+          }),
+        };
+        expect(
+          verifyWfsWorld(
+            schemaEgd.state.db.rules,
+            schemaEgd.state.db.schemas,
+            new Set([
+              atomKey("seed", [{ tag: "str", value: "k" }]),
+              atomKey("p", [{ tag: "str", value: label }]),
+            ]),
+            schemaEgd.state.db.valToTerm,
+            {
+              baseFacts: certEgd.baseFacts,
+              groundRules: [
+                ...certEgd.groundRules,
+                {
+                  head: badKey,
+                  negBody: [],
+                  posBody: [atomKey("p", [{ tag: "str", value: label }])],
+                  ruleId: "mkSk",
+                },
+              ],
+              universe: [...certEgd.universe, badKey],
+            },
+            forgedSnap
+          )
+        ).toBe(false);
       }
     },
     { arbitrary: { runs: 20 } }

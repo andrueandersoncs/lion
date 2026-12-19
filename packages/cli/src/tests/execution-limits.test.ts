@@ -280,6 +280,10 @@ describe("CLI execution-limits-kernel and cooperative --max-ms / --fuel enforcem
         expect(() => freshCapped.evalReadOnly(overAssuming)).toThrow(
           /maxFacts/
         );
+        // Round-7 Risk 2: incomplete:true MUST also surface maxFacts as ResourceLimitError (HTTP 429), not 200!
+        expect(() =>
+          freshCapped.evalReadOnly(overAssuming, "main", { incomplete: true })
+        ).toThrow(/maxFacts/);
         // Post-merge session also preserves maxBaseFacts on branch.db
         await freshCapped.commit([
           "begin",

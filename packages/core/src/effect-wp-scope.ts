@@ -518,12 +518,25 @@ export const preparePre = (
 
 export const checkHolePostSat = (
   holeId: string,
+  assumptions: readonly SymIneq[],
   holePost: readonly SymIneq[],
   domain: WpDomain
-): string | undefined =>
-  holePost.length > 0 && solveLinear(holePost, domain).res.status === "unsat"
-    ? `specHole("${holeId}") postcondition is unsatisfiable under domain "${domain}"`
-    : undefined;
+): string | undefined => {
+  if (holePost.length === 0) {
+    return undefined;
+  }
+  if (solveLinear(holePost, domain).res.status === "unsat") {
+    return `specHole("${holeId}") postcondition is unsatisfiable under domain "${domain}"`;
+  }
+  if (
+    assumptions.length > 0 &&
+    solveLinear(assumptions, domain).res.status === "sat" &&
+    solveLinear([...assumptions, ...holePost], domain).res.status === "unsat"
+  ) {
+    return `specHole("${holeId}") postcondition contradicts reachable path assumptions under domain "${domain}"`;
+  }
+  return undefined;
+};
 
 export const ratRecordToVal = (rec: Readonly<Record<string, Rational>>): Val =>
   vObj(Object.entries(rec).map(([k, r]) => [k, vRat(r)]));
