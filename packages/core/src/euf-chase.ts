@@ -433,10 +433,10 @@ export class CongruenceEngine {
 }
 
 /**
- * Congruence-aware schema check: returns `"ok"` if `args` directly satisfies `cols`,
- * `"cong"` if any `unknown` Skolem argument fits only via an EGD-equated peer in `egdVals`,
- * `"defer"` if EVERY failing column is an un-equated `unknown` Skolem (never a rigid value),
- * or `"fail"` if arity or any rigid constant column fails its schema.
+ * Congruence-aware schema check: returns `"ok"` if `args` directly satisfies `cols`
+ * without any EGD-equated peer violating `cols`, `"cong"` if an `unknown` Skolem fits
+ * via a valid non-`unknown` EGD peer, `"defer"` if every failing column is an un-equated
+ * `unknown` Skolem, or `"fail"` if arity, any rigid value, or any EGD peer violates `cols`.
  */
 export const checkRowFitsCong = (
   args: readonly Val[],
@@ -448,29 +448,47 @@ export const checkRowFitsCong = (
   if (args.length !== cols.length) {
     return "fail";
   }
-  if (fitsRow(args, cols)) {
-    return "ok";
+  if (cong.eqs.length === 0) {
+    if (fitsRow(args, cols)) {
+      return "ok";
+    }
+    for (let i = 0; i < args.length; i += 1) {
+      if (
+        !fits(args[i] as Val, cols[i] as Schema) &&
+        args[i]?.tag !== "unknown"
+      ) {
+        return "fail";
+      }
+    }
+    return "defer";
   }
+  let usedCong = false;
   let needsDefer = false;
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i] as Val;
     const col = cols[i] as Schema;
-    if (fits(arg, col)) {
-      continue;
-    }
-    if (arg.tag !== "unknown") {
+    if (arg.tag === "unknown") {
+      const at = valToTerm(arg);
+      let hasFitPeer = false;
+      for (const v of egdVals) {
+        if (v.tag === "unknown" || !cong.areEqual(at, valToTerm(v))) {
+          continue;
+        }
+        if (!fits(v, col)) {
+          return "fail";
+        }
+        hasFitPeer = true;
+      }
+      if (!fits(arg, col)) {
+        if (hasFitPeer) {
+          usedCong = true;
+        } else {
+          needsDefer = true;
+        }
+      }
+    } else if (!fits(arg, col)) {
       return "fail";
     }
-    const at = valToTerm(arg);
-    const hasPeer =
-      cong.eqs.length > 0 &&
-      egdVals.some(
-        (v) =>
-          v.tag !== "unknown" && fits(v, col) && cong.areEqual(at, valToTerm(v))
-      );
-    if (!hasPeer) {
-      needsDefer = true;
-    }
   }
-  return needsDefer ? "defer" : "cong";
+  return needsDefer ? "defer" : usedCong ? "cong" : "ok";
 };

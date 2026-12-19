@@ -51,11 +51,13 @@ export const materializeCongruenceBridges = (
   egdPos: ReadonlySet<string>,
   egdNeg: ReadonlySet<string>,
   egdVals: readonly Val[],
-  valToTerm: (v: Val) => FTerm
-): boolean => {
+  valToTerm: (v: Val) => FTerm,
+  schemas?: ReadonlyMap<string, readonly Schema[]>
+): { readonly changed: boolean; readonly schemaErr?: string } => {
   if (cong.eqs.length === 0) {
-    return false;
+    return { changed: false };
   }
+  const hasConflict = cong.findRigidConflict() !== undefined;
   // Collect active domain values (both active `derived` atom args AND values directly equated by EGDs).
   // Two-pass register-then-bucket ensures every value maps to its post-congruence representative.
   const activeVals = new Map<string, Val>();
@@ -80,24 +82,20 @@ export const materializeCongruenceBridges = (
   const classes = new Map<string, Map<string, Val>>();
   for (const [vk, v] of activeVals) {
     const rep = cong.find(cong.register(valToTerm(v)));
-    let bucket = classes.get(rep);
-    if (bucket === undefined) {
-      bucket = new Map();
-      classes.set(rep, bucket);
-    }
+    const bucket = classes.get(rep) ?? new Map<string, Val>();
+    classes.set(rep, bucket);
     bucket.set(vk, v);
   }
   let changed = false;
-  const derivedKeys = [...derived];
-  for (const ak of derivedKeys) {
+  for (const ak of [...derived]) {
     const a = atomsByKey.get(ak);
     if (a === undefined) {
       continue;
     }
+    const cols = schemas?.get(a.rel);
     for (let i = 0; i < a.args.length; i++) {
       const curVal = a.args[i] as Val;
-      const rep = cong.find(cong.register(valToTerm(curVal)));
-      const peers = classes.get(rep);
+      const peers = classes.get(cong.find(cong.register(valToTerm(curVal))));
       if (peers === undefined || peers.size <= 1) {
         continue;
       }
@@ -107,16 +105,29 @@ export const materializeCongruenceBridges = (
         }
         const nextArgs = [...a.args];
         nextArgs[i] = altVal;
+        if (cols !== undefined && !hasConflict) {
+          const fit = checkRowFitsCong(
+            nextArgs,
+            cols,
+            cong,
+            egdVals,
+            valToTerm
+          );
+          if (fit === "fail" || fit === "defer") {
+            if (nextArgs.some(containsHole)) {
+              continue;
+            }
+            return {
+              changed,
+              schemaErr: `Rule "$egd_cong" derived row that does not fit schema for relation "${a.rel}"`,
+            };
+          }
+        }
         const hk = atomKey(a.rel, nextArgs);
         if (derived.has(hk)) {
           continue;
         }
-        const posKeys = [ak];
-        for (const ep of egdPos) {
-          if (!posKeys.includes(ep)) {
-            posKeys.push(ep);
-          }
-        }
+        const posKeys = [...new Set([ak, ...egdPos])];
         const negKeys = [...egdNeg];
         const gKey = `$egd_cong|${hk}|${posKeys.join(",")}|${negKeys.join(",")}`;
         if (!atomsByKey.has(hk)) {
@@ -141,7 +152,7 @@ export const materializeCongruenceBridges = (
       }
     }
   }
-  return changed;
+  return { changed };
 };
 
 /** Indexes any newly derived atoms into `posIndex` and pushes them into `nextDeltaByRel`. */
@@ -162,12 +173,9 @@ export const syncIndexDelta = (
     }
     addAtomToPosIndex(posIndex, a);
     indexedKeys.add(k);
-    let list = nextDeltaByRel.get(a.rel);
-    if (list === undefined) {
-      list = [];
-      nextDeltaByRel.set(a.rel, list);
-    }
+    const list = nextDeltaByRel.get(a.rel) ?? [];
     list.push(a);
+    nextDeltaByRel.set(a.rel, list);
   }
 };
 
@@ -431,34 +439,36 @@ const verifyGroundRuleAgainstDb = (
       break;
     }
   }
+  const cols = schemas.get(headAtom.rel);
+  const fit =
+    cols === undefined
+      ? "ok"
+      : checkRowFitsCong(
+          headAtom.args,
+          cols,
+          localCong,
+          localEgdVals,
+          valToTerm
+        );
+  const fitsSchema = fit === "ok" || fit === "cong";
   if (gr.ruleId === "$egd_cong" && posAtoms.length > 0) {
     const src = posAtoms[0] as GroundAtom;
     if (
+      (fitsSchema || localCong.findRigidConflict() !== undefined) &&
       src.rel === headAtom.rel &&
       src.args.length === headAtom.args.length &&
       headAtom.args.some((ha, i) => !valEq(src.args[i] as Val, ha)) &&
-      headAtom.args.every((ha, i) => {
-        const sa = src.args[i] as Val;
-        return (
-          valEq(sa, ha) || localCong.areEqual(valToTerm(sa), valToTerm(ha))
-        );
-      })
+      headAtom.args.every(
+        (ha, i) =>
+          valEq(src.args[i] as Val, ha) ||
+          localCong.areEqual(valToTerm(src.args[i] as Val), valToTerm(ha))
+      )
     ) {
       return true;
     }
   }
-  const cols = schemas.get(headAtom.rel);
-  if (cols !== undefined) {
-    const fit = checkRowFitsCong(
-      headAtom.args,
-      cols,
-      localCong,
-      localEgdVals,
-      valToTerm
-    );
-    if (fit === "fail" || fit === "defer") {
-      return false;
-    }
+  if (!fitsSchema) {
+    return false;
   }
   for (let rIdx = 0; rIdx < rules.length; rIdx++) {
     const r = rules[rIdx] as DatalogRule;
@@ -517,23 +527,15 @@ const verifyGroundRuleAgainstDb = (
           }
         }
       }
-      if (!headOk) {
-        continue;
-      }
-      for (let j = 0; j < r.head.args.length; j++) {
-        const expected = resolveArg(
-          r.head.args[j] as (typeof r.head.args)[number],
-          headEnv
-        );
-        if (
-          expected === undefined ||
-          !valEq(expected, headAtom.args[j] as Val)
-        ) {
-          headOk = false;
-          break;
-        }
-      }
-      if (headOk) {
+      if (
+        headOk &&
+        r.head.args.every((arg, j) => {
+          const expected = resolveArg(arg, headEnv);
+          return (
+            expected !== undefined && valEq(expected, headAtom.args[j] as Val)
+          );
+        })
+      ) {
         return true;
       }
     }

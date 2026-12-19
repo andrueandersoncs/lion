@@ -1235,6 +1235,130 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           stratRes.value.fields.find(([fk]) => fk === "status")?.[1]
         ).toEqual({ tag: "str", value: "proved" });
       }
+
+      // Round-11 Blocker 1A: pure stratified negation excluding untyped bad rows MUST NOT spuriously fail in hi0!
+      const stratFilter = createKernel();
+      const stratFilterRes = stratFilter.eval([
+        "begin",
+        ["rel", "out", ["quote", ["int"]]],
+        ["fact", "bad_id", 1],
+        ["fact", "raw", 1, ["quote", "bad-string"]],
+        ["fact", "raw", 2, n + 42],
+        ["rule", "mkBad", ["is_bad", "?id"], ["bad_id", "?id"]],
+        [
+          "rule",
+          "copy",
+          ["out", "?v"],
+          ["raw", "?id", "?v"],
+          ["not", ["is_bad", "?id"]],
+        ],
+        ["query", ["out", "?x"]],
+      ]);
+      expect(stratFilterRes.tag).toBe("ok");
+      if (stratFilterRes.tag === "ok" && stratFilterRes.value.tag === "arr") {
+        expect(stratFilterRes.value.items).toEqual([
+          {
+            fields: [["?x", vRat(rat(BigInt(n + 42)))]],
+            tag: "obj",
+          },
+        ]);
+      }
+      // Whereas if the bad row is NOT excluded in the converged WFS model, it MUST still fail schema check!
+      const stratBad = createKernel().eval([
+        "begin",
+        ["rel", "out", ["quote", ["int"]]],
+        ["fact", "raw", 1, ["quote", "bad-string"]],
+        ["rule", "mkBad", ["is_bad", "?id"], ["bad_id", "?id"]],
+        [
+          "rule",
+          "copy",
+          ["out", "?v"],
+          ["raw", "?id", "?v"],
+          ["not", ["is_bad", "?id"]],
+        ],
+        ["query", ["out", "?x"]],
+      ]);
+      expect(stratBad.tag).toBe("err");
+      if (stratBad.tag === "err") {
+        expect(stratBad.error).toContain("does not fit schema");
+      }
+
+      // Round-11 Blocker 1B: stratified negation + dead hi0 wrong-type EGD + live eqIntLo1 MUST converge and prove WFS!
+      const stratDeadEgd = createKernel();
+      const stratDeadRes = stratDeadEgd.eval([
+        "begin",
+        ["rel", "out", ["quote", ["int"]]],
+        ["fact", "seed", n],
+        ["rule", "mkQ", ["q", n], ["seed", n]],
+        ["rule", "mkP", ["p", n], ["not", ["q", n]]],
+        ["rule", "mkBox", ["exists", ["?s"], ["box", "?s"]], ["seed", "?k"]],
+        [
+          "rule",
+          "eqStrHi0",
+          ["=", "?s", ["quote", "BAD"]],
+          ["box", "?s"],
+          ["p", n],
+        ],
+        [
+          "rule",
+          "eqIntLo1",
+          ["=", "?s", n + 42],
+          ["box", "?s"],
+          ["not", ["p", n]],
+        ],
+        ["rule", "mkOut", ["out", "?s"], ["box", "?s"]],
+        ["prove", ["quote", { args: [n + 42], kind: "wfs", rel: "out" }]],
+      ]);
+      expect(stratDeadRes.tag).toBe("ok");
+      if (stratDeadRes.tag === "ok" && stratDeadRes.value.tag === "obj") {
+        expect(
+          stratDeadRes.value.fields.find(([fk]) => fk === "status")?.[1]
+        ).toEqual({ tag: "str", value: "proved" });
+      }
+
+      // Round-11 Blocker 2: negated schema `["not", "int"]` + Skolem equated to int MUST be rejected
+      // (both rule-derived AND base-fact variants), and hole-equated EGD (F2b) MUST NOT leak holes into typed `int`!
+      const negSchemaRule = createKernel().eval([
+        "begin",
+        ["rel", "out", ["quote", [["not", "int"]]]],
+        ["fact", "seed", n],
+        ["rule", "mkOut", ["exists", ["?s"], ["out", "?s"]], ["seed", "?k"]],
+        ["rule", "eqSk", ["=", "?s", n + 42], ["out", "?s"]],
+        ["query", ["out", "?x"]],
+      ]);
+      expect(negSchemaRule.tag).toBe("err");
+      if (negSchemaRule.tag === "err") {
+        expect(negSchemaRule.error).toContain("does not fit schema");
+      }
+      const negSchemaBase = createKernel().eval([
+        "begin",
+        ["rel", "out", ["quote", [["not", "int"]]]],
+        ["fact", "out", ["quote", { $unknown: 7 }]],
+        ["rule", "eqSk", ["=", "?s", n + 42], ["out", "?s"]],
+        ["query", ["out", "?x"]],
+      ]);
+      expect(negSchemaBase.tag).toBe("err");
+      if (negSchemaBase.tag === "err") {
+        expect(negSchemaBase.error).toContain("does not fit schema");
+      }
+      const holeEgdK = createKernel();
+      expect(
+        holeEgdK.eval([
+          "begin",
+          ["rel", "out", ["quote", ["int"]]],
+          ["fact", "out", n + 42],
+          ["fact", "box", ["hole", "h"]],
+          ["rule", "eqH", ["=", "?x", n + 42], ["box", "?x"]],
+        ]).tag
+      ).toBe("ok");
+      const holeEgdSnap = holeEgdK.state.db.evaluateWFS();
+      expect(
+        holeEgdK.state.db.truthOf(
+          "out",
+          [{ label: "h", tag: "hole" }],
+          holeEgdSnap
+        )
+      ).toEqual(BEL_F);
     },
     { arbitrary: { runs: 20 } }
   );

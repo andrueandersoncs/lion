@@ -367,7 +367,7 @@ export class DatalogEngine {
               const e = err(
                 `Rule "${rule.id}" derived row that does not fit schema for relation "${rule.head.rel}"`
               );
-              if (fit === "defer" && hasEgdRules) {
+              if (!hasNoNegation || (fit === "defer" && hasEgdRules)) {
                 deferredSchemaErr ??= e;
                 hadDeferred = true;
                 continue;
@@ -411,20 +411,27 @@ export class DatalogEngine {
         }
       }
 
-      if (
-        materializeCongruenceBridges(
-          cong,
-          derived,
-          atomsByKey,
-          groundedByKey,
-          proofs,
-          egdPos,
-          egdNeg,
-          egdVals,
-          this.valToTerm
-        )
-      ) {
+      const bridge = materializeCongruenceBridges(
+        cong,
+        derived,
+        atomsByKey,
+        groundedByKey,
+        proofs,
+        egdPos,
+        egdNeg,
+        egdVals,
+        this.valToTerm,
+        this.schemas
+      );
+      if (bridge.changed) {
         changed = true;
+      }
+      if (bridge.schemaErr !== undefined) {
+        if (hasNoNegation) {
+          return mkStep(false, err(bridge.schemaErr));
+        }
+        deferredSchemaErr ??= err(bridge.schemaErr);
+        hadDeferred = true;
       }
       syncIndexDelta(
         derived,
