@@ -2000,7 +2000,8 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         expect(sForeignPeer.steering.error).toContain("does not fit schema");
       }
 
-      // Round-16 Blocker 2A: >8-hop Skolem chain to a hole MUST fail closed under `strictPeers = true`!
+      // Round-16 Blocker 2A & Round-17 Blocker 5B: >8-hop Skolem chain to a hole MUST fail closed via
+      // `findPeerSchemaViolation` (`"under EGD equivalence"`), NOT via `$egd_cong` hole propagation in `mkOut`!
       const deepChainK = createKernel();
       const deepRules: JsonExpr[] = [
         "begin",
@@ -2023,19 +2024,40 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ["=", "?a", "?w"],
           [`b${i}`, "?a"],
           [`b${i + 1}`, "?b"],
-          ["when", ["not", ["fits?", "?a", ["quote", "int"]]]],
+          [
+            "when",
+            ["not", ["fits?", "?a", ["quote", ["or", "int", ["arr", "any"]]]]],
+          ],
+          ["when", ["fits?", "?b", ["quote", "any"]]],
+          [
+            "when",
+            ["not", ["fits?", "?b", ["quote", ["or", "int", ["arr", "any"]]]]],
+          ],
           ["bind", "?w", ["list", "?b"]],
         ]);
       }
       deepRules.push(
         ["rule", "eqH", ["=", "?s", "?h"], ["b9", "?s"], ["hbox", "?h"]],
         ["rule", "eqTop", ["=", "?s", n + 99], ["b0", "?s"]],
-        ["rule", "mkOut", ["out", "?s"], ["b0", "?s"]]
+        [
+          "rule",
+          "mkOut",
+          ["out", "?s"],
+          ["b0", "?s"],
+          ["when", ["fits?", "?s", ["quote", "any"]]],
+          [
+            "when",
+            ["not", ["fits?", "?s", ["quote", ["or", "int", ["arr", "any"]]]]],
+          ],
+        ]
       );
       expect(deepChainK.eval(deepRules).tag).toBe("ok");
       const sDeep = deepChainK.state.db.evaluateWFS();
       expect(sDeep.converged).toBe(false);
       expect(sDeep.steering?.tag).toBe("err");
+      if (sDeep.steering?.tag === "err") {
+        expect(sDeep.steering.error).toContain("under EGD equivalence");
+      }
 
       // Round-16 Blocker 2B: cyclic Skolem peer `?s = [?s]` + `?s = n + 42` MUST fail closed!
       const cycK = createKernel();
@@ -2201,6 +2223,218 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       expect(
         loConflictK.state.db.truthOf("out", [vRat(rat(1n))], sLoConf)
       ).toEqual(BEL_C);
+
+      // Round-17 Blocker 1: undecided `hiStep` rigid conflict MUST NOT mask `findPeerSchemaViolation`
+      // (nested equated hole or nested schema violation)!
+      const hiMaskHole = createKernel();
+      expect(
+        hiMaskHole.eval([
+          "begin",
+          ["rel", "out", ["quote", [["arr", "any"]]]],
+          ["fact", "seed", 0],
+          ["fact", "hbox", ["hole", "h"]],
+          ["rule", "ru", ["u"], ["not", ["u"]]],
+          ["rule", "c1", ["=", 1, 2], ["seed", 0], ["not", ["u"]]],
+          ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", 0]],
+          [
+            "rule",
+            "eqHole",
+            ["=", "?s", "?h"],
+            ["sbox", "?s"],
+            ["hbox", "?h"],
+            ["not", ["u"]],
+          ],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?a"],
+            ["sbox", "?s"],
+            ["when", ["fits?", "?s", ["quote", "any"]]],
+            ["bind", "?a", ["list", "?s"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sHiMaskHole = hiMaskHole.state.db.evaluateWFS();
+      expect(sHiMaskHole.converged).toBe(false);
+      expect(sHiMaskHole.steering?.tag).toBe("err");
+      if (sHiMaskHole.steering?.tag === "err") {
+        expect(sHiMaskHole.steering.error).toContain("under EGD equivalence");
+      }
+
+      // Round-17 Blocker 2: compound `[?s]`/`{x:?s}`/`Wrap(?s)` equated to incompatible rigid `int`
+      // MUST NOT pass `"int"` or `["not", ["arr", "any"]]`!
+      for (const [schemaExpr, bindExpr] of [
+        ["int", ["list", "?s"]],
+        [
+          ["not", ["arr", "any"]],
+          ["list", "?s"],
+        ],
+        ["int", { x: "?s" }],
+        ["int", ["adt", "Wrap", "?s"]],
+      ] as const) {
+        const compTag = createKernel();
+        expect(
+          compTag.eval([
+            "begin",
+            ["rel", "out", ["quote", [schemaExpr]]],
+            ["fact", "seed", 0],
+            ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", 0]],
+            [
+              "rule",
+              "eqComp",
+              ["=", "?a", n + 42],
+              ["sbox", "?s"],
+              ["bind", "?a", bindExpr],
+            ],
+            [
+              "rule",
+              "mkOut",
+              ["out", "?a"],
+              ["sbox", "?s"],
+              ["bind", "?a", bindExpr],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sCompTag = compTag.state.db.evaluateWFS();
+        expect(sCompTag.converged).toBe(false);
+        expect(sCompTag.steering?.tag).toBe("err");
+      }
+
+      // Round-17 Blocker 3: foreign unbranded `{"$unknown": 99}` inside a compound alongside a DB Skolem
+      // (`[?u, ?s]`, `{u: ?u, s: ?s}`, `Pair(?u, ?s)`) MUST NOT pass `["arr"|"obj"|"adt", "int"]` via EGD!
+      for (const [schemaExpr, bindExpr] of [
+        [
+          ["arr", "int"],
+          ["list", "?u", "?s"],
+        ],
+        [["obj", { s: "int", u: "int" }], { s: "?s", u: "?u" }],
+        [
+          ["adt", "Pair", "int", "int"],
+          ["adt", "Pair", "?u", "?s"],
+        ],
+      ] as const) {
+        const mixForeign = createKernel();
+        expect(
+          mixForeign.eval([
+            "begin",
+            ["rel", "out", ["quote", [schemaExpr]]],
+            ["fact", "seed", 0],
+            ["fact", "ubox", ["quote", { $unknown: 99 }]],
+            ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", 0]],
+            ["rule", "eqS", ["=", "?s", n + 1], ["sbox", "?s"]],
+            ["rule", "eqU", ["=", "?u", n + 2], ["ubox", "?u"]],
+            [
+              "rule",
+              "mkOut",
+              ["out", "?a"],
+              ["ubox", "?u"],
+              ["sbox", "?s"],
+              ["when", ["not", ["fits?", "?s", ["quote", "int"]]]],
+              ["when", ["not", ["fits?", "?u", ["quote", "int"]]]],
+              ["bind", "?a", bindExpr],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sMixForeign = mixForeign.state.db.evaluateWFS();
+        expect(sMixForeign.converged).toBe(false);
+        expect(sMixForeign.steering?.tag).toBe("err");
+      }
+
+      // Round-17 Blocker 4: 17 dead EGD peers on `?s` in `out([?s, ?s])` under `["arr", "int"]` MUST NOT
+      // hit a cartesian cap and break `T_P` antitonicity (`lo ⊆ hi` and `prove wfs blocked()` succeeds)!
+      const fanoutK = createKernel();
+      const fanoutRules: JsonExpr[] = [
+        "begin",
+        ["rel", "out", ["quote", [["arr", "int"]]]],
+        ["fact", "seed", 0],
+        ["rule", "mkBlocked", ["blocked"], ["seed", 0]],
+        ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", 0]],
+        ["rule", "eqInt", ["=", "?s", n + 42], ["sbox", "?s"]],
+      ];
+      for (let i = 0; i < 17; i++) {
+        fanoutRules.push(
+          [
+            "rule",
+            `mkT${i}`,
+            ["exists", ["?t"], [`tbox${i}`, "?t"]],
+            ["seed", 0],
+          ],
+          [
+            "rule",
+            `eqT${i}`,
+            ["=", "?s", "?w"],
+            ["sbox", "?s"],
+            [`tbox${i}`, "?t"],
+            ["not", ["blocked"]],
+            [
+              "when",
+              [
+                "not",
+                ["fits?", "?s", ["quote", ["or", "int", ["arr", "any"]]]],
+              ],
+            ],
+            ["bind", "?w", ["list", "?t"]],
+          ]
+        );
+      }
+      fanoutRules.push(
+        [
+          "rule",
+          "mkOut",
+          ["out", "?a"],
+          ["sbox", "?s"],
+          ["bind", "?a", ["list", "?s", "?s"]],
+        ],
+        [
+          "rule",
+          "mkContra",
+          ["contra", 1],
+          ["sbox", "?s"],
+          ["bind", "?a", ["list", "?s", "?s"]],
+          ["not", ["out", "?a"]],
+        ]
+      );
+      expect(fanoutK.eval(fanoutRules).tag).toBe("ok");
+      const sFanout = fanoutK.state.db.evaluateWFS();
+      expect(sFanout.converged).toBe(true);
+      expect(
+        fanoutK.state.db.truthOf("contra", [vRat(rat(1n))], sFanout)
+      ).toEqual(BEL_F);
+      const fanoutProve = fanoutK.eval([
+        "prove",
+        ["quote", { args: [], kind: "wfs", rel: "blocked" }],
+      ]);
+      expect(fanoutProve.tag).toBe("ok");
+      if (fanoutProve.tag === "ok" && fanoutProve.value.tag === "obj") {
+        expect(
+          fanoutProve.value.fields.find(([fk]) => fk === "status")?.[1]
+        ).toEqual({ tag: "str", value: "proved" });
+      }
+
+      // Round-17 Blocker 5A: positive DB with unconditional rigid conflict `1 = "evil"` + typed rule
+      // MUST yield `BEL_C` consistently BOTH with AND without unrelated negation!
+      for (const extraRule of [
+        [],
+        [["rule", "unrelated", ["z"], ["not", ["never_exists"]]]],
+      ] as const) {
+        const posConfK = createKernel();
+        expect(
+          posConfK.eval([
+            "begin",
+            ["rel", "out", ["quote", ["int"]]],
+            ["fact", "box", 1],
+            ["rule", "c", ["=", 1, ["quote", "evil"]], ["box", 1]],
+            ["rule", "mk", ["out", "?x"], ["box", "?x"]],
+            ...extraRule,
+          ]).tag
+        ).toBe("ok");
+        const sPosConf = posConfK.state.db.evaluateWFS();
+        expect(sPosConf.converged).toBe(true);
+        expect(sPosConf.inconsistent).toBe(true);
+        expect(
+          posConfK.state.db.truthOf("out", [vRat(rat(1n))], sPosConf)
+        ).toEqual(BEL_C);
+      }
     },
     { arbitrary: { runs: 20 } }
   );

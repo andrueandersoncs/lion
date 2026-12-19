@@ -27,12 +27,11 @@ import {
   type WfsRoundSnapshot,
   type WfsSnapshot,
 } from "./datalog-ir.ts";
+import { checkRowFitsCong, findPeerSchemaViolation } from "./datalog-schema.ts";
 import { err, type Outcome, ok } from "./effect.ts";
 import {
   CongruenceEngine,
-  checkRowFitsCong,
   type FTerm,
-  findPeerSchemaViolation,
   ftConst,
   ftermKey,
 } from "./euf-chase.ts";
@@ -363,24 +362,25 @@ export class DatalogEngine {
               egdVals,
               this.valToTerm
             );
+            if (fit === "overflow") {
+              return mkStep(false);
+            }
             if (fit === "fail" || fit === "defer") {
               const e = err(
                 `Rule "${rule.id}" derived row that does not fit schema for relation "${rule.head.rel}"`
               );
-              if (!hasNoNegation || (fit === "defer" && hasEgdRules)) {
-                deferredSchemaErr ??= e;
-                hadDeferred = true;
-                continue;
+              if (hasNoNegation && !hasEgdRules) {
+                return mkStep(false, e);
               }
-              return mkStep(false, e);
+              deferredSchemaErr ??= e;
+              hadDeferred = true;
+              continue;
             }
             usedCongSchema = fit === "cong";
           }
           const hk = atomKey(rule.head.rel, headArgs);
-          let atom = atomsByKey.get(hk);
-          if (atom === undefined) {
-            atom = { rel: rule.head.rel, args: headArgs };
-            atomsByKey.set(hk, atom);
+          if (!atomsByKey.has(hk)) {
+            atomsByKey.set(hk, { rel: rule.head.rel, args: headArgs });
           }
           const needsEgd = usedCongSkolem || usedCongSchema;
           const posBody = needsEgd
@@ -423,6 +423,9 @@ export class DatalogEngine {
         this.valToTerm,
         this.schemas
       );
+      if (bridge.overflow) {
+        return mkStep(false);
+      }
       if (bridge.changed) {
         changed = true;
       }
@@ -474,8 +477,7 @@ export class DatalogEngine {
     }
     const atomsByKey = new Map(activeAtoms);
     const groundedByKey = new Map<string, GroundRuleInstance>();
-    let lo = new Set<string>();
-    let hi = new Set<string>();
+    let [lo, hi] = [new Set<string>(), new Set<string>()];
     let lastCong = new CongruenceEngine();
     let lastProofs = new Map<string, WfsProofRecord>();
     const rounds: WfsRoundSnapshot[] = [];
@@ -500,11 +502,9 @@ export class DatalogEngine {
         steering = loStep.steering;
         break;
       }
-      for (const m of [loAtoms, hiAtoms]) {
-        for (const [k, a] of m) {
-          if (!atomsByKey.has(k)) {
-            atomsByKey.set(k, a);
-          }
+      for (const [k, a] of [...loAtoms, ...hiAtoms]) {
+        if (!atomsByKey.has(k)) {
+          atomsByKey.set(k, a);
         }
       }
       const nextLo = loStep.derived;

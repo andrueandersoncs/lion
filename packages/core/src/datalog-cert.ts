@@ -17,12 +17,8 @@ import {
   type WfsSnapshot,
   type WhyExplanation,
 } from "./datalog-ir.ts";
-import {
-  CongruenceEngine,
-  checkRowFitsCong,
-  type FTerm,
-  ftermKey,
-} from "./euf-chase.ts";
+import { checkRowFitsCong } from "./datalog-schema.ts";
+import { CongruenceEngine, type FTerm, ftermKey } from "./euf-chase.ts";
 import {
   BEL_C,
   BEL_F,
@@ -53,12 +49,14 @@ export const materializeCongruenceBridges = (
   egdVals: readonly Val[],
   valToTerm: (v: Val) => FTerm,
   schemas?: ReadonlyMap<string, readonly Schema[]>
-): { readonly changed: boolean; readonly schemaErr?: string } => {
+): {
+  readonly changed: boolean;
+  readonly overflow?: boolean;
+  readonly schemaErr?: string;
+} => {
   if (cong.eqs.length === 0) {
     return { changed: false };
   }
-  // Collect active domain values (both active `derived` atom args AND values directly equated by EGDs).
-  // Two-pass register-then-bucket ensures every value maps to its post-congruence representative.
   const activeVals = new Map<string, Val>();
   const trackVal = (v: Val): void => {
     const vk = valKey(v);
@@ -111,6 +109,9 @@ export const materializeCongruenceBridges = (
             valToTerm,
             false
           );
+          if (fit === "overflow") {
+            return { changed: false, overflow: true };
+          }
           if (fit !== "ok" && fit !== "cong") {
             schemaErr ??= `Rule "$egd_cong" derived row that does not fit schema for relation "${a.rel}"`;
             continue;
