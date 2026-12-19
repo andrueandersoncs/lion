@@ -39,38 +39,21 @@ export const ftApp = (fn: string, args: readonly FTerm[]): FTerm => ({
   args,
 });
 
-export const ftermKey = (t: FTerm): string => {
-  switch (t.tag) {
-    case "const":
-      return `c(${valKey(t.value)})`;
-    case "skolem":
-      return `sk(${JSON.stringify(t.ruleId)},[${t.args.map(ftermKey).join(",")}])`;
-    case "app":
-      return `f(${JSON.stringify(t.fn)},[${t.args.map(ftermKey).join(",")}])`;
-    default: {
-      const _exhaustive: never = t;
-      return _exhaustive;
-    }
-  }
-};
+export const ftermKey = (t: FTerm): string =>
+  t.tag === "const"
+    ? `c(${valKey(t.value)})`
+    : t.tag === "skolem"
+      ? `sk(${JSON.stringify(t.ruleId)},[${t.args.map(ftermKey).join(",")}])`
+      : `f(${JSON.stringify(t.fn)},[${t.args.map(ftermKey).join(",")}])`;
 
 export const ftermEq = (a: FTerm, b: FTerm): boolean =>
   ftermKey(a) === ftermKey(b);
 
-export const skolemDepth = (t: FTerm): number => {
-  switch (t.tag) {
-    case "const":
-      return 0;
-    case "skolem":
-      return 1 + t.args.reduce((m, a) => Math.max(m, skolemDepth(a)), 0);
-    case "app":
-      return t.args.reduce((m, a) => Math.max(m, skolemDepth(a)), 0);
-    default: {
-      const _exhaustive: never = t;
-      return _exhaustive;
-    }
-  }
-};
+export const skolemDepth = (t: FTerm): number =>
+  t.tag === "const"
+    ? 0
+    : (t.tag === "skolem" ? 1 : 0) +
+      t.args.reduce((m, a) => Math.max(m, skolemDepth(a)), 0);
 
 /* ── 2. Inspectable De Bruijn Congruence Certificates (`CongCert`) ─────── */
 
@@ -212,15 +195,14 @@ export class CongruenceEngine {
 
   find(k: string): string {
     let cur = k;
-    while (true) {
-      const p = this.parent.get(cur);
-      if (p === undefined || p === cur) {
-        break;
-      }
+    for (
+      let p = this.parent.get(cur);
+      p !== undefined && p !== cur;
+      p = this.parent.get(cur)
+    ) {
       cur = p;
     }
-    let node = k;
-    while (node !== cur) {
+    for (let node = k; node !== cur; ) {
       const p = this.parent.get(node) as string;
       this.parent.set(node, cur);
       node = p;
@@ -329,28 +311,23 @@ export class CongruenceEngine {
         }
       }
     }
-    if (!visited.has(kb)) {
-      return undefined;
-    }
     let acc: CongCert | undefined;
-    let node = kb;
-    while (node !== ka) {
+    for (let node = kb; visited.has(kb) && node !== ka; ) {
       const step = prev.get(node);
       if (step === undefined) {
         return undefined;
       }
-      acc =
-        acc === undefined
-          ? step.cert
-          : {
-              tag: "trans",
-              mid: this.terms.get(node) as FTerm,
-              left: step.cert,
-              right: acc,
-            };
+      acc = acc
+        ? {
+            tag: "trans",
+            mid: this.terms.get(node) as FTerm,
+            left: step.cert,
+            right: acc,
+          }
+        : step.cert;
       node = step.from;
     }
-    return acc ?? { tag: "refl" };
+    return visited.has(kb) ? (acc ?? { tag: "refl" }) : undefined;
   }
 
   /** Detect any hard rigid-constant merge contradiction with a verified `CongCert`. */
@@ -361,13 +338,13 @@ export class CongruenceEngine {
         continue;
       }
       const rep = this.find(k);
-      const existing = byRep.get(rep);
-      if (existing === undefined) {
+      const prev = byRep.get(rep);
+      if (prev === undefined) {
         byRep.set(rep, t.value);
-      } else if (!valEq(existing, t.value)) {
-        const cert = this.explain(ftConst(existing), ftConst(t.value));
+      } else if (!valEq(prev, t.value)) {
+        const cert = this.explain(ftConst(prev), ftConst(t.value));
         if (cert !== undefined) {
-          return { c1: existing, c2: t.value, cert };
+          return { c1: prev, c2: t.value, cert };
         }
       }
     }
@@ -429,8 +406,6 @@ const hasSkolemVal = (v: Val, valToTerm: (x: Val) => FTerm): boolean =>
   (v.tag === "obj" && v.fields.some(([, x]) => hasSkolemVal(x, valToTerm))) ||
   (v.tag === "adt" && v.args.some((x) => hasSkolemVal(x, valToTerm)));
 
-const MAX_CONG_COMBOS = 256;
-
 const expandCongVals = (
   root: Val,
   cong: CongruenceEngine,
@@ -438,48 +413,11 @@ const expandCongVals = (
   valToTerm: (x: Val) => FTerm,
   strictPeers: boolean
 ): Val[] | undefined => {
-  const go = (
+  const expandKids = (
     v: Val,
     depth: number,
     seen: ReadonlySet<string>
   ): Val[] | undefined => {
-    if (isSkolemVal(v, valToTerm)) {
-      const vk = valKey(v);
-      if (depth <= 0 || seen.has(vk)) {
-        return [v];
-      }
-      const nextSeen = new Set(seen).add(vk);
-      const st = valToTerm(v);
-      const peers = new Map<string, Val>();
-      for (const ev of egdVals) {
-        if (!isSkolemVal(ev, valToTerm) && cong.areEqual(st, valToTerm(ev))) {
-          peers.set(valKey(ev), ev);
-        }
-      }
-      if (peers.size === 0) {
-        return [v];
-      }
-      const out = new Map<string, Val>(strictPeers ? [] : [[vk, v]]);
-      for (const peer of peers.values()) {
-        if (containsHole(peer)) {
-          if (strictPeers) {
-            return undefined;
-          }
-          continue;
-        }
-        const sub = go(peer, depth - 1, nextSeen);
-        if (sub === undefined) {
-          return undefined;
-        }
-        for (const sv of sub) {
-          out.set(valKey(sv), sv);
-        }
-      }
-      return out.size > 0 ? [...out.values()] : [v];
-    }
-    if (!hasSkolemVal(v, valToTerm)) {
-      return strictPeers && containsHole(v) ? undefined : [v];
-    }
     const mapKids = (
       xs: readonly Val[],
       build: (items: readonly Val[]) => Val
@@ -487,33 +425,93 @@ const expandCongVals = (
       let acc: Val[][] = [[]];
       for (const x of xs) {
         const opts = go(x, depth, seen);
-        if (opts === undefined || acc.length * opts.length > MAX_CONG_COMBOS) {
+        if (opts === undefined || acc.length * opts.length > 256) {
           return undefined;
         }
         acc = acc.flatMap((p) => opts.map((o) => [...p, o]));
       }
       return acc.map(build);
     };
-    if (v.tag === "arr") {
-      return mapKids(v.items, (items) => ({ tag: "arr", items }));
+    return v.tag === "arr"
+      ? mapKids(v.items, (items) => ({ tag: "arr", items }))
+      : v.tag === "obj"
+        ? mapKids(
+            v.fields.map(([, fv]) => fv),
+            (vals) => ({
+              tag: "obj",
+              fields: v.fields.map(([k], i) => [k, vals[i] as Val] as const),
+            })
+          )
+        : v.tag === "adt"
+          ? mapKids(v.args, (args) => ({ tag: "adt", ctor: v.ctor, args }))
+          : [v];
+  };
+  const go = (
+    v: Val,
+    depth: number,
+    seen: ReadonlySet<string>
+  ): Val[] | undefined => {
+    if (isRigidConstant(v)) {
+      return [v];
     }
-    if (v.tag === "obj") {
-      return mapKids(
-        v.fields.map(([, fv]) => fv),
-        (vals) => ({
-          tag: "obj",
-          fields: v.fields.map(([k], i) => [k, vals[i] as Val] as const),
-        })
+    if (containsHole(v)) {
+      return strictPeers ? undefined : [];
+    }
+    const vk = valKey(v);
+    if (depth <= 0 || seen.has(vk)) {
+      return strictPeers ? undefined : [v];
+    }
+    const nextSeen = new Set(seen).add(vk);
+    const vt = valToTerm(v);
+    const out = new Map<string, Val>(strictPeers ? [] : [[vk, v]]);
+    const seenPeers = new Set<string>([vk]);
+    const add = (xs: readonly Val[]): void => {
+      for (const x of xs) {
+        out.set(valKey(x), x);
+      }
+    };
+    for (const peer of egdVals) {
+      const pk = valKey(peer);
+      if (seenPeers.has(pk) || !cong.areEqual(vt, valToTerm(peer))) {
+        continue;
+      }
+      seenPeers.add(pk);
+      if (containsHole(peer)) {
+        if (strictPeers) {
+          return undefined;
+        }
+        continue;
+      }
+      if (
+        isRigidConstant(peer) ||
+        (peer.tag === "unknown" && !isSkolemVal(peer, valToTerm))
+      ) {
+        out.set(pk, peer);
+      } else if (peer.tag !== "unknown") {
+        const sub = expandKids(peer, depth - 1, nextSeen);
+        if (sub === undefined) {
+          return undefined;
+        }
+        add(sub);
+      }
+    }
+    if (v.tag === "arr" || v.tag === "obj" || v.tag === "adt") {
+      const kids = expandKids(v, depth, nextSeen);
+      if (kids === undefined) {
+        return undefined;
+      }
+      add(
+        strictPeers && out.size > 0
+          ? kids.filter((k) => valKey(k) !== vk)
+          : kids
       );
     }
-    return v.tag === "adt"
-      ? mapKids(v.args, (args) => ({ tag: "adt", ctor: v.ctor, args }))
-      : [v];
+    return out.size > 0 ? [...out.values()] : [v];
   };
   return go(root, 8, new Set());
 };
 
-/** Congruence-aware schema check over branded DB Skolems (top-level and nested in `arr`/`obj`/`adt`). */
+/** Congruence-aware schema check over non-rigid values (branded Skolems, compounds, and EGD peers). */
 export const checkRowFitsCong = (
   args: readonly Val[],
   cols: readonly Schema[],
@@ -530,17 +528,21 @@ export const checkRowFitsCong = (
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i] as Val;
     const col = cols[i] as Schema;
-    if (!hasSkolemVal(arg, valToTerm)) {
-      if (!fits(arg, col)) {
-        return "fail";
-      }
+    const canExpand = strictPeers
+      ? !isRigidConstant(arg)
+      : hasSkolemVal(arg, valToTerm);
+    if (containsHole(arg) || !(canExpand || fits(arg, col))) {
+      return "fail";
+    }
+    if (!canExpand) {
       continue;
     }
     const baseFits = fits(arg, col);
     if (cong.eqs.length === 0) {
-      if (!baseFits) {
-        needsDefer = true;
+      if (!baseFits && strictPeers) {
+        return "fail";
       }
+      needsDefer ||= !baseFits;
       continue;
     }
     if (!strictPeers && baseFits) {
@@ -551,9 +553,7 @@ export const checkRowFitsCong = (
       if (cands === undefined || !cands.every((c) => fits(c, col))) {
         return "fail";
       }
-      if (!baseFits) {
-        usedCong = true;
-      }
+      usedCong ||= !baseFits;
     } else if (cands?.some((c) => fits(c, col))) {
       usedCong = true;
     } else {

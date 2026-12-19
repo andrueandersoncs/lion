@@ -57,7 +57,6 @@ export const materializeCongruenceBridges = (
   if (cong.eqs.length === 0) {
     return { changed: false };
   }
-  const hasConflict = cong.findRigidConflict() !== undefined;
   // Collect active domain values (both active `derived` atom args AND values directly equated by EGDs).
   // Two-pass register-then-bucket ensures every value maps to its post-congruence representative.
   const activeVals = new Map<string, Val>();
@@ -103,7 +102,7 @@ export const materializeCongruenceBridges = (
         }
         const nextArgs = [...a.args];
         nextArgs[i] = altVal;
-        if (cols !== undefined && !hasConflict) {
+        if (cols !== undefined) {
           const fit = checkRowFitsCong(
             nextArgs,
             cols,
@@ -433,7 +432,6 @@ const verifyGroundRuleAgainstDb = (
       break;
     }
   }
-  const hasConflict = localCong.findRigidConflict() !== undefined;
   const cols = schemas.get(headAtom.rel);
   const fit =
     cols === undefined
@@ -449,7 +447,7 @@ const verifyGroundRuleAgainstDb = (
   const fitsSchema = fit === "ok" || fit === "cong";
   if (
     gr.ruleId === "$egd_cong" &&
-    (fitsSchema || hasConflict) &&
+    fitsSchema &&
     posAtoms.some(
       (src) =>
         src.rel === headAtom.rel &&

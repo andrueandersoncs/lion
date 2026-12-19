@@ -3,7 +3,7 @@ import { Arbitrary, Schema } from "effect";
 import { atomKey, DatalogEngine } from "../datalog.ts";
 import { verifyWfsWorld } from "../datalog-cert.ts";
 import { ftApp } from "../euf-chase.ts";
-import { BEL_F, createKernel } from "../index.ts";
+import { BEL_C, BEL_F, createKernel, type JsonExpr } from "../index.ts";
 import {
   type Clause,
   type CNF,
@@ -1833,22 +1833,22 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         ).toBe(false);
       }
 
-      // Round-15 Blocker 2: nested Skolems inside `arr`/`obj`/`adt` (and multi-hop Skolem peers)
-      // MUST enforce schema peer violations and reject equated holes, while valid compound Skolems prove cleanly!
+      // Round-15 Blocker 2 & Round-16 Blocker 1: nested Skolems inside `arr`/`obj`/`adt` (with canonical
+      // schemas and positive controls without `eqS`!) MUST enforce schema peer violations via `findPeerSchemaViolation`!
       for (const [schemaExpr, bindExpr] of [
         [
           ["arr", ["not", "int"]],
           ["list", "?s"],
         ],
-        [["obj", [["x", ["not", "int"]]]], { x: "?s" }],
+        [["obj", { x: ["not", "int"] }], { x: "?s" }],
         [
-          ["adt", "Wrap", [["not", "int"]]],
+          ["adt", "Wrap", ["not", "int"]],
           ["adt", "Wrap", "?s"],
         ],
       ] as const) {
-        const compBad = createKernel();
+        const compCtrl = createKernel();
         expect(
-          compBad.eval([
+          compCtrl.eval([
             "begin",
             ["rel", "out", ["quote", [schemaExpr]]],
             ["fact", "seed", 1],
@@ -1858,7 +1858,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               ["exists", ["?s"], ["sbox", "?s"]],
               ["seed", "?x"],
             ],
-            ["rule", "eqS", ["=", "?s", n + 42], ["sbox", "?s"]],
             [
               "rule",
               "mkOut",
@@ -1869,11 +1868,18 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ],
           ]).tag
         ).toBe("ok");
-        const sComp = compBad.state.db.evaluateWFS();
+        const sCtrl = compCtrl.state.db.evaluateWFS();
+        expect(sCtrl.converged).toBe(true);
+        expect(sCtrl.steering).toBeUndefined();
+        expect(
+          compCtrl.eval(["rule", "eqS", ["=", "?s", n + 42], ["sbox", "?s"]])
+            .tag
+        ).toBe("ok");
+        const sComp = compCtrl.state.db.evaluateWFS();
         expect(sComp.converged).toBe(false);
         expect(sComp.steering?.tag).toBe("err");
         if (sComp.steering?.tag === "err") {
-          expect(sComp.steering.error).toContain("does not fit schema");
+          expect(sComp.steering.error).toContain("under EGD equivalence");
         }
       }
       // Equated hole leaked inside `["arr", "any"]` MUST fail closed:
@@ -1993,6 +1999,208 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       if (sForeignPeer.steering?.tag === "err") {
         expect(sForeignPeer.steering.error).toContain("does not fit schema");
       }
+
+      // Round-16 Blocker 2A: >8-hop Skolem chain to a hole MUST fail closed under `strictPeers = true`!
+      const deepChainK = createKernel();
+      const deepRules: JsonExpr[] = [
+        "begin",
+        ["rel", "out", ["quote", ["any"]]],
+        ["fact", "seed", 0],
+        ["fact", "hbox", ["hole", "h"]],
+      ];
+      for (let i = 0; i < 10; i++) {
+        deepRules.push([
+          "rule",
+          `mk${i}`,
+          ["exists", ["?s"], [`b${i}`, "?s"]],
+          ["seed", "?x"],
+        ]);
+      }
+      for (let i = 0; i < 9; i++) {
+        deepRules.push([
+          "rule",
+          `link${i}`,
+          ["=", "?a", "?w"],
+          [`b${i}`, "?a"],
+          [`b${i + 1}`, "?b"],
+          ["when", ["not", ["fits?", "?a", ["quote", "int"]]]],
+          ["bind", "?w", ["list", "?b"]],
+        ]);
+      }
+      deepRules.push(
+        ["rule", "eqH", ["=", "?s", "?h"], ["b9", "?s"], ["hbox", "?h"]],
+        ["rule", "eqTop", ["=", "?s", n + 99], ["b0", "?s"]],
+        ["rule", "mkOut", ["out", "?s"], ["b0", "?s"]]
+      );
+      expect(deepChainK.eval(deepRules).tag).toBe("ok");
+      const sDeep = deepChainK.state.db.evaluateWFS();
+      expect(sDeep.converged).toBe(false);
+      expect(sDeep.steering?.tag).toBe("err");
+
+      // Round-16 Blocker 2B: cyclic Skolem peer `?s = [?s]` + `?s = n + 42` MUST fail closed!
+      const cycK = createKernel();
+      expect(
+        cycK.eval([
+          "begin",
+          ["rel", "out", ["quote", [["not", ["arr", ["arr", "int"]]]]]],
+          ["fact", "seed", 0],
+          ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", "?x"]],
+          ["rule", "eqInt", ["=", "?s", n + 42], ["sbox", "?s"]],
+          [
+            "rule",
+            "eqSelf",
+            ["=", "?s", "?a"],
+            ["sbox", "?s"],
+            [
+              "when",
+              [
+                "not",
+                ["fits?", "?s", ["quote", ["or", "int", ["arr", "any"]]]],
+              ],
+            ],
+            ["bind", "?a", ["list", "?s"]],
+          ],
+          ["rule", "mkOut", ["out", "?s"], ["sbox", "?s"]],
+        ]).tag
+      ).toBe("ok");
+      const sCyc = cycK.state.db.evaluateWFS();
+      expect(sCyc.converged).toBe(false);
+      expect(sCyc.steering?.tag).toBe("err");
+
+      // Round-16 Blocker 3A & 3B: compound EGD `[?s] = ["bad"]` / `[?s] = [hole]` nested in `[[?s]]`
+      // MUST fail closed, while valid compound EGD `[?s] = [n + 42]` on `["arr", "int"]` MUST converge & prove!
+      const compEgdBad = createKernel();
+      expect(
+        compEgdBad.eval([
+          "begin",
+          ["rel", "out", ["quote", [["not", ["arr", ["arr", "str"]]]]]],
+          ["fact", "seed", 0],
+          ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", "?x"]],
+          [
+            "rule",
+            "eqComp",
+            ["=", "?a", ["quote", ["bad"]]],
+            ["sbox", "?s"],
+            ["bind", "?a", ["list", "?s"]],
+          ],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?outer"],
+            ["sbox", "?s"],
+            ["bind", "?a", ["list", "?s"]],
+            ["bind", "?outer", ["list", "?a"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sCompEgdBad = compEgdBad.state.db.evaluateWFS();
+      expect(sCompEgdBad.converged).toBe(false);
+      expect(sCompEgdBad.steering?.tag).toBe("err");
+      const compEgdOk = createKernel();
+      expect(
+        compEgdOk.eval([
+          "begin",
+          ["rel", "out", ["quote", [["arr", "int"]]]],
+          ["fact", "seed", 0],
+          ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", "?x"]],
+          [
+            "rule",
+            "eqComp",
+            ["=", "?a", ["quote", [n + 42]]],
+            ["sbox", "?s"],
+            ["bind", "?a", ["list", "?s"]],
+          ],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?a"],
+            ["sbox", "?s"],
+            ["bind", "?a", ["list", "?s"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const compEgdProve = compEgdOk.eval([
+        "prove",
+        ["quote", { args: [[n + 42]], kind: "wfs", rel: "out" }],
+      ]);
+      expect(compEgdProve.tag).toBe("ok");
+      if (compEgdProve.tag === "ok" && compEgdProve.value.tag === "obj") {
+        expect(
+          compEgdProve.value.fields.find(([fk]) => fk === "status")?.[1]
+        ).toEqual({ tag: "str", value: "proved" });
+      }
+
+      // Round-16 Blocker 3C: foreign unbranded `{"$unknown": 99}` inside compound `[?u]` MUST NOT bypass
+      // schema or hole checks!
+      const foreignComp = createKernel();
+      expect(
+        foreignComp.eval([
+          "begin",
+          ["rel", "out", ["quote", [["arr", ["not", "str"]]]]],
+          ["fact", "ubox", ["quote", { $unknown: 99 }]],
+          ["rule", "eqBad", ["=", "?u", ["quote", "bad"]], ["ubox", "?u"]],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?a"],
+            ["ubox", "?u"],
+            ["when", ["not", ["fits?", "?u", ["quote", "str"]]]],
+            ["bind", "?a", ["list", "?u"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sForeignComp = foreignComp.state.db.evaluateWFS();
+      expect(sForeignComp.converged).toBe(false);
+      expect(sForeignComp.steering?.tag).toBe("err");
+
+      // Round-16 Blocker 4: undecided rigid conflict in `hiStep` MUST NOT leak schema-violating atoms
+      // into `hi` on a `converged: true` DB, while unconditional `loStep` rigid conflict stays `BEL_C`!
+      const hiConflictK = createKernel();
+      expect(
+        hiConflictK.eval([
+          "begin",
+          ["rel", "out", ["quote", ["int"]]],
+          ["fact", "seed", 0],
+          ["rule", "ru", ["u"], ["not", ["u"]]],
+          ["rule", "c1", ["=", 1, 2], ["seed", 0], ["not", ["u"]]],
+          [
+            "rule",
+            "c2",
+            ["=", 1, ["quote", "evil"]],
+            ["seed", 0],
+            ["not", ["u"]],
+          ],
+          ["rule", "mkOut", ["out", 1], ["seed", 0], ["not", ["u"]]],
+          [
+            "rule",
+            "mkWin",
+            ["win", 1],
+            ["seed", 0],
+            ["not", ["out", ["quote", "evil"]]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sHiConf = hiConflictK.state.db.evaluateWFS();
+      expect(sHiConf.converged).toBe(false);
+      expect(sHiConf.steering?.tag).toBe("err");
+      expect(
+        sHiConf.hiKeys.has(atomKey("out", [{ tag: "str", value: "evil" }]))
+      ).toBe(false);
+      const loConflictK = createKernel();
+      expect(
+        loConflictK.eval([
+          "begin",
+          ["rel", "out", ["quote", ["int"]]],
+          ["fact", "out", 1],
+          ["rule", "c", ["=", 1, ["quote", "evil"]], ["out", 1]],
+        ]).tag
+      ).toBe("ok");
+      const sLoConf = loConflictK.state.db.evaluateWFS();
+      expect(sLoConf.converged).toBe(true);
+      expect(sLoConf.inconsistent).toBe(true);
+      expect(
+        loConflictK.state.db.truthOf("out", [vRat(rat(1n))], sLoConf)
+      ).toEqual(BEL_C);
     },
     { arbitrary: { runs: 20 } }
   );

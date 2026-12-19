@@ -450,7 +450,8 @@ export class DatalogEngine {
         );
         const stepErr =
           deferredSchemaErr ?? (peerErr ? err(peerErr) : undefined);
-        return stepErr !== undefined && hasNoNegation
+        const hasConflict = cong.findRigidConflict() !== undefined;
+        return stepErr !== undefined && hasNoNegation && !hasConflict
           ? mkStep(false, stepErr)
           : mkStep(true, undefined, stepErr);
       }
@@ -518,7 +519,10 @@ export class DatalogEngine {
       lo = nextLo;
       hi = nextHi;
       if (done) {
-        const finalErr = loStep.deferredSchemaErr ?? hiStep.deferredSchemaErr;
+        const finalErr =
+          loStep.cong.findRigidConflict() === undefined
+            ? (loStep.deferredSchemaErr ?? hiStep.deferredSchemaErr)
+            : undefined;
         if (finalErr === undefined) {
           converged = true;
         } else {
