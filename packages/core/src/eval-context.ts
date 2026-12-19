@@ -187,24 +187,13 @@ export const expectData = (
     : err(`${ctx}: expected canonical data value, got "${v.tag}"`);
 };
 
+const PRIM_SCHEMA_TAGS = new Set(["any", "null", "bool", "int", "rat", "str"]);
+
 export const parseSchemaVal = (v: Val): Outcome<Schema, string> => {
   if (v.tag === "str") {
-    switch (v.value) {
-      case "any":
-        return ok({ tag: "any" });
-      case "null":
-        return ok({ tag: "null" });
-      case "bool":
-        return ok({ tag: "bool" });
-      case "int":
-        return ok({ tag: "int" });
-      case "rat":
-        return ok({ tag: "rat" });
-      case "str":
-        return ok({ tag: "str" });
-      default:
-        return ok({ tag: "lit", value: v });
-    }
+    return PRIM_SCHEMA_TAGS.has(v.value)
+      ? ok({ tag: v.value as "any" | "null" | "bool" | "int" | "rat" | "str" })
+      : ok({ tag: "lit", value: v });
   }
   if (v.tag === "arr" && v.items.length >= 1 && v.items[0]?.tag === "str") {
     const head = v.items[0].value;
@@ -216,24 +205,16 @@ export const parseSchemaVal = (v: Val): Outcome<Schema, string> => {
       const fields: [string, Schema][] = [];
       const optionalFields: [string, Schema][] = [];
       for (const [k, fv] of v.items[1].fields) {
-        if (
+        const isOpt =
           fv.tag === "arr" &&
           fv.items.length === 2 &&
           fv.items[0]?.tag === "str" &&
-          fv.items[0].value === "opt"
-        ) {
-          const parsed = parseSchemaVal(fv.items[1] as Val);
-          if (parsed.tag !== "ok") {
-            return parsed;
-          }
-          optionalFields.push([k, parsed.value]);
-        } else {
-          const parsed = parseSchemaVal(fv);
-          if (parsed.tag !== "ok") {
-            return parsed;
-          }
-          fields.push([k, parsed.value]);
+          fv.items[0].value === "opt";
+        const parsed = parseSchemaVal(isOpt ? (fv.items[1] as Val) : fv);
+        if (parsed.tag !== "ok") {
+          return parsed;
         }
+        (isOpt ? optionalFields : fields).push([k, parsed.value]);
       }
       return ok(
         optionalFields.length > 0
@@ -414,9 +395,24 @@ export const collectPatVars = (pat: JsonExpr, out: Set<string>): void => {
     for (let i = 2; i < pat.length; i += 1) {
       collectPatVars(pat[i] as JsonExpr, out);
     }
-  } else if (tag === "list" || tag === "or") {
+  } else if (tag === "list") {
     for (let i = 1; i < pat.length; i += 1) {
       collectPatVars(pat[i] as JsonExpr, out);
+    }
+  } else if (tag === "or" && pat.length >= 2) {
+    const shared = new Set<string>();
+    collectPatVars(pat[1] as JsonExpr, shared);
+    for (let i = 2; i < pat.length; i += 1) {
+      const alt = new Set<string>();
+      collectPatVars(pat[i] as JsonExpr, alt);
+      for (const v of shared) {
+        if (!alt.has(v)) {
+          shared.delete(v);
+        }
+      }
+    }
+    for (const v of shared) {
+      out.add(v);
     }
   } else if (tag === "as" && pat.length === 3 && typeof pat[1] === "string") {
     if (pat[1] !== "_") {

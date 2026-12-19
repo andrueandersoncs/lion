@@ -17,6 +17,7 @@ import {
 } from "../distributed-http.ts";
 import { createProjectionManager } from "../projections.ts";
 import { createSessionProjectionSource } from "../projections-http.ts";
+import { loadDatabaseAtEpoch } from "../projections-wal.ts";
 import { startLionServer } from "../server.ts";
 import { LionRuntimeSession } from "../session.ts";
 import { handleMcpRequest } from "../session-mcp.ts";
@@ -898,9 +899,11 @@ describe("HTTP + SSE + Streamable MCP Lion server", () => {
           expect(stateKeys).toContain(
             "projections/tenant-b/direct-p/state.json"
           );
-          // Cross-tenant WAL read on rawDisA using tenant-b's scopeDomain MUST be rejected:
+          // Round-8 Blocker 1: Cross-tenant WAL read, publishedWatermark("manifest"), backfill()+tick(),
+          // AND loadDatabaseAtEpoch(targetRevision === liveRevision) MUST all reject with scopeDomain error!
+          const crossObjStore = new MemoryObjectStore();
           const crossTenantMgr = await createProjectionManager({
-            objectStore: new MemoryObjectStore(),
+            objectStore: crossObjStore,
             projections: [
               {
                 graph: "items",
@@ -918,9 +921,26 @@ describe("HTTP + SSE + Streamable MCP Lion server", () => {
               scopeDomain: "tenant-b",
             },
           });
+          await expect(
+            crossTenantMgr.publishedWatermark("manifest")
+          ).rejects.toThrow(/scopeDomain/);
+          await expect(crossTenantMgr.backfill("cross-p")).rejects.toThrow(
+            /scopeDomain/
+          );
           await expect(crossTenantMgr.tick("cross-p")).rejects.toThrow(
             /scopeDomain/
           );
+          await expect(
+            loadDatabaseAtEpoch(
+              rawDisA,
+              "main",
+              projSrvA.session.revision,
+              projSrvA.session.database,
+              projSrvA.session.revision,
+              "tenant-b"
+            )
+          ).rejects.toThrow(/scopeDomain/);
+          expect(await crossObjStore.list("entities/")).toEqual([]);
         } finally {
           await projSrvA.close();
           await projSrvB.close();

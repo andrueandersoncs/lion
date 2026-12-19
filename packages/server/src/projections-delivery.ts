@@ -37,6 +37,7 @@ import {
 } from "./projections-selectors.ts";
 import { loadDatabaseAtEpoch } from "./projections-wal.ts";
 import {
+  assertCommitScopeDomain,
   checkpointObjectKey,
   type SessionCheckpointRecord,
 } from "./session-scope.ts";
@@ -212,9 +213,29 @@ export const readPublishedWatermark = async (
       ),
       `checkpoint "${ctx.branch}"`
     );
+    if (ctx.source.scopeDomain !== undefined && cp?.commitId != null) {
+      const cpCommit = await ctx.source.distributedStore.getCommit(cp.commitId);
+      if (cpCommit === undefined) {
+        throw new Error(
+          `Checkpoint commit "${cp.commitId}" for branch "${ctx.branch}" is unavailable.`
+        );
+      }
+      assertCommitScopeDomain(ctx.source.scopeDomain, cpCommit);
+    }
     return cp?.revision ?? 0;
   }
   const head = await ctx.source.distributedStore.getBranchHead(ctx.branch);
+  if (ctx.source.scopeDomain !== undefined && head?.headCommitId != null) {
+    const headCommit = await ctx.source.distributedStore.getCommit(
+      head.headCommitId
+    );
+    if (headCommit === undefined) {
+      throw new Error(
+        `Branch "${ctx.branch}" head commit "${head.headCommitId}" is unavailable.`
+      );
+    }
+    assertCommitScopeDomain(ctx.source.scopeDomain, headCommit);
+  }
   return Math.max(head?.epoch ?? 0, ctx.source.revision);
 };
 

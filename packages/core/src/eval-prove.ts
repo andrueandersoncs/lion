@@ -113,6 +113,9 @@ const parseLinSys = (v: Val | undefined): Outcome<LinIneq[], string> => {
       }
       coeffs.push(cv.value);
     }
+    if (sVal !== undefined && sVal.tag !== "bool") {
+      return err("inequality strict field must be boolean");
+    }
     sys.push({
       coeffs,
       rhs: rVal.value,

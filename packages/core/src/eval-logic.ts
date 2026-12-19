@@ -360,6 +360,13 @@ export const evalLogicForm = (
         return mDone(err('rule: expected ["rule", id, head, ...body]'));
       }
       const id = expr[1];
+      if (id === "$egd_cong") {
+        return mDone(
+          err(
+            'rule: id "$egd_cong" is reserved for internal EGD congruence bridges'
+          )
+        );
+      }
       const headSpec = expr[2] as JsonExpr;
       let headGoal: RelGoal | undefined;
       let existsVars: readonly string[] | undefined;

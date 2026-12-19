@@ -1443,6 +1443,94 @@ describe("Layer 5: Unified 5-in-1 JSON S-Expression Language", () => {
         checkOne("outRecInline", parityVal);
         checkOne("outRecCap", parityVal);
       }
+
+      // 11. Round-8 Blocker 2 & strict uniformity: asymmetric `or` patterns MUST be rejected consistently
+      // across evaluate, matchPattern, analyze, Datalog rules, and reloaded snapshots, while symmetric `or` works;
+      // and `prove lra`/`lia` MUST reject non-boolean `strict`!
+      expect(evaluate(["match", n, [["or", 0, "x"], "x"]]).tag).toBe("err");
+      expect(
+        matchPattern(["or", 0, "x"], vRat(rat(BigInt(n))), new Map())
+      ).toBe(false);
+      expect(
+        analyze(["match", n, [["or", 0, "x"], "x"]]).diagnostics.some(
+          (d) => d.code === "asymmetric-or-pattern"
+        )
+      ).toBe(true);
+      const asymRule = createKernel();
+      expect(
+        asymRule.eval([
+          "begin",
+          ["rel", "p", ["quote", ["int"]]],
+          ["rel", "out", ["quote", ["int"]]],
+          ["fact", "p", 0],
+          [
+            "let",
+            [["x", baseVal]],
+            [
+              "rule",
+              "rAsym",
+              ["out", "?v"],
+              ["p", "?s"],
+              ["bind", "?v", ["match", "?s", [["or", 0, "x"], "x"]]],
+            ],
+          ],
+          ["query", ["out", "?v"]],
+        ]).tag
+      ).toBe("err");
+      const symRule = createKernel();
+      expect(
+        symRule.eval([
+          "let",
+          [["z", 999]],
+          [
+            "begin",
+            ["fact", "box", ["adt", "A", baseVal]],
+            ["fact", "box", ["adt", "B", baseVal + 1]],
+            [
+              "rule",
+              "rSymOr",
+              ["outOr", "?y"],
+              ["box", "?b"],
+              [
+                "bind",
+                "?y",
+                [
+                  "match",
+                  "?b",
+                  [
+                    ["or", ["adt", "A", "z"], ["adt", "B", "z"]],
+                    ["+", "z", 1],
+                  ],
+                ],
+              ],
+            ],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const symReloaded = loadDatabase(saveDatabase(symRule.state.db));
+      expect(symReloaded.tag).toBe("ok");
+      if (symReloaded.tag === "ok") {
+        for (const db of [symRule.state.db, symReloaded.value]) {
+          const vals = db
+            .query({ rel: "outOr", args: [{ tag: "var", name: "?y" }] })
+            .map((r) => r.get("?y"));
+          expect(vals).toHaveLength(2);
+          expect(vals).toContainEqual(vRat(rat(BigInt(baseVal + 1))));
+          expect(vals).toContainEqual(vRat(rat(BigInt(baseVal + 2))));
+        }
+      }
+      expect(
+        k.eval([
+          "prove",
+          [
+            "quote",
+            {
+              inequalities: [{ coeffs: [1], rhs: n, strict: "true" }],
+              kind: "lra",
+            },
+          ],
+        ]).tag
+      ).toBe("err");
     },
     { arbitrary: { runs: 15 } }
   );

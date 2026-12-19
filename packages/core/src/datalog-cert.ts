@@ -425,18 +425,21 @@ const verifyGroundRuleAgainstDb = (
       break;
     }
   }
-  if (gr.ruleId === "$egd_cong") {
-    if (posAtoms.length === 0) {
-      return false;
-    }
+  if (gr.ruleId === "$egd_cong" && posAtoms.length > 0) {
     const src = posAtoms[0] as GroundAtom;
-    if (src.rel !== headAtom.rel || src.args.length !== headAtom.args.length) {
-      return false;
+    if (
+      src.rel === headAtom.rel &&
+      src.args.length === headAtom.args.length &&
+      headAtom.args.some((ha, i) => !valEq(src.args[i] as Val, ha)) &&
+      headAtom.args.every((ha, i) => {
+        const sa = src.args[i] as Val;
+        return (
+          valEq(sa, ha) || localCong.areEqual(valToTerm(sa), valToTerm(ha))
+        );
+      })
+    ) {
+      return true;
     }
-    return headAtom.args.every((ha, i) => {
-      const sa = src.args[i] as Val;
-      return valEq(sa, ha) || localCong.areEqual(valToTerm(sa), valToTerm(ha));
-    });
   }
   const cols = schemas.get(headAtom.rel);
   if (cols !== undefined && !fitsRow(headAtom.args, cols)) {

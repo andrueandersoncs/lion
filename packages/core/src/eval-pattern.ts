@@ -4,6 +4,7 @@
  */
 import { err } from "./effect.ts";
 import {
+  collectPatVars,
   type Env,
   isDataVal,
   type JsonExpr,
@@ -94,6 +95,62 @@ const bindPatVar = (
   }
   bindings.set(name, val);
   return true;
+};
+
+const validatePattern = (pat: JsonExpr): string | undefined => {
+  if (!Array.isArray(pat)) {
+    return undefined;
+  }
+  const head = pat[0];
+  if (head === "adt" && typeof pat[1] === "string") {
+    for (let i = 2; i < pat.length; i++) {
+      const subErr = validatePattern(pat[i] as JsonExpr);
+      if (subErr !== undefined) {
+        return subErr;
+      }
+    }
+  } else if (head === "list") {
+    for (let i = 1; i < pat.length; i++) {
+      const subErr = validatePattern(pat[i] as JsonExpr);
+      if (subErr !== undefined) {
+        return subErr;
+      }
+    }
+  } else if (head === "obj" && pat.length === 2 && isPlainObject(pat[1])) {
+    for (const sub of Object.values(pat[1])) {
+      const subErr = validatePattern(sub as JsonExpr);
+      if (subErr !== undefined) {
+        return subErr;
+      }
+    }
+  } else if (head === "as" && pat.length === 3 && typeof pat[1] === "string") {
+    return validatePattern(pat[2] as JsonExpr);
+  } else if (head === "or") {
+    if (pat.length < 2) {
+      return 'match: "or" pattern requires at least one alternative';
+    }
+    const firstErr = validatePattern(pat[1] as JsonExpr);
+    if (firstErr !== undefined) {
+      return firstErr;
+    }
+    const baseVars = new Set<string>();
+    collectPatVars(pat[1] as JsonExpr, baseVars);
+    for (let i = 2; i < pat.length; i++) {
+      const altErr = validatePattern(pat[i] as JsonExpr);
+      if (altErr !== undefined) {
+        return altErr;
+      }
+      const altVars = new Set<string>();
+      collectPatVars(pat[i] as JsonExpr, altVars);
+      if (
+        altVars.size !== baseVars.size ||
+        ![...baseVars].every((v) => altVars.has(v))
+      ) {
+        return 'match: "or" pattern alternatives must bind the exact same variables';
+      }
+    }
+  }
+  return undefined;
 };
 
 /**
@@ -205,6 +262,9 @@ export const matchPattern = (
       return true;
     }
     if (head === "or" && pat.length >= 2) {
+      if (validatePattern(pat) !== undefined) {
+        return false;
+      }
       for (let i = 1; i < pat.length; i++) {
         const snap = new Map(bindings);
         if (matchPattern(pat[i] as JsonExpr, val, snap)) {
@@ -239,6 +299,19 @@ export const evalMatchArms = (
   evalFn: (expr: JsonExpr, env: Env, state: KernelState) => MComp<RuntimeVal>,
   bindFn: <A, B>(m: MComp<A>, f: (a: A) => MComp<B>) => MComp<B>
 ): MComp<RuntimeVal> => {
+  if (idx === 0) {
+    for (const branch of arms) {
+      if (
+        Array.isArray(branch) &&
+        (branch.length === 2 || branch.length === 3)
+      ) {
+        const patErr = validatePattern(branch[0] as JsonExpr);
+        if (patErr !== undefined) {
+          return { tag: "done", outcome: err(patErr) };
+        }
+      }
+    }
+  }
   for (let i = idx; i < arms.length; i++) {
     const branch = arms[i];
     if (

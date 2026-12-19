@@ -109,8 +109,10 @@ const addPatBinders = (
   } else if (Array.isArray(pat)) {
     const ph = pat[0];
     if (ph === "as" && typeof pat[1] === "string") {
-      armScope.add(pat[1]);
-      ctx.bindings.push({ name: pat[1], path: [...patPath, 1] });
+      if (pat[1] !== "_") {
+        armScope.add(pat[1]);
+        ctx.bindings.push({ name: pat[1], path: [...patPath, 1] });
+      }
       if (pat[2] !== undefined) {
         addPatBinders(pat[2] as JsonExpr, [...patPath, 2], armScope, ctx);
       }
@@ -118,7 +120,47 @@ const addPatBinders = (
       for (const k of Object.keys(pat[1]).sort(keyCmp)) {
         addPatBinders(pat[1][k] as JsonExpr, [...patPath, 1, k], armScope, ctx);
       }
-    } else if (ph === "adt" || ph === "list" || ph === "or") {
+    } else if (ph === "or") {
+      if (pat.length < 2) {
+        pushDiag(
+          ctx,
+          "invalid-or-pattern",
+          'match: "or" pattern requires at least one alternative',
+          patPath
+        );
+      } else {
+        const firstScope = new Set<string>();
+        addPatBinders(pat[1] as JsonExpr, [...patPath, 1], firstScope, ctx);
+        const shared = new Set(firstScope);
+        let mismatched = false;
+        for (let j = 2; j < pat.length; j++) {
+          const altScope = new Set<string>();
+          addPatBinders(pat[j] as JsonExpr, [...patPath, j], altScope, ctx);
+          if (
+            altScope.size !== firstScope.size ||
+            ![...firstScope].every((v) => altScope.has(v))
+          ) {
+            mismatched = true;
+          }
+          for (const v of shared) {
+            if (!altScope.has(v)) {
+              shared.delete(v);
+            }
+          }
+        }
+        if (mismatched) {
+          pushDiag(
+            ctx,
+            "asymmetric-or-pattern",
+            'match: "or" pattern alternatives must bind the exact same variables',
+            patPath
+          );
+        }
+        for (const v of shared) {
+          armScope.add(v);
+        }
+      }
+    } else if (ph === "adt" || ph === "list") {
       const start = ph === "adt" ? 2 : 1;
       for (let j = start; j < pat.length; j++) {
         addPatBinders(pat[j] as JsonExpr, [...patPath, j], armScope, ctx);

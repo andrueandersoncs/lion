@@ -56,7 +56,7 @@ export const loadDatabaseAtEpoch = async (
   if (targetRevision <= 0) {
     return new DatalogEngine();
   }
-  if (targetRevision === liveRevision) {
+  if (scopeDomain === undefined && targetRevision === liveRevision) {
     return liveDb;
   }
   const ref = await readJsonObject<BranchRef>(
@@ -64,6 +64,24 @@ export const loadDatabaseAtEpoch = async (
     epochRefPath(store, branch, targetRevision),
     `epoch ref ${branch}@${targetRevision}`
   );
+  if (scopeDomain !== undefined) {
+    const commitId =
+      ref === undefined
+        ? ((await store.getBranchHead(branch))?.headCommitId ?? null)
+        : ref.headCommitId;
+    if (commitId !== null) {
+      const commit = await store.getCommit(commitId);
+      if (commit === undefined) {
+        throw new Error(
+          `Projection history is unavailable at revision ${targetRevision}. Backfill from a current snapshot.`
+        );
+      }
+      assertCommitScopeDomain(scopeDomain, commit);
+    }
+  }
+  if (targetRevision === liveRevision) {
+    return liveDb;
+  }
   if (ref === undefined) {
     throw new Error(
       `Projection history is unavailable at revision ${targetRevision}. Backfill from a current snapshot.`
@@ -71,12 +89,6 @@ export const loadDatabaseAtEpoch = async (
   }
   if (ref.headCommitId === null) {
     return new DatalogEngine();
-  }
-  if (scopeDomain !== undefined) {
-    assertCommitScopeDomain(
-      scopeDomain,
-      await store.getCommit(ref.headCommitId)
-    );
   }
   return store.loadSnapshot(ref.headCommitId);
 };

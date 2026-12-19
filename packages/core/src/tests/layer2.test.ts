@@ -1053,6 +1053,63 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             forgedSnap
           )
         ).toBe(false);
+        // Round-8 Blocker 3: forged self-loop `$egd_cong` ground rule (a <- a) MUST also be rejected!
+        expect(
+          verifyWfsWorld(
+            schemaEgd.state.db.rules,
+            schemaEgd.state.db.schemas,
+            new Set([
+              atomKey("seed", [{ tag: "str", value: "k" }]),
+              atomKey("p", [{ tag: "str", value: label }]),
+            ]),
+            schemaEgd.state.db.valToTerm,
+            {
+              baseFacts: certEgd.baseFacts,
+              groundRules: [
+                ...certEgd.groundRules,
+                {
+                  head: atomKey("p", [{ tag: "str", value: label }]),
+                  negBody: [],
+                  posBody: [atomKey("p", [{ tag: "str", value: label }])],
+                  ruleId: "$egd_cong",
+                },
+              ],
+              universe: certEgd.universe,
+            },
+            snapEgd
+          )
+        ).toBe(false);
+      }
+
+      // Round-8 Blocker 3: S-expression `["rule", "$egd_cong", ...]` MUST be rejected as reserved,
+      // and direct TS `db.addRule({ id: "$egd_cong", ... })` MUST NOT poison `prove wfs` across the DB!
+      const reservedRuleK = createKernel();
+      expect(
+        reservedRuleK.eval(["rule", "$egd_cong", ["b", "?x"], ["a", "?x"]]).tag
+      ).toBe("err");
+      const directRuleK = createKernel();
+      directRuleK.eval(["fact", "a", n]);
+      directRuleK.state.db.addRule({
+        body: [
+          {
+            goal: { args: [{ name: "?x", tag: "var" }], rel: "a" },
+            tag: "pos",
+          },
+        ],
+        head: { args: [{ name: "?x", tag: "var" }], rel: "b" },
+        id: "$egd_cong",
+      });
+      for (const rel of ["a", "b"]) {
+        const res = directRuleK.eval([
+          "prove",
+          ["quote", { args: [n], kind: "wfs", rel }],
+        ]);
+        expect(res.tag).toBe("ok");
+        if (res.tag === "ok" && res.value.tag === "obj") {
+          expect(res.value.fields.find(([fk]) => fk === "status")?.[1]).toEqual(
+            { tag: "str", value: "proved" }
+          );
+        }
       }
     },
     { arbitrary: { runs: 20 } }
