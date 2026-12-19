@@ -1511,6 +1511,132 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           snapHolePeer
         )
       ).toEqual(BEL_F);
+
+      // Round-13 Blocker 1: transient hi0 dead-EGD `$egd_cong` ground rules MUST verify in `verifyWfsWorld` / `prove wfs`,
+      // while forged `$egd_cong` rules inserting a violating concrete int into `["not", "int"]` MUST still be rejected!
+      const deadCongK = createKernel();
+      expect(
+        deadCongK.eval([
+          "begin",
+          ["rel", "out", ["quote", [["not", "int"]]]],
+          ["fact", "p", 1],
+          ["fact", "q", 1],
+          ["rule", "r_sk1", ["exists", ["?s"], ["out", "?s"]], ["p", "?x"]],
+          ["rule", "r_sk2", ["exists", ["?t"], ["box", "?t"]], ["q", "?x"]],
+          ["rule", "r_eq_sk", ["=", "?s", "?t"], ["out", "?s"], ["box", "?t"]],
+          [
+            "rule",
+            "r_dead_egd",
+            ["=", "?s", n + 42],
+            ["out", "?s"],
+            ["not", ["block", 1]],
+          ],
+          ["rule", "r_block", ["block", 1], ["p", "?x"]],
+        ]).tag
+      ).toBe("ok");
+      const deadCongSnap = deadCongK.state.db.evaluateWFS();
+      expect(deadCongSnap.converged).toBe(true);
+      expect(
+        deadCongK.state.db.truthOf("p", [vRat(rat(1n))], deadCongSnap)
+      ).toEqual(BEL_T);
+      expect(
+        deadCongK.state.db.truthOf("block", [vRat(rat(1n))], deadCongSnap)
+      ).toEqual(BEL_T);
+      for (const rel of ["p", "block"] as const) {
+        const pr = deadCongK.eval([
+          "prove",
+          ["quote", { args: [1], kind: "wfs", rel }],
+        ]);
+        expect(pr.tag).toBe("ok");
+        if (pr.tag === "ok" && pr.value.tag === "obj") {
+          expect(pr.value.fields.find(([fk]) => fk === "status")?.[1]).toEqual({
+            tag: "str",
+            value: "proved",
+          });
+        }
+      }
+      const deadCert = deadCongK.state.db.emitWfsCert(
+        "p",
+        [vRat(rat(1n))],
+        deadCongSnap
+      );
+      expect(deadCert).toBeDefined();
+      const outSkKey = [...deadCongSnap.loKeys].find((k) =>
+        k.startsWith("out(")
+      );
+      expect(outSkKey).toBeDefined();
+      if (deadCert !== undefined && outSkKey !== undefined) {
+        const blockKey = atomKey("block", [vRat(rat(1n))]);
+        expect(
+          deadCert.groundRules.some(
+            (gr) => gr.ruleId === "$egd_cong" && gr.negBody.includes(blockKey)
+          )
+        ).toBe(true);
+        const badOutKey = atomKey("out", [vRat(rat(BigInt(n + 42)))]);
+        const forgedDeadSnap = {
+          ...deadCongSnap,
+          atomsByKey: new Map(deadCongSnap.atomsByKey).set(badOutKey, {
+            args: [vRat(rat(BigInt(n + 42)))],
+            rel: "out",
+          }),
+        };
+        expect(
+          verifyWfsWorld(
+            deadCongK.state.db.rules,
+            deadCongK.state.db.schemas,
+            new Set([
+              atomKey("p", [vRat(rat(1n))]),
+              atomKey("q", [vRat(rat(1n))]),
+            ]),
+            deadCongK.state.db.valToTerm,
+            {
+              baseFacts: deadCert.baseFacts,
+              groundRules: [
+                ...deadCert.groundRules,
+                {
+                  head: badOutKey,
+                  negBody: [atomKey("block", [vRat(rat(1n))])],
+                  posBody: [outSkKey],
+                  ruleId: "$egd_cong",
+                },
+              ],
+              universe: [...deadCert.universe, badOutKey],
+            },
+            forgedDeadSnap
+          )
+        ).toBe(false);
+      }
+
+      // Round-13 Blocker 2: an EGD-equated hole on col 0 MUST NOT mask an un-equated Skolem on col 1,
+      // while equating col 1 to a fitting `int` MUST let WFS converge cleanly without leaking the hole!
+      const multiColHoleK = createKernel();
+      expect(
+        multiColHoleK.eval([
+          "begin",
+          ["rel", "out", ["quote", ["int", "int"]]],
+          ["fact", "seed", 1],
+          ["fact", "hbox", ["hole", "h"]],
+          ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", "?x"]],
+          ["rule", "eqH", ["=", "?h", n + 42], ["hbox", "?h"]],
+          ["rule", "mkOut", ["out", ["hole", "h"], "?s"], ["sbox", "?s"]],
+        ]).tag
+      ).toBe("ok");
+      const badMultiSnap = multiColHoleK.state.db.evaluateWFS();
+      expect(badMultiSnap.converged).toBe(false);
+      expect(badMultiSnap.steering?.tag).toBe("err");
+      if (badMultiSnap.steering?.tag === "err") {
+        expect(badMultiSnap.steering.error).toContain("does not fit schema");
+      }
+      expect(
+        multiColHoleK.eval(["rule", "eqS", ["=", "?s", n + 99], ["sbox", "?s"]])
+          .tag
+      ).toBe("ok");
+      const goodMultiSnap = multiColHoleK.state.db.evaluateWFS();
+      expect(goodMultiSnap.converged).toBe(true);
+      expect(goodMultiSnap.steering).toBeUndefined();
+      expect([...goodMultiSnap.loKeys].some((k) => k.startsWith("out("))).toBe(
+        false
+      );
     },
     { arbitrary: { runs: 20 } }
   );

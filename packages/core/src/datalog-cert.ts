@@ -449,7 +449,7 @@ const verifyGroundRuleAgainstDb = (
           localCong,
           localEgdVals,
           valToTerm,
-          !hasConflict
+          false
         );
   const fitsSchema = fit === "ok" || fit === "cong";
   if (gr.ruleId === "$egd_cong" && posAtoms.length > 0) {

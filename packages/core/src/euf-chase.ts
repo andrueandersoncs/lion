@@ -435,11 +435,13 @@ export class CongruenceEngine {
 
 /**
  * Congruence-aware schema check:
- * - When `strictPeers` is `false` (used during `T_P` fixpoints to preserve Knaster-Tarski
- *   antitonicity in `negBlocked`), returns `"ok"` if `args` fits `cols`, `"cong"` if an
- *   `unknown` Skolem fits via a hole-free non-`unknown` EGD peer, `"defer"` if every failing
- *   column is an un-equated `unknown` Skolem, or `"fail"` on arity or non-`unknown` mismatch.
- * - When `strictPeers` is `true` (used post-fixpoint and in `verifyGroundRuleAgainstDb`),
+ * - When `strictPeers` is `false` (used during `T_P` fixpoints and `verifyGroundRuleAgainstDb`
+ *   to preserve Knaster-Tarski antitonicity in `negBlocked`), returns `"ok"` if `args` fits `cols`,
+ *   `"cong"` if an `unknown` Skolem fits via a hole-free non-`unknown` EGD peer, `"skipHole"` if a
+ *   non-rigid hole column has a fitting peer (without masking any `"defer"`/`"fail"` column),
+ *   `"defer"` if every failing column is an un-equated `unknown` Skolem, or `"fail"` on arity or
+ *   non-`unknown` mismatch.
+ * - When `strictPeers` is `true` (used post-fixpoint in `findPeerSchemaViolation`),
  *   also returns `"fail"` if an `unknown` Skolem is EGD-equated to any hole-free non-`unknown`
  *   peer violating `cols` (e.g. `["not", "int"]` with `?s = 42`).
  */
@@ -515,10 +517,10 @@ export const checkRowFitsCong = (
       }
     }
   }
-  return skipHole
-    ? "skipHole"
-    : needsDefer
-      ? "defer"
+  return needsDefer
+    ? "defer"
+    : skipHole
+      ? "skipHole"
       : usedCong
         ? "cong"
         : "ok";
