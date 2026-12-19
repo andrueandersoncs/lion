@@ -445,9 +445,6 @@ export class DatalogEngine {
       prevCongEqCount = cong.eqs.length;
       if (!changed) {
         const egdConflict = checkEgdStructuralConflict(cong, egdVals, toTerm);
-        if (egdConflict === "budget") {
-          return mkStep(false, err("EGD unification budget exceeded"));
-        }
         const peerErr = findPeerSchemaViolation(
           derived,
           atomsByKey,

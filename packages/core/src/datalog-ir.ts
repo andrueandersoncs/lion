@@ -233,6 +233,7 @@ const stepGoal = (
   const next: MatchState[] = [];
   const memo =
     (g.tag === "filter" || g.tag === "compute") &&
+    g.sourceExpr !== undefined &&
     g.freeVars.length > 0 &&
     states.length > 1
       ? new Map<string, Outcome<boolean | Val, string>>()
@@ -245,9 +246,14 @@ const stepGoal = (
     if (!memo) {
       return fn(env);
     }
-    const k = JSON.stringify(
-      vars.map((v) => (env.has(v) ? valKey(env.get(v) as Val) : null))
-    );
+    const extra = [...env.entries()]
+      .filter(([ek]) => !ek.startsWith("?"))
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([ek, ev]) => [ek, valKey(ev)] as const);
+    const k = JSON.stringify([
+      vars.map((v) => (env.has(v) ? valKey(env.get(v) as Val) : null)),
+      extra,
+    ]);
     const out = (memo.get(k) as Outcome<T, string> | undefined) ?? fn(env);
     memo.set(k, out);
     return out;

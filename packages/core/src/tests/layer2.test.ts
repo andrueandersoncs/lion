@@ -3521,6 +3521,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         expect(ls.converged).toBe(true);
         expect(ls.inconsistent).toBe(false);
         expect(ls.steering).toBeUndefined();
+        expect([...ls.loKeys].some((k) => k.startsWith("p("))).toBe(true);
       }
       const foreignPreserved = createKernel();
       expect(
@@ -3559,6 +3560,285 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           fpProve.value.fields.find(([fk]) => fk === "status")?.[1]
         ).toEqual({ tag: "str", value: "proved" });
       }
+
+      // Round-21 Blocker 1: self-referential `["bind", "?x", ["+", "?x", "?y"]]` MUST keep `?x` in
+      // `freeVars` (no `stepGoal` memo poisoning certifying false facts, and defers cleanly before `pos`)!
+      const bindSelfRef = createKernel();
+      expect(
+        bindSelfRef.eval([
+          "begin",
+          ["fact", "p", n + 5, 1],
+          ["fact", "p", n + 6, 1],
+          [
+            "rule",
+            "r",
+            ["bad", "?x"],
+            ["p", "?z", "?y"],
+            ["p", "?x", "?y"],
+            ["bind", "?x", ["+", "?x", "?y"]],
+            ["when", ["<", "?z", "?x"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sBindSelf = bindSelfRef.state.db.evaluateWFS();
+      expect(sBindSelf.converged).toBe(true);
+      expect(
+        bindSelfRef.state.db.truthOf(
+          "bad",
+          [vRat(rat(BigInt(n + 6)))],
+          sBindSelf
+        )
+      ).toEqual(BEL_F);
+      const bindSelfDefer = createKernel();
+      expect(
+        bindSelfDefer.eval([
+          "begin",
+          ["fact", "p", n, 0],
+          [
+            "rule",
+            "r",
+            ["ok", "?x"],
+            ["bind", "?x", ["+", "?x", "?y"]],
+            ["p", "?x", "?y"],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sBindDefer = bindSelfDefer.state.db.evaluateWFS();
+      expect(sBindDefer.converged).toBe(true);
+      expect(
+        bindSelfDefer.state.db.truthOf("ok", [vRat(rat(BigInt(n)))], sBindDefer)
+      ).toEqual(BEL_T);
+
+      // Round-21 Blocker 2A & 2B: sub-value indexing in `createEgdClassIndex` MUST catch congruent
+      // Skolem occurs-check cycles (`BEL_C`) AND congruent Skolem hole peers (`converged: false`)!
+      const congCycK = createKernel();
+      expect(
+        congCycK.eval([
+          "begin",
+          ["fact", "seed", n + 1],
+          ["rule", "mk1", ["exists", ["?x1"], ["a", "?x1"]], ["seed", n + 1]],
+          ["rule", "mk2", ["exists", ["?x2"], ["b", "?x2"]], ["seed", n + 1]],
+          ["rule", "tagA", ["tag", "?x"], ["a", "?x"]],
+          ["rule", "tagB", ["tag", "?x"], ["b", "?x"]],
+          [
+            "rule",
+            "mkS",
+            ["exists", ["?s"], ["box", "?x", "?s"]],
+            ["tag", "?x"],
+          ],
+          [
+            "rule",
+            "eqX",
+            ["=", "?x1", "?x2"],
+            ["a", "?x1"],
+            ["b", "?x2"],
+            ["box", "?x1", "?_"],
+            ["box", "?x2", "?_"],
+          ],
+          [
+            "rule",
+            "eqCyc",
+            ["=", "?s1", "?w"],
+            ["box", "?x1", "?s1"],
+            ["box", "?x2", "?s2"],
+            [
+              "when",
+              ["=", ["json/encode", "?s1"], ["quote", '{"$unknown":3}']],
+            ],
+            [
+              "when",
+              ["=", ["json/encode", "?s2"], ["quote", '{"$unknown":4}']],
+            ],
+            ["bind", "?w", ["list", "?s2"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sCongCyc = congCycK.state.db.evaluateWFS();
+      expect(sCongCyc.inconsistent).toBe(true);
+      expect(
+        congCycK.state.db.truthOf("seed", [vRat(rat(BigInt(n + 1)))], sCongCyc)
+      ).toEqual(BEL_C);
+
+      const congHoleK = createKernel();
+      expect(
+        congHoleK.eval([
+          "begin",
+          ["rel", "p", ["quote", [["arr", "int"]]]],
+          ["fact", "seed", n + 1],
+          ["fact", "hbox", ["hole", "bad"]],
+          ["fact", "p", ["quote", [1, n + 2]]],
+          ["rule", "mk1", ["exists", ["?x1"], ["a", "?x1"]], ["seed", n + 1]],
+          ["rule", "mk2", ["exists", ["?x2"], ["b", "?x2"]], ["seed", n + 1]],
+          ["rule", "tagA", ["tag", "?x"], ["a", "?x"]],
+          ["rule", "tagB", ["tag", "?x"], ["b", "?x"]],
+          [
+            "rule",
+            "mkS",
+            ["exists", ["?s"], ["box", "?x", "?s"]],
+            ["tag", "?x"],
+          ],
+          [
+            "rule",
+            "eqX",
+            ["=", "?x1", "?x2"],
+            ["a", "?x1"],
+            ["b", "?x2"],
+            ["box", "?x1", "?_"],
+            ["box", "?x2", "?_"],
+          ],
+          [
+            "rule",
+            "eqS1",
+            ["=", "?s1", n + 2],
+            ["box", "?x1", "?s1"],
+            [
+              "when",
+              ["=", ["json/encode", "?s1"], ["quote", '{"$unknown":3}']],
+            ],
+          ],
+          [
+            "rule",
+            "eqH",
+            ["=", "?pair", "?h"],
+            ["box", "?x2", "?s2"],
+            ["hbox", "?h"],
+            [
+              "when",
+              ["=", ["json/encode", "?s2"], ["quote", '{"$unknown":4}']],
+            ],
+            ["bind", "?pair", ["list", 1, "?s2"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sCongHole = congHoleK.state.db.evaluateWFS();
+      expect(sCongHole.converged).toBe(false);
+      expect(sCongHole.steering?.tag).toBe("err");
+
+      // Round-21 Blocker 3A, 3B & Attack 12 + Minor Risk 4: opaque leaves (`{$unknown: 99}`, `hole`)
+      // MUST NEVER mask arity conflicts (`[?sk2] = [?sk2, ?sk2]`) or occurs cycles (`?sk1 = [?sk1]`),
+      // and `createValUnifier.apply` preserves canonical first-write-wins `obj` fields!
+      for (const prog of [
+        [
+          "begin",
+          ["fact", "seed", n + 1],
+          ["fact", "ubox", ["quote", { $unknown: 99 }]],
+          [
+            "rule",
+            "mk1",
+            ["exists", ["?sk1"], ["b1", "?sk1"]],
+            ["seed", n + 1],
+          ],
+          [
+            "rule",
+            "mk2",
+            ["exists", ["?sk2"], ["b2", "?sk2"]],
+            ["seed", n + 1],
+          ],
+          [
+            "rule",
+            "e1",
+            ["=", "?a", "?b"],
+            ["b1", "?sk1"],
+            ["ubox", "?u"],
+            ["when", ["not", ["fits?", "?sk1", ["quote", ["arr", "any"]]]]],
+            ["when", ["not", ["fits?", "?u", ["quote", ["arr", "any"]]]]],
+            ["bind", "?a", ["list", "?sk1"]],
+            ["bind", "?b", ["list", "?u"]],
+          ],
+          [
+            "rule",
+            "e2",
+            ["=", "?sk1", "?v1"],
+            ["b1", "?sk1"],
+            ["b2", "?sk2"],
+            ["when", ["not", ["fits?", "?sk1", ["quote", ["arr", "any"]]]]],
+            ["when", ["not", ["fits?", "?sk2", ["quote", ["arr", "any"]]]]],
+            ["bind", "?v1", ["list", "?sk2"]],
+          ],
+          [
+            "rule",
+            "e3",
+            ["=", "?sk1", "?v2"],
+            ["b1", "?sk1"],
+            ["b2", "?sk2"],
+            ["when", ["not", ["fits?", "?sk1", ["quote", ["arr", "any"]]]]],
+            ["when", ["not", ["fits?", "?sk2", ["quote", ["arr", "any"]]]]],
+            ["bind", "?v2", ["list", "?sk2", "?sk2"]],
+          ],
+        ],
+        [
+          "begin",
+          ["fact", "seed", n + 1],
+          ["fact", "hbox", ["hole", "h"]],
+          [
+            "rule",
+            "mk1",
+            ["exists", ["?sk1"], ["b1", "?sk1"]],
+            ["seed", n + 1],
+          ],
+          [
+            "rule",
+            "e1",
+            ["=", "?a", "?b"],
+            ["b1", "?sk1"],
+            ["hbox", "?h"],
+            ["when", ["=", ["typeof", "?sk1"], ["quote", "unknown"]]],
+            ["when", ["=", ["typeof", "?h"], ["quote", "hole"]]],
+            ["bind", "?a", ["list", "?sk1"]],
+            ["bind", "?b", ["list", "?h"]],
+          ],
+          [
+            "rule",
+            "eCyc",
+            ["=", "?sk1", "?w"],
+            ["b1", "?sk1"],
+            ["when", ["=", ["typeof", "?sk1"], ["quote", "unknown"]]],
+            ["bind", "?w", ["list", "?sk1"]],
+          ],
+        ],
+        [
+          "begin",
+          ["fact", "seed", n + 1],
+          ["fact", "ubox", ["quote", { $unknown: 99 }]],
+          [
+            "rule",
+            "mk1",
+            ["exists", ["?sk1"], ["b1", "?sk1"]],
+            ["seed", n + 1],
+          ],
+          [
+            "rule",
+            "e1",
+            ["=", "?sk1", "?b"],
+            ["b1", "?sk1"],
+            ["ubox", "?u"],
+            ["when", ["=", ["typeof", "?sk1"], ["quote", "unknown"]]],
+            ["when", ["=", ["typeof", "?u"], ["quote", "unknown"]]],
+            ["bind", "?b", ["list", "?u"]],
+          ],
+          [
+            "rule",
+            "eCyc",
+            ["=", "?sk1", "?w"],
+            ["b1", "?sk1"],
+            ["when", ["=", ["typeof", "?sk1"], ["quote", "unknown"]]],
+            ["bind", "?w", ["list", "?sk1"]],
+          ],
+        ],
+      ] as JsonExpr[]) {
+        const mk = createKernel();
+        expect(mk.eval(prog).tag).toBe("ok");
+        const ms = mk.state.db.evaluateWFS();
+        expect(ms.inconsistent).toBe(true);
+        expect(
+          mk.state.db.truthOf("seed", [vRat(rat(BigInt(n + 1)))], ms)
+        ).toEqual(BEL_C);
+      }
+      const appliedDup = createValUnifier(skTerm).apply(dupObj);
+      expect(appliedDup).toEqual({
+        tag: "obj",
+        fields: [["a", vRat(rat(BigInt(n + 1)))]],
+      });
     },
     { arbitrary: { runs: 20 } }
   );

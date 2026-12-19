@@ -62,13 +62,9 @@ export const materializeCongruenceBridges = (
     }
   };
   for (const ak of derived) {
-    for (const arg of atomsByKey.get(ak)?.args ?? []) {
-      trackVal(arg);
-    }
+    atomsByKey.get(ak)?.args.forEach(trackVal);
   }
-  for (const ev of egdVals) {
-    trackVal(ev);
-  }
+  egdVals.forEach(trackVal);
   const classes = new Map<string, Map<string, Val>>();
   for (const [vk, v] of activeVals) {
     const rep = cong.find(cong.register(valToTerm(v)));
@@ -151,10 +147,7 @@ export const syncIndexDelta = (
   nextDeltaByRel: Map<string, GroundAtom[]>
 ): void => {
   for (const k of derived) {
-    if (indexedKeys.has(k)) {
-      continue;
-    }
-    const a = atomsByKey.get(k);
+    const a = indexedKeys.has(k) ? undefined : atomsByKey.get(k);
     if (a === undefined) {
       continue;
     }
@@ -399,6 +392,7 @@ const verifyGroundRuleAgainstDb = (
   if (cached === undefined) {
     const built = new CongruenceEngine();
     const vals: Val[] = [];
+    let converged = false;
     for (let round = 0; round < 1024; round++) {
       let added = false;
       for (const r of rules) {
@@ -407,7 +401,7 @@ const verifyGroundRuleAgainstDb = (
         }
         const res = matchBody(r.body, posAtoms, EMPTY_NEG, built, valToTerm);
         if (res.steering !== undefined) {
-          continue;
+          return false;
         }
         for (const m of res.states) {
           if (!m.negKeys.every((nk) => negSet.has(nk))) {
@@ -426,8 +420,13 @@ const verifyGroundRuleAgainstDb = (
         }
       }
       if (!added) {
+        converged = true;
         break;
       }
+    }
+    if (!converged) {
+      egdCache.set(ck, null);
+      return false;
     }
     cached = { cong: built, vals };
     egdCache.set(ck, cached);

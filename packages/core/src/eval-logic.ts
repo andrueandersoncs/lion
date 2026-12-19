@@ -267,7 +267,6 @@ const parseBodyGoal = (
     const targetVar = spec[1];
     const vars = new Set<string>();
     collectFreeLogicVars(spec[2] as JsonExpr, vars, env);
-    vars.delete(targetVar);
     const inlinedExpr = inlineLexicalRefs(spec[2] as JsonExpr, env);
     return ok({
       tag: "compute",

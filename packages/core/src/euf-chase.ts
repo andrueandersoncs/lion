@@ -427,8 +427,7 @@ export const canonObjMap = (
  */
 export const createValUnifier = (
   valToTerm: (x: Val) => FTerm,
-  maxBudget = 4096,
-  relaxOpaque = false
+  maxBudget = 4096
 ) => {
   const subst = new Map<string, Val>();
   let unifyBudget = maxBudget;
@@ -485,9 +484,6 @@ export const createValUnifier = (
     return "ok";
   };
 
-  const isOpaque = (v: Val): boolean =>
-    v.tag === "hole" || (v.tag === "unknown" && !isSkolemVal(v, valToTerm));
-
   const unifyLists = (a: readonly Val[], b: readonly Val[]): UnifyResult => {
     if (a.length !== b.length) {
       return "conflict";
@@ -516,9 +512,6 @@ export const createValUnifier = (
     }
     if (isSkolemVal(y, valToTerm)) {
       return bind(y, x);
-    }
-    if (relaxOpaque && (isOpaque(x) || isOpaque(y))) {
-      return "ok";
     }
     if (x.tag !== y.tag) {
       return "conflict";
@@ -576,14 +569,15 @@ export const createValUnifier = (
       return args && { tag: "adt", ctor: cur.ctor, args };
     }
     if (cur.tag === "obj") {
+      const canon = [...canonObjMap(cur.fields).entries()];
       const vals = applyList(
-        cur.fields.map(([, fv]) => fv),
+        canon.map(([, fv]) => fv),
         lim
       );
       return (
         vals && {
           tag: "obj",
-          fields: cur.fields.map(([k], i) => [k, vals[i] as Val] as const),
+          fields: canon.map(([k], i) => [k, vals[i] as Val] as const),
         }
       );
     }
