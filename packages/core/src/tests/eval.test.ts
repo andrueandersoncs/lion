@@ -1510,10 +1510,15 @@ describe("Layer 5: Unified 5-in-1 JSON S-Expression Language", () => {
           ["_", 0],
         ]).diagnostics.some((d) => d.code === "unbound-symbol")
       ).toBe(true);
-      // Round-11 Minor Risk 2: `letrec` binding literally named `"fn"` MUST analyze cleanly without spurious diagnostics:
-      expect(
-        analyze(["letrec", [["fn", ["fn", ["x"], "x"]]], ["fn", n]]).diagnostics
-      ).toEqual([]);
+      // Round-11/12: `letrec` binding literally named `"fn"` MUST analyze cleanly AND propagate body `effectTier`!
+      const letrecFnAna = analyze([
+        "letrec",
+        [["fn", ["fn", ["x"], ["perform", "io", "x"]]]],
+        ["fn", n],
+      ]);
+      expect(letrecFnAna.diagnostics).toEqual([]);
+      expect(letrecFnAna.root.effectTier).toBe("effect");
+      expect(letrecFnAna.root.children[0]?.effectTier).toBe("effect");
       expect(
         matchPattern(["or", 0, "x"], vRat(rat(BigInt(n))), new Map())
       ).toBe(false);

@@ -60,16 +60,9 @@ export interface WalkCtx {
   readonly specialForms: ReadonlySet<string>;
 }
 
-const LOGIC_HEADS = new Set([
-  "rel",
-  "fact",
-  "retract",
-  "rule",
-  "query",
-  "truth",
-  "why",
-  "assuming",
-]);
+const LOGIC_HEADS = new Set(
+  "rel fact retract rule query truth why assuming".split(" ")
+);
 
 const TIER_RANK: Record<EffectTier, number> = {
   pure: 0,
@@ -370,11 +363,22 @@ export const walkExpr = (
                   ]);
                 }
               }
-              children.push(
-                sfNode("fn", fnPath, ctx.pathToPointer(fnPath), "pure", [
-                  walkExpr(rhs[2] as JsonExpr, [...fnPath, 2], fnScope, ctx),
-                ])
+              const bodyNode = walkExpr(
+                rhs[2] as JsonExpr,
+                [...fnPath, 2],
+                fnScope,
+                ctx
               );
+              children.push(
+                sfNode(
+                  "fn",
+                  fnPath,
+                  ctx.pathToPointer(fnPath),
+                  bodyNode.effectTier,
+                  [bodyNode]
+                )
+              );
+              tier = combineTier(tier, bodyNode.effectTier);
             } else {
               visit(rhs as JsonExpr, [...path, 1, i, 1], nextScope);
             }

@@ -1359,6 +1359,158 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           holeEgdSnap
         )
       ).toEqual(BEL_F);
+
+      // Round-12 Blocker 1A/1B/1C: `materializeCongruenceBridges` MUST NOT early-return and break `T_P` antitonicity!
+      const anti1A = createKernel();
+      expect(
+        anti1A.eval([
+          "begin",
+          ["rel", "typed", ["quote", [["not", "int"]]]],
+          ["fact", "p", 1],
+          ["fact", "q", 1],
+          ["fact", "block", 1],
+          ["rule", "r_sk1", ["exists", ["?s"], ["typed", "?s"]], ["p", "?x"]],
+          [
+            "rule",
+            "r_dead_egd",
+            ["=", "?s", n + 42],
+            ["typed", "?s"],
+            ["not", ["block", 1]],
+          ],
+          ["rule", "r_sk2", ["exists", ["?t"], ["other", "?t"]], ["q", "?x"]],
+          [
+            "rule",
+            "r_live_egd",
+            ["=", "?t", n + 10],
+            ["other", "?t"],
+            ["not", ["bad", 1]],
+          ],
+          ["rule", "r_bad", ["bad", 1], ["not", ["other", n + 10]]],
+        ]).tag
+      ).toBe("ok");
+      const snap1A = anti1A.state.db.evaluateWFS();
+      expect(snap1A.converged).toBe(true);
+      expect(anti1A.state.db.truthOf("bad", [vRat(rat(1n))], snap1A)).toEqual(
+        BEL_U
+      );
+      expect(
+        anti1A.state.db.truthOf("other", [vRat(rat(BigInt(n + 10)))], snap1A)
+      ).toEqual(BEL_U);
+      const prove1A = anti1A.eval([
+        "prove",
+        ["quote", { args: [1], kind: "wfs", rel: "bad" }],
+      ]);
+      expect(prove1A.tag).toBe("ok");
+      if (prove1A.tag === "ok" && prove1A.value.tag === "obj") {
+        expect(
+          prove1A.value.fields.find(([fk]) => fk === "status")?.[1]
+        ).toEqual({ tag: "str", value: "unproved" });
+      }
+      // 1B & 1C: stratified acyclic + 3-cycle with dead EGD MUST converge cleanly AND prove WFS!
+      const anti1C = createKernel();
+      expect(
+        anti1C.eval([
+          "begin",
+          ["rel", "typed", ["quote", [["not", "int"]]]],
+          ["fact", "p", 1],
+          ["fact", "q", 1],
+          ["rule", "r_sk1", ["exists", ["?s"], ["typed", "?s"]], ["p", "?x"]],
+          [
+            "rule",
+            "r_dead_egd",
+            ["=", "?s", n + 42],
+            ["typed", "?s"],
+            ["not", ["block", 1]],
+          ],
+          ["rule", "r_sk2", ["exists", ["?t"], ["other", "?t"]], ["q", "?x"]],
+          ["rule", "r_live_egd", ["=", "?t", n + 10], ["other", "?t"]],
+          ["rule", "r_nope", ["nope", 1], ["not", ["other", n + 10]]],
+          ["rule", "r_block", ["block", 1], ["not", ["nope", 1]]],
+        ]).tag
+      ).toBe("ok");
+      const snap1C = anti1C.state.db.evaluateWFS();
+      expect(snap1C.converged).toBe(true);
+      expect(
+        anti1C.state.db.truthOf("other", [vRat(rat(BigInt(n + 10)))], snap1C)
+      ).toEqual(BEL_T);
+      expect(anti1C.state.db.truthOf("nope", [vRat(rat(1n))], snap1C)).toEqual(
+        BEL_F
+      );
+      expect(anti1C.state.db.truthOf("block", [vRat(rat(1n))], snap1C)).toEqual(
+        BEL_T
+      );
+      const prove1C = anti1C.eval([
+        "prove",
+        ["quote", { args: [n + 10], kind: "wfs", rel: "other" }],
+      ]);
+      expect(prove1C.tag).toBe("ok");
+      if (prove1C.tag === "ok" && prove1C.value.tag === "obj") {
+        expect(
+          prove1C.value.fields.find(([fk]) => fk === "status")?.[1]
+        ).toEqual({ tag: "str", value: "proved" });
+      }
+
+      // Round-12 Blocker 2A & 2B: `checkRowFitsCong` MUST preserve `T_P` antitonicity in `hi` passes!
+      const anti2A = createKernel();
+      expect(
+        anti2A.eval([
+          "begin",
+          ["rel", "out", ["quote", [["not", "int"]]]],
+          ["fact", "seed", 1],
+          ["fact", "block", 1],
+          ["rule", "mkBox", ["exists", ["?s"], ["sbox", "?s"]], ["seed", "?x"]],
+          [
+            "rule",
+            "deadEgd",
+            ["=", "?s", n + 42],
+            ["sbox", "?s"],
+            ["not", ["block", 1]],
+          ],
+          ["rule", "mkOut", ["out", "?s"], ["sbox", "?s"], ["not", ["bad", 1]]],
+          ["rule", "mkOk", ["out_ok", 1], ["out", "?s"]],
+          ["rule", "mkBad", ["bad", 1], ["not", ["out_ok", 1]]],
+        ]).tag
+      ).toBe("ok");
+      const snap2A = anti2A.state.db.evaluateWFS();
+      expect(snap2A.converged).toBe(true);
+      expect(anti2A.state.db.truthOf("bad", [vRat(rat(1n))], snap2A)).toEqual(
+        BEL_U
+      );
+      expect(
+        anti2A.state.db.truthOf("out_ok", [vRat(rat(1n))], snap2A)
+      ).toEqual(BEL_U);
+
+      // Round-12 Blocker 3: Skolem equated to BOTH valid `int` AND non-rigid `["hole", "h"]` MUST succeed!
+      const holePeerK = createKernel();
+      expect(
+        holePeerK.eval([
+          "begin",
+          ["rel", "out", ["quote", ["int"]]],
+          ["fact", "out", n + 42],
+          ["fact", "seed", 1],
+          ["fact", "hbox", ["hole", "h"]],
+          ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", "?x"]],
+          ["rule", "eqInt", ["=", "?s", n + 42], ["sbox", "?s"]],
+          ["rule", "eqH", ["=", "?h", n + 42], ["hbox", "?h"]],
+          ["rule", "mkOut", ["out", "?s"], ["sbox", "?s"]],
+        ]).tag
+      ).toBe("ok");
+      const snapHolePeer = holePeerK.state.db.evaluateWFS();
+      expect(snapHolePeer.converged).toBe(true);
+      expect(
+        holePeerK.state.db.truthOf(
+          "out",
+          [vRat(rat(BigInt(n + 42)))],
+          snapHolePeer
+        )
+      ).toEqual(BEL_T);
+      expect(
+        holePeerK.state.db.truthOf(
+          "out",
+          [{ label: "h", tag: "hole" }],
+          snapHolePeer
+        )
+      ).toEqual(BEL_F);
     },
     { arbitrary: { runs: 20 } }
   );

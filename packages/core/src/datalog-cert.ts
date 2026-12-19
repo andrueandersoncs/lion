@@ -87,6 +87,7 @@ export const materializeCongruenceBridges = (
     bucket.set(vk, v);
   }
   let changed = false;
+  let schemaErr: string | undefined;
   for (const ak of [...derived]) {
     const a = atomsByKey.get(ak);
     if (a === undefined) {
@@ -111,16 +112,14 @@ export const materializeCongruenceBridges = (
             cols,
             cong,
             egdVals,
-            valToTerm
+            valToTerm,
+            false
           );
-          if (fit === "fail" || fit === "defer") {
-            if (nextArgs.some(containsHole)) {
-              continue;
+          if (fit !== "ok" && fit !== "cong") {
+            if (fit !== "skipHole" && !nextArgs.some(containsHole)) {
+              schemaErr ??= `Rule "$egd_cong" derived row that does not fit schema for relation "${a.rel}"`;
             }
-            return {
-              changed,
-              schemaErr: `Rule "$egd_cong" derived row that does not fit schema for relation "${a.rel}"`,
-            };
+            continue;
           }
         }
         const hk = atomKey(a.rel, nextArgs);
@@ -152,7 +151,7 @@ export const materializeCongruenceBridges = (
       }
     }
   }
-  return { changed };
+  return schemaErr === undefined ? { changed } : { changed, schemaErr };
 };
 
 /** Indexes any newly derived atoms into `posIndex` and pushes them into `nextDeltaByRel`. */
@@ -439,6 +438,7 @@ const verifyGroundRuleAgainstDb = (
       break;
     }
   }
+  const hasConflict = localCong.findRigidConflict() !== undefined;
   const cols = schemas.get(headAtom.rel);
   const fit =
     cols === undefined
@@ -448,13 +448,14 @@ const verifyGroundRuleAgainstDb = (
           cols,
           localCong,
           localEgdVals,
-          valToTerm
+          valToTerm,
+          !hasConflict
         );
   const fitsSchema = fit === "ok" || fit === "cong";
   if (gr.ruleId === "$egd_cong" && posAtoms.length > 0) {
     const src = posAtoms[0] as GroundAtom;
     if (
-      (fitsSchema || localCong.findRigidConflict() !== undefined) &&
+      (fitsSchema || hasConflict) &&
       src.rel === headAtom.rel &&
       src.args.length === headAtom.args.length &&
       headAtom.args.some((ha, i) => !valEq(src.args[i] as Val, ha)) &&

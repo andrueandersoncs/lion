@@ -26,13 +26,13 @@ import {
   type WfsProofRecord,
   type WfsRoundSnapshot,
   type WfsSnapshot,
-  type WhyExplanation,
 } from "./datalog-ir.ts";
 import { err, type Outcome, ok } from "./effect.ts";
 import {
   CongruenceEngine,
   checkRowFitsCong,
   type FTerm,
+  findPeerSchemaViolation,
   ftConst,
   ftermKey,
 } from "./euf-chase.ts";
@@ -363,6 +363,9 @@ export class DatalogEngine {
               egdVals,
               this.valToTerm
             );
+            if (fit === "skipHole") {
+              continue;
+            }
             if (fit === "fail" || fit === "defer") {
               const e = err(
                 `Rule "${rule.id}" derived row that does not fit schema for relation "${rule.head.rel}"`
@@ -427,9 +430,6 @@ export class DatalogEngine {
         changed = true;
       }
       if (bridge.schemaErr !== undefined) {
-        if (hasNoNegation) {
-          return mkStep(false, err(bridge.schemaErr));
-        }
         deferredSchemaErr ??= err(bridge.schemaErr);
         hadDeferred = true;
       }
@@ -440,12 +440,22 @@ export class DatalogEngine {
         indexedKeys,
         nextDeltaByRel
       );
-
       prevDeltaByRel = nextDeltaByRel;
       prevCongEqCount = cong.eqs.length;
-
       if (!changed) {
-        return mkStep(true, undefined, deferredSchemaErr);
+        const peerErr = findPeerSchemaViolation(
+          derived,
+          atomsByKey,
+          this.schemas,
+          cong,
+          egdVals,
+          this.valToTerm
+        );
+        const stepErr =
+          deferredSchemaErr ?? (peerErr ? err(peerErr) : undefined);
+        return stepErr !== undefined && hasNoNegation
+          ? mkStep(false, stepErr)
+          : mkStep(true, undefined, stepErr);
       }
     }
     return mkStep(false);
@@ -474,26 +484,20 @@ export class DatalogEngine {
     let converged = false;
     let steering: Outcome<never, string> | undefined;
 
+    const runStep = (
+      neg: ReadonlySet<string>,
+      atoms: Map<string, GroundAtom>
+    ) => this.positiveFixpoint(baseKeys, neg, atoms, groundedByKey);
     for (let iter = 0; iter < maxAlternations; iter++) {
       const hiAtoms = new Map(activeAtoms);
-      const hiStep = this.positiveFixpoint(
-        baseKeys,
-        lo,
-        hiAtoms,
-        groundedByKey
-      );
+      const hiStep = runStep(lo, hiAtoms);
       if (hiStep.steering !== undefined || !hiStep.converged) {
         steering = hiStep.steering;
         break;
       }
       const nextHi = hiStep.derived;
       const loAtoms = new Map(activeAtoms);
-      const loStep = this.positiveFixpoint(
-        baseKeys,
-        nextHi,
-        loAtoms,
-        groundedByKey
-      );
+      const loStep = runStep(nextHi, loAtoms);
       if (loStep.steering !== undefined || !loStep.converged) {
         steering = loStep.steering;
         break;
@@ -553,9 +557,11 @@ export class DatalogEngine {
       return BEL_U;
     }
     const k = atomKey(rel, args);
-    const lo = snap.loKeys.has(k);
-    const hi = snap.hiKeys.has(k);
-    return lo && hi ? BEL_T : !lo && hi ? BEL_U : BEL_F;
+    return snap.loKeys.has(k) && snap.hiKeys.has(k)
+      ? BEL_T
+      : snap.hiKeys.has(k)
+        ? BEL_U
+        : BEL_F;
   }
 
   /** Query all certainly-true (`BEL_T`) bindings for a relation goal. */
@@ -566,13 +572,9 @@ export class DatalogEngine {
     if (snap.inconsistent || !snap.converged || snap.steering !== undefined) {
       return [];
     }
-    const trueAtoms: GroundAtom[] = [];
-    for (const k of snap.loKeys) {
-      const a = snap.atomsByKey.get(k);
-      if (a !== undefined) {
-        trueAtoms.push(a);
-      }
-    }
+    const trueAtoms = [...snap.loKeys]
+      .map((k) => snap.atomsByKey.get(k))
+      .filter((a): a is GroundAtom => a !== undefined);
     const res = matchBody(
       [{ tag: "pos", goal }],
       trueAtoms,
@@ -584,11 +586,7 @@ export class DatalogEngine {
   }
 
   /** Causal `why` explanation for true, false, undecided, or inconsistent atoms. */
-  why(
-    rel: string,
-    args: readonly Val[],
-    snap = this.evaluateWFS()
-  ): WhyExplanation {
+  why(rel: string, args: readonly Val[], snap = this.evaluateWFS()) {
     return buildWhyExplanation(rel, args, snap);
   }
 

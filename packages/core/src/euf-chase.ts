@@ -4,6 +4,7 @@
  * corresponding to `ChaseEUF.lean`.
  */
 import {
+  containsHole,
   fits,
   fitsRow,
   type Schema,
@@ -433,18 +434,23 @@ export class CongruenceEngine {
 }
 
 /**
- * Congruence-aware schema check: returns `"ok"` if `args` directly satisfies `cols`
- * without any EGD-equated peer violating `cols`, `"cong"` if an `unknown` Skolem fits
- * via a valid non-`unknown` EGD peer, `"defer"` if every failing column is an un-equated
- * `unknown` Skolem, or `"fail"` if arity, any rigid value, or any EGD peer violates `cols`.
+ * Congruence-aware schema check:
+ * - When `strictPeers` is `false` (used during `T_P` fixpoints to preserve Knaster-Tarski
+ *   antitonicity in `negBlocked`), returns `"ok"` if `args` fits `cols`, `"cong"` if an
+ *   `unknown` Skolem fits via a hole-free non-`unknown` EGD peer, `"defer"` if every failing
+ *   column is an un-equated `unknown` Skolem, or `"fail"` on arity or non-`unknown` mismatch.
+ * - When `strictPeers` is `true` (used post-fixpoint and in `verifyGroundRuleAgainstDb`),
+ *   also returns `"fail"` if an `unknown` Skolem is EGD-equated to any hole-free non-`unknown`
+ *   peer violating `cols` (e.g. `["not", "int"]` with `?s = 42`).
  */
 export const checkRowFitsCong = (
   args: readonly Val[],
   cols: readonly Schema[],
   cong: CongruenceEngine,
   egdVals: readonly Val[],
-  valToTerm: (v: Val) => FTerm
-): "ok" | "cong" | "defer" | "fail" => {
+  valToTerm: (v: Val) => FTerm,
+  strictPeers = false
+): "ok" | "cong" | "skipHole" | "defer" | "fail" => {
   if (args.length !== cols.length) {
     return "fail";
   }
@@ -464,6 +470,7 @@ export const checkRowFitsCong = (
   }
   let usedCong = false;
   let needsDefer = false;
+  let skipHole = false;
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i] as Val;
     const col = cols[i] as Schema;
@@ -471,13 +478,18 @@ export const checkRowFitsCong = (
       const at = valToTerm(arg);
       let hasFitPeer = false;
       for (const v of egdVals) {
-        if (v.tag === "unknown" || !cong.areEqual(at, valToTerm(v))) {
+        if (
+          v.tag === "unknown" ||
+          containsHole(v) ||
+          !cong.areEqual(at, valToTerm(v))
+        ) {
           continue;
         }
-        if (!fits(v, col)) {
+        if (fits(v, col)) {
+          hasFitPeer = true;
+        } else if (strictPeers) {
           return "fail";
         }
-        hasFitPeer = true;
       }
       if (!fits(arg, col)) {
         if (hasFitPeer) {
@@ -487,8 +499,62 @@ export const checkRowFitsCong = (
         }
       }
     } else if (!fits(arg, col)) {
-      return "fail";
+      if (
+        containsHole(arg) &&
+        egdVals.some(
+          (v) =>
+            v.tag !== "unknown" &&
+            !containsHole(v) &&
+            fits(v, col) &&
+            cong.areEqual(valToTerm(arg), valToTerm(v))
+        )
+      ) {
+        skipHole = true;
+      } else {
+        return "fail";
+      }
     }
   }
-  return needsDefer ? "defer" : usedCong ? "cong" : "ok";
+  return skipHole
+    ? "skipHole"
+    : needsDefer
+      ? "defer"
+      : usedCong
+        ? "cong"
+        : "ok";
+};
+
+/** Post-fixpoint check for consistent EGD peer schema violations (e.g. `["not", "int"]` + `?s = 42`). */
+export const findPeerSchemaViolation = (
+  derived: ReadonlySet<string>,
+  atomsByKey: ReadonlyMap<
+    string,
+    { readonly rel: string; readonly args: readonly Val[] }
+  >,
+  schemas: ReadonlyMap<string, readonly Schema[]>,
+  cong: CongruenceEngine,
+  egdVals: readonly Val[],
+  valToTerm: (v: Val) => FTerm
+): string | undefined => {
+  if (
+    cong.eqs.length === 0 ||
+    schemas.size === 0 ||
+    cong.findRigidConflict() !== undefined
+  ) {
+    return undefined;
+  }
+  for (const ak of derived) {
+    const a = atomsByKey.get(ak);
+    if (a === undefined) {
+      continue;
+    }
+    const cols = schemas.get(a.rel);
+    if (
+      cols !== undefined &&
+      checkRowFitsCong(a.args, cols, cong, egdVals, valToTerm, true) === "fail"
+    ) {
+      return `Derived row does not fit schema for relation "${a.rel}" under EGD equivalence`;
+    }
+  }
+  return undefined;
 };

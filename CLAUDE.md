@@ -9,7 +9,7 @@ This document gives the essential rules, commands, and guideline index for codin
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Unified 5-in-1 TypeScript kernel (39 non-test files, 16929 LOC, 0 runtime dependencies, zero self-hosting) mapped 1:1 to the Lean 4.21.0 verified foundation in `.lion/proofs/kernel-v2/`
+- **@lionlang/core**: Unified 5-in-1 TypeScript kernel (39 non-test files, 16998 LOC, 0 runtime dependencies, zero self-hosting) mapped 1:1 to the Lean 4.21.0 verified foundation in `.lion/proofs/kernel-v2/`
 - **@lionlang/repl**: `@lionlang/ui` private Factory Studio inspector on Vite with `<lion-semantic-graph>` Custom Element inside opaque `ui/island` boundaries
 
 It also holds **@lionlang/cli**, **@lionlang/ui**, **@lionlang/store** (durable ObjectStore adapters), **@lionlang/server** (HTTP/SSE/DIS/MCP server), **@lionlang/factory** (Open Factory Spec v0.1 verifier, Antigravity ACP durable runtime, project database, and `@lionlang/ui` operational console for `factory/`), **@lionlang/site-runtime** (builds lionlang.dev, including the Amber Oracle landing page), **@lionlang/typesafe-ai**, **@lionlang/metrics** (kernel scoreboard, policy checker, knowledge/decision verification, and release tooling; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)), and `packages/examples`.
