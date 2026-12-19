@@ -49,11 +49,7 @@ export const materializeCongruenceBridges = (
   egdVals: readonly Val[],
   valToTerm: (v: Val) => FTerm,
   schemas?: ReadonlyMap<string, readonly Schema[]>
-): {
-  readonly changed: boolean;
-  readonly overflow?: boolean;
-  readonly schemaErr?: string;
-} => {
+): { readonly changed: boolean; readonly schemaErr?: string } => {
   if (cong.eqs.length === 0) {
     return { changed: false };
   }
@@ -109,9 +105,6 @@ export const materializeCongruenceBridges = (
             valToTerm,
             false
           );
-          if (fit === "overflow") {
-            return { changed: false, overflow: true };
-          }
           if (fit !== "ok" && fit !== "cong") {
             schemaErr ??= `Rule "$egd_cong" derived row that does not fit schema for relation "${a.rel}"`;
             continue;

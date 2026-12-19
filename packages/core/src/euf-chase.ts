@@ -163,6 +163,7 @@ export interface RigidConflict {
 
 export class CongruenceEngine {
   readonly eqs: (readonly [FTerm, FTerm])[] = [];
+  mergeVersion = 0;
   private readonly terms = new Map<string, FTerm>();
   private readonly parent = new Map<string, string>();
   private readonly proofAdj = new Map<string, ProofEdge[]>();
@@ -216,6 +217,7 @@ export class CongruenceEngine {
       return false;
     }
     this.parent.set(ra, rb);
+    this.mergeVersion += 1;
     this.proofAdj.get(ka)?.push({ to: kb, cert });
     this.proofAdj.get(kb)?.push({ to: ka, cert: { tag: "symm", inner: cert } });
     return true;
@@ -389,3 +391,206 @@ export class CongruenceEngine {
     return copy;
   }
 }
+
+/* ── 4. First-Order Robinson Unifier & Merge-Tracked Class Index ───────── */
+
+export const isSkolemVal = (v: Val, valToTerm: (x: Val) => FTerm): boolean =>
+  v.tag === "unknown" && valToTerm(v).tag === "skolem";
+
+export const valChildren = (v: Val): readonly Val[] =>
+  v.tag === "arr"
+    ? v.items
+    : v.tag === "adt"
+      ? v.args
+      : v.tag === "obj"
+        ? v.fields.map(([, fv]) => fv)
+        : [];
+
+/**
+ * Single-environment Robinson first-order unifier with strict occurs check and node budget.
+ * Only DB-minted branded Skolems (`isSkolemVal`) act as unification variables.
+ */
+export const createValUnifier = (
+  valToTerm: (x: Val) => FTerm,
+  maxBudget = 4096
+) => {
+  const subst = new Map<string, Val>();
+  let unifyBudget = maxBudget;
+
+  const deref = (v: Val, lim: { n: number }): Val | undefined => {
+    let cur = v;
+    while (isSkolemVal(cur, valToTerm)) {
+      if (--lim.n <= 0) {
+        return undefined;
+      }
+      const next = subst.get(valKey(cur));
+      if (next === undefined) {
+        break;
+      }
+      cur = next;
+    }
+    return cur;
+  };
+
+  const occurs = (skKey: string, t: Val, lim: { n: number }): boolean => {
+    if (--lim.n <= 0) {
+      return true;
+    }
+    const cur = deref(t, lim);
+    return cur === undefined
+      ? true
+      : isSkolemVal(cur, valToTerm)
+        ? valKey(cur) === skKey
+        : valChildren(cur).some((c) => occurs(skKey, c, lim));
+  };
+
+  const bind = (sk: Val, target: Val): boolean => {
+    const k = valKey(sk);
+    if (occurs(k, target, { n: maxBudget })) {
+      return false;
+    }
+    subst.set(k, target);
+    return true;
+  };
+
+  const unify = (a: Val, b: Val): boolean => {
+    if (--unifyBudget <= 0) {
+      return false;
+    }
+    const lim = { n: maxBudget };
+    const x = deref(a, lim);
+    const y = deref(b, lim);
+    if (x === undefined || y === undefined) {
+      return false;
+    }
+    if (valEq(x, y)) {
+      return true;
+    }
+    if (isSkolemVal(x, valToTerm)) {
+      return bind(x, y);
+    }
+    if (isSkolemVal(y, valToTerm)) {
+      return bind(y, x);
+    }
+    if (x.tag !== y.tag) {
+      return false;
+    }
+    if (x.tag === "arr" && y.tag === "arr") {
+      return (
+        x.items.length === y.items.length &&
+        x.items.every((xi, i) => unify(xi, y.items[i] as Val))
+      );
+    }
+    if (x.tag === "adt" && y.tag === "adt") {
+      return (
+        x.ctor === y.ctor &&
+        x.args.length === y.args.length &&
+        x.args.every((xi, i) => unify(xi, y.args[i] as Val))
+      );
+    }
+    if (
+      x.tag === "obj" &&
+      y.tag === "obj" &&
+      x.fields.length === y.fields.length
+    ) {
+      const yMap = new Map(y.fields);
+      return x.fields.every(([k, xv]) => {
+        const yv = yMap.get(k);
+        return yv !== undefined && unify(xv, yv);
+      });
+    }
+    return false;
+  };
+
+  const applyList = (
+    xs: readonly Val[],
+    lim: { n: number }
+  ): Val[] | undefined => {
+    const out: Val[] = [];
+    for (const x of xs) {
+      const r = applyWith(x, lim);
+      if (r === undefined) {
+        return undefined;
+      }
+      out.push(r);
+    }
+    return out;
+  };
+
+  const applyWith = (v: Val, lim: { n: number }): Val | undefined => {
+    const cur = --lim.n <= 0 ? undefined : deref(v, lim);
+    if (cur === undefined) {
+      return undefined;
+    }
+    if (cur.tag === "arr") {
+      const items = applyList(cur.items, lim);
+      return items && { tag: "arr", items };
+    }
+    if (cur.tag === "adt") {
+      const args = applyList(cur.args, lim);
+      return args && { tag: "adt", ctor: cur.ctor, args };
+    }
+    if (cur.tag === "obj") {
+      const vals = applyList(
+        cur.fields.map(([, fv]) => fv),
+        lim
+      );
+      return (
+        vals && {
+          tag: "obj",
+          fields: cur.fields.map(([k], i) => [k, vals[i] as Val] as const),
+        }
+      );
+    }
+    return cur;
+  };
+
+  return { apply: (v: Val) => applyWith(v, { n: maxBudget }), unify };
+};
+
+export interface EgdClassIndex {
+  get(v: Val): {
+    readonly bucket: ReadonlyMap<string, Val> | undefined;
+    readonly rep: string;
+  };
+  nonTrivialVals(): readonly Val[];
+}
+
+/** Merge-version-tracked equivalence-class index that auto-reconciles if `cong.register` merges classes. */
+export const createEgdClassIndex = (
+  cong: CongruenceEngine,
+  egdVals: readonly Val[],
+  valToTerm: (x: Val) => FTerm
+): EgdClassIndex => {
+  let regKeys: (readonly [string, Val])[] | undefined;
+  let classes: Map<string, Map<string, Val>> | undefined;
+  let cachedVersion = -1;
+
+  const ensure = (): Map<string, Map<string, Val>> => {
+    regKeys ??= egdVals.map((v) => [cong.register(valToTerm(v)), v] as const);
+    if (classes === undefined || cachedVersion !== cong.mergeVersion) {
+      classes = new Map();
+      for (const [rk, v] of regKeys) {
+        const rep = cong.find(rk);
+        const bucket = classes.get(rep) ?? new Map<string, Val>();
+        classes.set(rep, bucket);
+        bucket.set(valKey(v), v);
+      }
+      cachedVersion = cong.mergeVersion;
+    }
+    return classes;
+  };
+
+  return {
+    get(v) {
+      const k = cong.register(valToTerm(v));
+      const map = ensure();
+      const rep = cong.find(k);
+      return { bucket: map.get(rep), rep };
+    },
+    nonTrivialVals: () =>
+      [...ensure().values()].flatMap((b) =>
+        b.size > 1 ? [...b.values()] : []
+      ),
+  };
+};

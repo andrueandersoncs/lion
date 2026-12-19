@@ -281,7 +281,7 @@ export class DatalogEngine {
           cong,
           this.valToTerm,
           { posKeys: [...egdPos], negKeys: [...egdNeg] },
-          deltaMap
+          cong.eqs.length === 0 ? deltaMap : undefined
         );
         if (matchRes.steering !== undefined) {
           return mkStep(false, matchRes.steering);
@@ -362,9 +362,6 @@ export class DatalogEngine {
               egdVals,
               this.valToTerm
             );
-            if (fit === "overflow") {
-              return mkStep(false);
-            }
             if (fit === "fail" || fit === "defer") {
               const e = err(
                 `Rule "${rule.id}" derived row that does not fit schema for relation "${rule.head.rel}"`
@@ -423,9 +420,6 @@ export class DatalogEngine {
         this.valToTerm,
         this.schemas
       );
-      if (bridge.overflow) {
-        return mkStep(false);
-      }
       if (bridge.changed) {
         changed = true;
       }

@@ -2658,6 +2658,446 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       if (semiDeadRes.tag === "ok") {
         expect(semiDeadRes.value).toEqual({ tag: "bel", value: BEL_T });
       }
+
+      // Round-19 Blocker 1: cyclic mutual Skolems (`?s1 = [[?s1]]`, `?s2 = [[?s2]]`, `?s1 = [?s2]`)
+      // MUST fail closed via occurs-check with NO stack overflow!
+      const cycMutK = createKernel();
+      expect(
+        cycMutK.eval([
+          "begin",
+          ["rel", "out", ["quote", ["int"]]],
+          ["fact", "seed", 0],
+          ["rule", "mk1", ["exists", ["?s1"], ["b1", "?s1"]], ["seed", 0]],
+          ["rule", "mk2", ["exists", ["?s2"], ["b2", "?s2"]], ["seed", 0]],
+          [
+            "rule",
+            "eq1",
+            ["=", "?s1", "?a"],
+            ["b1", "?s1"],
+            [
+              "when",
+              [
+                "not",
+                ["fits?", "?s1", ["quote", ["or", "int", ["arr", "any"]]]],
+              ],
+            ],
+            ["bind", "?i", ["list", "?s1"]],
+            ["bind", "?a", ["list", "?i"]],
+          ],
+          [
+            "rule",
+            "eq2",
+            ["=", "?s2", "?a"],
+            ["b2", "?s2"],
+            [
+              "when",
+              [
+                "not",
+                ["fits?", "?s2", ["quote", ["or", "int", ["arr", "any"]]]],
+              ],
+            ],
+            ["bind", "?i", ["list", "?s2"]],
+            ["bind", "?a", ["list", "?i"]],
+          ],
+          [
+            "rule",
+            "eq12",
+            ["=", "?s1", "?a"],
+            ["b1", "?s1"],
+            ["b2", "?s2"],
+            [
+              "when",
+              [
+                "not",
+                ["fits?", "?s1", ["quote", ["or", "int", ["arr", "any"]]]],
+              ],
+            ],
+            [
+              "when",
+              [
+                "not",
+                ["fits?", "?s2", ["quote", ["or", "int", ["arr", "any"]]]],
+              ],
+            ],
+            ["bind", "?a", ["list", "?s2"]],
+          ],
+          ["rule", "eqInt", ["=", "?s1", n + 42], ["b1", "?s1"]],
+          ["rule", "mkOut", ["out", "?s1"], ["b1", "?s1"]],
+        ]).tag
+      ).toBe("ok");
+      const sCycMut = cycMutK.state.db.evaluateWFS();
+      expect(sCycMut.converged).toBe(false);
+      expect(sCycMut.steering?.tag).toBe("err");
+      if (sCycMut.steering?.tag === "err") {
+        expect(sCycMut.steering.error).toContain("under EGD equivalence");
+      }
+
+      // Round-19 Blocker 2: nested `[?s1, ?s1] = [?s2, "evil"]` in `out([[?s1, ?s1]])` MUST fail closed,
+      // while positive control without `eqPair` converges cleanly!
+      const nestDropCtrl = createKernel();
+      expect(
+        nestDropCtrl.eval([
+          "begin",
+          ["rel", "out", ["quote", [["arr", ["arr", "int"]]]]],
+          ["fact", "seed", 0],
+          ["rule", "mk1", ["exists", ["?s1"], ["b1", "?s1"]], ["seed", 0]],
+          ["rule", "mk2", ["exists", ["?s2"], ["b2", "?s2"]], ["seed", 0]],
+          ["rule", "eq1", ["=", "?s1", n + 1], ["b1", "?s1"]],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?w"],
+            ["b1", "?s1"],
+            ["when", ["not", ["fits?", "?s1", ["quote", "int"]]]],
+            ["bind", "?p", ["list", "?s1", "?s1"]],
+            ["bind", "?w", ["list", "?p"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      expect(nestDropCtrl.state.db.evaluateWFS().converged).toBe(true);
+      expect(
+        nestDropCtrl.eval([
+          "rule",
+          "eqPair",
+          ["=", "?p", "?q"],
+          ["b1", "?s1"],
+          ["b2", "?s2"],
+          ["when", ["not", ["fits?", "?s1", ["quote", "int"]]]],
+          ["when", ["not", ["fits?", "?s2", ["quote", "int"]]]],
+          ["bind", "?p", ["list", "?s1", "?s1"]],
+          ["bind", "?q", ["list", "?s2", ["quote", "evil"]]],
+        ]).tag
+      ).toBe("ok");
+      const sNestDrop = nestDropCtrl.state.db.evaluateWFS();
+      expect(sNestDrop.converged).toBe(false);
+      expect(sNestDrop.steering?.tag).toBe("err");
+      if (sNestDrop.steering?.tag === "err") {
+        expect(sNestDrop.steering.error).toContain("under EGD equivalence");
+      }
+
+      // Round-19 Blocker 3 & Minor Risk 1: single-env Robinson MGU rejects `[?s, n+1] = [n+2, ?s]`
+      // and accepts satisfiable flex-flex `[?s1, ?s1] = [n+1, ?s2]`!
+      const swapUnsat = createKernel();
+      expect(
+        swapUnsat.eval([
+          "begin",
+          ["rel", "out", ["quote", [["arr", "int"]]]],
+          ["fact", "seed", 0],
+          ["rule", "mk1", ["exists", ["?s"], ["b1", "?s"]], ["seed", 0]],
+          [
+            "rule",
+            "eqSwap",
+            ["=", "?p", "?q"],
+            ["b1", "?s"],
+            ["when", ["not", ["fits?", "?s", ["quote", "int"]]]],
+            ["bind", "?p", ["list", "?s", n + 1]],
+            ["bind", "?q", ["list", n + 2, "?s"]],
+          ],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?p"],
+            ["b1", "?s"],
+            ["when", ["not", ["fits?", "?s", ["quote", "int"]]]],
+            ["bind", "?p", ["list", "?s", n + 1]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sSwapUnsat = swapUnsat.state.db.evaluateWFS();
+      expect(sSwapUnsat.converged).toBe(false);
+      expect(sSwapUnsat.steering?.tag).toBe("err");
+      const flexFlexOk = createKernel();
+      expect(
+        flexFlexOk.eval([
+          "begin",
+          ["rel", "out", ["quote", [["arr", "int"]]]],
+          ["fact", "seed", 0],
+          ["rule", "mk1", ["exists", ["?s1"], ["b1", "?s1"]], ["seed", 0]],
+          ["rule", "mk2", ["exists", ["?s2"], ["b2", "?s2"]], ["seed", 0]],
+          [
+            "rule",
+            "eqFlex",
+            ["=", "?p", "?q"],
+            ["b1", "?s1"],
+            ["b2", "?s2"],
+            ["bind", "?p", ["list", "?s1", "?s1"]],
+            ["bind", "?q", ["list", n + 1, "?s2"]],
+          ],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?p"],
+            ["b1", "?s1"],
+            ["bind", "?p", ["list", "?s1", "?s1"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      expect(flexFlexOk.state.db.evaluateWFS().converged).toBe(true);
+
+      // Round-19 Blocker 4: `[?s, n+2] = [?s, {$unknown: 99}]` MUST NOT erase foreign unknown!
+      const foreignErase = createKernel();
+      expect(
+        foreignErase.eval([
+          "begin",
+          ["rel", "out", ["quote", [["arr", ["arr", "int"]]]]],
+          ["fact", "seed", 0],
+          ["fact", "ubox", ["quote", { $unknown: 99 }]],
+          ["rule", "mk1", ["exists", ["?s"], ["b1", "?s"]], ["seed", 0]],
+          ["rule", "eq1", ["=", "?s", n + 1], ["b1", "?s"]],
+          [
+            "rule",
+            "eqF",
+            ["=", "?p", "?q"],
+            ["b1", "?s"],
+            ["ubox", "?u"],
+            ["when", ["not", ["fits?", "?s", ["quote", "int"]]]],
+            ["bind", "?p", ["list", "?s", n + 2]],
+            ["bind", "?q", ["list", "?s", "?u"]],
+          ],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?w"],
+            ["b1", "?s"],
+            ["when", ["not", ["fits?", "?s", ["quote", "int"]]]],
+            ["bind", "?p", ["list", "?s", n + 2]],
+            ["bind", "?w", ["list", "?p"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sForeignErase = foreignErase.state.db.evaluateWFS();
+      expect(sForeignErase.converged).toBe(false);
+      expect(sForeignErase.steering?.tag).toBe("err");
+      if (sForeignErase.steering?.tag === "err") {
+        expect(sForeignErase.steering.error).toContain("under EGD equivalence");
+      }
+
+      // Round-19 Blocker 5 + structural congruence closure: rigid sub-element EGD peers
+      // (`1 = hole`, `1 = {$unknown: 99}`, `1 = [?s, "evil"]`, `[1, 1] = [?s, "evil"]`, and
+      // `[?s1, 2] = [?s3, "evil"]` on `out([?s1, ?s2])`) MUST fail closed, while unrelated `2 = hole` converges!
+      for (const prog of [
+        [
+          "begin",
+          ["rel", "out", ["quote", [["arr", "int"]]]],
+          ["fact", "seed", 0],
+          ["fact", "hbox", ["hole", "h"]],
+          ["rule", "mk1", ["exists", ["?s"], ["b1", "?s"]], ["seed", 0]],
+          ["rule", "eqS", ["=", "?s", n + 2], ["b1", "?s"]],
+          ["rule", "eqH", ["=", n + 1, "?h"], ["hbox", "?h"]],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?p"],
+            ["b1", "?s"],
+            ["bind", "?p", ["list", "?s", n + 1]],
+          ],
+        ],
+        [
+          "begin",
+          ["rel", "out", ["quote", ["int"]]],
+          ["fact", "out", n + 1],
+          ["fact", "hbox", ["hole", "h"]],
+          ["rule", "eqH", ["=", n + 1, "?h"], ["hbox", "?h"]],
+        ],
+        [
+          "begin",
+          ["rel", "out", ["quote", ["int"]]],
+          ["fact", "out", n + 1],
+          ["fact", "ubox", ["quote", { $unknown: 99 }]],
+          ["rule", "eqU", ["=", n + 1, "?u"], ["ubox", "?u"]],
+        ],
+        [
+          "begin",
+          ["rel", "out", ["quote", ["int"]]],
+          ["fact", "out", n + 1],
+          ["fact", "seed", 0],
+          ["rule", "mk1", ["exists", ["?s"], ["b1", "?s"]], ["seed", 0]],
+          [
+            "rule",
+            "eqE",
+            ["=", n + 1, "?p"],
+            ["b1", "?s"],
+            ["bind", "?p", ["list", "?s", ["quote", "evil"]]],
+          ],
+        ],
+        [
+          "begin",
+          ["rel", "out", ["quote", [["arr", ["arr", "int"]]]]],
+          ["fact", "out", ["quote", [[n + 1, n + 1]]]],
+          ["fact", "seed", 0],
+          ["rule", "mk1", ["exists", ["?s"], ["b1", "?s"]], ["seed", 0]],
+          [
+            "rule",
+            "eqE",
+            ["=", ["quote", [n + 1, n + 1]], "?p"],
+            ["b1", "?s"],
+            ["bind", "?p", ["list", "?s", ["quote", "evil"]]],
+          ],
+        ],
+        [
+          "begin",
+          ["rel", "out", ["quote", [["arr", "int"]]]],
+          ["fact", "seed", 0],
+          ["rule", "mk1", ["exists", ["?s1"], ["b1", "?s1"]], ["seed", 0]],
+          ["rule", "mk2", ["exists", ["?s2"], ["b2", "?s2"]], ["seed", 0]],
+          ["rule", "mk3", ["exists", ["?s3"], ["b3", "?s3"]], ["seed", 0]],
+          ["rule", "e1", ["=", "?s1", n + 1], ["b1", "?s1"]],
+          ["rule", "e2", ["=", "?s2", n + 2], ["b2", "?s2"]],
+          [
+            "rule",
+            "e3",
+            ["=", "?p", "?q"],
+            ["b1", "?s1"],
+            ["b3", "?s3"],
+            ["when", ["not", ["fits?", "?s1", ["quote", "int"]]]],
+            ["bind", "?p", ["list", "?s1", n + 2]],
+            ["bind", "?q", ["list", "?s3", ["quote", "evil"]]],
+          ],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?a"],
+            ["b1", "?s1"],
+            ["b2", "?s2"],
+            ["when", ["not", ["fits?", "?s1", ["quote", "int"]]]],
+            ["when", ["not", ["fits?", "?s2", ["quote", "int"]]]],
+            ["bind", "?a", ["list", "?s1", "?s2"]],
+          ],
+        ],
+      ] as JsonExpr[]) {
+        const rk = createKernel();
+        expect(rk.eval(prog).tag).toBe("ok");
+        const sr = rk.state.db.evaluateWFS();
+        expect(sr.converged).toBe(false);
+        expect(sr.steering?.tag).toBe("err");
+      }
+      const rigidPosCtrl = createKernel();
+      expect(
+        rigidPosCtrl.eval([
+          "begin",
+          ["rel", "out", ["quote", ["int"]]],
+          ["fact", "out", n + 1],
+          ["fact", "hbox", ["hole", "h"]],
+          ["rule", "eqH", ["=", n + 2, "?h"], ["hbox", "?h"]],
+        ]).tag
+      ).toBe("ok");
+      expect(rigidPosCtrl.state.db.evaluateWFS().converged).toBe(true);
+
+      // Round-19 Blocker 6: `["and", ["arr", "int"], ["arr", "int"]]` AND dead compound peer
+      // `[?s, ?s] = [?p, ?p]` with 17 dead `[?t_i]` peers MUST converge with `truth(blocked) === BEL_T`!
+      const andFanout = createKernel();
+      const andProg: JsonExpr[] = [
+        "begin",
+        ["rel", "out", ["quote", [["and", ["arr", "int"], ["arr", "int"]]]]],
+        ["fact", "seed", 0],
+        ["rule", "mkBlocked", ["blocked"], ["seed", 0]],
+        ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", 0]],
+        ["rule", "eqInt", ["=", "?s", n + 42], ["sbox", "?s"]],
+      ];
+      for (let i = 0; i < 17; i++) {
+        andProg.push(
+          [
+            "rule",
+            `mkT${i}`,
+            ["exists", ["?t"], [`tbox${i}`, "?t"]],
+            ["seed", 0],
+          ],
+          [
+            "rule",
+            `eqT${i}`,
+            ["=", "?s", "?w"],
+            ["sbox", "?s"],
+            [`tbox${i}`, "?t"],
+            ["not", ["blocked"]],
+            [
+              "when",
+              [
+                "not",
+                ["fits?", "?s", ["quote", ["or", "int", ["arr", "any"]]]],
+              ],
+            ],
+            ["bind", "?w", ["list", "?t"]],
+          ]
+        );
+      }
+      andProg.push([
+        "rule",
+        "mkOut",
+        ["out", "?a"],
+        ["sbox", "?s"],
+        ["bind", "?a", ["list", "?s", "?s"]],
+      ]);
+      expect(andFanout.eval(andProg).tag).toBe("ok");
+      const sAndFanout = andFanout.state.db.evaluateWFS();
+      expect(sAndFanout.converged).toBe(true);
+      expect(andFanout.state.db.truthOf("blocked", [], sAndFanout)).toEqual(
+        BEL_T
+      );
+
+      const deadCompFanout = createKernel();
+      const deadProg: JsonExpr[] = [
+        "begin",
+        ["rel", "out", ["quote", [["arr", "int"]]]],
+        ["fact", "seed", 0],
+        ["rule", "mkBlocked", ["blocked"], ["seed", 0]],
+        ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", 0]],
+        ["rule", "mkP", ["exists", ["?p"], ["pbox", "?p"]], ["seed", 0]],
+      ];
+      for (let i = 0; i < 17; i++) {
+        deadProg.push(
+          [
+            "rule",
+            `mkT${i}`,
+            ["exists", ["?t"], [`tbox${i}`, "?t"]],
+            ["seed", 0],
+          ],
+          [
+            "rule",
+            `eqT${i}`,
+            ["=", "?s", "?w"],
+            ["sbox", "?s"],
+            [`tbox${i}`, "?t"],
+            ["not", ["blocked"]],
+            ["bind", "?w", ["list", "?t"]],
+          ]
+        );
+      }
+      deadProg.push(
+        [
+          "rule",
+          "eqDead",
+          ["=", "?a", "?b"],
+          ["sbox", "?s"],
+          ["pbox", "?p"],
+          ["not", ["blocked"]],
+          ["bind", "?a", ["list", "?s", "?s"]],
+          ["bind", "?b", ["list", "?p", "?p"]],
+        ],
+        [
+          "rule",
+          "mkOut",
+          ["out", "?a"],
+          ["sbox", "?s"],
+          ["not", ["blocked"]],
+          ["bind", "?a", ["list", "?s", "?s"]],
+        ]
+      );
+      expect(deadCompFanout.eval(deadProg).tag).toBe("ok");
+      const sDeadComp = deadCompFanout.state.db.evaluateWFS();
+      expect(sDeadComp.converged).toBe(true);
+      expect(deadCompFanout.state.db.truthOf("blocked", [], sDeadComp)).toEqual(
+        BEL_T
+      );
+      const deadCompProve = deadCompFanout.eval([
+        "prove",
+        ["quote", { args: [], kind: "wfs", rel: "blocked" }],
+      ]);
+      expect(deadCompProve.tag).toBe("ok");
+      if (deadCompProve.tag === "ok" && deadCompProve.value.tag === "obj") {
+        expect(
+          deadCompProve.value.fields.find(([fk]) => fk === "status")?.[1]
+        ).toEqual({ tag: "str", value: "proved" });
+      }
     },
     { arbitrary: { runs: 20 } }
   );
