@@ -116,7 +116,7 @@ const addPatBinders = (
       if (pat[2] !== undefined) {
         addPatBinders(pat[2] as JsonExpr, [...patPath, 2], armScope, ctx);
       }
-    } else if (ph === "obj" && isPlainObject(pat[1])) {
+    } else if (ph === "obj" && pat.length === 2 && isPlainObject(pat[1])) {
       for (const k of Object.keys(pat[1]).sort(keyCmp)) {
         addPatBinders(pat[1][k] as JsonExpr, [...patPath, 1, k], armScope, ctx);
       }

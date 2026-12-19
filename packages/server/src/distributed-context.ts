@@ -17,6 +17,7 @@ import {
 } from "@lionlang/store/browser";
 import {
   assertCommitScopeDomain,
+  assertResolvedCommitScope,
   assertStoreGcScope,
   assertStoreHistoryScope,
   assertStoreRefScope,
@@ -245,10 +246,7 @@ export const assertDisGcRootNameScope = async (
   }
   const found = (await ctx.gcRoots.list()).find((r) => r.name === name);
   if (found !== undefined) {
-    assertCommitScopeDomain(
-      scopeDomain,
-      await ctx.store.getCommit(found.commitId)
-    );
+    await assertResolvedCommitScope(ctx.store, scopeDomain, found.commitId);
   }
 };
 

@@ -1001,6 +1001,161 @@ describe("HTTP + SSE + Streamable MCP Lion server", () => {
             )
           ).rejects.toThrow(/scopeDomain/);
           expect(await crossObjStore.list("entities/")).toEqual([]);
+
+          // Round-10 Blocker 2A: under scopeDomain, loadDatabaseAtEpoch MUST load verified snapshot (NEVER
+          // return caller's unverified liveDb, even at matching revision 1!), and readPublishedWatermark("manifest")
+          // MUST reject revision > verified head.epoch!
+          const loadedBAt1 = await loadDatabaseAtEpoch(
+            rawDisB,
+            "main",
+            1,
+            projSrvA.session.database,
+            1,
+            "tenant-b"
+          );
+          const loadedBRows = loadedBAt1.query({
+            args: [
+              { tag: "val", value: vStr("shared-id") },
+              { name: "?v", tag: "var" },
+            ],
+            rel: "item",
+          });
+          expect(loadedBRows.length).toBe(1);
+          expect(loadedBRows[0]?.get("?v")).toEqual(vRat(rat(BigInt(n + 100))));
+          await projSrvA.session.commit([
+            "fact",
+            "item",
+            ["quote", "secret-a-2"],
+            n + 1,
+          ]);
+          const revExceedMgr = await createProjectionManager({
+            objectStore: crossObjStore,
+            projections: [
+              {
+                graph: "items",
+                name: "rev-exceed-p",
+                select: { relations: ["item"] },
+                sink: { kind: "object-store" },
+                watermarkMode: "manifest",
+              },
+            ],
+            source: {
+              branch: "main",
+              database: projSrvA.session.database,
+              distributedStore: rawDisB,
+              revision: projSrvA.session.revision,
+              scopeDomain: "tenant-b",
+            },
+          });
+          await expect(
+            revExceedMgr.publishedWatermark("manifest")
+          ).rejects.toThrow(/scopeDomain/);
+          await expect(
+            loadDatabaseAtEpoch(
+              rawDisB,
+              "main",
+              projSrvA.session.revision,
+              projSrvA.session.database,
+              projSrvA.session.revision,
+              "tenant-b"
+            )
+          ).rejects.toThrow(/scopeDomain/);
+
+          // Round-10 Blocker 2B: createSessionProjectionSource checkpointWatermark MUST fail closed
+          // when a tampered checkpoint references another tenant's commitId!
+          const tamperedCpStore = openDistributedStore(new MemoryObjectStore());
+          const cpSessA = await LionRuntimeSession.create({
+            distributedStore: tamperedCpStore,
+            scopeDomain: "tenant-a",
+          });
+          const cpSessB = await LionRuntimeSession.create({
+            distributedStore: openDistributedStore(tamperedCpStore.objectStore),
+            scopeDomain: "tenant-b",
+          });
+          const cpCommitA = await cpSessA.commit([
+            "fact",
+            "secret",
+            ["quote", "a1"],
+            n,
+          ]);
+          await tamperedCpStore.objectStore.put(
+            "checkpoints/tenant-b/main.json",
+            new TextEncoder().encode(
+              JSON.stringify({
+                branch: "main",
+                commitId: cpCommitA.commitId,
+                revision: 1,
+                timestampMs: Date.now(),
+              })
+            )
+          );
+          const cpProjMgr = await createProjectionManager({
+            objectStore: new MemoryObjectStore(),
+            projections: [
+              {
+                graph: "items",
+                name: "cp-tamper",
+                select: { relations: ["secret"] },
+                sink: { kind: "object-store" },
+                watermarkMode: "checkpoint",
+              },
+            ],
+            source: createSessionProjectionSource(cpSessB),
+          });
+          await expect(
+            cpProjMgr.publishedWatermark("checkpoint")
+          ).rejects.toThrow(/scopeDomain/);
+
+          // Round-10 Blocker 2C: GC-root unpin AND getCommitReceipt MUST fail closed when the
+          // referenced commit is missing/deleted under scopeDomain!
+          const missDisStore = openDistributedStore(new MemoryObjectStore());
+          const missSess = await LionRuntimeSession.create({
+            distributedStore: missDisStore,
+            scopeDomain: "tenant-a",
+          });
+          const missCommit = await missSess.commit(["fact", "k", n], {
+            idempotencyKey: `idem-${n}`,
+          });
+          const missCommitId = String(missCommit.commitId);
+          await missDisStore.gcRoots.pin("tenant-a-root", missCommitId);
+          // Simulate deleted/GC'd commit object:
+          await missDisStore.objectStore.delete(`commits/${missCommitId}.json`);
+          const freshReceiptSess = await LionRuntimeSession.create({
+            distributedStore: openDistributedStore(new MemoryObjectStore()),
+            scopeDomain: "tenant-a",
+          });
+          const receiptKeys = await missDisStore.objectStore.list(
+            "receipts/tenant-a/main/"
+          );
+          const receiptKey = receiptKeys[0] ?? "";
+          const receiptBytes = await missDisStore.objectStore.get(receiptKey);
+          expect(receiptBytes).toBeDefined();
+          if (receiptBytes !== undefined) {
+            await freshReceiptSess.distributedStore.objectStore.put(
+              receiptKey,
+              receiptBytes
+            );
+          }
+          await expect(
+            freshReceiptSess.getCommitReceipt(`idem-${n}`)
+          ).rejects.toThrow(/scopeDomain/);
+          const missSessB = await LionRuntimeSession.create({
+            distributedStore: openDistributedStore(new MemoryObjectStore()),
+            scopeDomain: "tenant-b",
+          });
+          const missDisCtx = new DisHttpContext(missDisStore);
+          const unpinRes = await dispatchDisHttpRequest(
+            missDisCtx,
+            createSessionDisHost(missSessB),
+            "POST",
+            new URL("http://127.0.0.1/v1/dis/gc-roots"),
+            () =>
+              Promise.resolve({
+                action: "unpin",
+                name: "tenant-a-root",
+              })
+          );
+          expect(unpinRes?.status).toBe(403);
         } finally {
           await projSrvA.close();
           await projSrvB.close();

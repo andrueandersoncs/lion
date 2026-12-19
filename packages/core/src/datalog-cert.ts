@@ -448,17 +448,17 @@ const verifyGroundRuleAgainstDb = (
     }
   }
   const cols = schemas.get(headAtom.rel);
-  if (
-    cols !== undefined &&
-    checkRowFitsCong(
+  if (cols !== undefined) {
+    const fit = checkRowFitsCong(
       headAtom.args,
       cols,
       localCong,
       localEgdVals,
       valToTerm
-    ) === "fail"
-  ) {
-    return false;
+    );
+    if (fit === "fail" || fit === "defer") {
+      return false;
+    }
   }
   for (let rIdx = 0; rIdx < rules.length; rIdx++) {
     const r = rules[rIdx] as DatalogRule;

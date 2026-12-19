@@ -33,7 +33,7 @@ import {
   unknownBranchError,
 } from "./session-helpers.ts";
 import {
-  assertCommitScopeDomain,
+  assertResolvedCommitScope,
   assertStoreRefScope,
   assertWithinFactBudget,
   createSessionFuel,
@@ -147,10 +147,7 @@ export const hydrateSessionBranches = async (
   const refs = await store.listBranches();
   for (const ref of refs) {
     if (ref.headCommitId !== null && scopeDomain !== undefined) {
-      assertCommitScopeDomain(
-        scopeDomain,
-        await store.getCommit(ref.headCommitId)
-      );
+      await assertResolvedCommitScope(store, scopeDomain, ref.headCommitId);
     }
     const db =
       ref.headCommitId === null
@@ -418,9 +415,10 @@ export const executeSessionSyncReplica = async (
       continue;
     }
     if (ref.headCommitId !== null && ctx.scopeDomain !== undefined) {
-      assertCommitScopeDomain(
+      await assertResolvedCommitScope(
+        ctx.distributedStore,
         ctx.scopeDomain,
-        await ctx.distributedStore.getCommit(ref.headCommitId)
+        ref.headCommitId
       );
     }
     const db =

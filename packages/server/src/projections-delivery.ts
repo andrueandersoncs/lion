@@ -39,10 +39,9 @@ import {
 import { loadDatabaseAtEpoch } from "./projections-wal.ts";
 import {
   assertResolvedCommitScope,
-  checkpointObjectKey,
-  type SessionCheckpointRecord,
+  readSessionCheckpoint,
 } from "./session-scope.ts";
-import { readJsonObject, writeJsonObject } from "./wire.ts";
+import { writeJsonObject } from "./wire.ts";
 
 export interface NormalizedProjection {
   readonly config: ProjectionConfig;
@@ -205,35 +204,14 @@ export const readPublishedWatermark = async (
     if (ctx.source.checkpointWatermark !== undefined) {
       return await ctx.source.checkpointWatermark();
     }
-    const cp = await readJsonObject<SessionCheckpointRecord>(
-      ctx.source.distributedStore.objectStore,
-      checkpointObjectKey(
-        ctx.source.distributedStore.prefix,
-        ctx.branch,
-        ctx.source.scopeDomain
-      ),
-      `checkpoint "${ctx.branch}"`
+    const cp = await readSessionCheckpoint(
+      ctx.source.distributedStore,
+      ctx.branch,
+      ctx.source.scopeDomain
     );
-    if (ctx.source.scopeDomain !== undefined && cp !== undefined) {
-      if (cp.commitId != null) {
-        await assertResolvedCommitScope(
-          ctx.source.distributedStore,
-          ctx.source.scopeDomain,
-          cp.commitId
-        );
-      } else if (cp.revision > 0) {
-        throw new ApiError({
-          code: "forbidden",
-          details: { branch: ctx.branch, expected: ctx.source.scopeDomain },
-          message: `Checkpoint for branch "${ctx.branch}" has no verified commit for scopeDomain "${ctx.source.scopeDomain}".`,
-          tag: "PermissionError",
-        });
-      }
-    }
     return cp?.revision ?? 0;
   }
   const head = await ctx.source.distributedStore.getBranchHead(ctx.branch);
-  const wm = Math.max(head?.epoch ?? 0, ctx.source.revision);
   if (ctx.source.scopeDomain !== undefined) {
     if (head?.headCommitId != null) {
       await assertResolvedCommitScope(
@@ -241,7 +219,22 @@ export const readPublishedWatermark = async (
         ctx.source.scopeDomain,
         head.headCommitId
       );
-    } else if (wm > 0) {
+      if (ctx.source.revision > head.epoch) {
+        throw new ApiError({
+          code: "forbidden",
+          details: {
+            branch: ctx.branch,
+            expected: ctx.source.scopeDomain,
+            headEpoch: head.epoch,
+            sourceRevision: ctx.source.revision,
+          },
+          message: `Branch "${ctx.branch}" revision ${ctx.source.revision} exceeds verified epoch ${head.epoch} for scopeDomain "${ctx.source.scopeDomain}".`,
+          tag: "PermissionError",
+        });
+      }
+      return head.epoch;
+    }
+    if (ctx.source.revision > 0) {
       throw new ApiError({
         code: "forbidden",
         details: { branch: ctx.branch, expected: ctx.source.scopeDomain },
@@ -249,8 +242,9 @@ export const readPublishedWatermark = async (
         tag: "PermissionError",
       });
     }
+    return 0;
   }
-  return wm;
+  return Math.max(head?.epoch ?? 0, ctx.source.revision);
 };
 
 const invokeSink = async (

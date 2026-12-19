@@ -239,13 +239,7 @@ export class DatalogEngine {
     atomsByKey: Map<string, GroundAtom>,
     groundedByKey: Map<string, GroundRuleInstance>,
     maxRounds = 1024
-  ): {
-    cong: CongruenceEngine;
-    converged: boolean;
-    derived: Set<string>;
-    proofs: Map<string, WfsProofRecord>;
-    steering?: Outcome<never, string>;
-  } {
+  ) {
     const cong = new CongruenceEngine();
     const derived = new Set<string>(baseKeys);
     const proofs = new Map<string, WfsProofRecord>();
@@ -258,29 +252,24 @@ export class DatalogEngine {
     const hasEgdRules = this.rules.some((r) => r.egdEq !== undefined);
     const posIndex = createPosIndex();
     const indexedKeys = new Set<string>();
-    syncIndexDelta(
-      derived,
-      atomsByKey,
-      posIndex,
-      indexedKeys,
-      new Map<string, GroundAtom[]>()
-    );
+    syncIndexDelta(derived, atomsByKey, posIndex, indexedKeys, new Map());
     let prevDeltaByRel = new Map<string, GroundAtom[]>();
     let prevCongEqCount = 0;
-
-    const failStep = (steering: Outcome<never, string>) => ({
-      cong,
-      converged: false,
-      derived,
-      proofs,
-      steering,
-    });
+    let hadDeferred = false;
+    const mkStep = (
+      converged: boolean,
+      steering?: Outcome<never, string>,
+      deferredSchemaErr?: Outcome<never, string>
+    ) => ({ cong, converged, deferredSchemaErr, derived, proofs, steering });
     for (let round = 0; round < maxRounds; round++) {
       let changed = false;
       let deferredSchemaErr: Outcome<never, string> | undefined;
       const nextDeltaByRel = new Map<string, GroundAtom[]>();
       const deltaMap =
-        round > 0 && cong.eqs.length === 0 && prevCongEqCount === 0
+        round > 0 &&
+        !hadDeferred &&
+        cong.eqs.length === 0 &&
+        prevCongEqCount === 0
           ? prevDeltaByRel
           : undefined;
 
@@ -296,7 +285,7 @@ export class DatalogEngine {
           deltaMap
         );
         if (matchRes.steering !== undefined) {
-          return failStep(matchRes.steering);
+          return mkStep(false, matchRes.steering);
         }
         for (const m of matchRes.states) {
           if (rule.egdEq !== undefined) {
@@ -337,7 +326,7 @@ export class DatalogEngine {
                 reuseCongruent
               );
               if (sk === undefined) {
-                return { cong, converged: false, derived, proofs };
+                return mkStep(false);
               }
               if (
                 sk.tag === "skolem" &&
@@ -374,15 +363,16 @@ export class DatalogEngine {
               egdVals,
               this.valToTerm
             );
-            if (fit === "fail") {
+            if (fit === "fail" || fit === "defer") {
               const e = err(
                 `Rule "${rule.id}" derived row that does not fit schema for relation "${rule.head.rel}"`
               );
-              if (hasEgdRules && headArgs.some((v) => v.tag === "unknown")) {
+              if (fit === "defer" && hasEgdRules) {
                 deferredSchemaErr ??= e;
+                hadDeferred = true;
                 continue;
               }
-              return failStep(e);
+              return mkStep(false, e);
             }
             usedCongSchema = fit === "cong";
           }
@@ -448,12 +438,10 @@ export class DatalogEngine {
       prevCongEqCount = cong.eqs.length;
 
       if (!changed) {
-        return deferredSchemaErr === undefined
-          ? { cong, converged: true, derived, proofs }
-          : failStep(deferredSchemaErr);
+        return mkStep(true, undefined, deferredSchemaErr);
       }
     }
-    return { cong, converged: false, derived, proofs };
+    return mkStep(false);
   }
 
   /** Computes the exact 3-valued Well-Founded Semantics `(lo, hi)` via alternating fixpoint. */
@@ -522,7 +510,12 @@ export class DatalogEngine {
       lo = nextLo;
       hi = nextHi;
       if (done) {
-        converged = true;
+        const finalErr = loStep.deferredSchemaErr ?? hiStep.deferredSchemaErr;
+        if (finalErr === undefined) {
+          converged = true;
+        } else {
+          steering = finalErr;
+        }
         break;
       }
     }

@@ -1493,6 +1493,23 @@ describe("Layer 5: Unified 5-in-1 JSON S-Expression Language", () => {
           ["_", 0],
         ]).diagnostics.some((d) => d.code === "asymmetric-or-pattern")
       ).toBe(false);
+      // Round-10 Blocker 3: malformed `obj` pattern arity stays aligned between `analyze` and `evaluate`:
+      expect(
+        analyze([
+          "match",
+          n,
+          [["or", ["obj", { a: "x" }, "extra"], 42], 1],
+          ["_", 0],
+        ]).diagnostics.some((d) => d.code === "asymmetric-or-pattern")
+      ).toBe(false);
+      expect(
+        analyze([
+          "match",
+          n,
+          [["obj", { a: "x" }, "extra"], "x"],
+          ["_", 0],
+        ]).diagnostics.some((d) => d.code === "unbound-symbol")
+      ).toBe(true);
       expect(
         matchPattern(["or", 0, "x"], vRat(rat(BigInt(n))), new Map())
       ).toBe(false);

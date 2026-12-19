@@ -342,10 +342,7 @@ export const loadCommitReceipt = async (
       if (stored.scopeDomain !== scopeDomain) {
         return undefined;
       }
-      assertCommitScopeDomain(
-        scopeDomain,
-        await store.getCommit(stored.commitId)
-      );
+      await assertResolvedCommitScope(store, scopeDomain, stored.commitId);
     }
     branch.receipts.set(idempotencyKey, stored);
   }
@@ -375,13 +372,27 @@ export const publishSessionCheckpoint = async (
   return record;
 };
 
-export const readSessionCheckpoint = (
+export const readSessionCheckpoint = async (
   store: DistributedStore,
   branchName: string,
   scopeDomain?: string
-): Promise<SessionCheckpointRecord | undefined> =>
-  readJsonObject<SessionCheckpointRecord>(
+): Promise<SessionCheckpointRecord | undefined> => {
+  const cp = await readJsonObject<SessionCheckpointRecord>(
     store.objectStore,
     checkpointObjectKey(store.prefix, branchName, scopeDomain),
     `checkpoint "${branchName}"`
   );
+  if (scopeDomain !== undefined && cp !== undefined) {
+    if (cp.commitId != null) {
+      await assertResolvedCommitScope(store, scopeDomain, cp.commitId);
+    } else if (cp.revision > 0) {
+      throw new ApiError({
+        code: "forbidden",
+        details: { branch: branchName, expected: scopeDomain },
+        message: `Checkpoint for branch "${branchName}" has no verified commit for scopeDomain "${scopeDomain}".`,
+        tag: "PermissionError",
+      });
+    }
+  }
+  return cp;
+};

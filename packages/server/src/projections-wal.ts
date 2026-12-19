@@ -69,9 +69,13 @@ export const loadDatabaseAtEpoch = async (
     `epoch ref ${branch}@${targetRevision}`
   );
   if (scopeDomain !== undefined) {
+    const head =
+      ref === undefined ? await store.getBranchHead(branch) : undefined;
     const commitId =
       ref === undefined
-        ? ((await store.getBranchHead(branch))?.headCommitId ?? null)
+        ? head !== undefined && head.epoch === targetRevision
+          ? head.headCommitId
+          : null
         : ref.headCommitId;
     if (commitId === null) {
       throw new ApiError({
@@ -82,6 +86,7 @@ export const loadDatabaseAtEpoch = async (
       });
     }
     await assertResolvedCommitScope(store, scopeDomain, commitId);
+    return store.loadSnapshot(commitId);
   }
   if (targetRevision === liveRevision) {
     return liveDb;

@@ -1181,6 +1181,60 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       if (badWrongPeerRes.tag === "err") {
         expect(badWrongPeerRes.error).toContain("does not fit schema");
       }
+
+      // Round-10 Blocker 1A & 1B: semi-naive `deltaMap` MUST NOT swallow deferred schema errors on
+      // un-equated Skolems OR rigid column mismatches alongside Skolems when unrelated rules advance!
+      for (const prog of [
+        [
+          "begin",
+          ["rel", "out", ["quote", ["int"]]],
+          ["fact", "seed", n],
+          ["rule", "mkOut", ["exists", ["?s"], ["out", "?s"]], ["seed", "?k"]],
+          ["rule", "dummyEgd", ["=", "?x", "?x"], ["never", "?x"]],
+          ["rule", "step1", ["tick", n], ["seed", n]],
+          ["query", ["tick", "?x"]],
+        ],
+        [
+          "begin",
+          ["rel", "out", ["quote", ["int", "int"]]],
+          ["fact", "seed", n],
+          [
+            "rule",
+            "mkOut",
+            ["exists", ["?s"], ["out", "?s", ["quote", "BAD_STR"]]],
+            ["seed", "?k"],
+          ],
+          ["rule", "dummyEgd", ["=", "?x", "?x"], ["never", "?x"]],
+          ["rule", "step1", ["tick", n], ["seed", n]],
+          ["query", ["tick", "?x"]],
+        ],
+      ] as const) {
+        const res = createKernel().eval(prog);
+        expect(res.tag).toBe("err");
+        if (res.tag === "err") {
+          expect(res.error).toContain("does not fit schema");
+        }
+      }
+
+      // Round-10 Minor Risk 1: stratified negation + EGD + typed schema converges cleanly and proves WFS!
+      const stratEgd = createKernel();
+      const stratRes = stratEgd.eval([
+        "begin",
+        ["rel", "out", ["quote", ["int"]]],
+        ["fact", "seed", n],
+        ["rule", "mkQ", ["q", n], ["seed", n]],
+        ["rule", "mkP", ["p", n], ["not", ["q", n]]],
+        ["rule", "mkBox", ["exists", ["?s"], ["box", "?s"]], ["seed", "?k"]],
+        ["rule", "eqSk", ["=", "?s", n + 42], ["box", "?s"], ["not", ["p", n]]],
+        ["rule", "copy", ["out", "?s"], ["box", "?s"]],
+        ["prove", ["quote", { args: [n + 42], kind: "wfs", rel: "out" }]],
+      ]);
+      expect(stratRes.tag).toBe("ok");
+      if (stratRes.tag === "ok" && stratRes.value.tag === "obj") {
+        expect(
+          stratRes.value.fields.find(([fk]) => fk === "status")?.[1]
+        ).toEqual({ tag: "str", value: "proved" });
+      }
     },
     { arbitrary: { runs: 20 } }
   );
