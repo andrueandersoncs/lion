@@ -7,7 +7,14 @@ import {
   type FTerm,
   isRigidConstant,
 } from "./euf-chase.ts";
-import { containsHole, fits, type Schema, type Val, valKey } from "./value.ts";
+import {
+  containsHole,
+  fits,
+  type Schema,
+  type Val,
+  valEq,
+  valKey,
+} from "./value.ts";
 
 const isSkolemVal = (v: Val, valToTerm: (x: Val) => FTerm): boolean =>
   v.tag === "unknown" && valToTerm(v).tag === "skolem";
@@ -28,17 +35,101 @@ const hasForeignUnknown = (v: Val, valToTerm: (x: Val) => FTerm): boolean =>
 const isCompound = (v: Val): boolean =>
   v.tag === "arr" || v.tag === "obj" || v.tag === "adt";
 
-const sameOuterShape = (a: Val, b: Val): boolean =>
-  a.tag === b.tag &&
-  (a.tag === "arr"
-    ? b.tag === "arr" && a.items.length === b.items.length
-    : a.tag === "adt"
-      ? b.tag === "adt" && a.ctor === b.ctor && a.args.length === b.args.length
-      : a.tag === "obj"
-        ? b.tag === "obj" &&
-          a.fields.length === b.fields.length &&
-          a.fields.every(([k]) => b.fields.some(([bk]) => bk === k))
-        : true);
+const unifyVals = (
+  a: Val,
+  b: Val,
+  valToTerm: (x: Val) => FTerm,
+  allowForeign: boolean
+): Val | undefined => {
+  const flex = (v: Val): boolean =>
+    allowForeign ? v.tag === "unknown" : isSkolemVal(v, valToTerm);
+  const seenA = new Map<string, Val>();
+  const seenB = new Map<string, Val>();
+  const go = (x: Val, y: Val): Val | undefined => {
+    if (flex(x)) {
+      const k = valKey(x);
+      const prev = seenA.get(k);
+      if (prev !== undefined && !flex(prev) && !flex(y)) {
+        const m = go(prev, y);
+        if (m === undefined) {
+          return undefined;
+        }
+        seenA.set(k, m);
+        return m;
+      }
+      if (!flex(y)) {
+        seenA.set(k, y);
+      }
+      return y;
+    }
+    if (flex(y)) {
+      const k = valKey(y);
+      const prev = seenB.get(k);
+      if (prev !== undefined && !flex(prev)) {
+        const m = go(x, prev);
+        if (m === undefined) {
+          return undefined;
+        }
+        seenB.set(k, m);
+        return m;
+      }
+      seenB.set(k, x);
+      return x;
+    }
+    if (x.tag !== y.tag) {
+      return undefined;
+    }
+    if (x.tag === "arr" && y.tag === "arr") {
+      if (x.items.length !== y.items.length) {
+        return undefined;
+      }
+      const items: Val[] = [];
+      for (let i = 0; i < x.items.length; i += 1) {
+        const m = go(x.items[i] as Val, y.items[i] as Val);
+        if (m === undefined) {
+          return undefined;
+        }
+        items.push(m);
+      }
+      return { tag: "arr", items };
+    }
+    if (x.tag === "adt" && y.tag === "adt") {
+      if (x.ctor !== y.ctor || x.args.length !== y.args.length) {
+        return undefined;
+      }
+      const args: Val[] = [];
+      for (let i = 0; i < x.args.length; i += 1) {
+        const m = go(x.args[i] as Val, y.args[i] as Val);
+        if (m === undefined) {
+          return undefined;
+        }
+        args.push(m);
+      }
+      return { tag: "adt", ctor: x.ctor, args };
+    }
+    if (x.tag === "obj" && y.tag === "obj") {
+      if (x.fields.length !== y.fields.length) {
+        return undefined;
+      }
+      const yMap = new Map(y.fields);
+      const fields: (readonly [string, Val])[] = [];
+      for (const [k, xv] of x.fields) {
+        const yv = yMap.get(k);
+        if (yv === undefined) {
+          return undefined;
+        }
+        const m = go(xv, yv);
+        if (m === undefined) {
+          return undefined;
+        }
+        fields.push([k, m]);
+      }
+      return { tag: "obj", fields };
+    }
+    return valEq(x, y) ? x : undefined;
+  };
+  return go(a, b);
+};
 
 const expandCongVals = (
   root: Val,
@@ -129,24 +220,39 @@ const expandCongVals = (
           }
           continue;
         }
-        if (compound && !sameOuterShape(v, peer)) {
+        const unified = compound
+          ? unifyVals(v, peer, valToTerm, strictPeers)
+          : peer;
+        if (unified === undefined) {
           if (strictPeers) {
             return undefined;
           }
           continue;
         }
         if (isRigidConstant(peer)) {
-          out.set(pk, peer);
+          out.set(valKey(unified), unified);
         } else {
           const sub = expandKids(peer, depth - 1, nextSeen);
           if (sub === undefined) {
             return undefined;
           }
-          add(
-            compound && strictPeers && !hasForeignUnknown(peer, valToTerm)
-              ? sub.filter((k) => valKey(k) !== pk)
-              : sub
-          );
+          const peerHasForeign = hasForeignUnknown(peer, valToTerm);
+          for (const sv of sub) {
+            const merged = compound
+              ? unifyVals(v, sv, valToTerm, strictPeers)
+              : sv;
+            if (merged === undefined) {
+              if (strictPeers) {
+                return undefined;
+              }
+              continue;
+            }
+            const mk = valKey(merged);
+            if (compound && strictPeers && !peerHasForeign && mk === pk) {
+              continue;
+            }
+            out.set(mk, merged);
+          }
         }
       }
     }
@@ -199,10 +305,11 @@ const fitsCongLoose = (
       ) {
         continue;
       }
-      if (compound && !sameOuterShape(v, peer)) {
+      const merged = compound ? unifyVals(v, peer, valToTerm, false) : peer;
+      if (merged === undefined) {
         continue;
       }
-      if (fits(peer, s)) {
+      if (fits(merged, s)) {
         return "yes";
       }
       if (!isRigidConstant(peer)) {

@@ -2435,6 +2435,229 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           posConfK.state.db.truthOf("out", [vRat(rat(1n))], sPosConf)
         ).toEqual(BEL_C);
       }
+
+      // Round-18 Blocker 1: concrete schema-violating sibling inside a compound (`[?s, "evil"]`,
+      // `{ a: ?s, b: "evil" }`, `Pair(?s, "evil")`, `[?s, [1, 2]]`) equated to a same-outer-shape valid
+      // peer (direct rule, `$egd_cong` base-fact bridge, non-rigid peer, or cross-Skolem `[?s1, "evil"] = [1, ?s2]`)
+      // MUST fail closed, while structurally compatible `[?s1, 1] = [1, ?s2]` converges cleanly!
+      for (const [schemaExpr, goodPeer, badBind, okBind] of [
+        [
+          ["arr", "int"],
+          [n + 1, n + 2],
+          ["list", "?s", ["quote", "evil"]],
+          ["list", "?s", n + 2],
+        ],
+        [
+          ["obj", { a: "int", b: "int" }],
+          { a: n + 1, b: n + 2 },
+          { a: "?s", b: ["quote", "evil"] },
+          { a: "?s", b: n + 2 },
+        ],
+        [
+          ["adt", "Pair", "int", "int"],
+          { $adt: "Pair", args: [n + 1, n + 2] },
+          ["adt", "Pair", "?s", ["quote", "evil"]],
+          ["adt", "Pair", "?s", n + 2],
+        ],
+        [
+          ["arr", "int"],
+          [n + 1, n + 2],
+          ["list", "?s", ["quote", [1, 2]]],
+          ["list", "?s", n + 2],
+        ],
+      ] as const) {
+        // Positive control: structurally compatible sibling (`n + 2`) MUST converge cleanly!
+        const compOkCtrl = createKernel();
+        expect(
+          compOkCtrl.eval([
+            "begin",
+            ["rel", "out", ["quote", [schemaExpr]]],
+            ["fact", "seed", 0],
+            ["rule", "mkS", ["exists", ["?s"], ["sbox", "?s"]], ["seed", 0]],
+            [
+              "rule",
+              "eqOk",
+              ["=", "?ok", ["quote", goodPeer]],
+              ["sbox", "?s"],
+              ["bind", "?ok", okBind],
+            ],
+            [
+              "rule",
+              "mkOut",
+              ["out", "?ok"],
+              ["sbox", "?s"],
+              ["bind", "?ok", okBind],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sOkCtrl = compOkCtrl.state.db.evaluateWFS();
+        expect(sOkCtrl.converged).toBe(true);
+        expect(sOkCtrl.steering).toBeUndefined();
+        // Negative test: concrete mismatched sibling MUST fail closed!
+        const compEvil = createKernel();
+        expect(
+          compEvil.eval([
+            "begin",
+            ["rel", "out", ["quote", [schemaExpr]]],
+            ["fact", "seed", 0],
+            ["rule", "mkS", ["exists", ["?s"], ["sbox", "?s"]], ["seed", 0]],
+            [
+              "rule",
+              "eqBad",
+              ["=", "?bad", ["quote", goodPeer]],
+              ["sbox", "?s"],
+              ["bind", "?bad", badBind],
+            ],
+            [
+              "rule",
+              "mkOut",
+              ["out", "?bad"],
+              ["sbox", "?s"],
+              ["bind", "?bad", badBind],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sEvil = compEvil.state.db.evaluateWFS();
+        expect(sEvil.converged).toBe(false);
+        expect(sEvil.steering?.tag).toBe("err");
+      }
+      // Pure `$egd_cong` base-fact bridge `[1, 1] = [?s, "evil"]` MUST fail closed:
+      const baseBridgeEvil = createKernel();
+      expect(
+        baseBridgeEvil.eval([
+          "begin",
+          ["rel", "out", ["quote", [["arr", "int"]]]],
+          ["fact", "out", ["quote", [n + 1, n + 1]]],
+          [
+            "rule",
+            "mkS",
+            ["exists", ["?s"], ["sbox", "?s"]],
+            ["out", ["quote", [n + 1, n + 1]]],
+          ],
+          [
+            "rule",
+            "eq",
+            ["=", ["quote", [n + 1, n + 1]], "?bad"],
+            ["sbox", "?s"],
+            ["bind", "?bad", ["list", "?s", ["quote", "evil"]]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sBaseBridge = baseBridgeEvil.state.db.evaluateWFS();
+      expect(sBaseBridge.converged).toBe(false);
+      expect(sBaseBridge.steering?.tag).toBe("err");
+      // Non-rigid peer drop `[?s1, 1] = [?s2, "evil"]` AND cross-Skolem `[?s1, "evil"] = [1, ?s2]` MUST fail closed:
+      const nonRigidPeerEvil = createKernel();
+      expect(
+        nonRigidPeerEvil.eval([
+          "begin",
+          ["rel", "out", ["quote", [["arr", "int"]]]],
+          ["fact", "seed", 0],
+          ["rule", "mk1", ["exists", ["?s1"], ["b1", "?s1"]], ["seed", 0]],
+          ["rule", "mk2", ["exists", ["?s2"], ["b2", "?s2"]], ["seed", 0]],
+          ["rule", "eq1", ["=", "?s1", n + 1], ["b1", "?s1"]],
+          [
+            "rule",
+            "eqPair",
+            ["=", "?p1", "?p2"],
+            ["b1", "?s1"],
+            ["b2", "?s2"],
+            ["bind", "?p1", ["list", "?s1", n + 1]],
+            ["bind", "?p2", ["list", "?s2", ["quote", "evil"]]],
+          ],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?p1"],
+            ["b1", "?s1"],
+            ["bind", "?p1", ["list", "?s1", n + 1]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sNonRigidPeer = nonRigidPeerEvil.state.db.evaluateWFS();
+      expect(sNonRigidPeer.converged).toBe(false);
+      expect(sNonRigidPeer.steering?.tag).toBe("err");
+      const crossSkEvil = createKernel();
+      expect(
+        crossSkEvil.eval([
+          "begin",
+          ["rel", "out", ["quote", [["arr", ["not", "str"]]]]],
+          ["fact", "seed", 0],
+          ["rule", "mk1", ["exists", ["?s1"], ["b1", "?s1"]], ["seed", 0]],
+          ["rule", "mk2", ["exists", ["?s2"], ["b2", "?s2"]], ["seed", 0]],
+          [
+            "rule",
+            "eqPair",
+            ["=", "?p1", "?p2"],
+            ["b1", "?s1"],
+            ["b2", "?s2"],
+            ["bind", "?p1", ["list", "?s1", ["quote", "evil"]]],
+            ["bind", "?p2", ["list", n + 1, "?s2"]],
+          ],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?p2"],
+            ["b2", "?s2"],
+            ["bind", "?p2", ["list", n + 1, "?s2"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sCrossSk = crossSkEvil.state.db.evaluateWFS();
+      expect(sCrossSk.converged).toBe(false);
+      expect(sCrossSk.steering?.tag).toBe("err");
+
+      // Round-18 Blocker 2: semi-naive `deltaMap` MUST preserve rule-body order for `when`/`bind` guards
+      // (derived facts match base-fact behavior, and dead WFS rules with empty earlier `pos` never crash)!
+      const semiDerived = createKernel();
+      const semiDerRes = semiDerived.eval([
+        "begin",
+        ["fact", "num", n + 1],
+        ["fact", "seed", 1],
+        ["rule", "mkQBad", ["q", ["quote", "not-a-num"]], ["seed", 1]],
+        ["rule", "mkQOk", ["q", n + 1], ["seed", 1]],
+        [
+          "rule",
+          "r",
+          ["out", "?x"],
+          ["when", ["<", "?x", n + 10]],
+          ["num", "?x"],
+          ["q", "?x"],
+        ],
+        ["query", ["out", "?x"]],
+      ]);
+      expect(semiDerRes.tag).toBe("ok");
+      if (semiDerRes.tag === "ok" && semiDerRes.value.tag === "arr") {
+        expect(semiDerRes.value.items).toEqual([
+          { fields: [["?x", vRat(rat(BigInt(n + 1)))]], tag: "obj" },
+        ]);
+      }
+      const semiDeadWfs = createKernel();
+      const semiDeadRes = semiDeadWfs.eval([
+        "begin",
+        ["fact", "seed", 1],
+        ["rule", "mkBlocked", ["blocked"], ["seed", 1]],
+        [
+          "rule",
+          "mkQ",
+          ["q", ["quote", "not-a-num"]],
+          ["seed", 1],
+          ["not", ["blocked"]],
+        ],
+        [
+          "rule",
+          "bad",
+          ["out", "?x"],
+          ["when", ["<", "?y", n + 10]],
+          ["p", "?x"],
+          ["q", "?y"],
+        ],
+        ["truth", ["blocked"]],
+      ]);
+      expect(semiDeadRes.tag).toBe("ok");
+      if (semiDeadRes.tag === "ok") {
+        expect(semiDeadRes.value).toEqual({ tag: "bel", value: BEL_T });
+      }
     },
     { arbitrary: { runs: 20 } }
   );

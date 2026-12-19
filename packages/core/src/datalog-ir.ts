@@ -408,21 +408,26 @@ const matchBodyWithIndex = (
   seedAtoms?: readonly GroundAtom[]
 ): MatchBodyResult => {
   let states: MatchState[] = [{ env: new Map(), posKeys: [], negKeys: [] }];
-  const pending: BodyGoal[] = [...body];
-  let seedPosSlot = -1;
-  if (
+  const pending: number[] = body.map((_, idx) => idx);
+  const hasGuarded = body.some(
+    (g) => g.tag === "filter" || g.tag === "compute"
+  );
+  const hasSeed =
     seedGoalIdx !== undefined &&
     seedAtoms !== undefined &&
     seedGoalIdx >= 0 &&
-    seedGoalIdx < pending.length
-  ) {
+    seedGoalIdx < body.length;
+  let seedPosSlot = -1;
+  if (hasSeed && !hasGuarded) {
     seedPosSlot = 0;
     for (let i = 0; i < seedGoalIdx; i++) {
       if (body[i]?.tag === "pos") {
         seedPosSlot += 1;
       }
     }
-    const seedGoal = pending.splice(seedGoalIdx, 1)[0] as BodyGoal;
+    const seedGoal = body[
+      pending.splice(seedGoalIdx, 1)[0] as number
+    ] as BodyGoal;
     const seedRes = stepGoal(
       seedGoal,
       states,
@@ -445,7 +450,8 @@ const matchBodyWithIndex = (
   while (pending.length > 0 && progress) {
     progress = false;
     for (let i = 0; i < pending.length; i++) {
-      const g = pending[i] as BodyGoal;
+      const origIdx = pending[i] as number;
+      const g = body[origIdx] as BodyGoal;
       if (!isGoalReady(g, states)) {
         continue;
       }
@@ -459,7 +465,8 @@ const matchBodyWithIndex = (
         negBlocked,
         cong,
         valToTerm,
-        egdPremises
+        egdPremises,
+        hasSeed && hasGuarded && origIdx === seedGoalIdx ? seedAtoms : undefined
       );
       if (stepRes.steering !== undefined) {
         return stepRes;
