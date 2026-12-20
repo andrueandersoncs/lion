@@ -5,7 +5,6 @@
  * ZERO solver heuristics live here. Rejects `vacuous` proofs, typed `hole` claims,
  * and every invalid certificate across all 9 canonical primitives.
  */
-import type { WfsCert } from "./datalog-ir.ts";
 import {
   type CongCert,
   checkCongCert,
@@ -33,6 +32,7 @@ import {
   type Poly,
   type RupStep,
   type SosTerm,
+  type WfsCert,
 } from "./proof-checkers.ts";
 import { BEL_T, BEL_U, type Bel, type Val } from "./value.ts";
 

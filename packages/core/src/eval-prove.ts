@@ -5,6 +5,7 @@
  */
 import { atomKey } from "./datalog.ts";
 import { verifyWfsWorld } from "./datalog-cert.ts";
+import { congAtomKey } from "./datalog-verify.ts";
 import { err, type Outcome, ok } from "./effect.ts";
 import { checkEffectRefinement, verifyEffectWp } from "./effect-wp.ts";
 import {
@@ -189,7 +190,8 @@ export const evalProve = (
           activeBase,
           state.db.valToTerm,
           world,
-          snap
+          snap,
+          { args: argsVal.items, rel: rel.value }
         )
       ) {
         return ok(
@@ -199,10 +201,11 @@ export const evalProve = (
           ])
         );
       }
+      const rawTarget = atomKey(rel.value, argsVal.items);
       const claim: ProofClaim = {
         tag: "deriv",
         world,
-        target: atomKey(rel.value, argsVal.items),
+        target: snap.loKeys.has(rawTarget) ? rawTarget : congAtomKey(rawTarget),
       };
       const pCert: ProofCert = { tag: "deriv", cert };
       const verdict = verifyProof(pCert, claim);

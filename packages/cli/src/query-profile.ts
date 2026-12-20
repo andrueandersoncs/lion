@@ -5,6 +5,7 @@
 
 import {
   type BodyGoal,
+  buildNegOracle,
   type DatalogEngine,
   type Env,
   encodeWire,
@@ -17,6 +18,10 @@ import {
   matchBody,
   type RelGoal,
   runEval,
+  type Val,
+  valKey,
+  vObj,
+  vStr,
 } from "@lionlang/core";
 import type {
   ClauseStats,
@@ -24,16 +29,41 @@ import type {
   QueryStatsWarning,
 } from "./profiler-tree.ts";
 
+const collectQueryVars = (expr: JsonExpr, out: Set<string>): void => {
+  if (typeof expr === "string") {
+    if (expr.startsWith("?")) {
+      out.add(expr);
+    }
+  } else if (Array.isArray(expr)) {
+    for (const item of expr) {
+      collectQueryVars(item as JsonExpr, out);
+    }
+  } else if (expr !== null && typeof expr === "object") {
+    for (const v of Object.values(expr)) {
+      collectQueryVars(v, out);
+    }
+  }
+};
+
 const toBodyGoal = (
   spec: JsonExpr,
   env: Env,
-  state: KernelState
+  state: KernelState,
+  freshWildcard: () => string
 ): BodyGoal | undefined => {
   if (!Array.isArray(spec) || typeof spec[0] !== "string") {
     return undefined;
   }
-  const parseArg = (a: JsonExpr): LogicArg | undefined => {
+  const parseArg = (
+    a: JsonExpr,
+    allowWildcard: boolean
+  ): LogicArg | undefined => {
     if (typeof a === "string" && a.startsWith("?")) {
+      if (a === "?_") {
+        return allowWildcard
+          ? { name: freshWildcard(), tag: "var" }
+          : undefined;
+      }
       return { name: a, tag: "var" };
     }
     const ev = runEval(a, env, state);
@@ -49,13 +79,16 @@ const toBodyGoal = (
     }
     return { tag: "val", value: ev.value };
   };
-  const parseRel = (g: JsonExpr): RelGoal | undefined => {
+  const parseRel = (
+    g: JsonExpr,
+    allowWildcard: boolean
+  ): RelGoal | undefined => {
     if (!Array.isArray(g) || typeof g[0] !== "string") {
       return undefined;
     }
     const args: LogicArg[] = [];
     for (let i = 1; i < g.length; i += 1) {
-      const a = parseArg(g[i] as JsonExpr);
+      const a = parseArg(g[i] as JsonExpr, allowWildcard);
       if (a === undefined) {
         return undefined;
       }
@@ -65,12 +98,12 @@ const toBodyGoal = (
   };
 
   if (spec[0] === "not" && spec.length === 2) {
-    const inner = parseRel(spec[1] as JsonExpr);
+    const inner = parseRel(spec[1] as JsonExpr, false);
     return inner === undefined ? undefined : { goal: inner, tag: "neg" };
   }
   if (spec[0] === "=" && spec.length === 3) {
-    const left = parseArg(spec[1] as JsonExpr);
-    const right = parseArg(spec[2] as JsonExpr);
+    const left = parseArg(spec[1] as JsonExpr, true);
+    const right = parseArg(spec[2] as JsonExpr, true);
     return left === undefined || right === undefined
       ? undefined
       : { left, right, tag: "eq" };
@@ -78,7 +111,7 @@ const toBodyGoal = (
   if (spec[0] === "when" || spec[0] === "bind") {
     return undefined;
   }
-  const pos = parseRel(spec);
+  const pos = parseRel(spec, true);
   return pos === undefined ? undefined : { goal: pos, tag: "pos" };
 };
 
@@ -98,8 +131,20 @@ export const profileQueryExpression = (
   }
   const rawGoals = target.slice(1);
   const goals: BodyGoal[] = [];
+  const usedVars = new Set<string>();
+  const wildcards = new Set<string>();
+  collectQueryVars(rawGoals, usedVars);
+  let wildCounter = 0;
+  const freshWildcard = (): string => {
+    let name = `?__w${wildCounter++}`;
+    while (usedVars.has(name) || wildcards.has(name)) {
+      name = `?__w${wildCounter++}`;
+    }
+    wildcards.add(name);
+    return name;
+  };
   for (const g of rawGoals) {
-    const parsed = toBodyGoal(g, env, state);
+    const parsed = toBodyGoal(g, env, state, freshWildcard);
     if (parsed === undefined) {
       return undefined;
     }
@@ -107,6 +152,25 @@ export const profileQueryExpression = (
   }
 
   const snap = db.evaluateWFS();
+  if (snap.inconsistent || !snap.converged || snap.steering !== undefined) {
+    return {
+      rows: [],
+      stats: {
+        clauses: [],
+        resultCount: 0,
+        topExpansions: [],
+        totalMs: 0.01,
+        warnings: [
+          {
+            clause: "WFS",
+            message: snap.inconsistent
+              ? "Inconsistent EGD database"
+              : "WFS evaluation did not converge",
+          },
+        ],
+      },
+    };
+  }
   const posAtoms: GroundAtom[] = [];
   for (const k of snap.loKeys) {
     const a = snap.atomsByKey.get(k);
@@ -132,15 +196,20 @@ export const profileQueryExpression = (
       posAtoms,
       snap.hiKeys,
       snap.cong,
-      db.valToTerm
+      db.valToTerm,
+      undefined,
+      buildNegOracle(snap.hiKeys, snap.atomsByKey, snap.hiCong ?? snap.cong)
     );
     const ms = Math.max(0.01, performance.now() - t0);
+    if (res.steering !== undefined && i === goals.length - 1) {
+      return undefined;
+    }
     states = res.states;
     const rowsOut = states.length;
     const outVars = new Set<string>(bindsSoFar);
     for (const st of states) {
       for (const k of st.env.keys()) {
-        if (!k.startsWith("?__w")) {
+        if (!wildcards.has(k)) {
           outVars.add(k);
         }
       }
@@ -166,17 +235,42 @@ export const profileQueryExpression = (
   }
 
   const totalMs = Math.max(0.01, performance.now() - totalStart);
-  const rows = states.map((st) => {
+  const cong = snap.cong.eqs.length > 0 ? snap.cong.clone() : snap.cong;
+  if (cong.eqs.length > 0 && wildcards.size > 0) {
+    for (const st of states) {
+      for (const [k, v] of st.env) {
+        if (wildcards.has(k)) {
+          cong.register(db.valToTerm(v));
+        }
+      }
+    }
+  }
+  const seen = new Set<string>();
+  const rows: Record<string, unknown>[] = [];
+  for (const st of states) {
+    const keyFields: [string, Val][] = [];
     const rec: Record<string, unknown> = {};
     for (const [k, v] of [...st.env.entries()].sort(([a], [b]) =>
       keyCmp(a, b)
     )) {
-      if (!k.startsWith("?__w")) {
+      if (wildcards.has(k)) {
+        keyFields.push([
+          k,
+          cong.eqs.length > 0
+            ? vStr(cong.find(cong.register(db.valToTerm(v))))
+            : v,
+        ]);
+      } else {
+        keyFields.push([k, v]);
         rec[k] = encodeWire(v);
       }
     }
-    return rec;
-  });
+    const rk = valKey(vObj(keyFields));
+    if (!seen.has(rk)) {
+      seen.add(rk);
+      rows.push(rec);
+    }
+  }
   const topExpansions = [...clauses]
     .sort((a, b) => b.expansion - a.expansion)
     .slice(0, 3);

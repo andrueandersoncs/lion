@@ -13,6 +13,7 @@ import {
   belAnd,
   belNot,
   belOr,
+  buildNegOracle,
   type DatalogEngine,
   decodeWire,
   type GroundAtom,
@@ -289,13 +290,16 @@ const evalGoalBelInner = (
       return acc;
     }
 
+    const hiCong = snap.hiCong ?? snap.cong;
     const loAtoms = collectAtoms(snap.loKeys, snap);
     const loMatch = matchBody(
       conjGoals,
       loAtoms,
       snap.hiKeys,
       snap.cong,
-      db.valToTerm
+      db.valToTerm,
+      undefined,
+      buildNegOracle(snap.hiKeys, snap.atomsByKey, hiCong)
     );
     for (const st of loMatch.states) {
       const nextEnv = mergeEnv(env, st.env);
@@ -317,8 +321,10 @@ const evalGoalBelInner = (
       conjGoals,
       hiAtoms,
       snap.loKeys,
-      snap.cong,
-      db.valToTerm
+      hiCong,
+      db.valToTerm,
+      undefined,
+      buildNegOracle(snap.loKeys, snap.atomsByKey, snap.cong)
     );
     for (const st of hiMatch.states) {
       const nextEnv = mergeEnv(env, st.env);
@@ -367,8 +373,10 @@ const evalGoalBelInner = (
     [{ goal, tag: "pos" }],
     hiAtoms,
     snap.loKeys,
-    snap.cong,
-    db.valToTerm
+    snap.hiCong ?? snap.cong,
+    db.valToTerm,
+    undefined,
+    buildNegOracle(snap.loKeys, snap.atomsByKey, snap.cong)
   );
   return hiMatch.states.length > 0 ? BEL_U : BEL_F;
 };
@@ -382,7 +390,7 @@ export const evalGoalBel = (
   if (snap.inconsistent) {
     return BEL_C;
   }
-  if (!snap.converged) {
+  if (!snap.converged || snap.steering !== undefined) {
     return BEL_U;
   }
   const used = new Set<string>();

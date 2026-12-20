@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { createKernel } from "@lionlang/core";
 import { Arbitrary, Schema } from "effect";
 import {
   formatCliOutput,
@@ -13,6 +14,7 @@ import {
   renderMonotonicProgressBar,
   renderQueryStatsTree,
 } from "../profiler-tree.ts";
+import { profileQueryExpression } from "../query-profile.ts";
 
 const BIN = join(import.meta.dirname, "..", "bin.ts");
 
@@ -211,5 +213,128 @@ describe("DuckBox TTY Table Renderer and Visual Query-Stats Tree", () => {
       expect(b.pct).toBe(a.pct);
       expect(renderMonotonicProgressBar(b)).toContain("80%");
     });
+
+    it.prop(
+      "profileQueryExpression blocks negated goals congruent to undecided hiKeys atoms",
+      { n: intBetween(1, 20) },
+      ({ n }) => {
+        const k = createKernel();
+        expect(
+          k.eval([
+            "begin",
+            ["fact", "seed", n],
+            ["rule", "u", ["u", 1], ["not", ["u", 1]]],
+            ["rule", "mk1", ["exists", ["?s1"], ["r1", "?s1"]], ["seed", n]],
+            ["rule", "e1", ["=", "?s1", n], ["u", 1], ["r1", "?s1"]],
+            [
+              "rule",
+              "mkPf",
+              ["pf", "?c"],
+              ["u", 1],
+              ["r1", "?s1"],
+              ["when", ["=", ["typeof", "?s1"], ["quote", "unknown"]]],
+              ["bind", "?c", ["list", "?s1", ["quote", { $unknown: 77 }]]],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const report = profileQueryExpression(
+          k.state.db,
+          [
+            "query",
+            ["seed", n],
+            ["not", ["pf", ["quote", [n, { $unknown: 77 }]]]],
+          ],
+          k.env,
+          k.state
+        );
+        expect(report).toBeDefined();
+        expect(report?.stats.resultCount).toBe(0);
+        const control = profileQueryExpression(
+          k.state.db,
+          [
+            "query",
+            ["seed", n],
+            ["not", ["pf", ["quote", [n + 1, { $unknown: 77 }]]]],
+          ],
+          k.env,
+          k.state
+        );
+        expect(control?.stats.resultCount).toBe(1);
+        // Minor Risk 1 parity: `?_` wildcards stay distinct and inconsistent DB returns 0 rows!
+        const kw = createKernel();
+        expect(kw.eval(["fact", "pair", n, n + 1]).tag).toBe("ok");
+        const wildRep = profileQueryExpression(
+          kw.state.db,
+          ["query", ["pair", "?_", "?_"]],
+          kw.env,
+          kw.state
+        );
+        expect(wildRep?.stats.resultCount).toBe(1);
+        const kBad = createKernel();
+        expect(
+          kBad.eval([
+            "begin",
+            ["fact", "p", n],
+            ["rule", "boom", ["=", n, n + 1], ["p", n]],
+          ]).tag
+        ).toBe("ok");
+        const badRep = profileQueryExpression(
+          kBad.state.db,
+          ["query", ["p", "?x"]],
+          kBad.env,
+          kBad.state
+        );
+        expect(badRep?.stats.resultCount).toBe(0);
+        // Round-26 Blocker 4: ?__w0 collision avoidance, ?_ rejection in not, and EGD wildcard dedup!
+        const kCol = createKernel();
+        expect(
+          kCol.eval(["begin", ["fact", "p", n, n + 1], ["fact", "p", n, n]]).tag
+        ).toBe("ok");
+        const colRep = profileQueryExpression(
+          kCol.state.db,
+          ["query", ["p", "?__w0", "?_"]],
+          kCol.env,
+          kCol.state
+        );
+        expect(colRep?.rows).toEqual([{ "?__w0": n }, { "?__w0": n }]);
+        expect(colRep?.stats.clauses[0]?.bindsOut).toEqual(["?__w0"]);
+        expect(
+          profileQueryExpression(
+            kCol.state.db,
+            ["query", ["p", n, n], ["not", ["p", n, "?_"]]],
+            kCol.env,
+            kCol.state
+          )
+        ).toBeUndefined();
+        const kDedup = createKernel();
+        expect(
+          kDedup.eval([
+            "begin",
+            ["fact", "a", n],
+            ["fact", "tag", n + 100],
+            ["rule", "mk", ["exists", ["?s"], ["u", "?s"]], ["a", n]],
+            ["rule", "eq", ["=", "?s", n], ["u", "?s"]],
+          ]).tag
+        ).toBe("ok");
+        const dedupRep = profileQueryExpression(
+          kDedup.state.db,
+          ["query", ["tag", "?x"], ["u", "?_"]],
+          kDedup.env,
+          kDedup.state
+        );
+        expect(dedupRep?.rows).toEqual([{ "?x": n + 100 }]);
+        expect(dedupRep?.stats.resultCount).toBe(1);
+        // Round-27 Minor Risk 2: unschedulable unbound `not` goal returns undefined rather than silent 0 rows!
+        expect(
+          profileQueryExpression(
+            kDedup.state.db,
+            ["query", ["not", ["tag", "?unbound"]]],
+            kDedup.env,
+            kDedup.state
+          )
+        ).toBeUndefined();
+      },
+      { arbitrary: { runs: 10 } }
+    );
   });
 });

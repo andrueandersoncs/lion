@@ -6,8 +6,10 @@
  */
 import { describe, expect, it } from "@effect/vitest";
 import {
+  BEL_U,
   canonicalSortedJson,
   createKernel,
+  err,
   isDataVal,
   type JsonExpr,
   makeHostFn,
@@ -37,6 +39,7 @@ import {
   whyProgram,
 } from "../why-answers.ts";
 import { planSource } from "../why-plan.ts";
+import { evalGoalBel } from "../why-planner-helpers.ts";
 
 const NODES = ["a", "b", "c", "d", "e"] as const;
 
@@ -1150,6 +1153,69 @@ describe("counterfactual planner security and 3-valued WFS soundness", () => {
           witness: null,
         })
       ).toBe(false);
+    },
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "evalGoalBel respects congruence-aware hiKeys negation and undecided hiCong witnesses",
+    {
+      n: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 20, minimum: 1 }))
+      ),
+    },
+    ({ n }) => {
+      const k1 = createKernel();
+      expect(
+        k1.eval([
+          "begin",
+          ["fact", "seed", n],
+          ["rule", "u", ["u", 1], ["not", ["u", 1]]],
+          ["rule", "mk1", ["exists", ["?s1"], ["r1", "?s1"]], ["seed", n]],
+          ["rule", "e1", ["=", "?s1", n], ["r1", "?s1"]],
+          [
+            "rule",
+            "mkPf",
+            ["pf", "?c"],
+            ["u", 1],
+            ["r1", "?s1"],
+            ["when", ["=", ["typeof", "?s1"], ["quote", "unknown"]]],
+            ["bind", "?c", ["list", "?s1", ["quote", { $unknown: 77 }]]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const s1 = k1.state.db.evaluateWFS();
+      expect(
+        evalGoalBel(
+          k1.state.db,
+          ["and", ["seed", n], ["not", ["pf", [n, { $unknown: 77 }]]]],
+          s1
+        )
+      ).toEqual(BEL_U);
+
+      const k2 = createKernel();
+      expect(
+        k2.eval([
+          "begin",
+          ["fact", "p", ["quote", [{ $unknown: 1 }, { $unknown: 2 }]], 99],
+          ["rule", "u", ["u", 1], ["not", ["u", 1]]],
+          ["rule", "egd_u", ["=", ["quote", { $unknown: 1 }], n], ["u", 1]],
+        ]).tag
+      ).toBe("ok");
+      const s2 = k2.state.db.evaluateWFS();
+      expect(
+        evalGoalBel(k2.state.db, ["p", [n, { $unknown: 2 }], "?x"], s2)
+      ).toEqual(BEL_U);
+      expect(
+        evalGoalBel(k2.state.db, ["and", ["p", [n, { $unknown: 2 }], "?x"]], s2)
+      ).toEqual(BEL_U);
+      // Round-30 Minor 2: synthetic steering snapshot MUST also evaluate to BEL_U
+      expect(
+        evalGoalBel(k2.state.db, ["p", [n, { $unknown: 2 }], "?x"], {
+          ...s2,
+          steering: err("synthetic"),
+        })
+      ).toEqual(BEL_U);
     },
     { arbitrary: { runs: 10 } }
   );

@@ -13,6 +13,7 @@ import {
   type WhyExplanation,
 } from "./datalog.ts";
 import { projectQueryRows } from "./datalog-cert.ts";
+import { buildNegOracle } from "./datalog-egd.ts";
 import {
   err,
   type Outcome,
@@ -238,43 +239,45 @@ const parseBodyGoal = (
     return ok({ tag: "eq", left: l.value, right: r.value });
   }
   if (op === "when" && spec.length === 2) {
+    const cond = spec[1] as JsonExpr;
     const vars = new Set<string>();
-    collectFreeLogicVars(spec[1] as JsonExpr, vars, env);
-    const inlinedCond = inlineLexicalRefs(spec[1] as JsonExpr, env);
+    collectFreeLogicVars(cond, vars, env);
     return ok(
       makeDeferredFilter(
         [...vars],
         (bindings) => {
-          const out = evalRuleSafeExpr(
-            spec[1] as JsonExpr,
-            env,
-            bindings,
-            state,
-            cb
-          );
-          if (out.tag !== "ok") {
-            return out;
-          }
-          return out.value.tag === "bool"
-            ? ok(out.value.value)
-            : err("rule when predicate must evaluate to boolean");
+          const out = evalRuleSafeExpr(cond, env, bindings, state, cb);
+          return out.tag === "ok"
+            ? out.value.tag === "bool"
+              ? ok(out.value.value)
+              : err("rule when predicate must evaluate to boolean")
+            : out;
         },
-        ["when", inlinedCond]
+        ["when", inlineLexicalRefs(cond, env)]
       )
     );
   }
-  if (op === "bind" && spec.length === 3 && typeof spec[1] === "string") {
-    const targetVar = spec[1];
+  if (op === "bind" && spec.length === 3) {
+    if (typeof spec[1] !== "string" || !spec[1].startsWith("?")) {
+      return err('bind: target variable must start with "?"');
+    }
+    let targetVar = spec[1];
+    if (targetVar === "?_") {
+      const arg = parseLogicArg("?_", env, state, cb, wc);
+      if (arg.tag !== "ok") {
+        return arg;
+      }
+      targetVar = (arg.value as { readonly name: string }).name;
+    }
+    const rhs = spec[2] as JsonExpr;
     const vars = new Set<string>();
-    collectFreeLogicVars(spec[2] as JsonExpr, vars, env);
-    const inlinedExpr = inlineLexicalRefs(spec[2] as JsonExpr, env);
+    collectFreeLogicVars(rhs, vars, env);
     return ok({
       tag: "compute",
       targetVar,
       freeVars: [...vars],
-      sourceExpr: ["bind", targetVar, inlinedExpr],
-      evalFn: (bindings) =>
-        evalRuleSafeExpr(spec[2] as JsonExpr, env, bindings, state, cb),
+      sourceExpr: ["bind", targetVar, inlineLexicalRefs(rhs, env)],
+      evalFn: (bindings) => evalRuleSafeExpr(rhs, env, bindings, state, cb),
     });
   }
   const relGoal = parseRelGoal(spec, env, state, cb, wc);
@@ -359,10 +362,10 @@ export const evalLogicForm = (
         return mDone(err('rule: expected ["rule", id, head, ...body]'));
       }
       const id = expr[1];
-      if (id === "$egd_cong") {
+      if (id === "$egd_cong" || id === "$cong_refl") {
         return mDone(
           err(
-            'rule: id "$egd_cong" is reserved for internal EGD congruence bridges'
+            `rule: id "${id}" is reserved for internal EGD congruence bridges`
           )
         );
       }
@@ -483,7 +486,9 @@ export const evalLogicForm = (
         posAtoms,
         snap.hiKeys,
         snap.cong,
-        state.db.valToTerm
+        state.db.valToTerm,
+        undefined,
+        buildNegOracle(snap.hiKeys, snap.atomsByKey, snap.hiCong ?? snap.cong)
       );
       if (matches.steering !== undefined) {
         return mDone(matches.steering);

@@ -9,7 +9,6 @@
  *   7. `checkFinRanking`      — Non-vacuous, act ⊆ step well-founded ranking liveness
  *   8. `checkFinRefinement`   — Non-vacuous stuttering refinement + safety-only symmetry
  */
-import type { DerivCert, GroundRuleInstance, WfsCert } from "./datalog-ir.ts";
 import {
   RAT_NEG_ONE,
   RAT_ONE,
@@ -24,6 +23,34 @@ import {
   ratMul,
   ratNeg,
 } from "./rational.ts";
+
+export interface GroundRuleInstance {
+  readonly head: string;
+  readonly negBody: readonly string[];
+  readonly posBody: readonly string[];
+  readonly ruleId: string;
+}
+export type DerivCert =
+  | { readonly tag: "baseFact"; readonly atom: string }
+  | {
+      readonly tag: "ruleApp";
+      readonly ruleIdx: number;
+      readonly posSub: readonly DerivCert[];
+    };
+export interface WfsCert {
+  readonly baseFacts: readonly string[];
+  readonly finalHi: readonly string[];
+  readonly finalTree: DerivCert;
+  readonly groundRules: readonly GroundRuleInstance[];
+  readonly rounds: readonly {
+    readonly hi: readonly string[];
+    readonly witnesses: readonly {
+      readonly atom: string;
+      readonly tree: DerivCert;
+    }[];
+  }[];
+  readonly universe: readonly string[];
+}
 
 export {
   checkFinInvariant,

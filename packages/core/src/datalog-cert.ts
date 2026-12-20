@@ -2,161 +2,75 @@
  * Causal `why` explanations and indexed De Bruijn `WfsCert` emission for `DatalogEngine`.
  */
 import {
-  addAtomToPosIndex,
+  addAll,
+  assertEgdValEq,
+  buildCycleOracle,
+  compoundHeadArgs,
+  findCongruentAtomKey,
+  type PendingEgd,
+} from "./datalog-egd.ts";
+import {
   atomKey,
-  type DatalogRule,
   type DerivCert,
   type GroundAtom,
   type GroundRuleInstance,
   matchBody,
-  type PosIndex,
-  resolveArg,
+  type RelGoal,
+  type StepScratch,
   type WfsCert,
   type WfsProofRecord,
-  type WfsRoundSnapshot,
   type WfsSnapshot,
-  type WhyExplanation,
 } from "./datalog-ir.ts";
-import { assertEgdValEq, checkRowFitsCong } from "./datalog-schema.ts";
-import { CongruenceEngine, type FTerm, ftermKey } from "./euf-chase.ts";
+import { concreteCompoundPeers } from "./datalog-peers.ts";
+import { computeNegBridges, congAtomKey } from "./datalog-verify.ts";
+import type { CongruenceEngine, FTerm } from "./euf-chase.ts";
 import {
   BEL_C,
   BEL_F,
   BEL_T,
   BEL_U,
+  type Bel,
   containsHole,
-  type Schema,
   type Val,
   vArr,
-  valEq,
   valKey,
   vObj,
   vStr,
 } from "./value.ts";
 
-/**
- * Materializes explicit ground congruence-bridge rules `rel(..., v', ...) :- rel(..., v, ...), ...egdPremises`
- * when non-conflicting EGDs equate terms in `derived`, keeping `WfsCert` 100% closed under congruence!
- */
-export const materializeCongruenceBridges = (
-  cong: CongruenceEngine,
-  derived: Set<string>,
-  atomsByKey: Map<string, GroundAtom>,
-  groundedByKey: Map<string, GroundRuleInstance>,
-  proofs: Map<string, WfsProofRecord>,
-  egdPos: ReadonlySet<string>,
-  egdNeg: ReadonlySet<string>,
-  egdVals: readonly Val[],
-  valToTerm: (v: Val) => FTerm,
-  schemas?: ReadonlyMap<string, readonly Schema[]>
-): { readonly changed: boolean; readonly schemaErr?: string } => {
-  if (cong.eqs.length === 0) {
-    return { changed: false };
-  }
-  const activeVals = new Map<string, Val>();
-  const trackVal = (v: Val): void => {
-    const vk = valKey(v);
-    if (!activeVals.has(vk)) {
-      activeVals.set(vk, v);
-      cong.register(valToTerm(v));
-    }
-  };
-  for (const ak of derived) {
-    atomsByKey.get(ak)?.args.forEach(trackVal);
-  }
-  egdVals.forEach(trackVal);
-  const classes = new Map<string, Map<string, Val>>();
-  for (const [vk, v] of activeVals) {
-    const rep = cong.find(cong.register(valToTerm(v)));
-    const bucket = classes.get(rep) ?? new Map<string, Val>();
-    classes.set(rep, bucket);
-    bucket.set(vk, v);
-  }
-  let changed = false;
-  let schemaErr: string | undefined;
-  for (const ak of [...derived]) {
-    const a = atomsByKey.get(ak);
-    if (a === undefined) {
-      continue;
-    }
-    const cols = schemas?.get(a.rel);
-    for (let i = 0; i < a.args.length; i++) {
-      const curVal = a.args[i] as Val;
-      const peers = classes.get(cong.find(cong.register(valToTerm(curVal))));
-      if (peers === undefined || peers.size <= 1) {
-        continue;
-      }
-      for (const altVal of peers.values()) {
-        if (valEq(curVal, altVal)) {
-          continue;
-        }
-        const nextArgs = [...a.args];
-        nextArgs[i] = altVal;
-        if (cols !== undefined) {
-          const fit = checkRowFitsCong(
-            nextArgs,
-            cols,
-            cong,
-            egdVals,
-            valToTerm,
-            false
-          );
-          if (fit !== "ok" && fit !== "cong") {
-            schemaErr ??= `Rule "$egd_cong" derived row that does not fit schema for relation "${a.rel}"`;
-            continue;
-          }
-        }
-        const hk = atomKey(a.rel, nextArgs);
-        if (derived.has(hk)) {
-          continue;
-        }
-        const posKeys = [...new Set([ak, ...egdPos])];
-        const negKeys = [...egdNeg];
-        const gKey = JSON.stringify(["$egd_cong", hk, posKeys, negKeys]);
-        if (!atomsByKey.has(hk)) {
-          atomsByKey.set(hk, { rel: a.rel, args: nextArgs });
-        }
-        if (!groundedByKey.has(gKey)) {
-          groundedByKey.set(gKey, {
-            ruleId: "$egd_cong",
-            head: hk,
-            posBody: posKeys,
-            negBody: negKeys,
-          });
-        }
-        derived.add(hk);
-        proofs.set(hk, {
-          groundKey: gKey,
-          ruleId: "$egd_cong",
-          posKeys,
-          negKeys,
-        });
-        changed = true;
-      }
-    }
-  }
-  return schemaErr === undefined ? { changed } : { changed, schemaErr };
-};
+export { verifyWfsWorld } from "./datalog-verify.ts";
 
-/** Indexes any newly derived atoms into `posIndex` and pushes them into `nextDeltaByRel`. */
-export const syncIndexDelta = (
-  derived: ReadonlySet<string>,
-  atomsByKey: ReadonlyMap<string, GroundAtom>,
-  posIndex: PosIndex,
-  indexedKeys: Set<string>,
-  nextDeltaByRel: Map<string, GroundAtom[]>
-): void => {
-  for (const k of derived) {
-    const a = indexedKeys.has(k) ? undefined : atomsByKey.get(k);
-    if (a === undefined) {
-      continue;
+export type WhyExplanation = {
+  readonly atom: GroundAtom;
+  readonly truth: Bel;
+} & (
+  | { readonly kind: "base" }
+  | {
+      readonly absentNegs: readonly string[];
+      readonly kind: "derived";
+      readonly premises: readonly WhyExplanation[];
+      readonly ruleId: string;
     }
-    addAtomToPosIndex(posIndex, a);
-    indexedKeys.add(k);
-    const list = nextDeltaByRel.get(a.rel) ?? [];
-    list.push(a);
-    nextDeltaByRel.set(a.rel, list);
+  | { readonly kind: "absent" | "undecided"; readonly reason: string }
+);
+
+const isSnapReady = (snap: WfsSnapshot): boolean =>
+  !(snap.inconsistent || !snap.converged || snap.steering !== undefined);
+
+/** Evaluates a goal's epistemic `Bel` truth status modulo EGD congruence. */
+export const evalTruthOf = (
+  rel: string,
+  args: readonly Val[],
+  snap: WfsSnapshot,
+  valToTerm: (x: Val) => FTerm
+): Bel => {
+  if (!isSnapReady(snap)) {
+    return snap.inconsistent ? BEL_C : BEL_U;
   }
+  const hit = (ks: ReadonlySet<string>, c: CongruenceEngine) =>
+    findCongruentAtomKey(rel, args, ks, snap.atomsByKey, c, valToTerm);
+  const hiHit = hit(snap.hiKeys, snap.hiCong ?? snap.cong);
+  return hiHit && hit(snap.loKeys, snap.cong) ? BEL_T : hiHit ? BEL_U : BEL_F;
 };
 
 /** Projects query bindings, deduplicating EGD-congruent wildcard rows while keeping distinct bags. */
@@ -168,429 +82,509 @@ export const projectQueryRows = (
 ): Val => {
   const seen = new Set<string>();
   const out: Val[] = [];
-  for (const env of envs) {
-    const keyFields: [string, Val][] = [];
-    const projFields: [string, Val][] = [];
-    for (const [k, v] of env) {
-      if (wildcards.has(k)) {
-        keyFields.push([k, vStr(snap.cong.find(ftermKey(valToTerm(v))))]);
-      } else {
-        keyFields.push([k, v]);
-        projFields.push([k, v]);
+  const hasEq = snap.cong.eqs.length > 0;
+  const cong = hasEq ? snap.cong.clone() : snap.cong;
+  const wcRep = (v: Val) =>
+    hasEq ? vStr(cong.find(cong.register(valToTerm(v)))) : v;
+  if (hasEq && wildcards.size > 0) {
+    for (const env of envs) {
+      for (const [k, v] of env) {
+        if (wildcards.has(k)) {
+          cong.register(valToTerm(v));
+        }
       }
     }
+  }
+  for (const env of envs) {
+    const keyFields = [...env].map(
+      ([k, v]) => [k, wildcards.has(k) ? wcRep(v) : v] as const
+    );
     const rk = valKey(vObj(keyFields));
     if (!seen.has(rk)) {
       seen.add(rk);
-      out.push(vObj(projFields));
+      out.push(vObj([...env].filter(([k]) => !wildcards.has(k))));
     }
   }
   return vArr(out);
 };
 
-/** Deduplicates query binding environments by canonical sorted value key. */
-export const dedupQueryEnvs = (
-  states: readonly { readonly env: ReadonlyMap<string, Val> }[]
+/** Queries all certainly-true (`BEL_T`) bindings for a single relation goal. */
+export const querySnapshotGoal = (
+  goal: RelGoal,
+  snap: WfsSnapshot,
+  valToTerm: (v: Val) => FTerm
 ): readonly ReadonlyMap<string, Val>[] => {
+  if (!isSnapReady(snap)) {
+    return [];
+  }
+  const trueAtoms = [...snap.loKeys].flatMap((k) => {
+    const a = snap.atomsByKey.get(k);
+    return a ? [a] : [];
+  });
+  const res = matchBody(
+    [{ tag: "pos", goal }],
+    trueAtoms,
+    snap.hiKeys,
+    snap.cong,
+    valToTerm
+  );
   const seen = new Set<string>();
-  return states
-    .filter((m) => {
-      const rk = valKey(vObj([...m.env.entries()]));
-      return !seen.has(rk) && Boolean(seen.add(rk));
-    })
-    .map((m) => m.env);
+  return res.steering === undefined
+    ? res.states
+        .filter((m) => {
+          const rk = valKey(vObj([...m.env.entries()]));
+          return !seen.has(rk) && Boolean(seen.add(rk));
+        })
+        .map((m) => m.env)
+    : [];
 };
+
+const UNDECIDED_WFS =
+  "undecided under 3-valued WFS (negative cycle or unfounded ambiguity)";
 
 /** Builds a causal `why` explanation for true, false, undecided, or inconsistent atoms. */
 export const buildWhyExplanation = (
   rel: string,
   args: readonly Val[],
-  snap: WfsSnapshot
+  snap: WfsSnapshot,
+  valToTerm?: (v: Val) => FTerm
 ): WhyExplanation => {
   const k = atomKey(rel, args);
   const atom: GroundAtom = { rel, args };
-  if (snap.inconsistent) {
-    return {
-      truth: BEL_C,
-      atom,
-      kind: "undecided",
-      reason: "inconsistent EGD rigid-constant conflict in database",
-    };
+  const undec = (
+    reason = UNDECIDED_WFS,
+    truth: Bel = BEL_U
+  ): WhyExplanation => ({
+    atom,
+    kind: "undecided",
+    reason,
+    truth,
+  });
+  if (!isSnapReady(snap)) {
+    return undec(
+      snap.inconsistent
+        ? "inconsistent EGD rigid-constant conflict in database"
+        : "WFS evaluation did not converge or encountered steering signal",
+      snap.inconsistent ? BEL_C : BEL_U
+    );
   }
-  if (!snap.converged || snap.steering !== undefined) {
-    return {
-      truth: BEL_U,
-      atom,
-      kind: "undecided",
-      reason: "WFS evaluation did not converge or encountered steering signal",
-    };
-  }
-  const visited = new Set<string>();
-  const build = (ak: string, ga: GroundAtom): WhyExplanation => {
+  const memo = new Map<string, WhyExplanation>();
+  const build = (
+    ak: string,
+    ga: GroundAtom,
+    path: ReadonlySet<string>
+  ): WhyExplanation => {
     if (snap.baseKeys.has(ak)) {
-      return { truth: BEL_T, atom: ga, kind: "base" };
+      return { atom: ga, kind: "base", truth: BEL_T };
     }
-    if (snap.loKeys.has(ak)) {
-      const p = snap.proofs.get(ak);
-      if (p === undefined || visited.has(ak)) {
-        return { truth: BEL_T, atom: ga, kind: "base" };
-      }
-      visited.add(ak);
-      return {
-        truth: BEL_T,
-        atom: ga,
-        kind: "derived",
-        ruleId: p.ruleId,
-        premises: p.posKeys.map((pk) =>
-          build(pk, snap.atomsByKey.get(pk) ?? ga)
-        ),
-        absentNegs: p.negKeys,
-      };
+    if (!snap.loKeys.has(ak)) {
+      return snap.hiKeys.has(ak)
+        ? { atom: ga, kind: "undecided", reason: UNDECIDED_WFS, truth: BEL_U }
+        : {
+            atom: ga,
+            kind: "absent",
+            reason: `not derivable from base facts or rules for "${ga.rel}"`,
+            truth: BEL_F,
+          };
     }
-    if (snap.hiKeys.has(ak)) {
-      return {
-        truth: BEL_U,
-        atom: ga,
-        kind: "undecided",
-        reason:
-          "undecided under 3-valued WFS (negative cycle or unfounded ambiguity)",
-      };
+    const p = snap.proofs.get(ak);
+    if (!p || path.has(ak)) {
+      return { atom: ga, kind: "base", truth: BEL_T };
     }
-    return {
-      truth: BEL_F,
+    const hit = memo.get(ak);
+    if (hit) {
+      return hit;
+    }
+    const nextPath = new Set(path).add(ak);
+    const res: WhyExplanation = {
+      absentNegs: p.negKeys,
       atom: ga,
-      kind: "absent",
-      reason: `not derivable from base facts or rules for "${ga.rel}"`,
+      kind: "derived",
+      premises: p.posKeys.map((pk) =>
+        build(pk, snap.atomsByKey.get(pk) ?? ga, nextPath)
+      ),
+      ruleId: p.ruleId,
+      truth: BEL_T,
     };
+    memo.set(ak, res);
+    return res;
   };
-  return build(k, atom);
+  if (valToTerm && !snap.loKeys.has(k)) {
+    const loHit = findCongruentAtomKey(
+      rel,
+      args,
+      snap.loKeys,
+      snap.atomsByKey,
+      snap.cong,
+      valToTerm
+    );
+    if (loHit !== undefined) {
+      return {
+        absentNegs: [...(snap.egdNeg ?? [])],
+        atom,
+        kind: "derived",
+        premises: [...new Set([loHit, ...(snap.egdPos ?? [])])].map((pk) =>
+          build(pk, snap.atomsByKey.get(pk) ?? atom, new Set())
+        ),
+        ruleId: "$egd_cong",
+        truth: BEL_T,
+      };
+    }
+    if (
+      findCongruentAtomKey(
+        rel,
+        args,
+        snap.hiKeys,
+        snap.atomsByKey,
+        snap.hiCong ?? snap.cong,
+        valToTerm
+      )
+    ) {
+      return undec();
+    }
+  }
+  return build(k, atom, new Set());
 };
 
 /** Emits an indexed De Bruijn `WfsCert` for any converged, consistent, hole-free `BEL_T` atom. */
 export const buildWfsCert = (
   rel: string,
   args: readonly Val[],
-  snap: WfsSnapshot
+  snap: WfsSnapshot,
+  valToTerm?: (v: Val) => FTerm
 ): WfsCert | undefined => {
-  if (
-    snap.inconsistent ||
-    !snap.converged ||
-    snap.steering !== undefined ||
-    args.some(containsHole)
-  ) {
+  if (!isSnapReady(snap) || args.some(containsHole)) {
     return undefined;
   }
-  const target = atomKey(rel, args);
-  if (!snap.loKeys.has(target)) {
+  const rawTarget = atomKey(rel, args);
+  const findCong = (ks: ReadonlySet<string>, c: CongruenceEngine) =>
+    valToTerm
+      ? findCongruentAtomKey(rel, args, ks, snap.atomsByKey, c, valToTerm)
+      : undefined;
+  const loHit = snap.loKeys.has(rawTarget)
+    ? undefined
+    : findCong(snap.loKeys, snap.cong);
+  if (!(snap.loKeys.has(rawTarget) || loHit !== undefined)) {
     return undefined;
   }
+  const target = loHit === undefined ? rawTarget : congAtomKey(rawTarget);
+  const negBridges = computeNegBridges(snap, valToTerm, [
+    ...[...snap.groundedByKey.values()].flatMap((gr) => gr.negBody),
+    ...(loHit === undefined ? [] : (snap.egdNeg ?? [])),
+  ]);
+  const rwNeg = (k: string): string =>
+    negBridges.bridgedNegs.has(k) ? congAtomKey(k) : k;
   const groundRules: GroundRuleInstance[] = [];
   const ruleIndex = new Map<string, number>();
-  for (const [gk, gr] of snap.groundedByKey) {
-    ruleIndex.set(gk, groundRules.length);
+  const addRule = (gk: string, gr: GroundRuleInstance): number => {
+    const prev = ruleIndex.get(gk);
+    if (prev !== undefined) {
+      return prev;
+    }
+    const idx = groundRules.length;
+    ruleIndex.set(gk, idx);
     groundRules.push(gr);
+    return idx;
+  };
+  for (const [gk, gr] of snap.groundedByKey) {
+    addRule(gk, { ...gr, negBody: gr.negBody.map(rwNeg) });
   }
+  let targetBridge: { idx: number; posBody: string[] } | undefined;
+  if (loHit !== undefined) {
+    const posBody = [...new Set([loHit, ...(snap.egdPos ?? [])])];
+    const negBody = (snap.egdNeg ?? []).map(rwNeg);
+    const gKey = JSON.stringify(["$egd_cong", target, posBody, negBody]);
+    targetBridge = {
+      idx: addRule(gKey, {
+        head: target,
+        negBody,
+        posBody,
+        ruleId: "$egd_cong",
+      }),
+      posBody,
+    };
+  }
+  for (const [gk, gr] of negBridges.rulesByKey) {
+    addRule(gk, gr);
+  }
+  const buildRuleTree = (
+    idx: number,
+    posBody: readonly string[],
+    proofs: ReadonlyMap<string, WfsProofRecord>,
+    seen: ReadonlySet<string> = new Set()
+  ): DerivCert | undefined => {
+    const subs = posBody.map((pk) => buildTree(pk, proofs, seen));
+    return subs.every((s): s is DerivCert => s !== undefined)
+      ? { posSub: subs, ruleIdx: idx, tag: "ruleApp" }
+      : undefined;
+  };
   const buildTree = (
     ak: string,
     proofs: ReadonlyMap<string, WfsProofRecord>,
-    seen: Set<string>
+    seen: ReadonlySet<string>
   ): DerivCert | undefined => {
     if (snap.baseKeys.has(ak)) {
       return { tag: "baseFact", atom: ak };
     }
-    if (seen.has(ak)) {
-      return undefined;
-    }
-    const p = proofs.get(ak);
-    if (p === undefined) {
-      return undefined;
-    }
-    const idx = ruleIndex.get(p.groundKey);
-    if (idx === undefined) {
-      return undefined;
-    }
-    const nextSeen = new Set(seen);
-    nextSeen.add(ak);
-    const posSub: DerivCert[] = [];
-    for (const pk of p.posKeys) {
-      const sub = buildTree(pk, proofs, nextSeen);
-      if (sub === undefined) {
-        return undefined;
-      }
-      posSub.push(sub);
-    }
-    return { tag: "ruleApp", ruleIdx: idx, posSub };
+    const p = seen.has(ak) ? undefined : proofs.get(ak);
+    const idx = p ? ruleIndex.get(p.groundKey) : undefined;
+    return p !== undefined && idx !== undefined
+      ? buildRuleTree(idx, p.posKeys, proofs, new Set(seen).add(ak))
+      : undefined;
   };
-
-  const finalTree = buildTree(target, snap.proofs, new Set());
-  if (finalTree === undefined) {
+  const finalTree = targetBridge
+    ? buildRuleTree(targetBridge.idx, targetBridge.posBody, snap.proofs)
+    : buildTree(target, snap.proofs, new Set());
+  if (!finalTree) {
     return undefined;
   }
-  const roundsOut: {
-    hi: readonly string[];
-    witnesses: readonly { atom: string; tree: DerivCert }[];
-  }[] = [];
-  for (let i = 0; i + 1 < snap.rounds.length; i++) {
-    const rd = snap.rounds[i] as WfsRoundSnapshot;
-    const ws: { atom: string; tree: DerivCert }[] = [];
-    for (const a of rd.lo) {
-      const t = buildTree(a, rd.proofs, new Set());
-      if (t !== undefined) {
-        ws.push({ atom: a, tree: t });
+  const closeHi = (hi: Set<string>, lo: ReadonlySet<string>): void => {
+    addAll(hi, snap.baseKeys);
+    for (let added = true; added; ) {
+      added = false;
+      for (const r of groundRules) {
+        if (
+          !hi.has(r.head) &&
+          r.posBody.every((p) => hi.has(p)) &&
+          r.negBody.every((n) => !lo.has(n))
+        ) {
+          hi.add(r.head);
+          added = true;
+        }
       }
     }
-    roundsOut.push({ hi: [...rd.hi], witnesses: ws });
-  }
-  const universe = new Set<string>([...snap.baseKeys, ...snap.hiKeys, target]);
-  for (const r of groundRules) {
-    universe.add(r.head);
-    for (const p of r.posBody) {
-      universe.add(p);
+  };
+  const curLo = new Set<string>();
+  const roundsOut = snap.rounds.slice(0, -1).map((rd, idx) => {
+    const rdHi = new Set([...rd.hi, ...(negBridges.roundHiExtra[idx] ?? [])]);
+    if (targetBridge && rd.hiCong && findCong(rd.hi, rd.hiCong)) {
+      rdHi.add(target);
     }
-    for (const n of r.negBody) {
-      universe.add(n);
-    }
-  }
+    closeHi(rdHi, curLo);
+    const witnesses = [
+      ...[...rd.lo].flatMap((a) => {
+        const tree = buildTree(a, rd.proofs, new Set());
+        return tree ? [{ atom: a, tree }] : [];
+      }),
+      ...(negBridges.roundLoWitnesses[idx] ?? []).flatMap((w) => {
+        const rIdx = ruleIndex.get(w.gKey);
+        const tree =
+          rIdx === undefined
+            ? undefined
+            : buildRuleTree(rIdx, w.posBody, rd.proofs);
+        return tree ? [{ atom: w.atom, tree }] : [];
+      }),
+    ];
+    addAll(
+      curLo,
+      witnesses.map((w) => w.atom)
+    );
+    return { hi: [...rdHi], witnesses };
+  });
+  const finalHiSet = new Set([
+    ...snap.hiKeys,
+    ...negBridges.finalHiExtra,
+    ...(targetBridge ? [target] : []),
+  ]);
+  closeHi(finalHiSet, curLo);
+  const universe = new Set([
+    ...snap.baseKeys,
+    ...finalHiSet,
+    target,
+    ...roundsOut.flatMap((rd) => rd.hi),
+    ...groundRules.flatMap((r) => [r.head, ...r.posBody, ...r.negBody]),
+  ]);
   return {
     baseFacts: [...snap.baseKeys],
-    universe: [...universe],
+    finalHi: [...finalHiSet],
+    finalTree,
     groundRules,
     rounds: roundsOut,
-    finalHi: [...snap.hiKeys],
-    finalTree,
+    universe: [...universe],
   };
 };
 
-const EMPTY_NEG: ReadonlySet<string> = new Set();
-
-type LocalEgdCache = Map<
-  string,
-  { readonly cong: CongruenceEngine; readonly vals: readonly Val[] } | null
->;
-
-const verifyGroundRuleAgainstDb = (
-  gr: GroundRuleInstance,
-  rules: readonly DatalogRule[],
-  schemas: ReadonlyMap<string, readonly Schema[]>,
-  snap: WfsSnapshot,
-  valToTerm: (v: Val) => FTerm,
-  egdCache: LocalEgdCache
-): boolean => {
-  const headAtom = snap.atomsByKey.get(gr.head);
-  const posAtoms = gr.posBody
-    .map((pk) => snap.atomsByKey.get(pk))
-    .filter((a): a is GroundAtom => a !== undefined);
-  if (headAtom === undefined || posAtoms.length !== gr.posBody.length) {
-    return false;
+/** Applies buffered EGDs in canonical untainted-first order, recording edges and mirroring into `s.posState`. */
+export const applyPendingEgds = (
+  pending: PendingEgd[],
+  s: StepScratch,
+  valToTerm: (v: Val) => FTerm
+) => {
+  const wk = (p: PendingEgd): string =>
+    `${p.tainted ? 1 : 0}\0${p.key}\0${[...p.posKeys].sort().join(",")}\0${[...p.negKeys].sort().join(",")}`;
+  if (pending.length > 1) {
+    pending.sort((a, b) => (wk(a) < wk(b) ? -1 : wk(a) > wk(b) ? 1 : 0));
   }
-  const negSet = new Set(gr.negBody);
-  const ck = JSON.stringify([
-    [...new Set(gr.posBody)].sort(),
-    [...negSet].sort(),
-  ]);
-  let cached = egdCache.get(ck);
-  if (cached === undefined) {
-    const built = new CongruenceEngine();
-    const vals: Val[] = [];
-    let converged = false;
-    for (let round = 0; round < 1024; round++) {
-      let added = false;
-      for (const r of rules) {
-        if (r.egdEq === undefined) {
-          continue;
-        }
-        const res = matchBody(r.body, posAtoms, EMPTY_NEG, built, valToTerm);
-        if (res.steering !== undefined) {
-          return false;
-        }
-        for (const m of res.states) {
-          if (!m.negKeys.every((nk) => negSet.has(nk))) {
-            continue;
-          }
-          const lv = resolveArg(r.egdEq[0], m.env);
-          const rv = resolveArg(r.egdEq[1], m.env);
-          if (lv !== undefined && rv !== undefined) {
-            const eqRes = assertEgdValEq(built, vals, lv, rv, valToTerm);
-            if (eqRes === "overflow") {
-              egdCache.set(ck, null);
-              return false;
-            }
-            added ||= eqRes === "changed";
-          }
-        }
+  let changed = false;
+  let tainted = false;
+  const applyOne = (
+    c: CongruenceEngine,
+    vs: Val[],
+    ks: Set<string>,
+    pe: PendingEgd,
+    pDst: Set<string>,
+    nDst?: Set<string>
+  ): boolean => {
+    const r = assertEgdValEq(c, vs, pe.lv, pe.rv, valToTerm, ks);
+    if (r === "changed") {
+      addAll(pDst, pe.posKeys);
+      if (nDst) {
+        addAll(nDst, pe.negKeys);
+        tainted ||= pe.tainted;
       }
-      if (!added) {
-        converged = true;
-        break;
-      }
+      changed = true;
     }
-    if (!converged) {
-      egdCache.set(ck, null);
-      return false;
+    return r === "overflow";
+  };
+  for (const pe of pending) {
+    if (applyOne(s.cong, s.egdVals, s.egdValKeys, pe, s.egdPos, s.egdNeg)) {
+      return { changed, overflow: true, tainted };
     }
-    cached = { cong: built, vals };
-    egdCache.set(ck, cached);
-  }
-  if (cached === null) {
-    return false;
-  }
-  const localCong = cached.cong.clone();
-  const localEgdVals = cached.vals;
-  const cols = schemas.get(headAtom.rel);
-  const fit =
-    cols === undefined
-      ? "ok"
-      : checkRowFitsCong(
-          headAtom.args,
-          cols,
-          localCong,
-          localEgdVals,
-          valToTerm,
-          false
-        );
-  const fitsSchema = fit === "ok" || fit === "cong";
-  if (
-    gr.ruleId === "$egd_cong" &&
-    fitsSchema &&
-    posAtoms.some(
-      (src) =>
-        src.rel === headAtom.rel &&
-        src.args.length === headAtom.args.length &&
-        headAtom.args.some((ha, i) => !valEq(src.args[i] as Val, ha)) &&
-        headAtom.args.every(
-          (ha, i) =>
-            valEq(src.args[i] as Val, ha) ||
-            localCong.areEqual(valToTerm(src.args[i] as Val), valToTerm(ha))
-        )
-    )
-  ) {
-    return true;
-  }
-  if (!fitsSchema) {
-    return false;
-  }
-  for (let rIdx = 0; rIdx < rules.length; rIdx++) {
-    const r = rules[rIdx] as DatalogRule;
+    const ek = wk(pe);
+    if (s.egdEdgeKeys && !s.egdEdgeKeys.has(ek)) {
+      s.egdEdgeKeys.add(ek);
+      s.egdEdges?.push(pe);
+    }
+    const ps = s.posState;
     if (
-      r.id !== gr.ruleId ||
-      r.head === undefined ||
-      r.head.rel !== headAtom.rel ||
-      r.head.args.length !== headAtom.args.length
+      ps &&
+      !pe.tainted &&
+      applyOne(ps.cong, ps.vals, ps.keys, pe, ps.posKeys)
     ) {
-      continue;
-    }
-    const res = matchBody(r.body, posAtoms, EMPTY_NEG, localCong, valToTerm);
-    if (res.steering !== undefined) {
-      continue;
-    }
-    const existsSet = new Set(r.existsVars ?? []);
-    const expectedUid = snap.ruleUids?.[rIdx];
-    for (const m of res.states) {
-      if (!m.negKeys.every((nk) => negSet.has(nk))) {
-        continue;
-      }
-      const headEnv = new Map(m.env);
-      for (const ev of existsSet) {
-        headEnv.delete(ev);
-      }
-      const bodyTerms =
-        existsSet.size > 0
-          ? [...m.env.entries()]
-              .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-              .map(([, v]) => valToTerm(v))
-          : [];
-      let headOk = true;
-      for (let j = 0; j < r.head.args.length; j++) {
-        const arg = r.head.args[j];
-        const hv = headAtom.args[j] as Val;
-        if (arg !== undefined && arg.tag === "var" && existsSet.has(arg.name)) {
-          const sk = valToTerm(hv);
-          if (
-            sk.tag !== "skolem" ||
-            (expectedUid !== undefined &&
-              sk.ruleId !== JSON.stringify([expectedUid, arg.name])) ||
-            sk.args.length !== bodyTerms.length ||
-            !sk.args.every((sa, idx) =>
-              localCong.areEqual(sa, bodyTerms[idx] as FTerm)
-            )
-          ) {
-            headOk = false;
-            break;
-          }
-          const prev = headEnv.get(arg.name);
-          if (prev === undefined) {
-            headEnv.set(arg.name, hv);
-          } else if (!valEq(prev, hv)) {
-            headOk = false;
-            break;
-          }
-        }
-      }
-      if (
-        headOk &&
-        r.head.args.every((arg, j) => {
-          const expected = resolveArg(arg, headEnv);
-          return (
-            expected !== undefined && valEq(expected, headAtom.args[j] as Val)
-          );
-        })
-      ) {
-        return true;
-      }
+      return { changed, overflow: true, tainted };
     }
   }
-  return false;
+  return { changed, overflow: false, tainted };
 };
 
-const groundRuleSignature = (gr: GroundRuleInstance): string =>
-  JSON.stringify([
-    gr.ruleId,
-    gr.head,
-    [...gr.posBody].sort(),
-    [...gr.negBody].sort(),
-  ]);
-
-/** Independently verifies a `LogicWorld` against actual DB base facts, schemas, and rules. */
-export const verifyWfsWorld = (
-  rules: readonly DatalogRule[],
-  schemas: ReadonlyMap<string, readonly Schema[]>,
-  activeBaseKeys: ReadonlySet<string>,
+/** Computes the set of `valKey`s reachable purely from untainted atoms, untainted EGDs, and their peers. */
+export const collectUntaintedValKeys = (
+  s: StepScratch,
   valToTerm: (v: Val) => FTerm,
-  world: {
-    readonly baseFacts: readonly string[];
-    readonly groundRules: readonly GroundRuleInstance[];
-    readonly universe: readonly string[];
-  },
-  snap: WfsSnapshot
-): boolean => {
-  if (snap.inconsistent || !snap.converged || snap.steering !== undefined) {
-    return false;
-  }
-  const wBase = new Set(world.baseFacts);
-  const univ = new Set(world.universe);
-  if (
-    wBase.size !== activeBaseKeys.size ||
-    ![...activeBaseKeys].every((k) => wBase.has(k) && univ.has(k)) ||
-    ![...snap.atomsByKey.keys()].every((k) => univ.has(k))
-  ) {
-    return false;
-  }
-  const worldRuleSigs = new Set<string>();
-  const egdCache: LocalEgdCache = new Map();
-  for (const gr of world.groundRules) {
-    if (
-      !(
-        univ.has(gr.head) &&
-        gr.posBody.every((p) => univ.has(p)) &&
-        gr.negBody.every((n) => univ.has(n)) &&
-        verifyGroundRuleAgainstDb(gr, rules, schemas, snap, valToTerm, egdCache)
-      )
-    ) {
-      return false;
+  prevCycleOracle?: (v: Val) => boolean
+): Set<string> => {
+  const uVals = new Map<string, Val>();
+  const addU = (v: Val): void => {
+    const k = valKey(v);
+    if (!uVals.has(k)) {
+      uVals.set(k, v);
     }
-    worldRuleSigs.add(groundRuleSignature(gr));
+  };
+  for (const dk of s.derived) {
+    if (!s.negTainted.has(dk)) {
+      s.atoms.get(dk)?.args.forEach(addU);
+    }
   }
-  return [...snap.groundedByKey.values()].every((e) =>
-    worldRuleSigs.has(groundRuleSignature(e))
-  );
+  const ps = s.posState;
+  if (!ps) {
+    return new Set(uVals.keys());
+  }
+  const uCong = ps.cong.clone();
+  const uCyc = buildCycleOracle(uCong, ps.vals, valToTerm);
+  const isUCyc = (v: Val): boolean =>
+    uCyc.valReachesCycle(v) || (prevCycleOracle?.(v) ?? false);
+  for (const v of ps.vals) {
+    if (compoundHeadArgs(v) === undefined || !isUCyc(v)) {
+      addU(v);
+    }
+  }
+  if (uCong.eqs.length > 0) {
+    for (const v of uVals.values()) {
+      uCong.register(valToTerm(v), false);
+    }
+    uCong.flushCongruence();
+    const uCp = concreteCompoundPeers(
+      uVals.values(),
+      uCong,
+      ps.vals,
+      valToTerm,
+      undefined,
+      undefined,
+      isUCyc
+    );
+    if (!uCp.overflow) {
+      uCp.normVals.forEach(addU);
+      uCp.peers.forEach(addU);
+    }
+  }
+  return new Set(uVals.keys());
+};
+
+/** Maps tainted-origin `valKey`s (and their `peersBySrc` expansions) to their lex-min witnessing tainted atom key. */
+export const collectTaintedValOrigins = (
+  taintedKeys: ReadonlySet<string>,
+  atoms: ReadonlyMap<string, GroundAtom>,
+  peersBySrc: ReadonlyMap<string, ReadonlySet<string>>
+): Map<string, string> => {
+  const m = new Map<string, string>();
+  const setMin = (k: string, orig: string): boolean => {
+    const prev = m.get(k);
+    return (prev === undefined || orig < prev) && Boolean(m.set(k, orig));
+  };
+  for (const dk of taintedKeys) {
+    for (const v of atoms.get(dk)?.args ?? []) {
+      setMin(valKey(v), dk);
+    }
+  }
+  for (let grow = true; grow; ) {
+    grow = false;
+    for (const [srcK, peerSet] of peersBySrc) {
+      const orig = m.get(srcK);
+      if (orig !== undefined) {
+        for (const pk of peerSet) {
+          grow = setMin(pk, orig) || grow;
+        }
+      }
+    }
+  }
+  return m;
+};
+
+/** Records a derived ground atom, ground rule, proof, and untainted promotion. */
+export const recordDerivedAtom = (
+  ruleId: string,
+  rel: string,
+  headArgs: readonly Val[],
+  basePos: readonly string[],
+  baseNeg: readonly string[],
+  mTainted: boolean,
+  egdUse: "none" | "pos" | "full",
+  egdNegTainted: boolean,
+  s: StepScratch
+): "none" | "added" | "promoted" => {
+  const hk = atomKey(rel, headArgs);
+  if (s.suppressHeads?.has(hk)) {
+    return "none";
+  }
+  if (!s.atoms.has(hk)) {
+    s.atoms.set(hk, { rel, args: headArgs });
+  }
+  const extraPos =
+    egdUse === "full"
+      ? s.egdPos
+      : egdUse === "pos"
+        ? s.posState?.posKeys
+        : undefined;
+  const posBody = extraPos ? [...new Set([...basePos, ...extraPos])] : basePos;
+  const negBody =
+    egdUse === "full" ? [...new Set([...baseNeg, ...s.egdNeg])] : baseNeg;
+  const isTainted = mTainted || (egdUse === "full" && egdNegTainted);
+  const gKey = JSON.stringify([ruleId, hk, posBody, negBody]);
+  if (!s.grounded.has(gKey)) {
+    s.grounded.set(gKey, { head: hk, negBody, posBody, ruleId });
+  }
+  const rec = { groundKey: gKey, negKeys: negBody, posKeys: posBody, ruleId };
+  if (!s.derived.has(hk)) {
+    s.derived.add(hk);
+    if (isTainted) {
+      s.negTainted.add(hk);
+    }
+    s.proofs.set(hk, rec);
+    return "added";
+  }
+  if (!isTainted && s.negTainted.delete(hk)) {
+    s.proofs.set(hk, rec);
+    return "promoted";
+  }
+  return "none";
 };

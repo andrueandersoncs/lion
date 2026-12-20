@@ -570,3 +570,24 @@ export const fitsRow = (
 
 export const ratEqVal = (a: Val, b: Val): boolean =>
   a.tag === "rat" && b.tag === "rat" && ratEq(a.value, b.value);
+
+export const canonObjMap = (
+  fields: readonly (readonly [string, Val])[]
+): Map<string, Val> => {
+  const m = new Map<string, Val>();
+  for (const [k, v] of fields) {
+    if (!m.has(k)) {
+      m.set(k, v);
+    }
+  }
+  return m;
+};
+
+export const valChildren = (v: Val): readonly Val[] =>
+  v.tag === "arr"
+    ? v.items
+    : v.tag === "adt"
+      ? v.args
+      : v.tag === "obj"
+        ? [...canonObjMap(v.fields).values()]
+        : [];

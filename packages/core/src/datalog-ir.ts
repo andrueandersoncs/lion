@@ -2,11 +2,35 @@
  * Datalog+- AST, WFS De Bruijn certificate types, and Lisp-in-Logic
  * deferral-aware goal matching (`Outcome.wait` until variables are bound).
  */
+import {
+  addAtomToPosIndex,
+  atomKey,
+  buildPosIndex,
+  type CycleOracle,
+  type GroundAtom,
+  type GroundRuleInstance,
+  isCongruentToAtom,
+  type NegOracle,
+  type PendingEgd,
+  type PosIndex,
+  pushMap,
+  type WfsProofRecord,
+} from "./datalog-egd.ts";
 import { type Outcome, wait } from "./effect.ts";
 import type { CongruenceEngine, FTerm } from "./euf-chase.ts";
-import { type Bel, type Val, valEq, valKey } from "./value.ts";
+import { type Val, valEq, valKey } from "./value.ts";
 
-/* ── 1. Logic AST Types ────────────────────────────────────────────────── */
+export {
+  addAtomToPosIndex,
+  atomKey,
+  createPosIndex,
+  type DerivCert,
+  type GroundAtom,
+  type GroundRuleInstance,
+  type PosIndex,
+  type WfsCert,
+  type WfsProofRecord,
+} from "./datalog-egd.ts";
 
 export type LogicArg =
   | { readonly tag: "var"; readonly name: string }
@@ -45,79 +69,15 @@ export interface DatalogRule {
   readonly id: string;
 }
 
-export interface GroundAtom {
-  readonly args: readonly Val[];
-  readonly rel: string;
-}
-
-export const atomKey = (rel: string, args: readonly Val[]): string =>
-  `${rel}(${args.map(valKey).join(",")})`;
-
-/* ── 2. De Bruijn WFS Certificate & Explanation Types ──────────────────── */
-
-export type DerivCert =
-  | { readonly tag: "baseFact"; readonly atom: string }
-  | {
-      readonly tag: "ruleApp";
-      readonly ruleIdx: number;
-      readonly posSub: readonly DerivCert[];
-    };
-
-export interface GroundRuleInstance {
-  readonly head: string;
-  readonly negBody: readonly string[];
-  readonly posBody: readonly string[];
-  readonly ruleId: string;
-}
-
-export interface WfsCert {
-  readonly baseFacts: readonly string[];
-  readonly finalHi: readonly string[];
-  readonly finalTree: DerivCert;
-  readonly groundRules: readonly GroundRuleInstance[];
-  readonly rounds: readonly {
-    readonly hi: readonly string[];
-    readonly witnesses: readonly {
-      readonly atom: string;
-      readonly tree: DerivCert;
-    }[];
-  }[];
-  readonly universe: readonly string[];
-}
-
-export type WhyExplanation =
-  | { readonly truth: Bel; readonly atom: GroundAtom; readonly kind: "base" }
-  | {
-      readonly truth: Bel;
-      readonly atom: GroundAtom;
-      readonly kind: "derived";
-      readonly ruleId: string;
-      readonly premises: readonly WhyExplanation[];
-      readonly absentNegs: readonly string[];
-    }
-  | {
-      readonly truth: Bel;
-      readonly atom: GroundAtom;
-      readonly kind: "absent";
-      readonly reason: string;
-    }
-  | {
-      readonly truth: Bel;
-      readonly atom: GroundAtom;
-      readonly kind: "undecided";
-      readonly reason: string;
-    };
-
-export interface WfsProofRecord {
-  readonly groundKey: string;
-  readonly negKeys: readonly string[];
-  readonly posKeys: readonly string[];
-  readonly ruleId: string;
-}
-
 export interface WfsRoundSnapshot {
+  readonly egdNeg?: readonly string[];
+  readonly egdPos?: readonly string[];
   readonly hi: ReadonlySet<string>;
+  readonly hiCong?: CongruenceEngine;
+  readonly hiEgdNeg?: readonly string[];
+  readonly hiEgdPos?: readonly string[];
   readonly lo: ReadonlySet<string>;
+  readonly loCong?: CongruenceEngine;
   readonly proofs: ReadonlyMap<string, WfsProofRecord>;
 }
 
@@ -126,32 +86,77 @@ export interface WfsSnapshot {
   readonly baseKeys: ReadonlySet<string>;
   readonly cong: CongruenceEngine;
   readonly converged: boolean;
+  readonly egdNeg?: readonly string[];
+  readonly egdPos?: readonly string[];
   readonly groundedByKey: ReadonlyMap<string, GroundRuleInstance>;
+  readonly hiCong?: CongruenceEngine;
+  readonly hiEgdNeg?: readonly string[];
+  readonly hiEgdPos?: readonly string[];
   readonly hiKeys: ReadonlySet<string>;
   readonly inconsistent: boolean;
   readonly loKeys: ReadonlySet<string>;
+  readonly negAtoms?: ReadonlyMap<string, GroundAtom>;
   readonly proofs: ReadonlyMap<string, WfsProofRecord>;
   readonly rounds: readonly WfsRoundSnapshot[];
   readonly ruleUids?: readonly number[];
   readonly steering?: Outcome<never, string>;
 }
 
+export interface StepScratch {
+  readonly atoms: Map<string, GroundAtom>;
+  readonly bridged: Map<string, Val>;
+  readonly cong: CongruenceEngine;
+  readonly derived: Set<string>;
+  readonly egdEdgeKeys?: Set<string>;
+  readonly egdEdges?: PendingEgd[];
+  readonly egdNeg: Set<string>;
+  readonly egdPos: Set<string>;
+  readonly egdValKeys: Set<string>;
+  readonly egdVals: Val[];
+  readonly grounded: Map<string, GroundRuleInstance>;
+  readonly negTainted: Set<string>;
+  readonly posState:
+    | {
+        readonly cong: CongruenceEngine;
+        readonly keys: Set<string>;
+        readonly posKeys: Set<string>;
+        readonly vals: Val[];
+      }
+    | undefined;
+  readonly proofs: Map<string, WfsProofRecord>;
+  readonly suppressHeads?: ReadonlySet<string> | undefined;
+}
+export interface PositiveStepResult {
+  readonly cong: CongruenceEngine;
+  readonly converged: boolean;
+  readonly deferredSchemaErr?: Outcome<never, string> | undefined;
+  readonly derived: Set<string>;
+  readonly egdConflict: "ok" | "conflict" | "budget";
+  readonly egdNeg: readonly string[];
+  readonly egdPos: readonly string[];
+  readonly normVals: readonly Val[];
+  readonly proofs: Map<string, WfsProofRecord>;
+  readonly steering?: Outcome<never, string> | undefined;
+  readonly uncoveredCrossCycle?: boolean | undefined;
+}
+export interface RetroProbeOut {
+  bridged?: ReadonlyMap<string, Val>;
+  commit?: () => void;
+  cyc?: CycleOracle;
+}
 export interface EgdPremises {
   readonly negKeys: readonly string[];
   readonly posKeys: readonly string[];
 }
-
 export interface MatchBodyResult {
   readonly states: readonly MatchState[];
   readonly steering?: Outcome<never, string>;
 }
-
-/* ── 3. Goal Resolution with Lisp-in-Logic Waiting Deferral ────────────── */
-
 export interface MatchState {
   readonly env: Map<string, Val>;
   readonly negKeys: string[];
   readonly posKeys: string[];
+  readonly usedEgd?: boolean | undefined;
 }
 
 export const resolveArg = (
@@ -159,66 +164,22 @@ export const resolveArg = (
   env: ReadonlyMap<string, Val>
 ): Val | undefined => (a.tag === "val" ? a.value : env.get(a.name));
 
-const isGoalReady = (g: BodyGoal, states: readonly MatchState[]): boolean => {
-  if (states.length === 0) {
-    return true;
-  }
-  switch (g.tag) {
-    case "pos":
-      return true;
-    case "neg":
-      return g.goal.args.every(
+const isGoalReady = (g: BodyGoal, states: readonly MatchState[]): boolean =>
+  states.length === 0 ||
+  g.tag === "pos" ||
+  (g.tag === "neg"
+    ? g.goal.args.every(
         (a) => a.tag === "val" || states.every((st) => st.env.has(a.name))
-      );
-    case "eq":
-      return (
-        g.left.tag === "val" ||
+      )
+    : g.tag === "eq"
+      ? g.left.tag === "val" ||
         g.right.tag === "val" ||
         states.every(
           (st) =>
             st.env.has((g.left as { name: string }).name) ||
             st.env.has((g.right as { name: string }).name)
         )
-      );
-    case "filter":
-    case "compute":
-      return g.freeVars.every((v) => states.every((st) => st.env.has(v)));
-    default: {
-      const _exhaustive: never = g;
-      return _exhaustive;
-    }
-  }
-};
-
-export interface PosIndex {
-  readonly byRel: Map<string, GroundAtom[]>;
-  readonly byRelArg: Map<string, GroundAtom[]>;
-}
-
-export const createPosIndex = (): PosIndex => ({
-  byRel: new Map<string, GroundAtom[]>(),
-  byRelArg: new Map<string, GroundAtom[]>(),
-});
-
-export const addAtomToPosIndex = (idx: PosIndex, a: GroundAtom): void => {
-  const list = idx.byRel.get(a.rel) ?? [];
-  list.push(a);
-  idx.byRel.set(a.rel, list);
-  for (let i = 0; i < a.args.length; i++) {
-    const k = `${a.rel}#${i}=${valKey(a.args[i] as Val)}`;
-    const bucket = idx.byRelArg.get(k) ?? [];
-    bucket.push(a);
-    idx.byRelArg.set(k, bucket);
-  }
-};
-
-const buildPosIndex = (posAtoms: readonly GroundAtom[]): PosIndex => {
-  const idx = createPosIndex();
-  for (const a of posAtoms) {
-    addAtomToPosIndex(idx, a);
-  }
-  return idx;
-};
+      : g.freeVars.every((v) => states.every((st) => st.env.has(v))));
 
 const stepGoal = (
   g: BodyGoal,
@@ -228,7 +189,8 @@ const stepGoal = (
   cong: CongruenceEngine,
   valToTerm: (v: Val) => FTerm,
   egdPremises: EgdPremises,
-  overrideCandidates?: readonly GroundAtom[]
+  overrideCandidates?: readonly GroundAtom[],
+  negOracle?: NegOracle
 ): MatchBodyResult => {
   const next: MatchState[] = [];
   const memo =
@@ -258,143 +220,151 @@ const stepGoal = (
     memo.set(k, out);
     return out;
   };
+  const withEgd = (
+    st: MatchState,
+    env = st.env,
+    extra?: string
+  ): MatchState => ({
+    env,
+    negKeys: [...new Set([...st.negKeys, ...egdPremises.negKeys])],
+    posKeys: [
+      ...new Set(
+        extra
+          ? [...st.posKeys, extra, ...egdPremises.posKeys]
+          : [...st.posKeys, ...egdPremises.posKeys]
+      ),
+    ],
+    usedEgd: true,
+  });
+  const checkEq = (st: MatchState, a: Val, b: Val): void => {
+    if (valEq(a, b)) {
+      next.push(st);
+    } else if (
+      cong.eqs.length > 0 &&
+      cong.areEqual(valToTerm(a), valToTerm(b))
+    ) {
+      next.push(withEgd(st));
+    }
+  };
+  const bindVar = (st: MatchState, name: string, v: Val): void => {
+    const nextEnv = new Map(st.env);
+    nextEnv.set(name, v);
+    next.push({ ...st, env: nextEnv });
+  };
   for (const st of states) {
-    switch (g.tag) {
-      case "pos": {
-        let candidates =
-          overrideCandidates ?? posIndex.byRel.get(g.goal.rel) ?? [];
+    if (g.tag === "pos") {
+      let candidates =
+        overrideCandidates ?? posIndex.byRel.get(g.goal.rel) ?? [];
+      if (
+        !overrideCandidates &&
+        cong.eqs.length === 0 &&
+        candidates.length > 8
+      ) {
+        for (let j = 0; j < g.goal.args.length; j++) {
+          const bound = resolveArg(g.goal.args[j] as LogicArg, st.env);
+          const bucket =
+            bound === undefined
+              ? undefined
+              : (posIndex.byRelArg.get(`${g.goal.rel}#${j}=${valKey(bound)}`) ??
+                []);
+          if (bucket && bucket.length < candidates.length) {
+            candidates = bucket;
+          }
+        }
+      }
+      for (const atom of candidates) {
         if (
-          overrideCandidates === undefined &&
-          cong.eqs.length === 0 &&
-          candidates.length > 8
+          atom.rel !== g.goal.rel ||
+          atom.args.length !== g.goal.args.length
         ) {
-          for (let j = 0; j < g.goal.args.length; j++) {
-            const bound = resolveArg(g.goal.args[j] as LogicArg, st.env);
-            if (bound !== undefined) {
-              const bucket =
-                posIndex.byRelArg.get(`${g.goal.rel}#${j}=${valKey(bound)}`) ??
-                [];
-              if (bucket.length < candidates.length) {
-                candidates = bucket;
-              }
+          continue;
+        }
+        const nextEnv = new Map(st.env);
+        let matched = true;
+        let usedCong = false;
+        for (let j = 0; j < g.goal.args.length; j++) {
+          const arg = g.goal.args[j] as LogicArg;
+          const av = atom.args[j] as Val;
+          const bound = resolveArg(arg, nextEnv);
+          if (bound === undefined) {
+            if (arg.tag === "var") {
+              nextEnv.set(arg.name, av);
+            }
+          } else if (!valEq(bound, av)) {
+            if (
+              cong.eqs.length > 0 &&
+              cong.areEqual(valToTerm(bound), valToTerm(av))
+            ) {
+              usedCong = true;
+            } else {
+              matched = false;
+              break;
             }
           }
         }
-        for (const atom of candidates) {
-          if (
-            atom.rel !== g.goal.rel ||
-            atom.args.length !== g.goal.args.length
-          ) {
-            continue;
-          }
-          const nextEnv = new Map(st.env);
-          let matched = true;
-          let usedCong = false;
-          for (let j = 0; j < g.goal.args.length; j++) {
-            const arg = g.goal.args[j] as LogicArg;
-            const av = atom.args[j] as Val;
-            const bound = resolveArg(arg, nextEnv);
-            if (bound === undefined) {
-              if (arg.tag === "var") {
-                nextEnv.set(arg.name, av);
-              }
-            } else if (!valEq(bound, av)) {
-              if (cong.areEqual(valToTerm(bound), valToTerm(av))) {
-                usedCong = true;
-              } else {
-                matched = false;
-                break;
-              }
-            }
-          }
-          if (matched) {
-            const posKeys = usedCong
-              ? [
-                  ...new Set([
-                    ...st.posKeys,
-                    atomKey(atom.rel, atom.args),
-                    ...egdPremises.posKeys,
-                  ]),
-                ]
-              : [...st.posKeys, atomKey(atom.rel, atom.args)];
-            const negKeys = usedCong
-              ? [...new Set([...st.negKeys, ...egdPremises.negKeys])]
-              : [...st.negKeys];
-            next.push({ env: nextEnv, posKeys, negKeys });
-          }
+        if (matched) {
+          const ak = atomKey(atom.rel, atom.args);
+          next.push(
+            usedCong
+              ? withEgd(st, nextEnv, ak)
+              : { ...st, env: nextEnv, posKeys: [...st.posKeys, ak] }
+          );
         }
-        break;
       }
-      case "neg": {
-        const resolved = g.goal.args.map((a) => resolveArg(a, st.env));
-        if (resolved.every((v): v is Val => v !== undefined)) {
-          const k = atomKey(g.goal.rel, resolved);
-          if (!negBlocked.has(k)) {
-            next.push({
-              env: new Map(st.env),
-              negKeys: [...st.negKeys, k],
-              posKeys: st.posKeys,
-            });
-          }
+    } else if (g.tag === "neg") {
+      const resolved = g.goal.args.map((a) => resolveArg(a, st.env));
+      if (resolved.every((v): v is Val => v !== undefined)) {
+        const k = atomKey(g.goal.rel, resolved);
+        negOracle?.negAtoms?.set(k, { args: resolved, rel: g.goal.rel });
+        const blocked =
+          negBlocked.has(k) ||
+          Boolean(
+            negOracle?.cong.eqs.length &&
+              isCongruentToAtom(
+                g.goal.rel,
+                resolved,
+                negOracle.atomsByRel.get(g.goal.rel) ?? [],
+                negOracle.cong,
+                valToTerm
+              )
+          );
+        if (!blocked) {
+          next.push({
+            env: new Map(st.env),
+            negKeys: [...st.negKeys, k],
+            posKeys: st.posKeys,
+            usedEgd: st.usedEgd,
+          });
         }
-        break;
       }
-      case "eq": {
-        const lv = resolveArg(g.left, st.env);
-        const rv = resolveArg(g.right, st.env);
-        if (lv !== undefined && rv !== undefined) {
-          if (valEq(lv, rv)) {
-            next.push(st);
-          } else if (cong.areEqual(valToTerm(lv), valToTerm(rv))) {
-            next.push({
-              env: st.env,
-              posKeys: [...new Set([...st.posKeys, ...egdPremises.posKeys])],
-              negKeys: [...new Set([...st.negKeys, ...egdPremises.negKeys])],
-            });
-          }
-        } else if (lv !== undefined && g.right.tag === "var") {
-          const nextEnv = new Map(st.env);
-          nextEnv.set(g.right.name, lv);
-          next.push({ env: nextEnv, posKeys: st.posKeys, negKeys: st.negKeys });
-        } else if (rv !== undefined && g.left.tag === "var") {
-          const nextEnv = new Map(st.env);
-          nextEnv.set(g.left.name, rv);
-          next.push({ env: nextEnv, posKeys: st.posKeys, negKeys: st.negKeys });
-        }
-        break;
+    } else if (g.tag === "eq") {
+      const lv = resolveArg(g.left, st.env);
+      const rv = resolveArg(g.right, st.env);
+      if (lv !== undefined && rv !== undefined) {
+        checkEq(st, lv, rv);
+      } else if (lv !== undefined && g.right.tag === "var") {
+        bindVar(st, g.right.name, lv);
+      } else if (rv !== undefined && g.left.tag === "var") {
+        bindVar(st, g.left.name, rv);
       }
-      case "filter": {
-        const res = runMemo(g.freeVars, st.env, g.evalFn);
-        if (res.tag !== "ok") {
-          return { states: [], steering: res as Outcome<never, string> };
-        }
+    } else {
+      const res = runMemo<boolean | Val>(g.freeVars, st.env, (e) =>
+        g.evalFn(e)
+      );
+      if (res.tag !== "ok") {
+        return { states: [], steering: res as Outcome<never, string> };
+      }
+      if (g.tag === "filter") {
         if (res.value) {
           next.push(st);
         }
-        break;
-      }
-      case "compute": {
-        const res = runMemo(g.freeVars, st.env, g.evalFn);
-        if (res.tag !== "ok") {
-          return { states: [], steering: res as Outcome<never, string> };
-        }
+      } else {
         const existing = st.env.get(g.targetVar);
         if (existing === undefined) {
-          const nextEnv = new Map(st.env);
-          nextEnv.set(g.targetVar, res.value);
-          next.push({
-            env: nextEnv,
-            posKeys: st.posKeys,
-            negKeys: st.negKeys,
-          });
-        } else if (valEq(existing, res.value)) {
-          next.push(st);
+          bindVar(st, g.targetVar, res.value as Val);
+        } else {
+          checkEq(st, existing, res.value as Val);
         }
-        break;
-      }
-      default: {
-        const _exhaustive: never = g;
-        return _exhaustive;
       }
     }
   }
@@ -415,7 +385,8 @@ const matchBodyWithIndex = (
   valToTerm: (v: Val) => FTerm,
   egdPremises: EgdPremises = EMPTY_EGD,
   seedGoalIdx?: number,
-  seedAtoms?: readonly GroundAtom[]
+  seedAtoms?: readonly GroundAtom[],
+  negOracle?: NegOracle
 ): MatchBodyResult => {
   let states: MatchState[] = [{ env: new Map(), posKeys: [], negKeys: [] }];
   const pending: number[] = body.map((_, idx) => idx);
@@ -428,36 +399,36 @@ const matchBodyWithIndex = (
     seedGoalIdx >= 0 &&
     seedGoalIdx < body.length;
   let seedPosSlot = -1;
-  if (hasSeed && !hasGuarded) {
-    seedPosSlot = 0;
-    for (let i = 0; i < seedGoalIdx; i++) {
-      if (body[i]?.tag === "pos") {
-        seedPosSlot += 1;
-      }
-    }
-    const seedGoal = body[
-      pending.splice(seedGoalIdx, 1)[0] as number
-    ] as BodyGoal;
-    const seedRes = stepGoal(
-      seedGoal,
+  const advance = (goal: BodyGoal, sa?: readonly GroundAtom[]) => {
+    const r = stepGoal(
+      goal,
       states,
       posIndex,
       negBlocked,
       cong,
       valToTerm,
       egdPremises,
+      sa,
+      negOracle
+    );
+    if (r.steering === undefined) {
+      states = [...r.states];
+    }
+    return r.steering;
+  };
+  if (hasSeed && !hasGuarded) {
+    seedPosSlot = body
+      .slice(0, seedGoalIdx)
+      .filter((b) => b.tag === "pos").length;
+    const stErr = advance(
+      body[pending.splice(seedGoalIdx, 1)[0] as number] as BodyGoal,
       seedAtoms
     );
-    if (seedRes.steering !== undefined) {
-      return seedRes;
-    }
-    states = [...seedRes.states];
-    if (states.length === 0) {
-      return { states: [] };
+    if (stErr !== undefined || states.length === 0) {
+      return stErr ? { states: [], steering: stErr } : { states: [] };
     }
   }
-  let progress = true;
-  while (pending.length > 0 && progress) {
+  for (let progress = true; pending.length > 0 && progress; ) {
     progress = false;
     for (let i = 0; i < pending.length; i++) {
       const origIdx = pending[i] as number;
@@ -465,73 +436,75 @@ const matchBodyWithIndex = (
       if (!isGoalReady(g, states)) {
         continue;
       }
-      pending.splice(i, 1);
-      i -= 1;
+      pending.splice(i--, 1);
       progress = true;
-      const stepRes = stepGoal(
+      const stErr = advance(
         g,
-        states,
-        posIndex,
-        negBlocked,
-        cong,
-        valToTerm,
-        egdPremises,
         hasSeed && hasGuarded && origIdx === seedGoalIdx ? seedAtoms : undefined
       );
-      if (stepRes.steering !== undefined) {
-        return stepRes;
-      }
-      states = [...stepRes.states];
-      if (states.length === 0) {
-        return { states: [] };
+      if (stErr !== undefined || states.length === 0) {
+        return stErr ? { states: [], steering: stErr } : { states: [] };
       }
     }
   }
   if (pending.length > 0) {
     return { states: [], steering: wait("unschedulable-goal") };
   }
-  if (seedPosSlot > 0) {
-    return {
-      states: states.map((s) => {
-        const seedKey = s.posKeys[0];
-        if (seedKey === undefined) {
-          return s;
-        }
-        const rest = s.posKeys.slice(1);
-        const posKeys = [
-          ...rest.slice(0, seedPosSlot),
-          seedKey,
-          ...rest.slice(seedPosSlot),
-        ];
-        return { env: s.env, posKeys, negKeys: s.negKeys };
-      }),
-    };
-  }
-  return { states };
+  return seedPosSlot > 0
+    ? {
+        states: states.map((s) =>
+          s.posKeys[0] === undefined
+            ? s
+            : {
+                ...s,
+                posKeys: [
+                  ...s.posKeys.slice(1, seedPosSlot + 1),
+                  s.posKeys[0],
+                  ...s.posKeys.slice(seedPosSlot + 1),
+                ],
+              }
+        ),
+      }
+    : { states };
 };
 
-/**
- * Solves a rule body against `posAtoms` and `negBlocked`.
- * Respects Lisp-in-Logic deferral AND propagates uncatchable steering signals (`outOfFuel`/`blocked`).
- */
+/** Solves a rule body against `posAtoms` and `negBlocked`, respecting deferral and steering signals. */
 export const matchBody = (
   body: readonly BodyGoal[],
   posAtoms: readonly GroundAtom[],
   negBlocked: ReadonlySet<string>,
   cong: CongruenceEngine,
   valToTerm: (v: Val) => FTerm,
-  egdPremises: EgdPremises = EMPTY_EGD
-): MatchBodyResult =>
-  matchBodyWithIndex(
+  egdPremises: EgdPremises = EMPTY_EGD,
+  negOracle?: NegOracle
+): MatchBodyResult => {
+  const safeCong = cong.eqs.length > 0 ? cong.clone() : cong;
+  const oracle = negOracle
+    ? negOracle.cong.eqs.length > 0
+      ? { ...negOracle, cong: negOracle.cong.clone() }
+      : negOracle
+    : safeCong.eqs.length > 0 && negBlocked.size > 0
+      ? {
+          atomsByRel: buildPosIndex(
+            posAtoms.filter((a) => negBlocked.has(atomKey(a.rel, a.args)))
+          ).byRel,
+          cong: safeCong,
+        }
+      : undefined;
+  return matchBodyWithIndex(
     body,
     buildPosIndex(posAtoms),
     negBlocked,
-    cong,
+    safeCong,
     valToTerm,
-    egdPremises
+    egdPremises,
+    undefined,
+    undefined,
+    oracle
   );
+};
 
-/** Evaluates a rule body either semi-naively over `prevDeltaByRel` or fully over `posIndex`. */
+/** Evaluates a rule body either semi-naively over `prevDeltaByRel` or fully over `posIndex` (prefixing untainted `posOpt` matches). */
 export const matchRuleBody = (
   body: readonly BodyGoal[],
   posIndex: PosIndex,
@@ -539,61 +512,85 @@ export const matchRuleBody = (
   cong: CongruenceEngine,
   valToTerm: (v: Val) => FTerm,
   egdPremises: EgdPremises,
-  prevDeltaByRel: ReadonlyMap<string, readonly GroundAtom[]> | undefined
+  prevDeltaByRel: ReadonlyMap<string, readonly GroundAtom[]> | undefined,
+  negOracle?: NegOracle,
+  posOpt?: {
+    readonly cong: CongruenceEngine;
+    readonly negTainted: ReadonlySet<string>;
+    readonly posKeys: readonly string[];
+  }
 ): MatchBodyResult => {
-  if (prevDeltaByRel === undefined) {
-    return matchBodyWithIndex(
+  const run = (
+    c: CongruenceEngine,
+    ep: EgdPremises,
+    gi?: number,
+    sa?: readonly GroundAtom[]
+  ) =>
+    matchBodyWithIndex(
       body,
       posIndex,
       negBlocked,
-      cong,
+      c,
       valToTerm,
-      egdPremises
+      ep,
+      gi,
+      sa,
+      negOracle
     );
+  if (prevDeltaByRel === undefined) {
+    const full = run(cong, egdPremises);
+    if (
+      !posOpt ||
+      full.steering !== undefined ||
+      body.some((g) => g.tag === "neg") ||
+      !full.states.some((m) => m.usedEgd)
+    ) {
+      return full;
+    }
+    const pr = run(posOpt.cong, { negKeys: [], posKeys: posOpt.posKeys });
+    if (pr.steering !== undefined) {
+      return pr;
+    }
+    const ek = (e: ReadonlyMap<string, Val>) =>
+      valKey({ fields: [...e.entries()], tag: "obj" });
+    const clean = pr.states.filter((m) =>
+      m.posKeys.every((pk) => !posOpt.negTainted.has(pk))
+    );
+    const seen = new Set(clean.map((m) => ek(m.env)));
+    return {
+      states: [...clean, ...full.states.filter((m) => !seen.has(ek(m.env)))],
+    };
   }
   const all: MatchState[] = [];
   for (let gIdx = 0; gIdx < body.length; gIdx++) {
     const g = body[gIdx];
-    if (g?.tag !== "pos") {
-      continue;
+    const seedAtoms =
+      g?.tag === "pos" ? prevDeltaByRel.get(g.goal.rel) : undefined;
+    if (seedAtoms?.length) {
+      const mr = run(cong, egdPremises, gIdx, seedAtoms);
+      if (mr.steering !== undefined) {
+        return mr;
+      }
+      all.push(...mr.states);
     }
-    const seedAtoms = prevDeltaByRel.get(g.goal.rel);
-    if (seedAtoms === undefined || seedAtoms.length === 0) {
-      continue;
-    }
-    const mr = matchBodyWithIndex(
-      body,
-      posIndex,
-      negBlocked,
-      cong,
-      valToTerm,
-      egdPremises,
-      gIdx,
-      seedAtoms
-    );
-    if (mr.steering !== undefined) {
-      return mr;
-    }
-    all.push(...mr.states);
   }
   return { states: all };
 };
 
-/** Helper to wrap an evaluator into a deferred filter goal returning `Outcome.wait` if unbound. */
-export const makeDeferredFilter = (
-  freeVars: readonly string[],
-  fn: (env: ReadonlyMap<string, Val>) => Outcome<boolean, string>,
-  sourceExpr?: unknown
-): BodyGoal => ({
-  tag: "filter",
-  freeVars,
-  ...(sourceExpr === undefined ? {} : { sourceExpr }),
-  evalFn: (env) => {
-    for (const v of freeVars) {
-      if (!env.has(v)) {
-        return wait(`unbound:${v}`);
-      }
+/** Indexes newly derived atoms into `posIndex` and pushes them into `nextDeltaByRel`. */
+export const syncIndexDelta = (
+  derived: ReadonlySet<string>,
+  atomsByKey: ReadonlyMap<string, GroundAtom>,
+  posIndex: PosIndex,
+  indexedKeys: Set<string>,
+  nextDeltaByRel: Map<string, GroundAtom[]>
+): void => {
+  for (const k of derived) {
+    const a = indexedKeys.has(k) ? undefined : atomsByKey.get(k);
+    if (a !== undefined) {
+      addAtomToPosIndex(posIndex, a);
+      indexedKeys.add(k);
+      pushMap(nextDeltaByRel, a.rel, a);
     }
-    return fn(env);
-  },
-});
+  }
+};
