@@ -2,6 +2,7 @@
 import {
   collectTaintedValOrigins,
   collectUntaintedValKeys,
+  makeSliceScratch,
 } from "./datalog-cert.ts";
 import {
   atomKey,
@@ -26,7 +27,7 @@ import {
   concreteCompoundPeers,
   createWfsSeedTracker,
 } from "./datalog-peers.ts";
-import { buildConsistentSlices, makeSliceScratch } from "./datalog-replay.ts";
+import { buildConsistentSlices } from "./datalog-replay.ts";
 import { checkRowFitsCong } from "./datalog-schema.ts";
 import { err, type Outcome } from "./effect.ts";
 import { CongruenceEngine, type FTerm } from "./euf-chase.ts";
@@ -313,11 +314,7 @@ export const materializeCongruenceBridges = (
     rootPrevCyc,
     rootEgdTainted
   );
-  if (
-    main.overflow ||
-    !main.cyc?.hasCycles ||
-    (rootScratch.egdEdges?.length ?? 0) === 0
-  ) {
+  if (main.overflow || !main.cyc?.hasCycles || !rootScratch.egdEdges?.length) {
     return { ...main, uncoveredCrossCycle: false };
   }
   const slOut = buildConsistentSlices(rootScratch, valToTerm, main.cyc);

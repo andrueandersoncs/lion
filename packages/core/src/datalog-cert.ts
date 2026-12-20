@@ -80,9 +80,11 @@ export const projectQueryRows = (
   snap: WfsSnapshot,
   valToTerm: (v: Val) => FTerm
 ): Val => {
-  const seen = new Set<string>();
-  const out: Val[] = [];
-  const hasEq = snap.cong.eqs.length > 0;
+  const [seen, out, hasEq] = [
+    new Set<string>(),
+    [] as Val[],
+    snap.cong.eqs.length > 0,
+  ];
   const cong = hasEq ? snap.cong.clone() : snap.cong;
   const wcRep = (v: Val) =>
     hasEq ? vStr(cong.find(cong.register(valToTerm(v)))) : v;
@@ -96,10 +98,9 @@ export const projectQueryRows = (
     }
   }
   for (const env of envs) {
-    const keyFields = [...env].map(
-      ([k, v]) => [k, wildcards.has(k) ? wcRep(v) : v] as const
+    const rk = valKey(
+      vObj([...env].map(([k, v]) => [k, wildcards.has(k) ? wcRep(v) : v]))
     );
-    const rk = valKey(vObj(keyFields));
     if (!seen.has(rk)) {
       seen.add(rk);
       out.push(vObj([...env].filter(([k]) => !wildcards.has(k))));
@@ -154,12 +155,7 @@ export const buildWhyExplanation = (
   const undec = (
     reason = UNDECIDED_WFS,
     truth: Bel = BEL_U
-  ): WhyExplanation => ({
-    atom,
-    kind: "undecided",
-    reason,
-    truth,
-  });
+  ): WhyExplanation => ({ atom, kind: "undecided", reason, truth });
   if (!isSnapReady(snap)) {
     return undec(
       snap.inconsistent
@@ -210,14 +206,9 @@ export const buildWhyExplanation = (
     return res;
   };
   if (valToTerm && !snap.loKeys.has(k)) {
-    const loHit = findCongruentAtomKey(
-      rel,
-      args,
-      snap.loKeys,
-      snap.atomsByKey,
-      snap.cong,
-      valToTerm
-    );
+    const hit = (ks: ReadonlySet<string>, c: CongruenceEngine) =>
+      findCongruentAtomKey(rel, args, ks, snap.atomsByKey, c, valToTerm);
+    const loHit = hit(snap.loKeys, snap.cong);
     if (loHit !== undefined) {
       return {
         absentNegs: [...(snap.egdNeg ?? [])],
@@ -230,16 +221,7 @@ export const buildWhyExplanation = (
         truth: BEL_T,
       };
     }
-    if (
-      findCongruentAtomKey(
-        rel,
-        args,
-        snap.hiKeys,
-        snap.atomsByKey,
-        snap.hiCong ?? snap.cong,
-        valToTerm
-      )
-    ) {
+    if (hit(snap.hiKeys, snap.hiCong ?? snap.cong)) {
       return undec();
     }
   }
@@ -328,7 +310,7 @@ export const buildWfsCert = (
     }
     const p = seen.has(ak) ? undefined : proofs.get(ak);
     const idx = p ? ruleIndex.get(p.groundKey) : undefined;
-    return p !== undefined && idx !== undefined
+    return p && idx !== undefined
       ? buildRuleTree(idx, p.posKeys, proofs, new Set(seen).add(ak))
       : undefined;
   };
@@ -412,11 +394,8 @@ export const applyPendingEgds = (
 ) => {
   const wk = (p: PendingEgd): string =>
     `${p.tainted ? 1 : 0}\0${p.key}\0${[...p.posKeys].sort().join(",")}\0${[...p.negKeys].sort().join(",")}`;
-  if (pending.length > 1) {
-    pending.sort((a, b) => (wk(a) < wk(b) ? -1 : wk(a) > wk(b) ? 1 : 0));
-  }
-  let changed = false;
-  let tainted = false;
+  pending.sort((a, b) => (wk(a) < wk(b) ? -1 : wk(a) > wk(b) ? 1 : 0));
+  let [changed, tainted] = [false, false];
   const applyOne = (
     c: CongruenceEngine,
     vs: Val[],
@@ -466,9 +445,7 @@ export const collectUntaintedValKeys = (
   const uVals = new Map<string, Val>();
   const addU = (v: Val): void => {
     const k = valKey(v);
-    if (!uVals.has(k)) {
-      uVals.set(k, v);
-    }
+    uVals.set(k, uVals.get(k) ?? v);
   };
   for (const dk of s.derived) {
     if (!s.negTainted.has(dk)) {
@@ -484,7 +461,7 @@ export const collectUntaintedValKeys = (
   const isUCyc = (v: Val): boolean =>
     uCyc.valReachesCycle(v) || (prevCycleOracle?.(v) ?? false);
   for (const v of ps.vals) {
-    if (compoundHeadArgs(v) === undefined || !isUCyc(v)) {
+    if (!(compoundHeadArgs(v) && isUCyc(v))) {
       addU(v);
     }
   }
@@ -556,9 +533,7 @@ export const recordDerivedAtom = (
   if (s.suppressHeads?.has(hk)) {
     return "none";
   }
-  if (!s.atoms.has(hk)) {
-    s.atoms.set(hk, { rel, args: headArgs });
-  }
+  s.atoms.set(hk, s.atoms.get(hk) ?? { rel, args: headArgs });
   const extraPos =
     egdUse === "full"
       ? s.egdPos
@@ -570,9 +545,10 @@ export const recordDerivedAtom = (
     egdUse === "full" ? [...new Set([...baseNeg, ...s.egdNeg])] : baseNeg;
   const isTainted = mTainted || (egdUse === "full" && egdNegTainted);
   const gKey = JSON.stringify([ruleId, hk, posBody, negBody]);
-  if (!s.grounded.has(gKey)) {
-    s.grounded.set(gKey, { head: hk, negBody, posBody, ruleId });
-  }
+  s.grounded.set(
+    gKey,
+    s.grounded.get(gKey) ?? { head: hk, negBody, posBody, ruleId }
+  );
   const rec = { groundKey: gKey, negKeys: negBody, posKeys: posBody, ruleId };
   if (!s.derived.has(hk)) {
     s.derived.add(hk);
@@ -588,3 +564,33 @@ export const recordDerivedAtom = (
   }
   return "none";
 };
+
+/** Builds a scratch view scoped to a single consistent EGD slice. */
+export const makeSliceScratch = (
+  root: StepScratch,
+  sl: {
+    readonly cong: CongruenceEngine;
+    readonly isUntainted: boolean;
+    readonly negKeys: ReadonlySet<string>;
+    readonly posKeys: ReadonlySet<string>;
+    readonly vals: readonly Val[];
+  }
+): StepScratch => ({
+  ...root,
+  bridged: new Map(),
+  cong: sl.cong.clone(),
+  egdEdgeKeys: new Set(),
+  egdEdges: [],
+  egdNeg: new Set(sl.negKeys),
+  egdPos: new Set(sl.posKeys),
+  egdValKeys: new Set(sl.vals.map(valKey)),
+  egdVals: [...sl.vals],
+  posState: sl.isUntainted
+    ? {
+        cong: sl.cong.clone(),
+        keys: new Set(),
+        posKeys: new Set(sl.posKeys),
+        vals: [...sl.vals],
+      }
+    : undefined,
+});

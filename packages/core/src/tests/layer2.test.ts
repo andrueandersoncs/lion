@@ -15685,6 +15685,148 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         expect(idx.get(vArr([a])).bucket?.size).toBe(1);
         expect(idx.get(vArr([a])).bucket?.size).toBe(1);
       }
+
+      // Slice cap & multi-negation coverage: 16 decoys on same cyclic Skolem fail closed (A1);
+      // 16 disconnected decoy Skolems never pollute cyclic slices (A2);
+      // 2-neg edge + 2 chords fails closed (B1); 2-neg edge + 1 chord converges cleanly (B2)
+      {
+        const mkDecoys = (sameSk: boolean) =>
+          Array.from({ length: 16 }, (_, i) => {
+            const u = `u${String(i).padStart(2, "0")}`;
+            return sameSk
+              ? [
+                  ["rule", `l_${u}`, [u], ["not", [u]]],
+                  [
+                    "rule",
+                    `d_${u}`,
+                    ["=", "?s1", 100 + n + i],
+                    ["pair", "?s1", "?s2"],
+                    ["not", [u]],
+                  ],
+                ]
+              : [
+                  ["rule", `l_${u}`, [u], ["not", [u]]],
+                  [
+                    "rule",
+                    `r_${u}`,
+                    ["exists", ["?d"], [`dec_${i}`, "?d"]],
+                    ["seed", 1],
+                  ],
+                  [
+                    "rule",
+                    `d_${u}`,
+                    ["=", "?d", 100 + n + i],
+                    [`dec_${i}`, "?d"],
+                    ["not", [u]],
+                  ],
+                ];
+          }).flat();
+        const mkBase = (extra: readonly unknown[]) =>
+          [
+            "begin",
+            ["fact", "seed", 1],
+            [
+              "rule",
+              "r1",
+              ["exists", ["?s1", "?s2"], ["pair", "?s1", "?s2"]],
+              ["seed", 1],
+            ],
+            ["rule", "r1a", ["a", "?s1"], ["pair", "?s1", "?s2"]],
+            ...extra,
+            [
+              "rule",
+              "r_ok",
+              ["ok"],
+              ["a", "?x"],
+              ["when", ["=", ["typeof", "?x"], ["quote", "arr"]]],
+            ],
+            ["rule", "r_bad", ["bad"], ["not", ["ok"]]],
+          ] as unknown as JsonExpr;
+        const cyc1617 = [
+          ["rule", "l_u16", ["u16"], ["not", ["u16"]]],
+          ["rule", "l_u17", ["u17"], ["not", ["u17"]]],
+          [
+            "rule",
+            "e1",
+            ["=", "?s1", "?p"],
+            ["pair", "?s1", "?s2"],
+            ["bind", "?p", ["list", "?s2"]],
+            ["not", ["u16"]],
+          ],
+          [
+            "rule",
+            "e2",
+            ["=", "?s2", "?w"],
+            ["pair", "?s1", "?s2"],
+            ["bind", "?w", ["list", "?s1"]],
+            ["not", ["u17"]],
+          ],
+        ];
+        // A1: 16 decoys on same cyclic Skolem -> fail closed, never emit false WfsCert
+        const kA1 = createKernel();
+        expect(kA1.eval(mkBase([...mkDecoys(true), ...cyc1617])).tag).toBe(
+          "ok"
+        );
+        const sA1 = kA1.state.db.evaluateWFS();
+        expect(sA1.converged).toBe(false);
+        expect(sA1.steering?.tag).toBe("err");
+        expect(kA1.state.db.emitWfsCert("bad", [], sA1)).toBeUndefined();
+        // A2: 16 disconnected decoy Skolems -> exact ok=BEL_U, bad=BEL_U, unproved
+        const kA2 = createKernel();
+        expect(kA2.eval(mkBase([...mkDecoys(false), ...cyc1617])).tag).toBe(
+          "ok"
+        );
+        const sA2 = kA2.state.db.evaluateWFS();
+        expect(sA2.converged).toBe(true);
+        expect(kA2.state.db.truthOf("ok", [], sA2)).toEqual(BEL_U);
+        expect(kA2.state.db.truthOf("bad", [], sA2)).toEqual(BEL_U);
+        expect(kA2.state.db.emitWfsCert("bad", [], sA2)).toBeUndefined();
+        // B1/B2: 2-negation edge (not u1, not u2) with 2 chords (fails closed) vs 1 chord (exact)
+        for (const twoChords of [true, false]) {
+          const kB = createKernel();
+          const bRules = [
+            ["rule", "l1", ["u1"], ["not", ["u1"]]],
+            ["rule", "l2", ["u2"], ["not", ["u2"]]],
+            ["rule", "l3", ["u3"], ["not", ["u3"]]],
+            ...(twoChords ? [["rule", "l4", ["u4"], ["not", ["u4"]]]] : []),
+            [
+              "rule",
+              "e1",
+              ["=", "?s1", "?p"],
+              ["pair", "?s1", "?s2"],
+              ["bind", "?p", ["list", "?s2"]],
+              ["not", ["u1"]],
+              ["not", ["u2"]],
+            ],
+            [
+              "rule",
+              "e2",
+              ["=", "?s2", "?w"],
+              ["pair", "?s1", "?s2"],
+              ["bind", "?w", ["list", "?s1"]],
+              ["not", ["u3"]],
+            ],
+            ...(twoChords
+              ? [
+                  [
+                    "rule",
+                    "e3",
+                    ["=", "?s2", "?w"],
+                    ["pair", "?s1", "?s2"],
+                    ["bind", "?w", ["list", "?s1"]],
+                    ["not", ["u4"]],
+                  ],
+                ]
+              : []),
+          ];
+          expect(kB.eval(mkBase(bRules)).tag).toBe("ok");
+          const sB = kB.state.db.evaluateWFS();
+          expect(sB.converged).toBe(!twoChords);
+          expect(kB.state.db.truthOf("ok", [], sB)).toEqual(BEL_U);
+          expect(kB.state.db.truthOf("bad", [], sB)).toEqual(BEL_U);
+          expect(kB.state.db.emitWfsCert("bad", [], sB)).toBeUndefined();
+        }
+      }
     },
     { arbitrary: { runs: 2 } }
   );

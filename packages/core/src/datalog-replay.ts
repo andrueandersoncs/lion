@@ -25,16 +25,7 @@ import {
 import { type Val, valEq, valKey } from "./value.ts";
 
 export type UnifyResult = "ok" | "conflict" | "budget";
-export interface ConsistentSlice {
-  readonly allow: (ak: string) => boolean;
-  readonly cong: CongruenceEngine;
-  readonly cyc: CycleOracle;
-  readonly edgeIdxs: ReadonlySet<number>;
-  readonly isUntainted: boolean;
-  readonly negKeys: Set<string>;
-  readonly posKeys: Set<string>;
-  readonly vals: Val[];
-}
+const REPLAY_ABORT = Symbol("replay-abort");
 
 /** Single-environment Robinson first-order unifier with path-compressed `deref`, strict occurs check, and budget. */
 export const createValUnifier = (
@@ -72,36 +63,29 @@ export const createValUnifier = (
     lim: { n: number }
   ): "no" | "yes" | "budget" => {
     const cur = --lim.n <= 0 ? undefined : deref(t, lim);
-    if (!cur) {
-      return "budget";
-    }
-    if (isVar(cur)) {
-      return valKey(cur) === skKey ? "yes" : "no";
-    }
-    for (const c of valChildren(cur)) {
-      const r = occurs(skKey, c, lim);
-      if (r !== "no") {
-        return r;
-      }
-    }
-    return "no";
+    return !cur || isVar(cur)
+      ? cur
+        ? valKey(cur) === skKey
+          ? "yes"
+          : "no"
+        : "budget"
+      : valChildren(cur).reduce<"no" | "yes" | "budget">(
+          (r, c) => (r === "no" ? occurs(skKey, c, lim) : r),
+          "no"
+        );
   };
   const unify = (a: Val, b: Val): UnifyResult => {
     const lim = { n: maxBudget };
     const x = --unifyBudget <= 0 ? undefined : deref(a, lim);
     const y = x && deref(b, lim);
-    if (!(x && y)) {
-      return "budget";
-    }
-    if (valEq(x, y)) {
-      return "ok";
+    if (!(x && y) || valEq(x, y)) {
+      return x && y ? "ok" : "budget";
     }
     if (isVar(x) || isVar(y)) {
       const xs = isSkolemVal(x, valToTerm);
-      const ys = isSkolemVal(y, valToTerm);
       const bindX =
         isVar(x) && isVar(y)
-          ? xs === ys
+          ? xs === isSkolemVal(y, valToTerm)
             ? valKey(x) >= valKey(y)
             : xs
           : isVar(x);
@@ -113,18 +97,13 @@ export const createValUnifier = (
       subst.set(valKey(sk), target);
       return "ok";
     }
-    const hx = compoundHeadArgs(x);
-    const hy = compoundHeadArgs(y);
-    if (!(hx && hy && hx[0] === hy[0] && hx[1].length === hy[1].length)) {
-      return "conflict";
-    }
-    for (let i = 0; i < hx[1].length; i++) {
-      const r = unify(hx[1][i] as Val, hy[1][i] as Val);
-      if (r !== "ok") {
-        return r;
-      }
-    }
-    return "ok";
+    const [hx, hy] = [compoundHeadArgs(x), compoundHeadArgs(y)];
+    return hx && hy && hx[0] === hy[0] && hx[1].length === hy[1].length
+      ? hx[1].reduce<UnifyResult>(
+          (r, c, i) => (r === "ok" ? unify(c, hy[1][i] as Val) : r),
+          "ok"
+        )
+      : "conflict";
   };
   return {
     apply: (root: Val, initSk = false): Val | undefined => {
@@ -139,8 +118,9 @@ export const createValUnifier = (
           ok = false;
           return v;
         }
-        const nSk = sk && !isSkolemVal(v, valToTerm);
-        return mapValChildren(cur, (c) => walk(c, nSk));
+        return mapValChildren(cur, (c) =>
+          walk(c, sk && !isSkolemVal(v, valToTerm))
+        );
       };
       const out = walk(root, initSk);
       return ok ? out : undefined;
@@ -149,49 +129,20 @@ export const createValUnifier = (
   };
 };
 
-/** Builds a scratch view scoped to a single consistent EGD slice. */
-export const makeSliceScratch = (
-  root: StepScratch,
-  sl: ConsistentSlice
-): StepScratch => ({
-  ...root,
-  bridged: new Map(),
-  cong: sl.cong.clone(),
-  egdEdgeKeys: new Set(),
-  egdEdges: [],
-  egdNeg: new Set(sl.negKeys),
-  egdPos: new Set(sl.posKeys),
-  egdValKeys: new Set(sl.vals.map(valKey)),
-  egdVals: [...sl.vals],
-  posState: sl.isUntainted
-    ? {
-        cong: sl.cong.clone(),
-        keys: new Set(),
-        posKeys: new Set(sl.posKeys),
-        vals: [...sl.vals],
-      }
-    : undefined,
-});
-
-/** Builds consistent EGD sub-slices (positive, leave-one-neg-out, single-neg) when `s.cong` has cycles. */
+/** Builds consistent EGD sub-slices (positive, dead-cycle-free, leave-one-neg-out, single-neg) when `s.cong` has cycles. */
 export const buildConsistentSlices = (
   s: StepScratch,
   valToTerm: (v: Val) => FTerm,
   baseCyc?: CycleOracle
 ) => {
-  const slices: ConsistentSlice[] = [];
   const edges = s.egdEdges ?? [];
-  if (edges.length === 0) {
-    return { overflow: false, slices, uncoveredCrossCycle: false };
-  }
   const memo = new Map<string, ReadonlySet<string>>();
   const atomNegs = (root: string): ReadonlySet<string> => {
     const hit = memo.get(root);
     if (hit) {
       return hit;
     }
-    const out = new Set<string>();
-    const seen = new Set([root]);
+    const [out, seen] = [new Set<string>(), new Set([root])];
     for (const k of seen) {
       const pr = s.proofs.get(k);
       if (pr) {
@@ -209,82 +160,153 @@ export const buildConsistentSlices = (
     }
     return ns;
   });
-  const negAtoms = [...new Set(edgeNegs.flatMap((ns) => [...ns]))].sort();
-  type Pred = (ns: ReadonlySet<string>) => boolean;
-  const preds: (readonly [Pred, Pred?])[] = edgeNegs.some((ns) => ns.size === 0)
-    ? [[(ns) => ns.size === 0, () => true]]
-    : [];
-  if (negAtoms.length >= 2) {
-    const negSet = new Set(negAtoms);
-    for (const g of negAtoms.slice(0, 16)) {
-      preds.push([(ns) => !ns.has(g)]);
-      if (negAtoms.length > 2) {
-        preds.push([(ns) => [...ns].every((k) => k === g || !negSet.has(k))]);
-      }
-    }
-  }
   const edgeAt = (i: number) => edges[i] as PendingEgd;
   const negAt = (i: number) => edgeNegs[i] as ReadonlySet<string>;
   const buildFrom = (idxs: readonly number[]) => {
-    const cong = new CongruenceEngine();
-    const vals: Val[] = [];
-    const vKeys = new Set<string>();
+    const [cong, vals, vKeys] = [
+      new CongruenceEngine(),
+      [] as Val[],
+      new Set<string>(),
+    ];
     for (const i of idxs) {
       const e = edgeAt(i);
       if (
         assertEgdValEq(cong, vals, e.lv, e.rv, valToTerm, vKeys) === "overflow"
       ) {
-        return undefined;
+        throw REPLAY_ABORT;
       }
     }
     return {
       cong,
       cyc: buildCycleOracle(cong, vals, valToTerm),
       edgeIdxs: new Set(idxs),
-      isUntainted: idxs.every((i) => negAt(i).size === 0),
+      isUntainted: idxs.every((i) => !negAt(i).size),
       negKeys: new Set(idxs.flatMap((i) => edgeAt(i).negKeys)),
       posKeys: new Set(idxs.flatMap((i) => edgeAt(i).posKeys)),
       vals,
     };
   };
-  const seenSigs = new Set<string>();
-  for (const [allowEdge, allowAtom] of preds) {
-    const idxs = edges.flatMap((_, i) => (allowEdge(negAt(i)) ? [i] : []));
-    const sig = idxs.join(",");
-    if (!idxs.length || idxs.length === edges.length || seenSigs.has(sig)) {
-      continue;
-    }
-    seenSigs.add(sig);
-    const built = buildFrom(idxs);
-    if (!built) {
-      return { overflow: true, slices: [], uncoveredCrossCycle: false };
-    }
-    const ap = allowAtom ?? allowEdge;
-    slices.push({ ...built, allow: (ak) => ap(atomNegs(ak)) });
+  type Slice = ReturnType<typeof buildFrom> & {
+    readonly allow: (ak: string) => boolean;
+  };
+  const empty = {
+    overflow: false,
+    slices: [] as Slice[],
+    uncoveredCrossCycle: false,
+  };
+  if (!(edges.length && baseCyc?.hasCycles)) {
+    return empty;
   }
-  let uncoveredCrossCycle = false;
-  if (baseCyc?.hasCycles && negAtoms.length >= 3) {
-    const crossIdxs = edges.flatMap((e, i) =>
-      (baseCyc.valReachesCycle(e.lv) || baseCyc.valReachesCycle(e.rv)) &&
-      slices.some(
-        (sl) =>
-          sl.edgeIdxs.has(i) &&
-          !sl.cyc.valReachesCycle(e.lv) &&
-          !sl.cyc.valReachesCycle(e.rv)
-      )
-        ? [i]
-        : []
+  const touches = (c: CycleOracle, i: number) =>
+    c.valReachesCycle(edgeAt(i).lv) || c.valReachesCycle(edgeAt(i).rv);
+  const repOf = (v: Val) => s.cong.find(s.cong.register(valToTerm(v)));
+  const [relSet, relReps] = [new Set<number>(), new Set<string>()];
+  for (let pass = 0, grew = true; grew; pass++) {
+    grew = false;
+    for (const [i, e] of edges.entries()) {
+      if (
+        !relSet.has(i) &&
+        (pass === 0
+          ? touches(baseCyc, i)
+          : relReps.has(repOf(e.lv)) || relReps.has(repOf(e.rv)))
+      ) {
+        relSet.add(i);
+        walkUniqueSubVals([e.lv, e.rv], (sub) => relReps.add(repOf(sub)));
+        grew = true;
+      }
+    }
+  }
+  const relIdxs = [...relSet].sort((a, b) => a - b);
+  try {
+    const posIdxs = relIdxs.filter((i) => negAt(i).size === 0);
+    const posBuilt = posIdxs.length ? buildFrom(posIdxs) : undefined;
+    if (posBuilt?.cyc.hasCycles) {
+      return empty;
+    }
+    const allRelNegs = [
+      ...new Set(relIdxs.flatMap((i) => [...negAt(i)])),
+    ].sort();
+    const deadNegs = new Set(
+      allRelNegs
+        .slice(0, 32)
+        .filter(
+          (g) =>
+            buildFrom(
+              relIdxs.filter((i) => [...negAt(i)].every((k) => k === g))
+            ).cyc.hasCycles
+        )
     );
-    const crossNegs = new Set(crossIdxs.flatMap((i) => [...negAt(i)]));
-    uncoveredCrossCycle =
-      crossNegs.size > 16 ||
-      (crossNegs.size >= 3 &&
-        [...crossNegs].some((g) => {
-          const sub = buildFrom(crossIdxs.filter((i) => !negAt(i).has(g)));
-          return !sub || sub.cyc.hasCycles;
-        }));
+    const liveOk = (ns: ReadonlySet<string>) =>
+      ![...ns].some((k) => deadNegs.has(k));
+    const liveIdxs = relIdxs.filter((i) => liveOk(negAt(i)));
+    const liveFull =
+      deadNegs.size && liveIdxs.length ? buildFrom(liveIdxs) : undefined;
+    const [slices, seenSigs] = [[] as Slice[], new Set<string>()];
+    const addSlice = (
+      idxs: readonly number[],
+      allow: (ak: string) => boolean,
+      pre?: ReturnType<typeof buildFrom>
+    ) => {
+      const sig = idxs.join(",");
+      if (idxs.length && idxs.length < edges.length && !seenSigs.has(sig)) {
+        seenSigs.add(sig);
+        slices.push({ ...(pre ?? buildFrom(idxs)), allow });
+      }
+    };
+    if (posBuilt) {
+      addSlice(posIdxs, () => true, posBuilt);
+    }
+    if (liveFull && !liveFull.cyc.hasCycles) {
+      addSlice(liveIdxs, (ak) => liveOk(atomNegs(ak)), liveFull);
+      return { overflow: false, slices, uncoveredCrossCycle: false };
+    }
+    const relNegs = [...new Set(liveIdxs.flatMap((i) => [...negAt(i)]))].sort();
+    if (relNegs.length >= 2) {
+      const relNegSet = new Set(relNegs);
+      for (const g of relNegs.slice(0, 16)) {
+        const ps = [
+          (ns: ReadonlySet<string>) => liveOk(ns) && !ns.has(g),
+          ...(relNegs.length > 2
+            ? [
+                (ns: ReadonlySet<string>) =>
+                  liveOk(ns) &&
+                  [...ns].every((k) => k === g || !relNegSet.has(k)),
+              ]
+            : []),
+        ];
+        for (const p of ps) {
+          addSlice(
+            liveIdxs.filter((i) => p(negAt(i))),
+            (ak) => p(atomNegs(ak))
+          );
+        }
+      }
+    }
+    const uncoveredCrossCycle =
+      relNegs.length >= 2 &&
+      (relNegs.length > 16 ||
+        liveIdxs.some((i) => {
+          const ni = negAt(i);
+          return (
+            ni.size > 0 &&
+            !slices.some((sl) => sl.edgeIdxs.has(i) && !touches(sl.cyc, i)) &&
+            !buildFrom(
+              liveIdxs.filter((j) => [...negAt(j)].every((k) => ni.has(k)))
+            ).cyc.hasCycles
+          );
+        }) ||
+        (relNegs.length >= 3 &&
+          relNegs.some(
+            (g) =>
+              buildFrom(liveIdxs.filter((i) => !negAt(i).has(g))).cyc.hasCycles
+          )));
+    return { overflow: false, slices, uncoveredCrossCycle };
+  } catch (e) {
+    if (e === REPLAY_ABORT) {
+      return { ...empty, overflow: true };
+    }
+    throw e;
   }
-  return { overflow: false, slices, uncoveredCrossCycle };
 };
 
 /** Effective cycle oracle exempting values that are acyclic and equated in a consistent EGD slice. */
@@ -294,12 +316,11 @@ export const buildEffectiveCycleOracle = (
 ): CycleOracle => {
   const base = buildCycleOracle(s.cong, s.egdVals, valToTerm);
   const slices =
-    base.hasCycles && (s.egdEdges?.length ?? 0) > 0
-      ? buildConsistentSlices(s, valToTerm).slices
+    base.hasCycles && s.egdEdges?.length
+      ? buildConsistentSlices(s, valToTerm, base).slices
       : [];
-  return slices.length === 0
-    ? base
-    : {
+  return slices.length
+    ? {
         hasCycles: true,
         valReachesCycle: (v: Val): boolean =>
           base.valReachesCycle(v) &&
@@ -313,19 +334,9 @@ export const buildEffectiveCycleOracle = (
               (sv) => !valEq(sv, v) && c.find(c.register(valToTerm(sv))) === rep
             );
           }),
-      };
+      }
+    : base;
 };
-
-const binomCapped = (n: number, k: number, cap: number): number => {
-  let res = 1;
-  const m = Math.min(k, n - k);
-  for (let i = 1; i <= m && res <= cap; i++) {
-    res = Math.floor((res * (n - m + i)) / i);
-  }
-  return res > cap ? cap + 1 : res;
-};
-
-const REPLAY_ABORT = Symbol("replay-abort");
 
 /** Order-independent multi-stage self-consistency probe for retroactively-cyclic bridges with leave-m-out peeling. */
 export const resolveRetroactiveCycleReplay = <
@@ -340,25 +351,9 @@ export const resolveRetroactiveCycleReplay = <
   ) => R
 ): { readonly overflow?: boolean; readonly res?: R } => {
   type Entry = readonly [string, Val];
-  interface Stage {
-    readonly bridged: ReadonlyMap<string, Val>;
-    readonly commit?: (() => void) | undefined;
-    readonly cyc: CycleOracle;
-    readonly res?: R | undefined;
-  }
-  const baseSup = new Map<string, Val>();
-  const lockedOut = new Set<string>();
-  let cur: Stage = {
-    bridged: s.bridged,
-    cyc: buildEffectiveCycleOracle(s, valToTerm),
-  };
-  let accepted: Stage | undefined;
+  const [baseSup, lockedOut] = [new Map<string, Val>(), new Set<string>()];
   let aborted: R | undefined;
-  const isSound = (p: Stage, extra: readonly Entry[]) =>
-    [...baseSup.values(), ...extra.map(([, v]) => v)].every((v) =>
-      p.cyc.valReachesCycle(v)
-    );
-  const runProbe = (extra: readonly Entry[]): Stage => {
+  const runProbe = (extra: readonly Entry[]) => {
     const keys = new Set([...baseSup.keys(), ...extra.map(([k]) => k)]);
     const out: RetroProbeOut = {};
     const res = runReplay(
@@ -382,12 +377,24 @@ export const resolveRetroactiveCycleReplay = <
       throw REPLAY_ABORT;
     }
     return {
-      bridged: out.bridged ?? new Map(),
+      bridged: out.bridged ?? new Map<string, Val>(),
       commit: out.commit,
       cyc: out.cyc,
-      res,
+      res: res as R | undefined,
     };
   };
+  type Stage = ReturnType<typeof runProbe>;
+  let cur: Stage = {
+    bridged: s.bridged,
+    commit: undefined,
+    cyc: buildEffectiveCycleOracle(s, valToTerm),
+    res: undefined,
+  };
+  let accepted: Stage | undefined;
+  const isSound = (p: Stage, extra: readonly Entry[]) =>
+    [...baseSup.values(), ...extra.map(([, v]) => v)].every((v) =>
+      p.cyc.valReachesCycle(v)
+    );
   const findPeel = (
     vConf: readonly Entry[],
     curSafe: readonly Entry[],
@@ -402,7 +409,7 @@ export const resolveRetroactiveCycleReplay = <
       ...curSafe.filter(([, v]) => !jp.cyc.valReachesCycle(v)),
     ];
     const safeKeys = new Set(curSafe.map(([k]) => k));
-    const adj = new Map<string, Set<string>>();
+    const adj = new Map<string, string[]>();
     const peeled = new Set<string>();
     let budgetExceeded = false;
     for (
@@ -410,14 +417,17 @@ export const resolveRetroactiveCycleReplay = <
       m < curSafe.length && pendingDead.length > 0 && peeled.size === 0;
       m++
     ) {
-      const need = binomCapped(curSafe.length, m, budget.n);
+      let need = 1;
+      const km = Math.min(m, curSafe.length - m);
+      for (let i = 1; i <= km && need <= budget.n; i++) {
+        need = Math.floor((need * (curSafe.length - km + i)) / i);
+      }
       if (need > budget.n) {
         budgetExceeded = true;
         break;
       }
       budget.n -= need;
-      const hitIds = new Set<string>();
-      const chosen: Entry[] = [];
+      const [hitIds, chosen] = [new Set<string>(), [] as Entry[]];
       const walk = (start: number): void => {
         if (chosen.length === m) {
           const skip = new Set(chosen);
@@ -431,12 +441,9 @@ export const resolveRetroactiveCycleReplay = <
               lp.cyc.valReachesCycle(dv)
             ) {
               hitIds.add(did);
-              const dst = adj.get(did) ?? new Set<string>();
-              adj.set(did, dst);
-              addAll(
-                dst,
-                chosen.map(([ek]) => ek)
-              );
+              for (const [ek] of chosen) {
+                pushMap(adj, did, ek);
+              }
             }
           }
           return;
@@ -453,7 +460,7 @@ export const resolveRetroactiveCycleReplay = <
       const subAdj = new Map(
         [...safeKeys].map((k) => [
           k,
-          [...(adj.get(k) ?? [])].filter((t) => safeKeys.has(t)),
+          (adj.get(k) ?? []).filter((t) => safeKeys.has(t)),
         ])
       );
       const scc = computeSccIds(subAdj);
@@ -473,11 +480,11 @@ export const resolveRetroactiveCycleReplay = <
           addAll(peeled, list);
         }
       }
-      if (peeled.size === 0 && pendingIds.size === 0) {
+      if (!(peeled.size || pendingIds.size)) {
         for (const [bid] of baseDead) {
           addAll(
             peeled,
-            [...(adj.get(bid) ?? [])].filter((k) => safeKeys.has(k))
+            (adj.get(bid) ?? []).filter((k) => safeKeys.has(k))
           );
         }
       }
@@ -493,7 +500,7 @@ export const resolveRetroactiveCycleReplay = <
               cur.cyc.valReachesCycle(v)
           )
         : [];
-      if (retro.length === 0) {
+      if (!retro.length) {
         break;
       }
       if (stage >= 64) {
@@ -518,11 +525,7 @@ export const resolveRetroactiveCycleReplay = <
             break;
           }
           const next = vConf.filter(([, v]) => cp.cyc.valReachesCycle(v));
-          if (next.length === vConf.length) {
-            vConf = [];
-            break;
-          }
-          vConf = next;
+          vConf = next.length === vConf.length ? [] : next;
         }
         const vConfKeys = new Set(vConf.map(([vk]) => vk));
         const rem = retro.filter(([k]) => !vConfKeys.has(k));
@@ -530,8 +533,7 @@ export const resolveRetroactiveCycleReplay = <
           let curSafe = rem.filter((e) =>
             isSound(runProbe([...vConf, e]), [...vConf, e])
           );
-          const safePool = [...curSafe];
-          const budget = { n: 256 };
+          const [safePool, budget] = [[...curSafe], { n: 256 }];
           while (!picked && curSafe.length > 0) {
             const cand = [...vConf, ...curSafe];
             const jp = runProbe(cand);
@@ -560,7 +562,7 @@ export const resolveRetroactiveCycleReplay = <
               jp,
               budget
             );
-            if (peeled.size === 0) {
+            if (!peeled.size) {
               if (budgetExceeded) {
                 return { overflow: true };
               }
@@ -576,7 +578,7 @@ export const resolveRetroactiveCycleReplay = <
         }
         picked ??= vConfHit ? { added: vConf, p: vConfHit } : undefined;
       }
-      if (!picked || picked.added.length === 0) {
+      if (!picked?.added.length) {
         break;
       }
       for (const [k, v] of picked.added) {
