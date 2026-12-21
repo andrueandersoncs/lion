@@ -224,13 +224,12 @@ const [MAX_NORM_NODES, MAX_TOTAL_NORM_NODES, MAX_CLASS_NORMS] = [
   4096, 65_536, 64,
 ];
 const EMPTY_PEERS = {
-  groundNormVals: [] as readonly Val[],
   groundPeers: [] as readonly Val[],
+  groundPeersByVal: new Map<string, readonly Val[]>(),
   hasCycle: false,
-  intNormVals: [] as readonly Val[],
   intPeers: [] as readonly Val[],
+  intPeersByVal: new Map<string, readonly Val[]>(),
   overflow: false,
-  peersBySrc: new Map<string, ReadonlySet<string>>(),
 };
 const countValNodes = (v: Val, lim: { n: number }): number => {
   if (--lim.n <= 0) {
@@ -369,10 +368,10 @@ export const concreteCompoundPeers = (
     uniq.set(vk, v);
     return uniq.size <= MAX_CLASS_NORMS;
   };
-  const peersBySrc = new Map<string, Set<string>>();
   const runMode = (
     keepSelf: boolean,
     srcVals: readonly Val[],
+    groundByRep?: ReadonlyMap<string, readonly Val[]>,
     filter?: ReadonlySet<string>
   ) => {
     const [byRep, memo] = [
@@ -401,27 +400,32 @@ export const concreteCompoundPeers = (
     };
     const expand = (
       root: Val,
-      allowRep: boolean
+      allowGroundConflict: boolean
     ): readonly Val[] | undefined => {
       if (root.tag === "unknown") {
         const rep = repOf(root);
         const norms = byRep.get(rep) ?? [];
         return keepSelf
-          ? dedupVals([[root], norms, unkByRep.get(rep) ?? []])
+          ? dedupVals([
+              [root],
+              norms,
+              groundByRep?.get(rep) ?? [],
+              unkByRep.get(rep) ?? [],
+            ])
           : norms;
       }
-      const rk = allowRep ? valKey(root) : undefined;
+      const rk = allowGroundConflict ? valKey(root) : undefined;
       if (rk !== undefined && memo.has(rk)) {
         return memo.get(rk);
       }
       const res = hasUnknownVal(root)
         ? expandCompoundVal(root, combineKids)
         : [root];
-      if (!(res && allowRep)) {
+      if (!(res && allowGroundConflict)) {
         return res;
       }
-      const cn = byRep.get(repOf(root));
-      const out = cn?.length ? dedupVals([res, cn]) : res;
+      const gc = (groundByRep ?? byRep).get(repOf(root));
+      const out = gc?.length ? dedupVals([res, gc]) : res;
       if (out) {
         memo.set(rk as string, out);
       }
@@ -441,58 +445,64 @@ export const concreteCompoundPeers = (
         byRep.set(rep, merged);
       }
     }
-    const normVals = [
-      ...new Map(
-        [...byRep.values()].flat().map((v) => [valKey(v), v] as const)
-      ).values(),
+    const [peersByVal, seenSrc, peers] = [
+      new Map<string, readonly Val[]>(),
+      new Set<string>(),
+      [] as Val[],
     ];
-    const peers: Val[] = [];
     for (const v of srcVals) {
-      if (containsHole(v) || !compoundHeadArgs(v) || !hasUnknownVal(v)) {
+      if (containsHole(v)) {
         continue;
       }
+      const vk = valKey(v);
+      if (seenSrc.has(vk)) {
+        continue;
+      }
+      seenSrc.add(vk);
       const expanded = expand(v, true);
       if (!expanded) {
         return undefined;
       }
-      const vk = valKey(v);
-      for (const b of expanded) {
-        if (!valEq(b, v)) {
-          peers.push(b);
-          peersBySrc.set(
-            vk,
-            (peersBySrc.get(vk) ?? new Set<string>()).add(valKey(b))
-          );
-        }
+      const list = expanded.filter((b) => !valEq(b, v));
+      if (list.length > 0) {
+        peersByVal.set(vk, list);
+        peers.push(...list);
       }
     }
-    return { normVals, peers };
+    return { byRep, peers, peersByVal };
   };
   const ground = runMode(false, valList);
   if (!ground) {
     return { ...EMPTY_PEERS, overflow: true };
   }
-  let intMode: { normVals: Val[]; peers: Val[] } | undefined = {
-    normVals: [],
+  let intMode:
+    | {
+        byRep: Map<string, readonly Val[]>;
+        peers: Val[];
+        peersByVal: Map<string, readonly Val[]>;
+      }
+    | undefined = {
+    byRep: new Map(),
     peers: [],
+    peersByVal: new Map(),
   };
   if (intList.length > 0) {
     const reachReps = new Set<string>();
-    const addReach = (v: Val) => !containsHole(v) && reachReps.add(repOf(v));
+    const addReach = (v: Val) =>
+      !containsHole(v) && hasUnknownVal(v) && reachReps.add(repOf(v));
     walkUniqueSubVals(intList, addReach);
     for (const r of reachReps) {
       walkUniqueSubVals(rawByRep.get(r) ?? [], addReach);
     }
-    intMode = runMode(true, intList, reachReps);
+    intMode = runMode(true, intList, ground.byRep, reachReps);
   }
   return intMode
     ? {
         ...EMPTY_PEERS,
-        groundNormVals: ground.normVals,
         groundPeers: ground.peers,
-        intNormVals: intMode.normVals,
+        groundPeersByVal: ground.peersByVal,
         intPeers: intMode.peers,
-        peersBySrc,
+        intPeersByVal: intMode.peersByVal,
       }
     : { ...EMPTY_PEERS, overflow: true };
 };

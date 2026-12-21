@@ -12,6 +12,7 @@ import {
   statSync,
 } from "node:fs";
 import { join, posix } from "node:path";
+import ts from "typescript";
 import { LOCAL_GATES } from "../local-gates.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
 
@@ -85,20 +86,45 @@ export interface CoreLeanViolation {
 const escapeRe = (s: string): string =>
   s.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
-const isLeanIdentPrev = (ch: string | undefined): boolean =>
-  ch !== undefined && /[A-Za-z0-9_?']/u.test(ch);
+const prevCodePoint = (src: string, idx: number): string | undefined => {
+  if (idx <= 0) {
+    return undefined;
+  }
+  const lo = src.charCodeAt(idx - 1);
+  if (lo >= 0xdc_00 && lo <= 0xdf_ff && idx >= 2) {
+    const hi = src.charCodeAt(idx - 2);
+    if (hi >= 0xd8_00 && hi <= 0xdb_ff) {
+      return src.slice(idx - 2, idx);
+    }
+  }
+  return src[idx - 1];
+};
 
-/** Strips Lean 4 nested `/- ... -/` block comments and `-- ...` line comments uniformly at top-level and inside interpolated `s!"{...}"` expressions, respecting strings, raw strings (`r#"..."#`), char literals (excluding identifier primes like `x'`), and guillemet identifiers (`«...»`). */
-export const stripLeanComments = (src: string): string => {
+const isLeanIdentPrev = (src: string, idx: number): boolean => {
+  const ch = prevCodePoint(src, idx);
+  return ch !== undefined && /[\p{L}\p{N}\p{M}_?'!»]/u.test(ch);
+};
+
+const isInterpolatedPrefix = (buf: string): boolean =>
+  /(?:^|[^\p{L}\p{N}\p{M}_?'!»])[smf]!$/u.test(buf.trimEnd());
+
+const scanLeanComments = (
+  src: string
+): { readonly stripped: string; readonly unclosed: boolean } => {
   let out = "";
   let i = 0;
+  let unclosed = false;
   const consumeQuotedString = (): void => {
     out += '"';
     i += 1;
+    let closed = false;
     while (i < src.length) {
       const ch = src[i];
       i += 1;
       if (ch === "\\" && i < src.length) {
+        if (src[i] === "\n") {
+          out += "\n";
+        }
         i += 1;
         continue;
       }
@@ -106,24 +132,33 @@ export const stripLeanComments = (src: string): string => {
         out += "\n";
       } else if (ch === '"') {
         out += '"';
+        closed = true;
         break;
       }
     }
+    if (!closed) {
+      unclosed = true;
+    }
   };
   const consumeRawString = (): boolean => {
-    if (src[i] !== "r" || isLeanIdentPrev(src[i - 1])) {
+    if (src[i] !== "r" || isLeanIdentPrev(src, i)) {
       return false;
     }
     let h = i + 1;
     while (h < src.length && src[h] === "#") {
       h += 1;
     }
-    if (h <= i + 1 || src[h] !== '"') {
+    if (src[h] !== '"') {
       return false;
     }
     const endToken = `"${"#".repeat(h - (i + 1))}`;
     const endIdx = src.indexOf(endToken, h + 1);
-    const stop = endIdx === -1 ? src.length : endIdx + endToken.length;
+    if (endIdx === -1) {
+      unclosed = true;
+      i = src.length;
+      return true;
+    }
+    const stop = endIdx + endToken.length;
     out += '""';
     for (let k = i; k < stop; k += 1) {
       if (src[k] === "\n") {
@@ -134,7 +169,7 @@ export const stripLeanComments = (src: string): string => {
     return true;
   };
   const consumeCharLiteral = (): boolean => {
-    if (src[i] !== "'" || isLeanIdentPrev(src[i - 1])) {
+    if (src[i] !== "'" || isLeanIdentPrev(src, i)) {
       return false;
     }
     const next = src[i + 1];
@@ -155,20 +190,24 @@ export const stripLeanComments = (src: string): string => {
       }
       return false;
     }
+    const cp = src.codePointAt(i + 1);
+    const step = cp !== undefined && cp > 0xff_ff ? 2 : 1;
     if (
+      cp !== undefined &&
       next !== "'" &&
       next !== "\n" &&
-      i + 2 < src.length &&
-      src[i + 2] === "'"
+      i + 1 + step < src.length &&
+      src[i + 1 + step] === "'"
     ) {
-      out += src.slice(i, i + 3);
-      i += 3;
+      out += src.slice(i, i + 2 + step);
+      i += 2 + step;
       return true;
     }
     return false;
   };
   const consumeBlockComment = (): void => {
     let depth = 1;
+    out += " ";
     i += 2;
     while (i < src.length && depth > 0) {
       const cur = src[i];
@@ -186,10 +225,14 @@ export const stripLeanComments = (src: string): string => {
         i += 1;
       }
     }
+    if (depth > 0) {
+      unclosed = true;
+    }
   };
   const consumeInterpolatedString = (): void => {
     out += '"';
     i += 1;
+    let closed = false;
     while (i < src.length) {
       const ch = src[i];
       if (ch === "\\" && i + 1 < src.length) {
@@ -210,8 +253,12 @@ export const stripLeanComments = (src: string): string => {
         out += "\n";
       } else if (ch === '"') {
         out += '"';
+        closed = true;
         break;
       }
+    }
+    if (!closed) {
+      unclosed = true;
     }
   };
   const scanCode = (stopOnBrace: boolean): void => {
@@ -224,13 +271,18 @@ export const stripLeanComments = (src: string): string => {
       }
       if (cur === "«") {
         const endIdx = src.indexOf("»", i + 1);
-        const stop = endIdx === -1 ? src.length : endIdx + 1;
+        if (endIdx === -1) {
+          unclosed = true;
+          i = src.length;
+          return;
+        }
+        const stop = endIdx + 1;
         out += src.slice(i, stop);
         i = stop;
         continue;
       }
       if (cur === '"') {
-        if (src[i - 1] === "!") {
+        if (isInterpolatedPrefix(out)) {
           consumeInterpolatedString();
         } else {
           consumeQuotedString();
@@ -265,81 +317,73 @@ export const stripLeanComments = (src: string): string => {
       out += cur;
       i += 1;
     }
+    if (stopOnBrace) {
+      unclosed = true;
+    }
   };
   scanCode(false);
-  return out;
+  return { stripped: out, unclosed };
 };
 
-/** String-aware JS line and block comment stripper so commented-out `.lean` names are not credited. */
-const stripJsComments = (src: string): string => {
-  let out = "";
-  let i = 0;
-  while (i < src.length) {
-    const cur = src[i];
-    const next = src[i + 1];
-    if (cur === '"' || cur === "'" || cur === "`") {
-      const quote = cur;
-      out += cur;
-      i += 1;
-      while (i < src.length) {
-        const ch = src[i];
-        out += ch;
-        i += 1;
-        if (ch === "\\" && i < src.length) {
-          out += src[i];
-          i += 1;
-        } else if (ch === quote) {
-          break;
+/** Strips Lean 4 nested `/- ... -/` block comments and `-- ...` line comments uniformly at top-level and inside interpolated `s!`/`m!`/`f!` strings, respecting raw strings (`r"..."`, `r#"..."#`), Unicode char literals and identifier primes, and guillemet identifiers (`«...»`). */
+export const stripLeanComments = (src: string): string =>
+  scanLeanComments(src).stripped;
+
+/** Extracts `.lean` filenames exclusively from valid JS string/template literal AST nodes (failing closed on syntax errors). */
+const extractHarnessLeanFiles = (src: string, dst: Set<string>): void => {
+  const sf = ts.createSourceFile(
+    "harness.mjs",
+    src,
+    ts.ScriptTarget.Latest,
+    false,
+    ts.ScriptKind.JS
+  ) as ts.SourceFile & { readonly parseDiagnostics?: readonly unknown[] };
+  if ((sf.parseDiagnostics?.length ?? 0) > 0) {
+    return;
+  }
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isStringLiteral(node) ||
+      ts.isNoSubstitutionTemplateLiteral(node) ||
+      ts.isTemplateHead(node) ||
+      ts.isTemplateMiddle(node) ||
+      ts.isTemplateTail(node)
+    ) {
+      for (const match of node.text.matchAll(/([A-Za-z0-9_.-]+\.lean)\b/gu)) {
+        if (match[1] !== undefined) {
+          dst.add(match[1]);
         }
       }
-    } else if (cur === "/" && next === "/") {
-      while (i < src.length && src[i] !== "\n") {
-        i += 1;
-      }
-    } else if (cur === "/" && next === "*") {
-      i += 2;
-      while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) {
-        if (src[i] === "\n") {
-          out += "\n";
-        }
-        i += 1;
-      }
-      i += 2;
-    } else {
-      out += cur;
-      i += 1;
     }
-  }
-  return out;
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
 };
 
-/** Checks whether stripped Lean source contains any unproved or compiler-trusting escape hatch. */
-export const findLeanProofEscape = (
-  strippedSrc: string
-): string | undefined => {
-  if (/\bsorry(?:Ax)?\b/u.test(strippedSrc)) {
-    return "contains `sorry`/`sorryAx`";
-  }
-  if (/\badmit\b/u.test(strippedSrc)) {
-    return "contains `admit`";
-  }
-  if (/\baxiom\b/u.test(strippedSrc)) {
-    return "declares custom `axiom`";
-  }
-  if (/\bnative_decide\b/u.test(strippedSrc)) {
-    return "uses `native_decide`";
-  }
-  if (/\b(?:ofReduceBool|trustCompiler)\b/u.test(strippedSrc)) {
-    return "references compiler-trust axiom (`ofReduceBool`/`trustCompiler`)";
-  }
-  if (/\bunsafe\b/u.test(strippedSrc)) {
-    return "declares `unsafe` code";
-  }
-  if (/@\[[^\]]*\b(?:extern|implemented_by)\b/u.test(strippedSrc)) {
-    return "declares `@[extern]`/`@[implemented_by]` escape";
-  }
-  return undefined;
-};
+const LEAN_ESCAPE_RULES: readonly (readonly [RegExp, string])[] = [
+  [/\bsorry(?:Ax)?\b/u, "contains `sorry`/`sorryAx`"],
+  [/\badmit\b/u, "contains `admit`"],
+  [/\baxiom\b/u, "declares custom `axiom`"],
+  [/\bnative_decide\b/u, "uses `native_decide`"],
+  [
+    /\b(?:ofReduceBool|trustCompiler)\b/u,
+    "references compiler-trust axiom (`ofReduceBool`/`trustCompiler`)",
+  ],
+  [/\bunsafe\b/u, "declares `unsafe` code"],
+  [/\bdebug\.skipKernelTC\b/u, "disables kernel check (`debug.skipKernelTC`)"],
+  [
+    /(?:@|\battribute\b)\s*\[[^\]]*\b(?:extern|implemented_by)\b/u,
+    "declares `extern`/`implemented_by` escape",
+  ],
+  [
+    /\b(?:macro|macro_rules|syntax|elab|elab_rules|run_cmd|initialize|builtin_initialize)\b/u,
+    "declares custom Lean macro/syntax/elaborator/meta command",
+  ],
+];
+
+/** Checks whether stripped Lean source contains any unproved, meta-syntax, or compiler-trusting escape hatch. */
+export const findLeanProofEscape = (strippedSrc: string): string | undefined =>
+  LEAN_ESCAPE_RULES.find(([re]) => re.test(strippedSrc))?.[1];
 
 /** Loads `policy/core-lean-map.json` if present. */
 export const loadCoreLeanMap = (repoRoot: string): CoreLeanMap | undefined => {
@@ -360,9 +404,14 @@ export const auditCoreLeanMap = (input: {
   const violations: CoreLeanViolation[] = [];
   const { coreFiles, leanFileText, leanMap, replayedLeanFiles } = input;
   const actualSet = new Set(coreFiles);
-  const strippedCache = new Map<string, string>();
-  const getStripped = (file: string): string | undefined => {
-    const hit = strippedCache.get(file);
+  const scannedCache = new Map<
+    string,
+    { readonly stripped: string; readonly unclosed: boolean }
+  >();
+  const getScanned = (
+    file: string
+  ): { readonly stripped: string; readonly unclosed: boolean } | undefined => {
+    const hit = scannedCache.get(file);
     if (hit !== undefined) {
       return hit;
     }
@@ -370,9 +419,9 @@ export const auditCoreLeanMap = (input: {
     if (raw === undefined) {
       return undefined;
     }
-    const stripped = stripLeanComments(raw);
-    strippedCache.set(file, stripped);
-    return stripped;
+    const scanned = scanLeanComments(raw);
+    scannedCache.set(file, scanned);
+    return scanned;
   };
 
   let plumbingCount = 0;
@@ -407,8 +456,8 @@ export const auditCoreLeanMap = (input: {
     }
     const strippedFiles: string[] = [];
     for (const lf of entry.leanFiles) {
-      const stripped = getStripped(lf);
-      if (stripped === undefined) {
+      const scanned = getScanned(lf);
+      if (scanned === undefined) {
         violations.push({
           detail: `missing Lean proof file ".lion/proofs/kernel-v2/${lf}"`,
           kind: "core-lean-missing-proof",
@@ -416,7 +465,14 @@ export const auditCoreLeanMap = (input: {
         });
         continue;
       }
-      const escapeIssue = findLeanProofEscape(stripped);
+      if (scanned.unclosed) {
+        violations.push({
+          detail: `Lean file "${lf}" contains an unclosed string, interpolation, or block comment`,
+          kind: "core-lean-missing-proof",
+          subject: `packages/core/src/${file}`,
+        });
+      }
+      const escapeIssue = findLeanProofEscape(scanned.stripped);
       if (escapeIssue !== undefined) {
         violations.push({
           detail: `Lean file "${lf}" ${escapeIssue}`,
@@ -431,7 +487,7 @@ export const auditCoreLeanMap = (input: {
           subject: `packages/core/src/${file}`,
         });
       }
-      strippedFiles.push(stripped);
+      strippedFiles.push(scanned.stripped);
     }
     for (const thm of entry.theorems) {
       const re = new RegExp(
@@ -517,14 +573,10 @@ export const collectCoreLeanMapAtoms = (
           readFileSync(join(leanDir, entry.name), "utf8")
         );
       } else if (gatedHarnesses.has(entry.name)) {
-        const harness = stripJsComments(
-          readFileSync(join(leanDir, entry.name), "utf8")
+        extractHarnessLeanFiles(
+          readFileSync(join(leanDir, entry.name), "utf8"),
+          replayedLeanFiles
         );
-        for (const match of harness.matchAll(/([A-Za-z0-9_.-]+\.lean)\b/gu)) {
-          if (match[1] !== undefined) {
-            replayedLeanFiles.add(match[1]);
-          }
-        }
       }
     }
   }

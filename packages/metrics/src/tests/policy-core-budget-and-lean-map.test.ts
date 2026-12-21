@@ -384,6 +384,42 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
         ).toBe(true);
       }
 
+      // Round-2 Blocker 3: zero-hash raw string, non-ASCII/non-BMP ident primes, non-BMP char literal,
+      // macro-quoted `q!"{"`, spaced/commented `s!`, standalone `attribute [extern/implemented_by]`,
+      // `debug.skipKernelTC`, and unclosed block comment MUST all be rejected!
+      const b3Escapes: readonly string[] = [
+        `theorem ${thm} : False :=\n  let _ := r"\\"\n  sorry\ndef y := '"'`,
+        `def α' (_ : Char) : Nat := 0\ntheorem ${thm} : False :=\n  let _ := α' '"'\n  sorry\ndef y := '"'`,
+        `def 𝕏' (_ : Char) : Nat := 0\ntheorem ${thm} : False :=\n  let _ := 𝕏' '"'\n  sorry\ndef y := '"'`,
+        `theorem ${thm} : False :=\n  let _ := ('😀','"')\n  sorry\ndef y := '"'`,
+        `local macro "q!" s:str : term => pure s\ntheorem ${thm} : False :=\n  let _ := q!"{"\n  sorry\ndef y := "}"`,
+        `theorem ${thm} : False :=\n  let _ := s! "{sorry}"\n  trivial`,
+        `theorem ${thm} : False :=\n  let _ := s! /- c -/ "{sorry}"\n  trivial`,
+        `def badImpl : Nat := 1\ndef fn0 : Nat := 0\nattribute [implemented_by badImpl] fn0\ntheorem ${thm} : True := trivial`,
+        `opaque bogusFn : Nat\nattribute [extern "c_bogus"] bogusFn\ntheorem ${thm} : True := trivial`,
+        `set_option debug.skipKernelTC true\ntheorem ${thm} : True := trivial`,
+        `theorem ${thm} : True := trivial\n/- unclosed`,
+      ];
+      for (const src of b3Escapes) {
+        expect(
+          auditCoreLeanMap({
+            coreFiles: [f],
+            leanFileText: new Map([["Spec.lean", src]]),
+            leanMap: {
+              maxPlumbingFiles: 0,
+              modules: {
+                [f]: {
+                  kind: "lean",
+                  leanFiles: ["Spec.lean"],
+                  theorems: [thm],
+                },
+              },
+            },
+            replayedLeanFiles: new Set(["Spec.lean"]),
+          }).some((v) => v.kind === "core-lean-missing-proof")
+        ).toBe(true);
+      }
+
       // Plumbing cap overflow & omitted/non-finite numeric caps rejected
       expect(
         auditCoreLeanMap({
@@ -558,6 +594,18 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
             String(a[3]?.[1]).includes("not compiled")
         )
       ).toBe(true);
+      // Round-2 Blocker 3 JS bypasses: regex with quote, template interpolation comment, and invalid syntax MUST NOT credit Fake.lean
+      for (const badJs of [
+        'const re = /"/;\n// Fake.lean\nconst end = "ok";\n',
+        `const s = \`\${/* Fake.lean */ "ok"}\`;\n`,
+        'const broken = ("Fake.lean";\n',
+      ]) {
+        writeFileSync(
+          join(tmpRoot, ".lion", "proofs", "kernel-v2", "replay.mjs"),
+          badJs
+        );
+        expect(collectCoreLeanMapAtoms(tmpRoot).length).toBeGreaterThan(0);
+      }
       // Positive control: uncommented reference in a LOCAL_GATES harness (`replay.mjs`) passes
       writeFileSync(
         join(tmpRoot, ".lion", "proofs", "kernel-v2", "replay.mjs"),

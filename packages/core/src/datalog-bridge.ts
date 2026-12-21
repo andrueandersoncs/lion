@@ -2,23 +2,16 @@
  * Stratified, positive-seeded, acyclic-`hiCong` WFS+EGD alternation and congruence-bridge
  * materialization (Option A — verified in `.lion/proofs/kernel-v2/StratifiedEgdWfs.lean`).
  */
-import {
-  buildWfsSnapshot,
-  collectTaintedValOrigins,
-  collectUntaintedValKeys,
-} from "./datalog-cert.ts";
+import { buildWfsSnapshot } from "./datalog-cert.ts";
 import {
   atomKey,
   buildCycleOracle,
   buildNegOracle,
   collectLoSkolems,
-  compoundHeadArgs,
   copyMissing,
   type GroundAtom,
   type GroundRuleInstance,
   hasBadVal,
-  hasUnknownVal,
-  indexValsByRep,
   isSubsetModuloCong,
   type NegOracle,
   sameCong,
@@ -41,7 +34,7 @@ import {
 import { checkRowFitsCong } from "./datalog-schema.ts";
 import { err, type Outcome } from "./effect.ts";
 import { CongruenceEngine, type FTerm } from "./euf-chase.ts";
-import { containsHole, type Schema, type Val, valEq, valKey } from "./value.ts";
+import { type Schema, type Val, valKey } from "./value.ts";
 
 export { computeEgdStratification } from "./datalog-peers.ts";
 
@@ -67,104 +60,80 @@ export const materializeCongruenceBridges = (
   if (buildCycleOracle(s.cong, s.egdVals, valToTerm).hasCycles) {
     return { ...EMPTY_PASS, hasCycle: true };
   }
-  const posCheck =
-    egdNegTainted && s.posState?.cong.eqs.length
-      ? s.posState.cong.clone()
-      : undefined;
-  let untaintedValKeys: Set<string> | undefined;
-  const isUntaintedVal = (vk: string): boolean => {
-    if (s.negTainted.size === 0 && !egdNegTainted) {
-      return true;
-    }
-    untaintedValKeys ??= collectUntaintedValKeys(s, valToTerm, intensionalRels);
-    return untaintedValKeys.has(vk);
-  };
-  const [groundVals, fullVals, intensionalVals, extInputVals] = [
+  const [allArgs, intArgs, uAllArgs, uIntArgs] = [
     new Map<string, Val>(),
     new Map<string, Val>(),
     new Map<string, Val>(),
     new Map<string, Val>(),
   ];
-  const addVals = (
-    dst: Map<string, Val>,
-    vs: Iterable<Val>,
-    groundOnly = false
-  ) => {
+  const putArgs = (dst: Map<string, Val>, vs: readonly Val[]) => {
     for (const v of vs) {
-      if (
-        groundOnly &&
-        (containsHole(v) || (hasUnknownVal(v) && compoundHeadArgs(v)))
-      ) {
-        continue;
-      }
       const vk = valKey(v);
       if (!dst.has(vk)) {
         dst.set(vk, v);
-        s.cong.register(valToTerm(v), false);
       }
     }
   };
   const allowed: (readonly [string, GroundAtom])[] = [];
   for (const ak of s.derived) {
     const a = s.atoms.get(ak);
-    if (a) {
-      allowed.push([ak, a]);
-      addVals(extInputVals, a.args);
-      if (intensionalRels.has(a.rel)) {
-        addVals(intensionalVals, a.args);
-        addVals(fullVals, a.args);
+    if (!a) {
+      continue;
+    }
+    allowed.push([ak, a]);
+    const isInt = intensionalRels.has(a.rel);
+    putArgs(allArgs, a.args);
+    if (isInt) {
+      putArgs(intArgs, a.args);
+    }
+    if (egdNegTainted && !s.negTainted.has(ak)) {
+      putArgs(uAllArgs, a.args);
+      if (isInt) {
+        putArgs(uIntArgs, a.args);
       }
     }
   }
-  addVals(extInputVals, s.egdVals);
-  addVals(fullVals, s.egdVals);
-  addVals(groundVals, s.egdVals, true);
-  s.cong.flushCongruence();
   const cp = concreteCompoundPeers(
-    extInputVals.values(),
+    allArgs.values(),
     s.cong,
     s.egdVals,
     valToTerm,
-    intensionalVals.values()
+    intArgs.values()
   );
   if (cp.hasCycle || cp.overflow) {
     return { ...EMPTY_PASS, hasCycle: cp.hasCycle, overflow: cp.overflow };
   }
-  addVals(groundVals, [...cp.groundNormVals, ...cp.groundPeers], true);
-  addVals(fullVals, [...cp.groundNormVals, ...cp.intNormVals, ...cp.intPeers]);
-  s.cong.flushCongruence();
-  if (posCheck) {
-    for (const v of [...groundVals.values(), ...fullVals.values()]) {
-      posCheck.register(valToTerm(v), false);
-    }
-    posCheck.flushCongruence();
-  }
-  const repOf = (v: Val) => s.cong.find(s.cong.register(valToTerm(v)));
-  const groundClasses = indexValsByRep(
-    [...groundVals.values()],
-    s.cong,
-    valToTerm
-  );
-  const fullClasses =
-    intensionalVals.size > 0
-      ? indexValsByRep([...fullVals.values()], s.cong, valToTerm)
-      : groundClasses;
-  const initTainted = new Set(s.negTainted);
-  let tOrig: Map<string, string> | undefined;
+  const posCong =
+    egdNegTainted && uAllArgs.size > 0 && s.posState?.cong.eqs.length
+      ? s.posState.cong.clone()
+      : undefined;
+  const posCp =
+    posCong && s.posState
+      ? concreteCompoundPeers(
+          uAllArgs.values(),
+          posCong,
+          s.posState.vals,
+          valToTerm,
+          uIntArgs.values()
+        )
+      : undefined;
+  const posReady = posCp !== undefined && !(posCp.hasCycle || posCp.overflow);
   let [changed, promoted] = [false, false];
   let schemaErr: string | undefined;
   for (const [ak, a] of allowed) {
-    const [cols, classes] = [
-      schemas?.get(a.rel),
-      intensionalRels.has(a.rel) ? fullClasses : groundClasses,
-    ];
+    const isInt = intensionalRels.has(a.rel);
+    const cols = schemas?.get(a.rel);
+    const peerMap = isInt ? cp.intPeersByVal : cp.groundPeersByVal;
+    const posPeerMap = posReady
+      ? isInt
+        ? posCp.intPeersByVal
+        : posCp.groundPeersByVal
+      : undefined;
     for (let i = 0; i < a.args.length; i++) {
       const curVal = a.args[i] as Val;
-      const peers = classes.get(repOf(curVal));
-      for (const [altKey, altVal] of peers ?? []) {
-        if (valEq(curVal, altVal)) {
-          continue;
-        }
+      const curKey = valKey(curVal);
+      const peers = peerMap.get(curKey);
+      for (const altVal of peers ?? []) {
         const nextArgs = a.args.map((v, j) => (j === i ? altVal : v));
         const fitsIn = (c: CongruenceEngine, vs: readonly Val[]): boolean =>
           !cols ||
@@ -180,18 +149,17 @@ export const materializeCongruenceBridges = (
         if (!(isNew || s.negTainted.has(hk))) {
           continue;
         }
-        const [akUntainted, altUntainted] = [
-          !s.negTainted.has(ak),
-          isUntaintedVal(altKey),
-        ];
+        const akUntainted = !s.negTainted.has(ak);
+        const altKey = valKey(altVal);
         const posOnlyEq =
-          posCheck !== undefined &&
-          s.posState !== undefined &&
           akUntainted &&
-          posCheck.areEqual(valToTerm(curVal), valToTerm(altVal)) &&
-          fitsIn(posCheck, s.posState.vals);
-        const bridgeUntainted =
-          akUntainted && (!egdNegTainted || posOnlyEq) && altUntainted;
+          posPeerMap !== undefined &&
+          posCong !== undefined &&
+          s.posState !== undefined &&
+          (posPeerMap.get(curKey)?.some((pv) => valKey(pv) === altKey) ??
+            false) &&
+          fitsIn(posCong, s.posState.vals);
+        const bridgeUntainted = akUntainted && (!egdNegTainted || posOnlyEq);
         if (!(isNew || bridgeUntainted)) {
           continue;
         }
@@ -205,20 +173,8 @@ export const materializeCongruenceBridges = (
         }
         const usePosPrem =
           bridgeUntainted && posOnlyEq && s.posState !== undefined;
-        if (!altUntainted) {
-          tOrig ??= collectTaintedValOrigins(
-            initTainted,
-            s.atoms,
-            cp.peersBySrc
-          );
-        }
-        const taintedWit = altUntainted ? undefined : tOrig?.get(altKey);
         const posKeys = [
-          ...new Set([
-            ak,
-            ...(usePosPrem ? s.posState.posKeys : s.egdPos),
-            ...(taintedWit ? [taintedWit] : []),
-          ]),
+          ...new Set([ak, ...(usePosPrem ? s.posState.posKeys : s.egdPos)]),
         ];
         const [negKeys, ruleId] = [
           usePosPrem ? [] : [...s.egdNeg],

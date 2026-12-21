@@ -525,20 +525,6 @@ export const isSubsetModuloCong = (
     );
   });
 
-/** Indexes values by their current `cong` representative. */
-export const indexValsByRep = (
-  vals: Iterable<Val>,
-  cong: CongruenceEngine,
-  valToTerm: (v: Val) => FTerm
-): Map<string, Map<string, Val>> => {
-  const out = new Map<string, Map<string, Val>>();
-  for (const v of vals) {
-    const r = cong.find(cong.register(valToTerm(v)));
-    out.set(r, (out.get(r) ?? new Map<string, Val>()).set(valKey(v), v));
-  }
-  return out;
-};
-
 /** Collects Skolem `FTerm` witnesses already committed in `lo` (including nested compound args) so `hi` reuses congruent Skolems. */
 export const collectLoSkolems = (
   lo: ReadonlySet<string>,

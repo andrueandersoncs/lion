@@ -4,7 +4,6 @@
 import {
   addAll,
   assertEgdValEq,
-  buildCycleOracle,
   findCongruentAtomKey,
   type PendingEgd,
 } from "./datalog-egd.ts";
@@ -21,7 +20,6 @@ import {
   type WfsProofRecord,
   type WfsSnapshot,
 } from "./datalog-ir.ts";
-import { concreteCompoundPeers } from "./datalog-peers.ts";
 import { computeNegBridges, congAtomKey } from "./datalog-verify.ts";
 import type { Outcome } from "./effect.ts";
 import type { CongruenceEngine, FTerm } from "./euf-chase.ts";
@@ -430,85 +428,6 @@ export const applyPendingEgds = (
     }
   }
   return { changed, overflow: false, tainted };
-};
-
-/** Computes the set of `valKey`s reachable purely from untainted atoms, untainted EGDs, and their peers. */
-export const collectUntaintedValKeys = (
-  s: StepScratch,
-  valToTerm: (v: Val) => FTerm,
-  intensionalRels: ReadonlySet<string> = new Set()
-): Set<string> => {
-  const [uVals, uIntVals] = [new Map<string, Val>(), new Map<string, Val>()];
-  const addAllVals = (dst: Map<string, Val>, vs: Iterable<Val>) => {
-    for (const v of vs) {
-      const k = valKey(v);
-      dst.set(k, dst.get(k) ?? v);
-    }
-  };
-  for (const dk of s.derived) {
-    const a = s.negTainted.has(dk) ? undefined : s.atoms.get(dk);
-    if (a) {
-      addAllVals(uVals, a.args);
-      if (intensionalRels.has(a.rel)) {
-        addAllVals(uIntVals, a.args);
-      }
-    }
-  }
-  const ps = s.posState;
-  const uCong = ps?.cong.clone();
-  if (!(ps && uCong) || buildCycleOracle(uCong, ps.vals, valToTerm).hasCycles) {
-    return new Set(uVals.keys());
-  }
-  addAllVals(uVals, ps.vals);
-  if (uCong.eqs.length > 0) {
-    for (const v of uVals.values()) {
-      uCong.register(valToTerm(v), false);
-    }
-    uCong.flushCongruence();
-    const c = concreteCompoundPeers(
-      uVals.values(),
-      uCong,
-      ps.vals,
-      valToTerm,
-      uIntVals.values()
-    );
-    if (!(c.overflow || c.hasCycle)) {
-      addAllVals(uVals, [
-        ...c.groundNormVals,
-        ...c.groundPeers,
-        ...c.intNormVals,
-        ...c.intPeers,
-      ]);
-    }
-  }
-  return new Set(uVals.keys());
-};
-
-/** Maps tainted-origin `valKey`s (and their `peersBySrc` expansions) to their lex-min witnessing tainted atom key. */
-export const collectTaintedValOrigins = (
-  taintedKeys: ReadonlySet<string>,
-  atoms: ReadonlyMap<string, GroundAtom>,
-  peersBySrc: ReadonlyMap<string, ReadonlySet<string>>
-): Map<string, string> => {
-  const m = new Map<string, string>();
-  const setMin = (k: string, orig: string) =>
-    (m.get(k) === undefined || orig < (m.get(k) as string)) &&
-    Boolean(m.set(k, orig));
-  for (const dk of taintedKeys) {
-    for (const v of atoms.get(dk)?.args ?? []) {
-      setMin(valKey(v), dk);
-    }
-  }
-  for (let grow = true; grow; ) {
-    grow = false;
-    for (const [srcK, peerSet] of peersBySrc) {
-      const orig = m.get(srcK);
-      for (const pk of orig === undefined ? [] : peerSet) {
-        grow = setMin(pk, orig as string) || grow;
-      }
-    }
-  }
-  return m;
 };
 
 /** Records a derived ground atom, ground rule, proof, and untainted promotion. */

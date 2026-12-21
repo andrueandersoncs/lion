@@ -7519,7 +7519,9 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       expect(runB1a(true)).toEqual(b1aFwd);
 
       // Blocker 1b: pure-positive Skolem rule-order invariance (EGD before vs after exists rule)
-      const runB1b = (egdFirst: boolean) => {
+      // Mode 1 (extensional `r`) preserves `groundExpand_isGround` (3 rows, all 4 congruent pairs `BEL_T` + certified);
+      // Mode 2 (intensional `r` read by opaque `when`) materializes all 4 syntactic rows identically across rule orders.
+      const runB1b = (egdFirst: boolean, intensional: boolean) => {
         const db = new DatalogEngine();
         const s1 = vUnknown(n * 300 + 1);
         const s2 = vUnknown(n * 300 + 2);
@@ -7556,16 +7558,74 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         for (const r of egdFirst ? [rEgd, rEx] : [rEx, rEgd]) {
           db.addRule(r);
         }
-        return db.query({
-          args: [
-            { name: "?x", tag: "var" },
-            { name: "?z", tag: "var" },
-          ],
-          rel: "r",
-        }).length;
+        if (intensional) {
+          db.addRule({
+            body: [
+              {
+                goal: {
+                  args: [
+                    { name: "?x", tag: "var" as const },
+                    { name: "?z", tag: "var" as const },
+                  ],
+                  rel: "r",
+                },
+                tag: "pos" as const,
+              },
+              {
+                evalFn: () => ok(true),
+                freeVars: ["?x"],
+                tag: "filter" as const,
+              },
+            ],
+            head: {
+              args: [{ name: "?x", tag: "var" as const }],
+              rel: "seen_r",
+            },
+            id: "r_obs",
+          });
+        }
+        const snap = db.evaluateWFS();
+        const rows = db.query(
+          {
+            args: [
+              { name: "?x", tag: "var" },
+              { name: "?z", tag: "var" },
+            ],
+            rel: "r",
+          },
+          snap
+        );
+        const sks = [
+          ...new Map(
+            rows.map((r) => [valKey(r.get("?z") as Val), r.get("?z") as Val])
+          ).values(),
+        ];
+        expect(sks.length).toBe(2);
+        for (const x of [s1, s2]) {
+          for (const z of sks) {
+            expect(db.truthOf("r", [x, z], snap)).toEqual(BEL_T);
+            const cert = db.emitWfsCert("r", [x, z], snap);
+            expect(cert).toBeDefined();
+            expect(
+              cert &&
+                verifyWfsWorld(
+                  db.rules,
+                  db.schemas,
+                  snap.baseKeys,
+                  db.valToTerm,
+                  cert,
+                  snap,
+                  { args: [x, z], rel: "r" }
+                )
+            ).toBe(true);
+          }
+        }
+        return rows.length;
       };
-      expect(runB1b(true)).toBe(4);
-      expect(runB1b(false)).toBe(4);
+      expect(runB1b(true, false)).toBe(3);
+      expect(runB1b(false, false)).toBe(3);
+      expect(runB1b(true, true)).toBe(4);
+      expect(runB1b(false, true)).toBe(4);
 
       // Blocker 4: stratified 2-valued AND BEL_U dead cyclic EGD (v="1" + v=[v]) MUST terminate cleanly
       for (const belU of [false, true] as const) {
@@ -12836,6 +12896,169 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         expect(rSchemaConflict).toEqual({
           tag: "ok",
           value: { tag: "bel", value: BEL_U },
+        });
+      }
+
+      // 11 (Two-Mode Round-2 Blockers 1A, 1B, 1C & 2): Pure forward per-arg expansion never
+      // backwards-expands ground `[n]` to `[u1]` or `u2` (non-interference, tautology invariance,
+      // `prove wfs` certification, and Mode-1 `groundExpand_isGround` query safety).
+      {
+        const runFwd = (
+          variant: "clean" | "deadInt" | "taut" | "unrelSk" | "cert"
+        ) =>
+          createKernel().eval([
+            "begin",
+            ["fact", "start"],
+            ["rule", "mk1", ["exists", ["?u"], ["u", "?u"]], ["start"]],
+            ["rule", "mk2", ["exists", ["?u"], ["v", "?u"]], ["start"]],
+            [
+              "let",
+              [
+                [
+                  "u1",
+                  ["get", ["nth", ["query", ["u", "?u"]], 0], ["quote", "?u"]],
+                ],
+                [
+                  "u2",
+                  ["get", ["nth", ["query", ["v", "?u"]], 0], ["quote", "?u"]],
+                ],
+              ],
+              [
+                "begin",
+                ["fact", "p", ["list", n]],
+                ["rule", "e_pos", ["=", "u1", n], ["start"]],
+                ...(variant === "deadInt"
+                  ? ([
+                      ["fact", "unrelated_int", ["list", "u1"]],
+                      [
+                        "rule",
+                        "r_unrel_dead",
+                        ["never_fires"],
+                        ["unrelated_int", "?z"],
+                        ["when", ["=", "?z", 999]],
+                      ],
+                    ] as JsonExpr[])
+                  : variant === "taut"
+                    ? ([
+                        [
+                          "rule",
+                          "e_taut",
+                          ["=", ["list", "u1"], ["list", n]],
+                          ["start"],
+                        ],
+                      ] as JsonExpr[])
+                    : variant === "unrelSk"
+                      ? ([
+                          [
+                            "rule",
+                            "e_u2",
+                            ["=", "u2", ["list", "u1"]],
+                            ["start"],
+                          ],
+                        ] as JsonExpr[])
+                      : variant === "cert"
+                        ? ([
+                            ["fact", "dead_ext", ["list", "u1"]],
+                            [
+                              "rule",
+                              "r_dead",
+                              ["dead"],
+                              ["start"],
+                              ["not", ["never"]],
+                            ],
+                            [
+                              "rule",
+                              "r_t",
+                              ["t", ["list", "u1"]],
+                              ["start"],
+                              ["not", ["dead"]],
+                            ],
+                            [
+                              "rule",
+                              "r_t_int",
+                              ["never2"],
+                              ["t", "?z"],
+                              ["when", ["=", "?z", 999]],
+                            ],
+                          ] as JsonExpr[])
+                        : []),
+                [
+                  "rule",
+                  "robs",
+                  ["obs"],
+                  ["p", "?x"],
+                  [
+                    "when",
+                    ["=", ["typeof", ["nth", "?x", 0]], ["quote", "unknown"]],
+                  ],
+                ],
+                ["rule", "rsafe", ["safe"], ["start"], ["not", ["obs"]]],
+                [
+                  "list",
+                  ["truth", ["obs"]],
+                  ["truth", ["safe"]],
+                  ...(variant === "cert"
+                    ? ([
+                        [
+                          "get",
+                          [
+                            "prove",
+                            ["quote", { args: [], kind: "wfs", rel: "safe" }],
+                          ],
+                          ["quote", "status"],
+                        ],
+                      ] as JsonExpr[])
+                    : []),
+                ],
+              ],
+            ],
+          ]);
+        const expected = vArr([
+          { tag: "bel", value: BEL_F },
+          { tag: "bel", value: BEL_T },
+        ]);
+        for (const v of ["clean", "deadInt", "taut", "unrelSk"] as const) {
+          expect(runFwd(v)).toEqual({ tag: "ok", value: expected });
+        }
+        expect(runFwd("cert")).toEqual({
+          tag: "ok",
+          value: vArr([
+            { tag: "bel", value: BEL_F },
+            { tag: "bel", value: BEL_T },
+            vStr("proved"),
+          ]),
+        });
+        // Blocker 2: extensional ground `p([n])` + `u2 = [n]` never leaks `p(u2)` or crashes opaque query
+        const rB2 = createKernel().eval([
+          "begin",
+          ["fact", "go"],
+          ["rule", "mk", ["exists", ["?u"], ["v", "?u"]], ["go"]],
+          [
+            "let",
+            [
+              [
+                "u2",
+                ["get", ["nth", ["query", ["v", "?u"]], 0], ["quote", "?u"]],
+              ],
+            ],
+            [
+              "begin",
+              ["fact", "p", ["list", n]],
+              ["rule", "e_u2", ["=", "u2", ["list", n]], ["go"]],
+              [
+                "list",
+                ["len", ["query", ["p", "?x"]]],
+                [
+                  "len",
+                  ["query", ["p", "?x"], ["when", ["=", ["nth", "?x", 0], n]]],
+                ],
+              ],
+            ],
+          ],
+        ]);
+        expect(rB2).toEqual({
+          tag: "ok",
+          value: vArr([vRat(rat(1n)), vRat(rat(1n))]),
         });
       }
     },

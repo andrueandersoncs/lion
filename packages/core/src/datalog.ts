@@ -103,7 +103,9 @@ const lineageOf = (db: DatalogEngine): string => {
 };
 
 const isOpaqueGoal = (g: BodyGoal): boolean =>
-  g.tag === "filter" || (g.tag === "compute" && !g.congruenceSafe);
+  g.tag === "filter" ||
+  (g.tag === "compute" && !g.congruenceSafe) ||
+  (g.tag === "neg" && g.goal.args.some((a) => a.tag === "var"));
 
 const mkScratch = (
   atoms: ReadonlyMap<string, GroundAtom>,
