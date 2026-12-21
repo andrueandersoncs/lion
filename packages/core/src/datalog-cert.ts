@@ -439,7 +439,7 @@ export const collectUntaintedValKeys = (
   intensionalRels: ReadonlySet<string> = new Set()
 ): Set<string> => {
   const [uVals, uIntVals] = [new Map<string, Val>(), new Map<string, Val>()];
-  const addAllVals = (dst: Map<string, Val>, vs: Iterable<Val>): void => {
+  const addAllVals = (dst: Map<string, Val>, vs: Iterable<Val>) => {
     for (const v of vs) {
       const k = valKey(v);
       dst.set(k, dst.get(k) ?? v);
@@ -473,10 +473,12 @@ export const collectUntaintedValKeys = (
       uIntVals.values()
     );
     if (!(c.overflow || c.hasCycle)) {
-      addAllVals(uVals, c.groundNormVals);
-      addAllVals(uVals, c.groundPeers);
-      addAllVals(uVals, c.intNormVals);
-      addAllVals(uVals, c.intPeers);
+      addAllVals(uVals, [
+        ...c.groundNormVals,
+        ...c.groundPeers,
+        ...c.intNormVals,
+        ...c.intPeers,
+      ]);
     }
   }
   return new Set(uVals.keys());
@@ -501,10 +503,8 @@ export const collectTaintedValOrigins = (
     grow = false;
     for (const [srcK, peerSet] of peersBySrc) {
       const orig = m.get(srcK);
-      if (orig !== undefined) {
-        for (const pk of peerSet) {
-          grow = setMin(pk, orig) || grow;
-        }
+      for (const pk of orig === undefined ? [] : peerSet) {
+        grow = setMin(pk, orig as string) || grow;
       }
     }
   }
@@ -585,6 +585,7 @@ export const buildWfsSnapshot = <R extends string>(
     converged: o.converged ?? false,
     egdNeg: o.lastLo?.egdNeg ?? [],
     egdPos: o.lastLo?.egdPos ?? [],
+    egdVals: o.lastLo?.egdVals ?? [],
     hiCong: o.lastHi?.cong ?? emptyCong,
     hiEgdNeg: o.lastHi?.egdNeg ?? [],
     hiEgdPos: o.lastHi?.egdPos ?? [],

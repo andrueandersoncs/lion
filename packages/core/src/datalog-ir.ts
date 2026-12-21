@@ -88,6 +88,7 @@ export interface WfsSnapshot {
   readonly converged: boolean;
   readonly egdNeg?: readonly string[];
   readonly egdPos?: readonly string[];
+  readonly egdVals?: readonly Val[];
   readonly groundedByKey: ReadonlyMap<string, GroundRuleInstance>;
   readonly hiCong?: CongruenceEngine;
   readonly hiEgdNeg?: readonly string[];
@@ -560,10 +561,9 @@ export const matchRuleBody = (
     };
   }
   const all: MatchState[] = [];
-  for (let gIdx = 0; gIdx < body.length; gIdx++) {
-    const g = body[gIdx];
+  for (const [gIdx, g] of body.entries()) {
     const seedAtoms =
-      g?.tag === "pos" ? prevDeltaByRel.get(g.goal.rel) : undefined;
+      g.tag === "pos" ? prevDeltaByRel.get(g.goal.rel) : undefined;
     if (seedAtoms?.length) {
       const mr = run(cong, egdPremises, gIdx, seedAtoms);
       if (mr.steering !== undefined) {

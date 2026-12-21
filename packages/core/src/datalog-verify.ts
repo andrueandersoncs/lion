@@ -44,24 +44,27 @@ export const computeNegBridges = (
   seedNegKeys: Iterable<string>,
   extraNegAtoms?: ReadonlyMap<string, GroundAtom>
 ) => {
-  const bridgedNegs = new Set<string>();
-  const rulesByKey = new Map<string, GroundRuleInstance>();
-  const prevRounds = snap.rounds.slice(0, -1);
+  const [bridgedNegs, rulesByKey, prevRounds, finalHiExtra] = [
+    new Set<string>(),
+    new Map<string, GroundRuleInstance>(),
+    snap.rounds.slice(0, -1),
+    new Set<string>(),
+  ];
   const roundHiExtra = prevRounds.map(() => new Set<string>());
   const roundLoWitnesses: {
     readonly atom: string;
     readonly gKey: string;
     readonly posBody: readonly string[];
   }[][] = prevRounds.map(() => []);
-  const finalHiExtra = new Set<string>();
+  const out = {
+    bridgedNegs,
+    finalHiExtra,
+    roundHiExtra,
+    roundLoWitnesses,
+    rulesByKey,
+  };
   if (valToTerm === undefined) {
-    return {
-      bridgedNegs,
-      finalHiExtra,
-      roundHiExtra,
-      roundLoWitnesses,
-      rulesByKey,
-    };
+    return out;
   }
   const getAtom = (k: string): GroundAtom | undefined =>
     snap.negAtoms?.get(k) ?? extraNegAtoms?.get(k);
@@ -73,16 +76,16 @@ export const computeNegBridges = (
       queue.push(nk);
     }
   };
-  for (const nk of seedNegKeys) {
+  for (const nk of [
+    ...seedNegKeys,
+    ...(snap.egdNeg ?? []),
+    ...(snap.hiEgdNeg ?? []),
+    ...snap.rounds.flatMap((rd) => [
+      ...(rd.egdNeg ?? []),
+      ...(rd.hiEgdNeg ?? []),
+    ]),
+  ]) {
     enqueue(nk);
-  }
-  for (const nk of [...(snap.egdNeg ?? []), ...(snap.hiEgdNeg ?? [])]) {
-    enqueue(nk);
-  }
-  for (const rd of snap.rounds) {
-    for (const nk of [...(rd.egdNeg ?? []), ...(rd.hiEgdNeg ?? [])]) {
-      enqueue(nk);
-    }
   }
   const pending: {
     readonly eNeg: readonly string[];
@@ -173,8 +176,7 @@ export const computeNegBridges = (
     }
   }
   for (const br of pending) {
-    const ck = congAtomKey(br.nk);
-    const negBody = br.eNeg.map(rwNeg);
+    const [ck, negBody] = [congAtomKey(br.nk), br.eNeg.map(rwNeg)];
     const gKey = JSON.stringify(["$egd_cong", ck, br.posBody, negBody]);
     if (!rulesByKey.has(gKey)) {
       rulesByKey.set(gKey, {
@@ -196,13 +198,7 @@ export const computeNegBridges = (
       finalHiExtra.add(ck);
     }
   }
-  return {
-    bridgedNegs,
-    finalHiExtra,
-    roundHiExtra,
-    roundLoWitnesses,
-    rulesByKey,
-  };
+  return out;
 };
 
 /** Exact O(V+E) first-order EGD consistency check on the congruence quotient graph. */
@@ -534,9 +530,11 @@ export const verifyWfsWorld = (
   ) {
     return false;
   }
-  const worldRuleSigs = new Set<string>();
-  const egdCache: LocalEgdCache = new Map();
-  const extraNegAtoms = new Map<string, GroundAtom>();
+  const [worldRuleSigs, egdCache, extraNegAtoms] = [
+    new Set<string>(),
+    new Map() as LocalEgdCache,
+    new Map<string, GroundAtom>(),
+  ];
   const materializedEgdSigs = new Set(
     [...snap.groundedByKey.values()]
       .filter((e) => e.ruleId === "$egd_cong")

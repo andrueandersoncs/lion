@@ -84,13 +84,13 @@ export const makeDeferredFilter = (
   fn: (env: ReadonlyMap<string, Val>) => Outcome<boolean, string>,
   sourceExpr?: unknown
 ): BodyGoal => ({
-  tag: "filter",
+  evalFn: (env) => {
+    const m = freeVars.find((v) => !env.has(v));
+    return m === undefined ? fn(env) : wait(`unbound:${m}`);
+  },
   freeVars,
   ...(sourceExpr === undefined ? {} : { sourceExpr }),
-  evalFn: (env) => {
-    const missing = freeVars.find((v) => !env.has(v));
-    return missing === undefined ? fn(env) : wait(`unbound:${missing}`);
-  },
+  tag: "filter",
 });
 
 let nextEngineLineage = 1;
@@ -101,6 +101,36 @@ const lineageOf = (db: DatalogEngine): string => {
   ENGINE_LINEAGES.set(db, id);
   return id;
 };
+
+const isOpaqueGoal = (g: BodyGoal): boolean =>
+  g.tag === "filter" || (g.tag === "compute" && !g.congruenceSafe);
+
+const mkScratch = (
+  atoms: ReadonlyMap<string, GroundAtom>,
+  derived: Iterable<string>,
+  hasNoNeg = true,
+  cong = new CongruenceEngine(),
+  egdVals: Val[] = []
+): StepScratch => ({
+  atoms: new Map(atoms),
+  cong,
+  derived: new Set(derived),
+  egdNeg: new Set(),
+  egdPos: new Set(),
+  egdValKeys: new Set(),
+  egdVals,
+  grounded: new Map(),
+  negTainted: new Set(),
+  posState: hasNoNeg
+    ? undefined
+    : {
+        cong: new CongruenceEngine(),
+        keys: new Set(),
+        posKeys: new Set(),
+        vals: [],
+      },
+  proofs: new Map(),
+});
 
 export class DatalogEngine {
   readonly schemas = new Map<string, readonly Schema[]>();
@@ -126,22 +156,23 @@ export class DatalogEngine {
     weight = 1n
   ): Outcome<true, string> {
     const cols = this.schemas.get(rel);
-    if (cols !== undefined && !fitsRow(args, cols)) {
+    if (cols && !fitsRow(args, cols)) {
       return err(`Row does not fit schema for relation "${rel}"`);
     }
-    const k = atomKey(rel, args);
-    const map = this.baseFacts as Map<string, bigint>;
-    const prevW = map.get(k) ?? 0n;
-    const nextW = prevW + weight;
+    const [k, map] = [
+      atomKey(rel, args),
+      this.baseFacts as Map<string, bigint>,
+    ];
+    const [prevW, nextW] = [map.get(k) ?? 0n, (map.get(k) ?? 0n) + weight];
     const limErr = checkFactLimitError(map, prevW, nextW, this.maxBaseFacts);
-    if (limErr !== undefined) {
+    if (limErr) {
       return err(limErr);
     }
     if (nextW === 0n) {
       map.delete(k);
       this.atomTable.delete(k);
     } else {
-      this.atomTable.set(k, { rel, args });
+      this.atomTable.set(k, { args, rel });
       map.set(k, nextW);
     }
     this.version += 1;
@@ -173,40 +204,38 @@ export class DatalogEngine {
     return uid;
   }
 
-  /** CALM monotonicity classification: monotone iff zero negative goals and zero EGD conflict rules. */
   isCalmMonotone = (): boolean =>
     this.rules.every(
       (r) => r.egdEq === undefined && r.body.every((g) => g.tag !== "neg")
     );
 
   clone(): DatalogEngine {
-    const copy = new DatalogEngine();
-    copyMissing(this.schemas, copy.schemas);
-    copyMissing(this.atomTable, copy.atomTable);
-    copyMissing(this.skolemIds, copy.skolemIds);
-    copyMissing(this.skolemTerms, copy.skolemTerms);
-    copyMissing(this.skolemVals, copy.skolemVals);
-    copy.baseFacts = new Map(this.baseFacts);
-    for (let i = 0; i < this.rules.length; i++) {
-      const r = this.rules[i] as DatalogRule;
-      copy.rules.push(r);
-      copy.ruleUids.push([r, this.ruleUidAt(i, r)]);
+    const c = new DatalogEngine();
+    copyMissing(this.schemas, c.schemas);
+    copyMissing(this.atomTable, c.atomTable);
+    copyMissing(this.skolemIds, c.skolemIds);
+    copyMissing(this.skolemTerms, c.skolemTerms);
+    copyMissing(this.skolemVals, c.skolemVals);
+    c.baseFacts = new Map(this.baseFacts);
+    for (const [i, r] of this.rules.entries()) {
+      c.rules.push(r);
+      c.ruleUids.push([r, this.ruleUidAt(i, r)]);
     }
-    ENGINE_LINEAGES.set(copy, lineageOf(this));
-    copy.nextSkolemId = this.nextSkolemId;
-    copy.maxBaseFacts = this.maxBaseFacts;
-    copy.version = this.version;
-    return copy;
+    ENGINE_LINEAGES.set(c, lineageOf(this));
+    c.nextSkolemId = this.nextSkolemId;
+    c.maxBaseFacts = this.maxBaseFacts;
+    c.version = this.version;
+    return c;
   }
 
   private internSkolem(term: FTerm): Val {
     const k = ftermKey(term);
     const brand = JSON.stringify([lineageOf(this), k]);
-    let id = this.skolemIds.get(k);
-    if (id !== undefined) {
-      return this.skolemVals.get(id) ?? vSkolem(id, brand);
+    const prev = this.skolemIds.get(k);
+    if (prev !== undefined) {
+      return this.skolemVals.get(prev) ?? vSkolem(prev, brand);
     }
-    id = this.nextSkolemId++;
+    const id = this.nextSkolemId++;
     const val = vSkolem(id, brand);
     this.skolemIds.set(k, id);
     this.skolemTerms.set(id, term);
@@ -216,16 +245,13 @@ export class DatalogEngine {
 
   valToTerm = (v: Val): FTerm => {
     const ha = compoundHeadArgs(v);
-    if (ha !== undefined) {
+    if (ha) {
       return ftApp(ha[0], ha[1].map(this.valToTerm));
     }
     const brand = getSkolemBrand(v);
     const term =
-      brand !== undefined && v.tag === "unknown"
-        ? this.skolemTerms.get(v.id)
-        : undefined;
-    return term !== undefined &&
-      JSON.stringify([lineageOf(this), ftermKey(term)]) === brand
+      brand && v.tag === "unknown" ? this.skolemTerms.get(v.id) : undefined;
+    return term && JSON.stringify([lineageOf(this), ftermKey(term)]) === brand
       ? term
       : ftConst(v);
   };
@@ -245,9 +271,10 @@ export class DatalogEngine {
       .map((r, i) => [i, r] as const)
       .filter(([, r]) => !ruleFilter || ruleFilter(r));
     const reach = new Set(
-      [...baseKeys]
-        .map((k) => atomsByKey.get(k)?.rel)
-        .filter((r): r is string => r !== undefined)
+      [...baseKeys].flatMap((k) => {
+        const rel = atomsByKey.get(k)?.rel;
+        return rel === undefined ? [] : [rel];
+      })
     );
     const isAct = (r: DatalogRule) =>
       r.body.every((g) => g.tag !== "pos" || reach.has(g.goal.rel));
@@ -265,35 +292,14 @@ export class DatalogEngine {
     const hasNoNegation = !liveRules.some((r) =>
       r.body.some((g) => g.tag === "neg")
     );
-    const isOpaque = (g: BodyGoal) =>
-      g.tag === "filter" || (g.tag === "compute" && !g.congruenceSafe);
     const intensionalRels = new Set(
       liveRules.flatMap((r) =>
-        r.body.some(isOpaque)
+        r.body.some(isOpaqueGoal)
           ? r.body.flatMap((g) => (g.tag === "pos" ? [g.goal.rel] : []))
           : []
       )
     );
-    const s: StepScratch = {
-      atoms: new Map(atomsByKey),
-      cong: new CongruenceEngine(),
-      derived: new Set(baseKeys),
-      egdNeg: new Set(),
-      egdPos: new Set(),
-      egdValKeys: new Set(),
-      egdVals: [],
-      grounded: new Map(),
-      negTainted: new Set(),
-      posState: hasNoNegation
-        ? undefined
-        : {
-            cong: new CongruenceEngine(),
-            keys: new Set(),
-            posKeys: new Set(),
-            vals: [],
-          },
-      proofs: new Map(),
-    };
+    const s = mkScratch(atomsByKey, baseKeys, hasNoNegation);
     const [posIndex, indexedKeys] = [createPosIndex(), new Set<string>()];
     syncIndexDelta(s.derived, s.atoms, posIndex, indexedKeys, new Map());
     let prevDeltaByRel = new Map<string, GroundAtom[]>();
@@ -304,41 +310,34 @@ export class DatalogEngine {
       false,
     ];
     const toTerm = this.valToTerm;
-    const commitAndReturn = (
+    const ret = (
       converged: boolean,
-      steering?: Outcome<never, string>,
-      deferredSchemaErr?: Outcome<never, string>,
-      egdConflict: "ok" | "conflict" | "budget" = "ok",
-      hasCycle = false
+      o: Partial<PositiveStepResult> = {}
     ): PositiveStepResult => {
       copyMissing(s.atoms, atomsByKey);
       copyMissing(s.grounded, groundedByKey);
       return {
         cong: s.cong,
         converged,
-        deferredSchemaErr,
         derived: s.derived,
-        egdConflict,
+        egdConflict: "ok",
         egdNeg: [...s.egdNeg],
         egdPos: [...s.egdPos],
         egdVals: s.egdVals,
-        ...(hasCycle ? { hasCycle: true } : {}),
         proofs: s.proofs,
-        steering,
+        ...o,
       };
     };
-    const hasExists = activeEntries.some(
-      ([, r]) => (r.existsVars?.length ?? 0) > 0
-    );
+    const hasExists = activeEntries.some(([, r]) => r.existsVars?.length);
     if (hasActiveEgd && hasExists && loSkolems?.length) {
       s.cong.registerAll(loSkolems);
     }
-    const failBudget = (msg: string) =>
-      commitAndReturn(false, err(msg), undefined, "budget");
+    const failBudget = (m: string) =>
+      ret(false, { egdConflict: "budget", steering: err(m) });
     for (let round = 0; round < maxRounds; round++) {
       let [changed, roundPromoted] = [false, false];
       let deferredSchemaErr: Outcome<never, string> | undefined;
-      const [nextDeltaByRel, pendingEgds] = [
+      const [nextDelta, pendingEgds] = [
         new Map<string, GroundAtom[]>(),
         [] as PendingEgd[],
       ];
@@ -346,12 +345,12 @@ export class DatalogEngine {
         round > 0 && !hadDeferred && !hadPromotion && prevCongEqCount === 0
           ? prevDeltaByRel
           : undefined;
-      const [matchCong, skolemCong, posSkolemCong] = [
+      const [matchCong, skCong, posSkCong] = [
         s.cong.eqs.length > 0 ? s.cong.clone() : s.cong,
         hasExists ? s.cong.clone() : s.cong,
         hasExists ? s.posState?.cong.clone() : undefined,
       ];
-      const posMatchOpt =
+      const posOpt =
         egdNegTainted && s.posState?.cong.eqs.length
           ? {
               cong: s.posState.cong.clone(),
@@ -360,115 +359,104 @@ export class DatalogEngine {
             }
           : undefined;
       const [deferFull, deferPos]: [FTerm[], FTerm[]] = [[], []];
-
+      const egdPrem = { negKeys: [...s.egdNeg], posKeys: [...s.egdPos] };
       for (const [ruleIdx, rule] of activeEntries) {
-        const matchRes = matchRuleBody(
+        const mr = matchRuleBody(
           rule.body,
           posIndex,
           negBlocked,
           matchCong,
           toTerm,
-          { posKeys: [...s.egdPos], negKeys: [...s.egdNeg] },
+          egdPrem,
           s.cong.eqs.length === 0 ? deltaMap : undefined,
           negOracle,
-          posMatchOpt
+          posOpt
         );
-        if (matchRes.steering !== undefined) {
-          return commitAndReturn(false, matchRes.steering);
+        if (mr.steering !== undefined) {
+          return ret(false, { steering: mr.steering });
         }
-        for (const m of matchRes.states) {
-          const mTainted =
+        for (const m of mr.states) {
+          const mT =
             m.negKeys.length > 0 ||
             m.posKeys.some((pk) => s.negTainted.has(pk));
           if (rule.egdEq) {
             const [lv, rv] = rule.egdEq.map((a) => resolveArg(a, m.env));
             if (lv && rv) {
-              pushPendingEgd(
-                pendingEgds,
-                lv,
-                rv,
-                m.posKeys,
-                m.negKeys,
-                mTainted
-              );
+              pushPendingEgd(pendingEgds, lv, rv, m.posKeys, m.negKeys, mT);
             }
           }
           if (!rule.head) {
             continue;
           }
-          const envWithExists = new Map(m.env);
-          let usedCongSkolem = false;
+          const envEx = new Map(m.env);
+          let usedCongSk = false;
           if (rule.existsVars?.length) {
-            const usePosSk =
-              !(hasNoNegation || mTainted) && posSkolemCong !== undefined;
-            const skRes = instantiateExistsVars(
+            const usePos = !(hasNoNegation || mT) && posSkCong !== undefined;
+            const sk = instantiateExistsVars(
               rule.existsVars,
-              envWithExists,
-              skolemCong,
+              envEx,
+              skCong,
               rule.id,
               this.ruleUidAt(ruleIdx, rule),
-              hasNoNegation || mTainted ? true : (posSkolemCong ?? false),
+              hasNoNegation || mT ? true : (posSkCong ?? false),
               toTerm,
               (t) => this.internSkolem(t),
-              usePosSk ? deferPos : deferFull
+              usePos ? deferPos : deferFull
             );
-            if (!skRes.ok) {
-              return commitAndReturn(false);
+            if (!sk.ok) {
+              return ret(false);
             }
-            usedCongSkolem = skRes.usedCong;
+            usedCongSk = sk.usedCong;
           }
-          const headArgs = rule.head.args.map((a) =>
-            resolveArg(a, envWithExists)
-          );
+          const headArgs = rule.head.args.map((a) => resolveArg(a, envEx));
           if (!headArgs.every((v): v is Val => v !== undefined)) {
             continue;
           }
-          const fitRes = checkHeadSchemaFit(
+          const fit = checkHeadSchemaFit(
             rule.id,
             rule.head.rel,
             headArgs,
             this.schemas.get(rule.head.rel),
             s,
             hasActiveEgd,
-            mTainted,
+            mT,
             toTerm
           );
-          if (fitRes.tag === "reject") {
-            if (fitRes.fast) {
-              return commitAndReturn(false, fitRes.err);
+          if (fit.tag === "reject") {
+            if (fit.fast) {
+              return ret(false, { steering: fit.err });
             }
-            deferredSchemaErr ??= fitRes.err;
+            deferredSchemaErr ??= fit.err;
             hadDeferred = true;
             continue;
           }
           const egdUse =
-            fitRes.egd === "full" ||
-            (usedCongSkolem && (s.posState === undefined || mTainted))
+            fit.egd === "full" ||
+            (usedCongSk && (s.posState === undefined || mT))
               ? "full"
-              : usedCongSkolem || fitRes.egd === "pos"
+              : usedCongSk || fit.egd === "pos"
                 ? "pos"
                 : "none";
-          const recRes = recordDerivedAtom(
+          const rec = recordDerivedAtom(
             rule.id,
             rule.head.rel,
             headArgs,
             m.posKeys,
             m.negKeys,
-            mTainted,
+            mT,
             egdUse,
             egdNegTainted,
             s
           );
-          if (recRes !== "none") {
+          if (rec !== "none") {
             changed = true;
-            roundPromoted ||= recRes === "promoted";
+            roundPromoted ||= rec === "promoted";
           }
         }
       }
-
       if (deferFull.length + deferPos.length > 0) {
         s.cong.registerAll([...deferFull, ...deferPos]);
-        if (s.posState !== undefined && deferPos.length > 0) {
+        if (s.posState && deferPos.length > 0) {
           s.posState.cong.registerAll(deferPos);
         }
       }
@@ -478,36 +466,36 @@ export class DatalogEngine {
       }
       changed ||= eqApply.changed;
       egdNegTainted ||= eqApply.tainted;
-      const [earlyC, earlyV] = s.posState
+      const [eC, eV] = s.posState
         ? [s.posState.cong, s.posState.vals]
         : [s.cong, s.egdVals];
       if (
-        earlyC.eqs.length > 0 &&
-        checkEgdStructuralConflict(earlyC, earlyV, toTerm) === "conflict"
+        eC.eqs.length > 0 &&
+        checkEgdStructuralConflict(eC, eV, toTerm) === "conflict"
       ) {
-        return commitAndReturn(true, undefined, undefined, "conflict");
+        return ret(true, { egdConflict: "conflict" });
       }
-      const bridge = materializeCongruenceBridges(
+      const br = materializeCongruenceBridges(
         s,
         toTerm,
         this.schemas,
         egdNegTainted,
         intensionalRels
       );
-      if (bridge.hasCycle || bridge.overflow) {
-        return bridge.hasCycle
-          ? commitAndReturn(false, undefined, undefined, "conflict", true)
+      if (br.hasCycle || br.overflow) {
+        return br.hasCycle
+          ? ret(false, { egdConflict: "conflict", hasCycle: true })
           : failBudget("Congruence bridge expansion exceeded limit");
       }
-      changed ||= bridge.changed;
-      roundPromoted ||= bridge.promoted;
-      if (bridge.schemaErr !== undefined) {
-        deferredSchemaErr ??= err(bridge.schemaErr);
+      changed ||= br.changed;
+      roundPromoted ||= br.promoted;
+      if (br.schemaErr !== undefined) {
+        deferredSchemaErr ??= err(br.schemaErr);
         hadDeferred = true;
       }
-      syncIndexDelta(s.derived, s.atoms, posIndex, indexedKeys, nextDeltaByRel);
+      syncIndexDelta(s.derived, s.atoms, posIndex, indexedKeys, nextDelta);
       [prevDeltaByRel, prevCongEqCount, hadPromotion] = [
-        nextDeltaByRel,
+        nextDelta,
         s.cong.eqs.length,
         roundPromoted,
       ];
@@ -519,35 +507,29 @@ export class DatalogEngine {
           deferredSchemaErr,
           hasNoNegation
         );
-        return commitAndReturn(
-          f.converged,
-          f.steering,
-          f.deferred,
-          f.egdConflict
-        );
+        return ret(f.converged, {
+          deferredSchemaErr: f.deferred,
+          egdConflict: f.egdConflict,
+          steering: f.steering,
+        });
       }
     }
-    return commitAndReturn(false);
+    return ret(false);
   }
 
   /** Computes the exact 3-valued Well-Founded Semantics `(lo, hi)` via Option A stratified alternation. */
   evaluateWFS(maxAlternations = 128): WfsSnapshot {
-    const [baseKeys, activeAtoms] = [
-      new Set<string>(),
-      new Map<string, GroundAtom>(),
-    ];
+    const active = new Map<string, GroundAtom>();
     for (const [k, w] of this.baseFacts) {
-      if (w > 0n) {
-        baseKeys.add(k);
-        const a = this.atomTable.get(k);
-        if (a) {
-          activeAtoms.set(k, a);
-        }
+      const a = w > 0n ? this.atomTable.get(k) : undefined;
+      if (a) {
+        active.set(k, a);
       }
     }
+    const baseKeys = new Set(active.keys());
     return runWfsAlternation(
       baseKeys,
-      activeAtoms,
+      active,
       this.rules,
       this.schemas,
       this.rules.map((r, i) => this.ruleUidAt(i, r)),
@@ -555,6 +537,50 @@ export class DatalogEngine {
       this.valToTerm,
       (...args) => this.positiveFixpoint(baseKeys, ...args)
     );
+  }
+
+  /** Expands queried extensional `pos` atoms via `materializeCongruenceBridges` when opaque `when`/`bind` query goals are present. */
+  expandQueryPosAtoms(
+    goals: readonly BodyGoal[],
+    snap: WfsSnapshot
+  ): Outcome<readonly GroundAtom[], string> {
+    const pick = (ks: Iterable<string>, m: ReadonlyMap<string, GroundAtom>) =>
+      [...ks].flatMap((k) => (m.has(k) ? [m.get(k) as GroundAtom] : []));
+    const base = pick(snap.loKeys, snap.atomsByKey);
+    const qRels = new Set(
+      goals.flatMap((g) => (g.tag === "pos" ? [g.goal.rel] : []))
+    );
+    const qKeys =
+      snap.cong.eqs.length > 0 && qRels.size > 0 && goals.some(isOpaqueGoal)
+        ? [...snap.loKeys].filter((k) =>
+            qRels.has(snap.atomsByKey.get(k)?.rel ?? "")
+          )
+        : [];
+    if (qKeys.length === 0) {
+      return ok(base);
+    }
+    const s = mkScratch(snap.atomsByKey, qKeys, true, snap.cong.clone(), [
+      ...(snap.egdVals ?? []),
+    ]);
+    for (let r = 0; r < 16; r++) {
+      const br = materializeCongruenceBridges(
+        s,
+        this.valToTerm,
+        undefined,
+        false,
+        qRels
+      );
+      if (br.hasCycle || br.overflow || s.derived.size - qKeys.length > 4096) {
+        return err("Query congruence expansion exceeded limit");
+      }
+      if (!br.changed) {
+        return ok([
+          ...base.filter((a) => !qRels.has(a.rel)),
+          ...pick(s.derived, s.atoms),
+        ]);
+      }
+    }
+    return err("Query congruence expansion exceeded limit");
   }
 
   truthOf = (rel: string, args: readonly Val[], snap = this.evaluateWFS()) =>

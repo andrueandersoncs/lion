@@ -4,27 +4,45 @@
  * Lean 4.21.0 theorems in `.lion/proofs/kernel-v2/` (`policy/core-lean-map.json`).
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
 import { join, posix } from "node:path";
 import { LOCAL_GATES } from "../local-gates.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
 
-/** Recursively collects non-test `.ts`/`.tsx` relative POSIX paths in `packages/core/src/` (excluding `tests/`). */
+/** Recursively collects non-test `.ts`/`.tsx` relative POSIX paths in `packages/core/src/` (excluding only top-level `tests/`), following symlinks with cycle guard. */
 export const walkCoreTsFiles = (repoRoot: string): readonly string[] => {
   const root = join(repoRoot, "packages", "core", "src");
   if (!existsSync(root)) {
     return [];
   }
   const out: string[] = [];
+  const visitedDirs = new Set<string>([realpathSync(root)]);
   const visit = (absDir: string, relPrefix: string): void => {
     for (const entry of readdirSync(absDir, { withFileTypes: true })) {
+      const absPath = join(absDir, entry.name);
       const rel = relPrefix ? posix.join(relPrefix, entry.name) : entry.name;
-      if (entry.isDirectory()) {
-        if (entry.name !== "tests") {
-          visit(join(absDir, entry.name), rel);
+      let st: ReturnType<typeof statSync> | undefined;
+      try {
+        st = statSync(absPath);
+      } catch {
+        st = undefined;
+      }
+      if (st?.isDirectory()) {
+        if (rel !== "tests") {
+          const real = realpathSync(absPath);
+          if (!visitedDirs.has(real)) {
+            visitedDirs.add(real);
+            visit(absPath, rel);
+          }
         }
       } else if (
-        entry.isFile() &&
+        (st?.isFile() || (st === undefined && entry.isSymbolicLink())) &&
         /\.tsx?$/u.test(entry.name) &&
         !entry.name.endsWith(".d.ts") &&
         !/\.test\.tsx?$/u.test(entry.name)
@@ -70,11 +88,10 @@ const escapeRe = (s: string): string =>
 const isLeanIdentPrev = (ch: string | undefined): boolean =>
   ch !== undefined && /[A-Za-z0-9_?']/u.test(ch);
 
-/** Strips Lean 4 nested `/- ... -/` block comments and `-- ...` line comments, respecting strings, raw strings (`r#"..."#`), char literals (excluding identifier primes like `x'`), guillemet identifiers (`«...»`), and interpolated strings (`s!"..."`). */
+/** Strips Lean 4 nested `/- ... -/` block comments and `-- ...` line comments uniformly at top-level and inside interpolated `s!"{...}"` expressions, respecting strings, raw strings (`r#"..."#`), char literals (excluding identifier primes like `x'`), and guillemet identifiers (`«...»`). */
 export const stripLeanComments = (src: string): string => {
   let out = "";
   let i = 0;
-  let depth = 0;
   const consumeQuotedString = (): void => {
     out += '"';
     i += 1;
@@ -93,127 +110,208 @@ export const stripLeanComments = (src: string): string => {
       }
     }
   };
-  while (i < src.length) {
-    const cur = src[i];
-    const next = src[i + 1];
-    if (depth === 0 && cur === "r" && !isLeanIdentPrev(src[i - 1])) {
-      let h = i + 1;
-      while (h < src.length && src[h] === "#") {
-        h += 1;
+  const consumeRawString = (): boolean => {
+    if (src[i] !== "r" || isLeanIdentPrev(src[i - 1])) {
+      return false;
+    }
+    let h = i + 1;
+    while (h < src.length && src[h] === "#") {
+      h += 1;
+    }
+    if (h <= i + 1 || src[h] !== '"') {
+      return false;
+    }
+    const endToken = `"${"#".repeat(h - (i + 1))}`;
+    const endIdx = src.indexOf(endToken, h + 1);
+    const stop = endIdx === -1 ? src.length : endIdx + endToken.length;
+    out += '""';
+    for (let k = i; k < stop; k += 1) {
+      if (src[k] === "\n") {
+        out += "\n";
       }
-      if (h > i + 1 && src[h] === '"') {
-        const hashes = "#".repeat(h - (i + 1));
-        const endToken = `"${hashes}`;
-        const endIdx = src.indexOf(endToken, h + 1);
-        const stop = endIdx === -1 ? src.length : endIdx + endToken.length;
-        out += '""';
-        for (let k = i; k < stop; k += 1) {
-          if (src[k] === "\n") {
-            out += "\n";
-          }
+    }
+    i = stop;
+    return true;
+  };
+  const consumeCharLiteral = (): boolean => {
+    if (src[i] !== "'" || isLeanIdentPrev(src[i - 1])) {
+      return false;
+    }
+    const next = src[i + 1];
+    if (next === "\\") {
+      let j = i + 2;
+      if (j < src.length && (src[j] === "x" || src[j] === "u")) {
+        j += 1;
+        while (j < src.length && /[0-9a-fA-F]/u.test(src[j] as string)) {
+          j += 1;
         }
+      } else if (j < src.length) {
+        j += 1;
+      }
+      if (j < src.length && src[j] === "'") {
+        out += src.slice(i, j + 1);
+        i = j + 1;
+        return true;
+      }
+      return false;
+    }
+    if (
+      next !== "'" &&
+      next !== "\n" &&
+      i + 2 < src.length &&
+      src[i + 2] === "'"
+    ) {
+      out += src.slice(i, i + 3);
+      i += 3;
+      return true;
+    }
+    return false;
+  };
+  const consumeBlockComment = (): void => {
+    let depth = 1;
+    i += 2;
+    while (i < src.length && depth > 0) {
+      const cur = src[i];
+      const next = src[i + 1];
+      if (cur === "/" && next === "-") {
+        depth += 1;
+        i += 2;
+      } else if (cur === "-" && next === "/") {
+        depth -= 1;
+        i += 2;
+      } else {
+        if (cur === "\n") {
+          out += "\n";
+        }
+        i += 1;
+      }
+    }
+  };
+  const consumeInterpolatedString = (): void => {
+    out += '"';
+    i += 1;
+    while (i < src.length) {
+      const ch = src[i];
+      if (ch === "\\" && i + 1 < src.length) {
+        if (src[i + 1] === "\n") {
+          out += "\n";
+        }
+        i += 2;
+        continue;
+      }
+      if (ch === "{") {
+        out += " {";
+        i += 1;
+        scanCode(true);
+        continue;
+      }
+      i += 1;
+      if (ch === "\n") {
+        out += "\n";
+      } else if (ch === '"') {
+        out += '"';
+        break;
+      }
+    }
+  };
+  const scanCode = (stopOnBrace: boolean): void => {
+    let braceDepth = 0;
+    while (i < src.length) {
+      const cur = src[i];
+      const next = src[i + 1];
+      if (consumeRawString()) {
+        continue;
+      }
+      if (cur === "«") {
+        const endIdx = src.indexOf("»", i + 1);
+        const stop = endIdx === -1 ? src.length : endIdx + 1;
+        out += src.slice(i, stop);
         i = stop;
         continue;
       }
-    }
-    if (depth === 0 && cur === "«") {
-      const endIdx = src.indexOf("»", i + 1);
-      const stop = endIdx === -1 ? src.length : endIdx + 1;
-      out += src.slice(i, stop);
-      i = stop;
-      continue;
-    }
-    if (depth === 0 && cur === '"') {
-      if (src[i - 1] === "!") {
-        // Interpolated string (e.g. `s!"...{expr}..."`): blank literal text outside `{...}` while preserving interpolated Lean expressions so `s!"{sorry}"` is caught without false positives on literal text.
-        out += '"';
-        i += 1;
-        let braceDepth = 0;
-        while (i < src.length) {
-          const ch = src[i];
-          if (braceDepth === 0) {
-            if (ch === "\\" && i + 1 < src.length) {
-              i += 2;
-              continue;
-            }
-            if (ch === "{") {
-              braceDepth = 1;
-              out += " {";
-              i += 1;
-              continue;
-            }
-            i += 1;
-            if (ch === "\n") {
-              out += "\n";
-            } else if (ch === '"') {
-              out += '"';
-              break;
-            }
-          } else {
-            if (ch === '"') {
-              consumeQuotedString();
-              continue;
-            }
-            if (ch === "{") {
-              braceDepth += 1;
-            } else if (ch === "}") {
-              braceDepth -= 1;
-            }
-            out += ch;
-            i += 1;
-          }
+      if (cur === '"') {
+        if (src[i - 1] === "!") {
+          consumeInterpolatedString();
+        } else {
+          consumeQuotedString();
         }
         continue;
       }
-      consumeQuotedString();
-      continue;
-    }
-    if (depth === 0 && cur === "'" && !isLeanIdentPrev(src[i - 1])) {
-      if (next === "\\" && i + 3 < src.length && src[i + 3] === "'") {
-        out += src.slice(i, i + 4);
-        i += 4;
+      if (consumeCharLiteral()) {
         continue;
       }
-      if (
-        next !== "'" &&
-        next !== "\\" &&
-        i + 2 < src.length &&
-        src[i + 2] === "'"
-      ) {
-        out += src.slice(i, i + 3);
-        i += 3;
+      if (cur === "-" && next === "-") {
+        while (i < src.length && src[i] !== "\n") {
+          i += 1;
+        }
         continue;
       }
-    }
-    if (depth === 0 && cur === "-" && next === "-") {
-      while (i < src.length && src[i] !== "\n") {
-        i += 1;
+      if (cur === "/" && next === "-") {
+        consumeBlockComment();
+        continue;
       }
-      continue;
-    }
-    if (cur === "/" && next === "-") {
-      depth += 1;
-      i += 2;
-      continue;
-    }
-    if (depth > 0 && cur === "-" && next === "/") {
-      depth -= 1;
-      i += 2;
-      continue;
-    }
-    if (depth === 0) {
+      if (stopOnBrace) {
+        if (cur === "{") {
+          braceDepth += 1;
+        } else if (cur === "}") {
+          if (braceDepth === 0) {
+            out += "}";
+            i += 1;
+            return;
+          }
+          braceDepth -= 1;
+        }
+      }
       out += cur;
-    } else if (cur === "\n") {
-      out += "\n";
+      i += 1;
     }
-    i += 1;
-  }
+  };
+  scanCode(false);
   return out;
 };
 
-/** Strips JS line and block comments from replay harness files so commented-out `.lean` names are not credited. */
-const stripJsComments = (src: string): string =>
-  src.replaceAll(/\/\*[\s\S]*?\*\//gu, "").replaceAll(/\/\/[^\n]*/gu, "");
+/** String-aware JS line and block comment stripper so commented-out `.lean` names are not credited. */
+const stripJsComments = (src: string): string => {
+  let out = "";
+  let i = 0;
+  while (i < src.length) {
+    const cur = src[i];
+    const next = src[i + 1];
+    if (cur === '"' || cur === "'" || cur === "`") {
+      const quote = cur;
+      out += cur;
+      i += 1;
+      while (i < src.length) {
+        const ch = src[i];
+        out += ch;
+        i += 1;
+        if (ch === "\\" && i < src.length) {
+          out += src[i];
+          i += 1;
+        } else if (ch === quote) {
+          break;
+        }
+      }
+    } else if (cur === "/" && next === "/") {
+      while (i < src.length && src[i] !== "\n") {
+        i += 1;
+      }
+    } else if (cur === "/" && next === "*") {
+      i += 2;
+      while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) {
+        if (src[i] === "\n") {
+          out += "\n";
+        }
+        i += 1;
+      }
+      i += 2;
+    } else {
+      out += cur;
+      i += 1;
+    }
+  }
+  return out;
+};
 
 /** Checks whether stripped Lean source contains any unproved or compiler-trusting escape hatch. */
 export const findLeanProofEscape = (
@@ -350,7 +448,16 @@ export const auditCoreLeanMap = (input: {
     }
   }
 
-  if (plumbingCount > leanMap.maxPlumbingFiles) {
+  if (
+    !Number.isFinite(leanMap.maxPlumbingFiles) ||
+    leanMap.maxPlumbingFiles < 0
+  ) {
+    violations.push({
+      detail: `maxPlumbingFiles (${String(leanMap.maxPlumbingFiles)}) must be a non-negative finite number`,
+      kind: "core-lean-plumbing-exceeded",
+      subject: "policy/core-lean-map.json",
+    });
+  } else if (plumbingCount > leanMap.maxPlumbingFiles) {
     violations.push({
       detail: `${plumbingCount} > ${leanMap.maxPlumbingFiles} plumbing modules`,
       kind: "core-lean-plumbing-exceeded",

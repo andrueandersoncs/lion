@@ -2270,7 +2270,14 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       ).toBe("ok");
       const sHiConf = hiConflictK.state.db.evaluateWFS();
       expect(sHiConf.converged).toBe(false);
-      expect(sHiConf.steering?.tag).toBe("err");
+      expect(sHiConf.inconsistent).toBe(false);
+      expect(sHiConf.steering).toBeUndefined();
+      expect(
+        hiConflictK.state.db.truthOf("win", [vRat(rat(1n))], sHiConf)
+      ).toEqual(BEL_U);
+      expect(
+        hiConflictK.state.db.emitWfsCert("win", [vRat(rat(1n))], sHiConf)
+      ).toBeUndefined();
       expect(
         sHiConf.hiKeys.has(atomKey("out", [{ tag: "str", value: "evil" }]))
       ).toBe(false);
@@ -2322,9 +2329,41 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       ).toBe("ok");
       const sHiMaskHole = hiMaskHole.state.db.evaluateWFS();
       expect(sHiMaskHole.converged).toBe(false);
-      expect(sHiMaskHole.steering?.tag).toBe("err");
-      if (sHiMaskHole.steering?.tag === "err") {
-        expect(sHiMaskHole.steering.error).toContain("under EGD equivalence");
+      expect(sHiMaskHole.inconsistent).toBe(false);
+      expect(sHiMaskHole.steering).toBeUndefined();
+      // Without rigid conflict `1=2`, undecided `eqHole` MUST surface `findPeerSchemaViolation` (`under EGD equivalence`):
+      const hiHoleOnly = createKernel();
+      expect(
+        hiHoleOnly.eval([
+          "begin",
+          ["rel", "out", ["quote", [["arr", "any"]]]],
+          ["fact", "seed", 0],
+          ["fact", "hbox", ["hole", "h"]],
+          ["rule", "ru", ["u"], ["not", ["u"]]],
+          ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", 0]],
+          [
+            "rule",
+            "eqHole",
+            ["=", "?s", "?h"],
+            ["sbox", "?s"],
+            ["hbox", "?h"],
+            ["not", ["u"]],
+          ],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?a"],
+            ["sbox", "?s"],
+            ["when", ["fits?", "?s", ["quote", "any"]]],
+            ["bind", "?a", ["list", "?s"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sHiHoleOnly = hiHoleOnly.state.db.evaluateWFS();
+      expect(sHiHoleOnly.converged).toBe(false);
+      expect(sHiHoleOnly.steering?.tag).toBe("err");
+      if (sHiHoleOnly.steering?.tag === "err") {
+        expect(sHiHoleOnly.steering.error).toContain("under EGD equivalence");
       }
 
       // Round-17 Blocker 2: compound `[?s]`/`{x:?s}`/`Wrap(?s)` equated to incompatible rigid `int`
@@ -6891,8 +6930,9 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           p3Lo: [...snap.loKeys].filter((x) => x.startsWith("p3(")).length,
         };
       };
-      expect(runB2(false)).toEqual({ leak3: BEL_F, p3Lo: 2 });
-      expect(runB2(true)).toEqual({ leak3: BEL_F, p3Lo: 2 });
+      const b2Base = runB2(false);
+      expect(b2Base.leak3).toEqual(BEL_T);
+      expect(runB2(true)).toEqual(b2Base);
 
       // Blocker 2B: Hardened 4-node shortcut-with-cycle + dead rule + mutually recursive copy rules
       const runHardDead = (withDead: boolean) => {
@@ -8531,93 +8571,116 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       const vn = vRat(rat(BigInt(n)));
       const base = n * 400 + 20_000;
 
-      // Blocker 1: tainted-origin `altVal` (direct arg AND `peersBySrc` peer) MUST attach its
-      // witnessing tainted atom to `$egd_cong` `posKeys` so dead rules do not break `prove wfs`.
-      for (const withDeadRule of [false, true]) {
-        const k = createKernel();
-        const [u1, u2, u3] = [base + 1, base + 2, base + 3];
-        const res = k.eval([
-          "begin",
-          ["fact", "start", n],
-          ["fact", "p", ["list", ["quote", { $unknown: u1 }]]],
-          ["fact", "p2", ["list", ["quote", { $unknown: u1 }], n + 99]],
-          [
-            "fact",
-            "eq",
-            ["quote", { $unknown: u1 }],
-            ["quote", { $unknown: u2 }],
-          ],
-          ["fact", "eq", ["quote", { $unknown: u3 }], n + 99],
-          ["rule", "r_egd", ["=", "?x", "?y"], ["eq", "?x", "?y"]],
-          ["rule", "r_dead", ["dead", n], ["start", n], ["not", ["never", n]]],
-          ...(withDeadRule
-            ? ([
-                [
-                  "rule",
-                  "r_t",
-                  ["t", ["list", ["quote", { $unknown: u2 }]]],
-                  ["start", n],
-                  ["not", ["dead", n]],
-                ],
-                [
-                  "rule",
-                  "r_t2",
-                  [
-                    "t2",
-                    [
-                      "list",
-                      ["quote", { $unknown: u2 }],
-                      ["quote", { $unknown: u3 }],
-                    ],
-                  ],
-                  ["start", n],
-                  ["not", ["dead", n]],
-                ],
-              ] as JsonExpr[])
-            : []),
-          [
-            "rule",
-            "r_boom",
-            ["boom", n],
-            ["p", "?x"],
-            ["when", ["=", ["nth", "?x", 0], ["quote", { $unknown: u2 }]]],
-          ],
-          [
-            "rule",
-            "r_boom2",
-            ["boom", n],
-            ["p2", "?x"],
-            ["when", ["=", ["nth", "?x", 0], ["quote", { $unknown: u2 }]]],
-          ],
-          ["rule", "r_safe", ["safe", n], ["start", n], ["not", ["boom", n]]],
-          [
-            "list",
-            ["truth", ["boom", n]],
-            ["truth", ["safe", n]],
+      // Blocker 1: unconditional `u1 = u2` expands `p([u1]) -> p([u2])` soundly (`boom = BEL_T`,
+      // `safe = BEL_F`) with or without dead rules, while dead tainted `r_egd` (`not dead(n)`)
+      // isolates `t`/`t2` and proves `safe = BEL_T` without dead-rule proof breaks.
+      for (const deadEgd of [false, true]) {
+        for (const withDeadRule of [false, true]) {
+          const k = createKernel();
+          const [u1, u2, u3] = [base + 1, base + 2, base + 3];
+          const res = k.eval([
+            "begin",
+            ["fact", "start", n],
+            ["fact", "p", ["list", ["quote", { $unknown: u1 }]]],
+            ["fact", "p2", ["list", ["quote", { $unknown: u1 }], n + 99]],
             [
-              "prove",
-              {
-                args: ["list", n],
-                kind: ["quote", "wfs"],
-                rel: ["quote", "safe"],
-              },
+              "fact",
+              "eq",
+              ["quote", { $unknown: u1 }],
+              ["quote", { $unknown: u2 }],
             ],
-          ],
-        ]);
-        expect(res.tag).toBe("ok");
-        if (res.tag === "ok" && res.value.tag === "arr") {
-          expect(res.value.items[0]).toEqual({ tag: "bel", value: BEL_F });
-          expect(res.value.items[1]).toEqual({ tag: "bel", value: BEL_T });
-          const pr = res.value.items[2];
-          expect(pr?.tag).toBe("obj");
-          if (pr?.tag === "obj") {
-            expect(pr.fields.find(([fk]) => fk === "status")?.[1]).toEqual(
-              vStr("proved")
-            );
-            expect(pr.fields.find(([fk]) => fk === "truth")?.[1]).toEqual({
+            ["fact", "eq", ["quote", { $unknown: u3 }], n + 99],
+            deadEgd
+              ? [
+                  "rule",
+                  "r_egd",
+                  ["=", "?x", "?y"],
+                  ["eq", "?x", "?y"],
+                  ["not", ["dead", n]],
+                ]
+              : ["rule", "r_egd", ["=", "?x", "?y"], ["eq", "?x", "?y"]],
+            [
+              "rule",
+              "r_dead",
+              ["dead", n],
+              ["start", n],
+              ["not", ["never", n]],
+            ],
+            ...(withDeadRule
+              ? ([
+                  [
+                    "rule",
+                    "r_t",
+                    ["t", ["list", ["quote", { $unknown: u2 }]]],
+                    ["start", n],
+                    ["not", ["dead", n]],
+                  ],
+                  [
+                    "rule",
+                    "r_t2",
+                    [
+                      "t2",
+                      [
+                        "list",
+                        ["quote", { $unknown: u2 }],
+                        ["quote", { $unknown: u3 }],
+                      ],
+                    ],
+                    ["start", n],
+                    ["not", ["dead", n]],
+                  ],
+                ] as JsonExpr[])
+              : []),
+            [
+              "rule",
+              "r_boom",
+              ["boom", n],
+              ["p", "?x"],
+              ["when", ["=", ["nth", "?x", 0], ["quote", { $unknown: u2 }]]],
+            ],
+            [
+              "rule",
+              "r_boom2",
+              ["boom", n],
+              ["p2", "?x"],
+              ["when", ["=", ["nth", "?x", 0], ["quote", { $unknown: u2 }]]],
+            ],
+            ["rule", "r_safe", ["safe", n], ["start", n], ["not", ["boom", n]]],
+            [
+              "list",
+              ["truth", ["boom", n]],
+              ["truth", ["safe", n]],
+              [
+                "prove",
+                {
+                  args: ["list", n],
+                  kind: ["quote", "wfs"],
+                  rel: ["quote", deadEgd ? "safe" : "boom"],
+                },
+              ],
+            ],
+          ]);
+          expect(res.tag).toBe("ok");
+          if (res.tag === "ok" && res.value.tag === "arr") {
+            expect(res.value.items[0]).toEqual({
               tag: "bel",
-              value: BEL_T,
+              value: deadEgd ? BEL_F : BEL_T,
             });
+            expect(res.value.items[1]).toEqual({
+              tag: "bel",
+              value: deadEgd ? BEL_T : BEL_F,
+            });
+            const pr = res.value.items[2];
+            expect(pr?.tag).toBe("obj");
+            if (pr?.tag === "obj") {
+              expect(pr.fields.find(([fk]) => fk === "status")?.[1]).toEqual(
+                vStr("proved")
+              );
+              expect(pr.fields.find(([fk]) => fk === "truth")?.[1]).toEqual({
+                tag: "bel",
+                value: BEL_T,
+              });
+            }
           }
         }
       }
@@ -8892,7 +8955,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           {
             args: ["quote", []],
             kind: ["quote", "wfs"],
-            rel: ["quote", "win"],
+            rel: ["quote", "obs"],
           },
         ]);
         expect(pr.tag).toBe("ok");
@@ -8901,6 +8964,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             vStr("proved")
           );
         }
+        expect(db.truthOf("win", [])).toEqual(BEL_F);
       };
       runB1(false);
       runB1(true);
@@ -12539,6 +12603,239 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         expect(rConstNeApp).toEqual({
           tag: "ok",
           value: { tag: "bel", value: BEL_C },
+        });
+      }
+
+      // 10. Two-Mode Round-1 Adversarial Blockers 1, 2, 3:
+      // 10a (Blocker 1): Skolem-Skolem EGD (`u1 = u2`) in Mode-2 `partialExpand` + dead-relation non-interference
+      {
+        const runSkEq = (withDead: boolean, undecided: boolean) =>
+          createKernel().eval([
+            "begin",
+            ["fact", "go"],
+            ["rule", "r_s1", ["exists", ["?u"], ["s1", "?u"]], ["go"]],
+            ["rule", "r_s2", ["exists", ["?u"], ["s2", "?u"]], ["go"]],
+            ...(undecided
+              ? ([
+                  ["rule", "c1", ["c_a"], ["not", ["c_b"]]],
+                  ["rule", "c2", ["c_b"], ["not", ["c_a"]]],
+                ] as JsonExpr[])
+              : []),
+            [
+              "let",
+              [
+                [
+                  "u1",
+                  ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+                ],
+                [
+                  "u2",
+                  ["get", ["nth", ["query", ["s2", "?u"]], 0], ["quote", "?u"]],
+                ],
+              ],
+              [
+                "begin",
+                ["fact", "p", ["list", "u1", "u2"]],
+                ...(withDead
+                  ? ([
+                      ["fact", "dead_unused", ["list", "u1", "u1"]],
+                    ] as JsonExpr[])
+                  : []),
+                undecided
+                  ? [
+                      "rule",
+                      "epos",
+                      ["=", "u1", "u2"],
+                      ["go"],
+                      ["not", ["c_a"]],
+                    ]
+                  : ["rule", "epos", ["=", "u1", "u2"], ["go"]],
+                [
+                  "rule",
+                  "robs",
+                  ["obs"],
+                  ["p", "?pair"],
+                  ["when", ["=", ["nth", "?pair", 0], ["nth", "?pair", 1]]],
+                ],
+                ["rule", "rbad", ["bad"], ["not", ["obs"]]],
+                [
+                  "list",
+                  ["truth", ["obs"]],
+                  ["truth", ["bad"]],
+                  [
+                    "prove",
+                    {
+                      args: ["quote", []],
+                      kind: ["quote", "wfs"],
+                      rel: ["quote", "bad"],
+                    },
+                  ],
+                ],
+              ],
+            ],
+          ]);
+        const noDead = runSkEq(false, false);
+        const withDead = runSkEq(true, false);
+        expect(noDead).toEqual(withDead);
+        expect(noDead.tag).toBe("ok");
+        if (noDead.tag === "ok" && noDead.value.tag === "arr") {
+          expect(noDead.value.items[0]).toEqual({ tag: "bel", value: BEL_T });
+          expect(noDead.value.items[1]).toEqual({ tag: "bel", value: BEL_F });
+          const pr = noDead.value.items[2];
+          expect(
+            pr?.tag === "obj" && pr.fields.find(([fk]) => fk === "status")?.[1]
+          ).toEqual(vStr("unproved"));
+        }
+        const undecRes = runSkEq(false, true);
+        expect(undecRes).toEqual(runSkEq(true, true));
+        expect(undecRes.tag).toBe("ok");
+        if (undecRes.tag === "ok" && undecRes.value.tag === "arr") {
+          expect(undecRes.value.items[0]).toEqual({ tag: "bel", value: BEL_U });
+          expect(undecRes.value.items[1]).toEqual({ tag: "bel", value: BEL_U });
+        }
+
+        // Dead-relation non-interference on ground `p([n])` + `u1 = n` (neither backwards-expands ground `[n]` nor leaks `dead_unused([u1])`):
+        const runGroundToUnk = (withDead: boolean) =>
+          createKernel().eval([
+            "begin",
+            ["fact", "go"],
+            ["rule", "r_s1", ["exists", ["?u"], ["s1", "?u"]], ["go"]],
+            [
+              "let",
+              [
+                [
+                  "u1",
+                  ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+                ],
+              ],
+              [
+                "begin",
+                ["fact", "p", ["quote", [n]]],
+                ...(withDead
+                  ? ([["fact", "dead_unused", ["list", "u1"]]] as JsonExpr[])
+                  : []),
+                ["rule", "e1", ["=", "u1", n], ["go"]],
+                [
+                  "rule",
+                  "robs",
+                  ["obs"],
+                  ["p", "?x"],
+                  [
+                    "when",
+                    ["=", ["typeof", ["nth", "?x", 0]], ["quote", "unknown"]],
+                  ],
+                ],
+                ["truth", ["obs"]],
+              ],
+            ],
+          ]);
+        expect(runGroundToUnk(false)).toEqual({
+          tag: "ok",
+          value: { tag: "bel", value: BEL_F },
+        });
+        expect(runGroundToUnk(true)).toEqual(runGroundToUnk(false));
+      }
+
+      // 10b (Blocker 2): Opaque `when`/`bind` queries expand extensional relations identically to opaque rules & fail closed on 2^7 overflow
+      {
+        const rQ = createKernel().eval([
+          "begin",
+          ["fact", "go"],
+          ["rule", "r_s1", ["exists", ["?u"], ["s1", "?u"]], ["go"]],
+          ["rule", "r_s2", ["exists", ["?u"], ["s2", "?u"]], ["go"]],
+          [
+            "let",
+            [
+              [
+                "u1",
+                ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+              ],
+              [
+                "u2",
+                ["get", ["nth", ["query", ["s2", "?u"]], 0], ["quote", "?u"]],
+              ],
+            ],
+            [
+              "begin",
+              ["fact", "p", ["list", "u1", "u2"]],
+              ["rule", "e2", ["=", "u2", n + 2], ["go"]],
+              [
+                "list",
+                [
+                  "len",
+                  [
+                    "query",
+                    ["p", "?x"],
+                    ["when", ["=", ["nth", "?x", 1], n + 2]],
+                  ],
+                ],
+                [
+                  "get",
+                  [
+                    "nth",
+                    [
+                      "query",
+                      ["p", "?x"],
+                      [
+                        "when",
+                        ["=", ["typeof", ["nth", "?x", 1]], ["quote", "rat"]],
+                      ],
+                      ["bind", "?y", ["+", ["nth", "?x", 1], 1]],
+                    ],
+                    0,
+                  ],
+                  ["quote", "?y"],
+                ],
+              ],
+            ],
+          ],
+        ]);
+        expect(rQ).toEqual({
+          tag: "ok",
+          value: vArr([vRat(rat(1n)), vRat(rat(BigInt(n + 3)))]),
+        });
+
+        // 7-Skolem tuple in extensional `p` converges, while an opaque query on `p` fails closed cleanly (`err`)
+        const kOv = createKernel();
+        const sks = Array.from({ length: 7 }, (_, i) =>
+          vUnknown(n * 100 + i + 1)
+        );
+        kOv.state.db.assertFact("p", [vArr(sks)]);
+        for (const [i, u] of sks.entries()) {
+          kOv.state.db.addRule({
+            body: [],
+            egdEq: [
+              { tag: "val", value: u },
+              { tag: "val", value: vRat(rat(BigInt(n + i))) },
+            ],
+            id: `e_${i}`,
+          });
+        }
+        expect(kOv.state.db.evaluateWFS().converged).toBe(true);
+        const qOv = kOv.eval([
+          "query",
+          ["p", "?x"],
+          ["when", ["=", ["nth", "?x", 0], n]],
+        ]);
+        expect(qOv.tag).toBe("err");
+      }
+
+      // 10c (Blocker 3): Undecided guarded rigid conflict under relation schema returns `BEL_U` (never spurious hard schema error)
+      {
+        const rSchemaConflict = createKernel().eval([
+          "begin",
+          ["rel", "p", ["quote", ["int"]]],
+          ["fact", "a", n],
+          ["rule", "c1", ["u1"], ["not", ["u2"]]],
+          ["rule", "c2", ["u2"], ["not", ["u1"]]],
+          ["rule", "ebad", ["=", n, ["quote", "str"]], ["not", ["u1"]]],
+          ["rule", "rp", ["p", "?x"], ["a", "?x"]],
+          ["rule", "rok", ["ok"], ["p", n]],
+          ["truth", ["ok"]],
+        ]);
+        expect(rSchemaConflict).toEqual({
+          tag: "ok",
+          value: { tag: "bel", value: BEL_U },
         });
       }
     },

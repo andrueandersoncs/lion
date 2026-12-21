@@ -18,11 +18,7 @@ import {
   pushMap,
   walkUniqueSubVals,
 } from "./datalog-egd.ts";
-import type {
-  DatalogRule,
-  PositiveStepResult,
-  WfsRoundSnapshot,
-} from "./datalog-ir.ts";
+import type { DatalogRule, PositiveStepResult } from "./datalog-ir.ts";
 import {
   type CongruenceEngine,
   type FTerm,
@@ -61,47 +57,50 @@ export const computeEgdStratification = (
     new Map<string, string[]>(),
     new Set<string>(),
   ];
-  for (const a of baseAtoms.values()) {
-    allRels.add(a.rel);
-    if (a.args.some(hasBadVal)) {
-      egdCoupled.add(a.rel);
-    }
-  }
-  for (const [rel, cols] of schemas) {
+  for (const [rel, badRel] of [
+    ...[...baseAtoms.values()].map(
+      (a) => [a.rel, a.args.some(hasBadVal)] as const
+    ),
+    ...[...schemas].map(
+      ([rel, cols]) => [rel, cols.some(schemaHasUnknown)] as const
+    ),
+  ]) {
     allRels.add(rel);
-    if (cols.some(schemaHasUnknown)) {
+    if (badRel) {
       egdCoupled.add(rel);
     }
   }
-  const argBad = (a: { readonly tag: string; readonly value?: Val }) =>
+  const bad = (a: { readonly tag: string; readonly value?: Val }) =>
     a.tag === "val" && a.value !== undefined && hasBadVal(a.value);
   for (const r of rules) {
-    const head = r.head;
-    if (head) {
-      allRels.add(head.rel);
-      const coupled =
+    const h = r.head;
+    if (h) {
+      allRels.add(h.rel);
+      const hasPosArg = r.body.some(
+        (p) => p.tag === "pos" && p.goal.args.length > 0
+      );
+      if (
         r.egdEq !== undefined ||
-        (r.existsVars?.length ?? 0) > 0 ||
-        head.args.some(argBad) ||
+        r.existsVars?.length ||
+        h.args.some(bad) ||
         r.body.some(
           (g) =>
             g.tag === "compute" ||
-            (g.tag === "filter" &&
-              r.body.some((p) => p.tag === "pos" && p.goal.args.length > 0)) ||
+            (g.tag === "filter" && hasPosArg) ||
             (g.tag === "neg" &&
-              g.goal.args.some((a) => a.tag === "var" || argBad(a))) ||
-            (g.tag === "pos" && g.goal.args.some(argBad)) ||
-            (g.tag === "eq" && (argBad(g.left) || argBad(g.right)))
-        );
-      if (coupled) {
-        egdCoupled.add(head.rel);
+              g.goal.args.some((a) => a.tag === "var" || bad(a))) ||
+            (g.tag === "pos" && g.goal.args.some(bad)) ||
+            (g.tag === "eq" && (bad(g.left) || bad(g.right)))
+        )
+      ) {
+        egdCoupled.add(h.rel);
       }
     }
     for (const g of r.body) {
       if (g.tag === "pos" || g.tag === "neg") {
         allRels.add(g.goal.rel);
-        if (head) {
-          pushMap(revDeps, g.goal.rel, head.rel);
+        if (h) {
+          pushMap(revDeps, g.goal.rel, h.rel);
         }
       }
     }
@@ -127,15 +126,15 @@ export const createValUnifier = (
 ) => {
   const subst = new Map<string, Val>();
   let unifyBudget = maxBudget;
-  const isVar = (v: Val) =>
-    treatUnknownAsVar ? v.tag === "unknown" : isSkolemVal(v, valToTerm);
+  const isSk = (v: Val) => isSkolemVal(v, valToTerm);
+  const isVar = (v: Val) => (treatUnknownAsVar ? v.tag === "unknown" : isSk(v));
   const deref = (v: Val, lim: { n: number }): Val | undefined => {
     let cur = v;
     const trail: string[] = [];
     while (isVar(cur)) {
       const k = valKey(cur);
       const next = --lim.n <= 0 ? null : subst.get(k);
-      if (next === null || next === undefined) {
+      if (!next) {
         if (next === null) {
           return undefined;
         }
@@ -174,14 +173,16 @@ export const createValUnifier = (
       return x && y ? "ok" : "budget";
     }
     if (isVar(x) || isVar(y)) {
-      const xs = isSkolemVal(x, valToTerm);
-      const bindX =
+      const xs = isSk(x);
+      const [sk, target] = (
         isVar(x) && isVar(y)
-          ? xs === isSkolemVal(y, valToTerm)
+          ? xs === isSk(y)
             ? valKey(x) >= valKey(y)
             : xs
-          : isVar(x);
-      const [sk, target] = bindX ? [x, y] : [y, x];
+          : isVar(x)
+      )
+        ? [x, y]
+        : [y, x];
       const occ = occurs(valKey(sk), target, { n: maxBudget });
       if (occ !== "no") {
         return occ === "yes" ? "conflict" : "budget";
@@ -202,7 +203,7 @@ export const createValUnifier = (
       const lim = { n: maxBudget };
       let ok = true;
       const walk = (v: Val, sk: boolean): Val => {
-        if (!ok || (sk && v.tag === "unknown" && !isSkolemVal(v, valToTerm))) {
+        if (!ok || (sk && v.tag === "unknown" && !isSk(v))) {
           return v;
         }
         const cur = --lim.n <= 0 ? undefined : deref(v, lim);
@@ -210,9 +211,7 @@ export const createValUnifier = (
           ok = false;
           return v;
         }
-        return mapValChildren(cur, (c) =>
-          walk(c, sk && !isSkolemVal(v, valToTerm))
-        );
+        return mapValChildren(cur, (c) => walk(c, sk && !isSk(v)));
       };
       const out = walk(root, initSk);
       return ok ? out : undefined;
@@ -221,10 +220,9 @@ export const createValUnifier = (
   };
 };
 
-const MAX_NORM_NODES = 4096;
-const MAX_TOTAL_NORM_NODES = 65_536;
-const MAX_CLASS_NORMS = 64;
-
+const [MAX_NORM_NODES, MAX_TOTAL_NORM_NODES, MAX_CLASS_NORMS] = [
+  4096, 65_536, 64,
+];
 const EMPTY_PEERS = {
   groundNormVals: [] as readonly Val[],
   groundPeers: [] as readonly Val[],
@@ -234,7 +232,6 @@ const EMPTY_PEERS = {
   overflow: false,
   peersBySrc: new Map<string, ReadonlySet<string>>(),
 };
-
 const countValNodes = (v: Val, lim: { n: number }): number => {
   if (--lim.n <= 0) {
     return MAX_NORM_NODES + 1;
@@ -247,7 +244,6 @@ const countValNodes = (v: Val, lim: { n: number }): number => {
       )
     : 1;
 };
-
 const dedupVals = (
   lists: readonly (readonly Val[])[]
 ): readonly Val[] | undefined => {
@@ -287,25 +283,41 @@ export const concreteCompoundPeers = (
   if (buildCycleOracle(cong, egdVals, valToTerm).hasCycles) {
     return { ...EMPTY_PEERS, hasCycle: true };
   }
-  const rawByRep = new Map<string, Val[]>();
+  const [rawByRep, unkByRep] = [
+    new Map<string, Val[]>(),
+    new Map<string, Val[]>(),
+  ];
+  const cmpKey = ([a]: readonly [string, Val], [b]: readonly [string, Val]) =>
+    a < b ? -1 : a > b ? 1 : 0;
   for (const [rep, b] of createEgdClassIndex(
     cong,
     egdVals,
     valToTerm
   ).entries()) {
-    const list = [...b]
-      .filter(([, v]) => !containsHole(v) && v.tag !== "unknown")
+    const entries = [...b].filter(([, v]) => !containsHole(v));
+    const nonUnk = entries
+      .filter(([, v]) => v.tag !== "unknown")
       .sort(
-        ([a, va], [b2, vb]) =>
-          (hasUnknownVal(va) ? 1 : 0) - (hasUnknownVal(vb) ? 1 : 0) ||
-          (a < b2 ? -1 : a > b2 ? 1 : 0)
+        (x, y) =>
+          (hasUnknownVal(x[1]) ? 1 : 0) - (hasUnknownVal(y[1]) ? 1 : 0) ||
+          cmpKey(x, y)
       )
       .map(([, v]) => v);
-    if (list.length > 0) {
-      rawByRep.set(rep, list);
+    if (nonUnk.length > 0) {
+      rawByRep.set(rep, nonUnk);
+    }
+    const unks =
+      entries.length > 1
+        ? entries
+            .filter(([, v]) => v.tag === "unknown")
+            .sort(cmpKey)
+            .map(([, v]) => v)
+        : [];
+    if (unks.length > 0) {
+      unkByRep.set(rep, unks);
     }
   }
-  if (rawByRep.size === 0) {
+  if (rawByRep.size === 0 && unkByRep.size === 0) {
     return EMPTY_PEERS;
   }
   const repOf = (v: Val) => cong.find(cong.register(valToTerm(v)));
@@ -342,7 +354,6 @@ export const concreteCompoundPeers = (
   if (topoOrder.length < rawByRep.size) {
     return { ...EMPTY_PEERS, hasCycle: true };
   }
-
   let totalNodes = 0;
   const seenBuilt = new Set<string>();
   const recordBuilt = (v: Val, uniq: Map<string, Val>): boolean => {
@@ -393,17 +404,19 @@ export const concreteCompoundPeers = (
       allowRep: boolean
     ): readonly Val[] | undefined => {
       if (root.tag === "unknown") {
-        const norms = byRep.get(repOf(root)) ?? [];
-        return keepSelf ? dedupVals([[root], norms]) : norms;
+        const rep = repOf(root);
+        const norms = byRep.get(rep) ?? [];
+        return keepSelf
+          ? dedupVals([[root], norms, unkByRep.get(rep) ?? []])
+          : norms;
       }
       const rk = allowRep ? valKey(root) : undefined;
       if (rk !== undefined && memo.has(rk)) {
         return memo.get(rk);
       }
-      const res =
-        keepSelf || hasUnknownVal(root)
-          ? expandCompoundVal(root, combineKids)
-          : [root];
+      const res = hasUnknownVal(root)
+        ? expandCompoundVal(root, combineKids)
+        : [root];
       if (!(res && allowRep)) {
         return res;
       }
@@ -455,27 +468,23 @@ export const concreteCompoundPeers = (
     }
     return { normVals, peers };
   };
-
   const ground = runMode(false, valList);
   if (!ground) {
     return { ...EMPTY_PEERS, overflow: true };
   }
-  const intMode = (() => {
-    if (intList.length === 0) {
-      return { normVals: [] as Val[], peers: [] as Val[] };
-    }
+  let intMode: { normVals: Val[]; peers: Val[] } | undefined = {
+    normVals: [],
+    peers: [],
+  };
+  if (intList.length > 0) {
     const reachReps = new Set<string>();
-    const addReach = (v: Val) => {
-      if (!containsHole(v)) {
-        reachReps.add(repOf(v));
-      }
-    };
+    const addReach = (v: Val) => !containsHole(v) && reachReps.add(repOf(v));
     walkUniqueSubVals(intList, addReach);
     for (const r of reachReps) {
       walkUniqueSubVals(rawByRep.get(r) ?? [], addReach);
     }
-    return runMode(true, intList, reachReps);
-  })();
+    intMode = runMode(true, intList, reachReps);
+  }
   return intMode
     ? {
         ...EMPTY_PEERS,
@@ -496,63 +505,46 @@ export const findDeadHeadRels = (
   derived: ReadonlySet<string>,
   alreadyKnown: ReadonlySet<string>
 ): readonly string[] => {
-  const baseRels = new Set(
-    [...baseKeys].map((k) => activeAtoms.get(k)?.rel).filter(Boolean)
-  );
+  const skip = new Set([
+    ...alreadyKnown,
+    ...[...baseKeys].map((k) => activeAtoms.get(k)?.rel ?? ""),
+  ]);
   const byHead = new Map<string, DatalogRule[]>();
   for (const r of rules) {
-    if (r.head) {
+    if (r.head && !skip.has(r.head.rel)) {
       pushMap(byHead, r.head.rel, r);
     }
   }
-  const blocked = (r: DatalogRule) =>
-    r.body.some(
-      (g) =>
-        g.tag === "neg" &&
-        g.goal.args.every((a) => a.tag === "val") &&
-        derived.has(
-          atomKey(
-            g.goal.rel,
-            g.goal.args.map((a) => (a as { value: Val }).value)
-          )
-        )
-    );
   return [...byHead]
-    .filter(
-      ([rel, rls]) =>
-        !(alreadyKnown.has(rel) || baseRels.has(rel)) && rls.every(blocked)
+    .filter(([, rls]) =>
+      rls.every((r) =>
+        r.body.some(
+          (g) =>
+            g.tag === "neg" &&
+            g.goal.args.every((a) => a.tag === "val") &&
+            derived.has(
+              atomKey(
+                g.goal.rel,
+                g.goal.args.map((a) => (a as { value: Val }).value)
+              )
+            )
+        )
+      )
     )
     .map(([rel]) => rel);
 };
 
-/** Constructs a WFS round snapshot record. */
-export const mkWfsRound = (
-  hi: ReadonlySet<string>,
-  lo: ReadonlySet<string>,
-  loStep: PositiveStepResult,
-  hiStep: PositiveStepResult | undefined,
-  emptyCong: CongruenceEngine
-): WfsRoundSnapshot => ({
-  egdNeg: loStep.egdNeg,
-  egdPos: loStep.egdPos,
-  hi,
-  hiCong: hiStep?.cong ?? emptyCong,
-  hiEgdNeg: hiStep?.egdNeg ?? [],
-  hiEgdPos: hiStep?.egdPos ?? [],
-  lo,
-  loCong: loStep.cong,
-  proofs: loStep.proofs,
-});
-
 /** Sound dead-relation UNSAT closure probe (`StratifiedEgdWfs.dead_rel_empty_in_models`). */
 export const probeDeadRelConflict = (
-  rules: readonly DatalogRule[],
-  baseKeys: ReadonlySet<string>,
-  activeAtoms: ReadonlyMap<string, GroundAtom>,
-  seedStep: PositiveStepResult,
-  preHi: ReadonlySet<string>,
-  preRels: ReadonlySet<string>,
-  emptyCong: CongruenceEngine,
+  p: {
+    readonly activeAtoms: ReadonlyMap<string, GroundAtom>;
+    readonly baseKeys: ReadonlySet<string>;
+    readonly emptyCong: CongruenceEngine;
+    readonly preHi: ReadonlySet<string>;
+    readonly preRels: ReadonlySet<string>;
+    readonly rules: readonly DatalogRule[];
+    readonly seedStep: PositiveStepResult;
+  },
   runStep: (
     neg: ReadonlySet<string>,
     atoms: Map<string, GroundAtom>,
@@ -560,12 +552,12 @@ export const probeDeadRelConflict = (
     oracle: NegOracle
   ) => PositiveStepResult
 ): readonly [PositiveStepResult, Map<string, GroundAtom>] | undefined => {
-  const probeRels = new Set(preRels);
-  for (let cur = seedStep; ; ) {
+  const probeRels = new Set(p.preRels);
+  for (let cur = p.seedStep; ; ) {
     const dead = findDeadHeadRels(
-      rules,
-      baseKeys,
-      activeAtoms,
+      p.rules,
+      p.baseKeys,
+      p.activeAtoms,
       cur.derived,
       probeRels
     );
@@ -575,15 +567,15 @@ export const probeDeadRelConflict = (
     for (const rel of dead) {
       probeRels.add(rel);
     }
-    const pAtoms = new Map(activeAtoms);
+    const pAtoms = new Map(p.activeAtoms);
     const pStep = runStep(new Set(), pAtoms, new Map(), {
-      ...buildNegOracle(new Set(), pAtoms, emptyCong),
-      safePreNeg: { hiPre: preHi, preRels: probeRels },
+      ...buildNegOracle(new Set(), pAtoms, p.emptyCong),
+      safePreNeg: { hiPre: p.preHi, preRels: probeRels },
     });
     if (pStep.hasCycle || pStep.egdConflict === "conflict") {
       return [pStep, pAtoms];
     }
-    if (pStep.steering !== undefined || !pStep.converged) {
+    if (pStep.steering || !pStep.converged) {
       return undefined;
     }
     cur = pStep;

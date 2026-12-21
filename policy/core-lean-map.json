@@ -57,6 +57,7 @@
         "partialExpand_self",
         "partialExpand_monotone",
         "partialExpand_ground_iff_groundExpand",
+        "twoMode_skolemEq_partialExpand_sound",
         "dead_rel_empty_in_models",
         "hasCycle_perm_taut_invariant",
         "cong_sound",

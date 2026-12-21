@@ -1,6 +1,6 @@
 // StratifiedEgdWfs (Option A + Two-Mode Normalization) Lean 4.21.0 replay and adversarial mutation harness.
 // Compiles StratifiedEgdWfs.lean against its kernel-v2 dependency spine, verifies
-// zero sorryAx / Classical.choice / ofReduceBool / trustCompiler across all 33
+// zero sorryAx / Classical.choice / ofReduceBool / trustCompiler across all 34
 // theorems, and rejects 10 targeted adversarial Lean mutations proving every
 // soundness guard is load-bearing.
 import { deepStrictEqual as equal, ok } from "node:assert/strict";
@@ -93,6 +93,7 @@ try {
     "TwoModeControls.repro2G_keepSelf_false_unsound",
     "TwoModeControls.twoMode_repro2G_sound",
     "TwoModeControls.twoMode_extensional_groundExpand_unique",
+    "TwoModeControls.twoMode_skolemEq_partialExpand_sound",
   ];
   for (const sym of expectedTheorems) {
     ok(

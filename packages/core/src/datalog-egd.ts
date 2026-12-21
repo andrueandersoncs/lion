@@ -60,13 +60,11 @@ export interface PendingEgd {
 
 export const atomKey = (rel: string, args: readonly Val[]): string =>
   `${rel}(${args.map(valKey).join(",")})`;
-
 export const addAll = (dst: Set<string>, ks: Iterable<string>): void => {
   for (const k of ks) {
     dst.add(k);
   }
 };
-
 export const copyMissing = <K, V>(
   src: ReadonlyMap<K, V>,
   dst: Map<K, V>
@@ -77,25 +75,21 @@ export const copyMissing = <K, V>(
     }
   }
 };
-
 export const createPosIndex = (): PosIndex => ({
   byRel: new Map(),
   byRelArg: new Map(),
 });
-
 export const pushMap = <K, V>(m: Map<K, V[]>, k: K, v: V): void => {
   const list = m.get(k) ?? [];
   list.push(v);
   m.set(k, list);
 };
-
 export const addAtomToPosIndex = (idx: PosIndex, a: GroundAtom): void => {
   pushMap(idx.byRel, a.rel, a);
-  for (let i = 0; i < a.args.length; i++) {
-    pushMap(idx.byRelArg, `${a.rel}#${i}=${valKey(a.args[i] as Val)}`, a);
+  for (const [i, v] of a.args.entries()) {
+    pushMap(idx.byRelArg, `${a.rel}#${i}=${valKey(v)}`, a);
   }
 };
-
 export const buildPosIndex = (posAtoms: readonly GroundAtom[]): PosIndex => {
   const idx = createPosIndex();
   for (const a of posAtoms) {
@@ -103,17 +97,13 @@ export const buildPosIndex = (posAtoms: readonly GroundAtom[]): PosIndex => {
   }
   return idx;
 };
-
 export const isOpaqueLeaf = (v: Val, valToTerm: (x: Val) => FTerm): boolean =>
   v.tag === "hole" || (v.tag === "unknown" && !isSkolemVal(v, valToTerm));
-
 export const hasSkolemVal = (v: Val, valToTerm: (x: Val) => FTerm): boolean =>
   isSkolemVal(v, valToTerm) ||
   valChildren(v).some((c) => hasSkolemVal(c, valToTerm));
-
 export const hasUnknownVal = (v: Val): boolean =>
   v.tag === "unknown" || valChildren(v).some(hasUnknownVal);
-
 export const hasBadVal = (v: Val): boolean =>
   hasUnknownVal(v) || containsHole(v);
 
@@ -174,20 +164,21 @@ export const createEgdClassIndex = (
   let classes: Map<string, Map<string, Val>> | undefined;
   let cachedVersion = -1;
   const ensure = (): Map<string, Map<string, Val>> => {
-    if (regKeys === undefined) {
+    if (!regKeys) {
       regKeys = [];
       walkUniqueSubVals(egdVals, (sub) => {
         regKeys?.push([cong.register(valToTerm(sub), false), sub]);
       });
     }
     cong.flushCongruence();
-    if (classes === undefined || cachedVersion !== cong.mergeVersion) {
+    if (!classes || cachedVersion !== cong.mergeVersion) {
       classes = new Map();
       for (const [rk, v] of regKeys) {
-        const rep = cong.find(rk);
-        const b = classes.get(rep) ?? new Map<string, Val>();
-        classes.set(rep, b);
-        b.set(valKey(v), v);
+        const r = cong.find(rk);
+        classes.set(
+          r,
+          (classes.get(r) ?? new Map<string, Val>()).set(valKey(v), v)
+        );
       }
       cachedVersion = cong.mergeVersion;
     }
@@ -231,17 +222,40 @@ export const compoundHeadArgs = (
   return [JSON.stringify(["obj", ks]), ks.map((k) => m.get(k) as Val)];
 };
 
-/** Iterative Tarjan SCC partition (order-independent equivalence classes of mutually reachable nodes). */
-const computeSccIds = (
-  adj: ReadonlyMap<string, readonly string[]>
-): Map<string, number> => {
-  const idx = new Map<string, number>();
-  const low = new Map<string, number>();
-  const scc = new Map<string, number>();
-  const onStack = new Set<string>();
-  const tStack: string[] = [];
+/** Checks in O(V+E) whether the congruence quotient graph contains any constructor cycle (self-loop or SCC size > 1). */
+export const buildCycleOracle = (
+  cong: CongruenceEngine,
+  egdVals: readonly Val[],
+  valToTerm: (x: Val) => FTerm
+): CycleOracle => {
+  if (cong.eqs.length === 0) {
+    return { hasCycles: false };
+  }
+  const adj = new Map<string, string[]>();
+  for (const [r, bucket] of createEgdClassIndex(
+    cong,
+    egdVals,
+    valToTerm
+  ).entries()) {
+    const edges = new Set<string>();
+    for (const v of bucket.values()) {
+      for (const arg of compoundHeadArgs(v)?.[1] ?? []) {
+        const c = cong.find(cong.register(valToTerm(arg)));
+        if (c === r) {
+          return { hasCycles: true };
+        }
+        edges.add(c);
+      }
+    }
+    adj.set(r, [...edges]);
+  }
+  const [idx, low, onStack, tStack] = [
+    new Map<string, number>(),
+    new Map<string, number>(),
+    new Set<string>(),
+    [] as string[],
+  ];
   let nextIdx = 0;
-  let nextScc = 0;
   const enter = (v: string, dfs: [string, number][]) => {
     idx.set(v, nextIdx);
     low.set(v, nextIdx++);
@@ -274,57 +288,16 @@ const computeSccIds = (
         low.set(p, Math.min(low.get(p) as number, low.get(v) as number));
       }
       if (low.get(v) === idx.get(v)) {
-        for (let x = ""; x !== v; ) {
+        let size = 0;
+        for (let x = ""; x !== v; size += 1) {
           x = tStack.pop() as string;
           onStack.delete(x);
-          scc.set(x, nextScc);
         }
-        nextScc += 1;
+        if (size > 1) {
+          return { hasCycles: true };
+        }
       }
     }
-  }
-  return scc;
-};
-
-/** Checks in O(V+E) whether the congruence quotient graph contains any constructor cycle. */
-export const buildCycleOracle = (
-  cong: CongruenceEngine,
-  egdVals: readonly Val[],
-  valToTerm: (x: Val) => FTerm
-): CycleOracle => {
-  if (cong.eqs.length === 0) {
-    return { hasCycles: false };
-  }
-  const adj = new Map<string, string[]>();
-  const selfLoop = new Set<string>();
-  for (const [r, bucket] of createEgdClassIndex(
-    cong,
-    egdVals,
-    valToTerm
-  ).entries()) {
-    const edges = new Set<string>();
-    for (const v of bucket.values()) {
-      for (const arg of compoundHeadArgs(v)?.[1] ?? []) {
-        const c = cong.find(cong.register(valToTerm(arg)));
-        if (c === r) {
-          selfLoop.add(r);
-        }
-        edges.add(c);
-      }
-    }
-    adj.set(r, [...edges]);
-  }
-  if (selfLoop.size > 0) {
-    return { hasCycles: true };
-  }
-  const scc = computeSccIds(adj);
-  const sccCount = new Map<number, number>();
-  for (const sid of scc.values()) {
-    const n = (sccCount.get(sid) ?? 0) + 1;
-    if (n > 1) {
-      return { hasCycles: true };
-    }
-    sccCount.set(sid, n);
   }
   return { hasCycles: false };
 };
@@ -400,7 +373,6 @@ export const assertEgdValEq = (
   return "overflow";
 };
 
-/** Appends a canonicalized symmetric pending EGD entry (`lv <= rv` by `valKey`). */
 export const pushPendingEgd = (
   pending: PendingEgd[],
   lv: Val,
@@ -409,14 +381,11 @@ export const pushPendingEgd = (
   negKeys: readonly string[],
   tainted: boolean
 ): void => {
-  const kl = valKey(lv);
-  const kr = valKey(rv);
+  const [kl, kr] = [valKey(lv), valKey(rv)];
   const [a, b, key] =
     kl <= kr ? [lv, rv, `${kl}\0${kr}`] : [rv, lv, `${kr}\0${kl}`];
   pending.push({ key, lv: a, negKeys, posKeys, rv: b, tainted });
 };
-
-/** Checks whether `rel(...args)` is congruent under `cong` to any candidate atom. */
 export const isCongruentToAtom = (
   rel: string,
   args: readonly Val[],
@@ -433,20 +402,15 @@ export const isCongruentToAtom = (
         return valEq(v, av) || cong.areEqual(valToTerm(v), valToTerm(av));
       })
   );
-
-/** Semantic mutual-entailment equality of two congruence engines (without mutating either). */
-export const sameCong = (a: CongruenceEngine, b: CongruenceEngine): boolean => {
-  if (a.eqs.length === 0 && b.eqs.length === 0) {
-    return true;
-  }
-  const [ca, cb] = [a.clone(), b.clone()];
-  return (
-    a.eqs.every(([l, r]) => cb.areEqual(l, r)) &&
-    b.eqs.every(([l, r]) => ca.areEqual(l, r))
-  );
-};
-
-/** Groups blocked atoms by relation for congruence-aware negative-goal checks. */
+export const sameCong = (a: CongruenceEngine, b: CongruenceEngine): boolean =>
+  (a.eqs.length === 0 && b.eqs.length === 0) ||
+  (() => {
+    const [ca, cb] = [a.clone(), b.clone()];
+    return (
+      a.eqs.every(([l, r]) => cb.areEqual(l, r)) &&
+      b.eqs.every(([l, r]) => ca.areEqual(l, r))
+    );
+  })();
 export const buildNegOracle = (
   keys: ReadonlySet<string>,
   atomsByKey: ReadonlyMap<string, GroundAtom>,
@@ -462,8 +426,6 @@ export const buildNegOracle = (
   }
   return { atomsByRel, cong, ...(negAtoms ? { negAtoms } : {}) };
 };
-
-/** Finds an exact or EGD-congruent atom key in `keys` without mutating `cong`. */
 export const findCongruentAtomKey = (
   rel: string,
   args: readonly Val[],
@@ -479,18 +441,11 @@ export const findCongruentAtomKey = (
   const c = cong.clone();
   return [...keys].find((ak) => {
     const a = atomsByKey.get(ak);
-    return a !== undefined && isCongruentToAtom(rel, args, [a], c, valToTerm);
+    return a && isCongruentToAtom(rel, args, [a], c, valToTerm);
   });
 };
-
-/** Canonical order-invariant Skolem rule tag (pads `uid` so numeric order never flips across digit boundaries). */
-export const skolemRuleKey = (
-  ruleId: string,
-  uid: number,
-  ev: string
-): string => JSON.stringify([ruleId, String(uid).padStart(12, "0"), ev]);
-
-/** Instantiates existential head variables with congruence-aware Skolem reuse, returning `{ ok: false }` on depth overflow. */
+export const skolemRuleKey = (ruleId: string, uid: number, ev: string) =>
+  JSON.stringify([ruleId, String(uid).padStart(12, "0"), ev]);
 export const instantiateExistsVars = (
   existsVars: readonly string[],
   env: Map<string, Val>,
@@ -524,32 +479,26 @@ export const instantiateExistsVars = (
   }
   return { ok: true, usedCong };
 };
-
-/** Checks whether adding `(prevW -> nextW)` breaches `maxBaseFacts` and returns an error string if so. */
 export const checkFactLimitError = (
   map: ReadonlyMap<string, bigint>,
   prevW: bigint,
   nextW: bigint,
   lim: number | undefined
 ): string | undefined => {
-  if (lim === undefined) {
-    return undefined;
-  }
   const over =
-    prevW === 0n && nextW !== 0n && map.size >= lim
-      ? map.size
-      : prevW < 0n && nextW > 0n && map.size > lim
-        ? [...map.values()].filter((w) => w > 0n).length
-        : -1;
-  return over >= lim
+    lim === undefined
+      ? -1
+      : prevW === 0n && nextW !== 0n && map.size >= lim
+        ? map.size
+        : prevW < 0n && nextW > 0n && map.size > lim
+          ? [...map.values()].filter((w) => w > 0n).length
+          : -1;
+  return lim !== undefined && over >= lim
     ? `Database fact count (${over + 1}) exceeds configured maxFacts limit (${lim}).`
     : undefined;
 };
-
-export const sameSet = (
-  a: ReadonlySet<string>,
-  b: ReadonlySet<string>
-): boolean => a.size === b.size && [...a].every((k) => b.has(k));
+export const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
+  a.size === b.size && [...a].every((k) => b.has(k));
 
 /** Checks `subKeys ⊆ supKeys` modulo `supCong` congruence. */
 export const isSubsetModuloCong = (
@@ -561,22 +510,34 @@ export const isSubsetModuloCong = (
   valToTerm: (v: Val) => FTerm
 ): boolean =>
   [...subKeys].every((k) => {
-    if (supKeys.has(k)) {
-      return true;
-    }
-    const a = subAtoms.get(k);
+    const a = supKeys.has(k) ? undefined : subAtoms.get(k);
     return (
-      a !== undefined &&
-      findCongruentAtomKey(
-        a.rel,
-        a.args,
-        supKeys,
-        supAtoms,
-        supCong,
-        valToTerm
-      ) !== undefined
+      supKeys.has(k) ||
+      (a !== undefined &&
+        findCongruentAtomKey(
+          a.rel,
+          a.args,
+          supKeys,
+          supAtoms,
+          supCong,
+          valToTerm
+        ) !== undefined)
     );
   });
+
+/** Indexes values by their current `cong` representative. */
+export const indexValsByRep = (
+  vals: Iterable<Val>,
+  cong: CongruenceEngine,
+  valToTerm: (v: Val) => FTerm
+): Map<string, Map<string, Val>> => {
+  const out = new Map<string, Map<string, Val>>();
+  for (const v of vals) {
+    const r = cong.find(cong.register(valToTerm(v)));
+    out.set(r, (out.get(r) ?? new Map<string, Val>()).set(valKey(v), v));
+  }
+  return out;
+};
 
 /** Collects Skolem `FTerm` witnesses already committed in `lo` (including nested compound args) so `hi` reuses congruent Skolems. */
 export const collectLoSkolems = (

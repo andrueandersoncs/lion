@@ -127,7 +127,13 @@ export const auditCoreBudget = (
     actualLoc += loc;
   }
 
-  if (actualFiles > budget.maxCoreFiles) {
+  if (!Number.isFinite(budget.maxCoreFiles) || budget.maxCoreFiles < 0) {
+    violations.push({
+      detail: `maxCoreFiles (${String(budget.maxCoreFiles)}) must be a non-negative finite number`,
+      kind: "core-budget-exceeded",
+      subject: "@lionlang/core:files",
+    });
+  } else if (actualFiles > budget.maxCoreFiles) {
     violations.push({
       detail: `${actualFiles} > ${budget.maxCoreFiles} files`,
       kind: "core-budget-exceeded",
@@ -141,7 +147,13 @@ export const auditCoreBudget = (
     });
   }
 
-  if (actualLoc > budget.maxCoreLoc) {
+  if (!Number.isFinite(budget.maxCoreLoc) || budget.maxCoreLoc < 0) {
+    violations.push({
+      detail: `maxCoreLoc (${String(budget.maxCoreLoc)}) must be a non-negative finite number`,
+      kind: "core-budget-exceeded",
+      subject: "@lionlang/core:loc",
+    });
+  } else if (actualLoc > budget.maxCoreLoc) {
     violations.push({
       detail: `${actualLoc} > ${budget.maxCoreLoc} LOC`,
       kind: "core-budget-exceeded",
@@ -195,7 +207,13 @@ export const auditCoreBudget = (
       }
     }
 
-    if (presentCount > sub.maxFiles) {
+    if (!Number.isFinite(sub.maxFiles) || sub.maxFiles < 0) {
+      violations.push({
+        detail: `maxFiles (${String(sub.maxFiles)}) must be a non-negative finite number`,
+        kind: "core-budget-exceeded",
+        subject: `subsystem:${subName}:files`,
+      });
+    } else if (presentCount > sub.maxFiles) {
       violations.push({
         detail: `${presentCount} > ${sub.maxFiles} files`,
         kind: "core-budget-exceeded",
@@ -209,7 +227,13 @@ export const auditCoreBudget = (
       });
     }
 
-    if (subLoc > sub.maxLoc) {
+    if (!Number.isFinite(sub.maxLoc) || sub.maxLoc < 0) {
+      violations.push({
+        detail: `maxLoc (${String(sub.maxLoc)}) must be a non-negative finite number`,
+        kind: "core-budget-exceeded",
+        subject: `subsystem:${subName}:loc`,
+      });
+    } else if (subLoc > sub.maxLoc) {
       violations.push({
         detail: `${subLoc} > ${sub.maxLoc} LOC`,
         kind: "core-budget-exceeded",

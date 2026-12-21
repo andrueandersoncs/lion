@@ -498,13 +498,13 @@ export const evalLogicForm = (
         }
         goals.push(bg.value);
       }
-      const posAtoms = [...snap.loKeys].flatMap((k) => {
-        const atom = snap.atomsByKey.get(k);
-        return atom ? [atom] : [];
-      });
+      const posRes = state.db.expandQueryPosAtoms(goals, snap);
+      if (posRes.tag !== "ok") {
+        return mDone(posRes);
+      }
       const matches = matchBody(
         goals,
-        posAtoms,
+        posRes.value,
         snap.hiKeys,
         snap.cong,
         state.db.valToTerm,

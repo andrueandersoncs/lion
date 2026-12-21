@@ -2387,6 +2387,60 @@ theorem twoMode_extensional_groundExpand_unique :
     (by simp [pS1S2, mkPair, s1, s2, NullarySkolems, NullarySkolemsList])
     h1 h2
 
+/-- Positive Control (`twoMode_skolemEq_partialExpand_sound`):
+    On a pure Skolem-Skolem EGD `E = [(s1, s2)]` with NO ground constant (`rawByRep = ∅`),
+    including Skolem class peers in `NormOracle` (`s1 ∈ normOf E 2`) makes `partialExpand`
+    emit `[s1, s1]` from `[s1, s2]` monotonically and soundly, firing opaque equality guards
+    without any unrelated dead fact! -/
+def skEqNorm (E : List (FTerm × FTerm)) (r : Nat) : List FTerm :=
+  if r == 2 && hasEqPair E s1 s2 then [s1] else []
+
+def skEqOracle : NormOracle where
+  normOf := skEqNorm
+  mono := by
+    intro E1 E2 hSub r u hu
+    unfold skEqNorm at hu ⊢
+    cases h1 : (r == 2 && hasEqPair E1 s1 s2) with
+    | false => simp [h1] at hu
+    | true =>
+      simp only [h1, ↓reduceIte] at hu
+      simp only [Bool.and_eq_true] at h1
+      have h2 : (r == 2 && hasEqPair E2 s1 s2) = true := by
+        simp only [Bool.and_eq_true]
+        exact ⟨h1.1, hasEqPair_mono hSub h1.2⟩
+      simp only [h2, ↓reduceIte]
+      exact hu
+  sound := by
+    intro E r u hu
+    unfold skEqNorm at hu
+    cases h1 : (r == 2 && hasEqPair E s1 s2) with
+    | false => simp [h1] at hu
+    | true =>
+      simp only [h1, ↓reduceIte, List.mem_singleton] at hu
+      subst hu
+      simp only [Bool.and_eq_true, beq_iff_eq] at h1
+      have hr : r = 2 := h1.1
+      subst hr
+      exact Cong.symm (Cong.base (hasEqPair_sound h1.2))
+
+def pS1S1 : FTerm := mkPair s1 s1
+
+theorem twoMode_skolemEq_partialExpand_sound :
+    let E := [(s1, s2)]
+    pS1S1 ∈ partialExpand (skEqOracle.normOf E) pS1S2 ∧
+    Cong E pS1S2 pS1S1 ∧
+    (∀ E', (∀ p, p ∈ E → p ∈ E') →
+      pS1S1 ∈ partialExpand (skEqOracle.normOf E') pS1S2) := by
+  have hMem : pS1S1 ∈ partialExpand (skEqOracle.normOf [(s1, s2)]) pS1S2 := by
+    have hEval : partialExpand (skEqOracle.normOf [(s1, s2)]) pS1S2 = [pS1S2, pS1S1] := rfl
+    rw [hEval]
+    exact .tail _ (.head _)
+  refine ⟨hMem, ?_, ?_⟩
+  · exact partialExpand_sound (skEqOracle.sound _) pS1S2 pS1S1
+      (by simp [pS1S2, mkPair, s1, s2, NullarySkolems, NullarySkolemsList]) hMem
+  · intro E' hSub
+    exact partialExpand_monotone (skEqOracle.mono hSub) pS1S2 pS1S1 hMem
+
 end TwoModeControls
 
 #print axioms occurs_check_unsat
@@ -2422,5 +2476,6 @@ end TwoModeControls
 #print axioms TwoModeControls.repro2G_keepSelf_false_unsound
 #print axioms TwoModeControls.twoMode_repro2G_sound
 #print axioms TwoModeControls.twoMode_extensional_groundExpand_unique
+#print axioms TwoModeControls.twoMode_skolemEq_partialExpand_sound
 
 end Lion.KernelV2.StratifiedEgdWfs

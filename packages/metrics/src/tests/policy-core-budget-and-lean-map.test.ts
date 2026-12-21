@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -307,6 +313,13 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
         `def «/-» : Nat := 0\ntheorem ${thmName} : False := sorry -- -/\n`,
         `theorem ${thmName} : String := s!"{sorry}"\n`,
         `theorem ${thmName} : False := let _ := s!"{let _ := "/-"; 1}"; sorry -- -/\n`,
+        // Blocker 4: char literal `'}'`, line comment `-- }`, block comment `/- } -/`, guillemet `«}»`, raw string `r#"}"#`, and nested `s!"{s!"{sorry}"}"` inside `s!"{...}"` MUST NOT smuggle `sorry`!
+        `theorem ${thmName} : False := by\n  let _ := s!"{let _ := '}'; let _ := "/-"; 1}"\n  sorry -- -/\n`,
+        `theorem ${thmName} : False := by\n  let _ := s!"{\n    -- }\n    let _ := "/-"; 1}"\n  sorry -- -/\n`,
+        `theorem ${thmName} : False := by\n  let _ := s!"{/- } -/ let _ := "/-"; 1}"\n  sorry -- -/\n`,
+        `def «}» : Nat := 1\ntheorem ${thmName} : False := by\n  let _ := s!"{let _ := «}»; let _ := "/-"; 1}"\n  sorry -- -/\n`,
+        `theorem ${thmName} : False := by\n  let _ := s!"{let _ := r#"}"#; let _ := "/-"; 1}"\n  sorry -- -/\n`,
+        `theorem ${thmName} : True := by\n  let _ := s!"{s!"{sorry}"}"\n  trivial\n`,
       ]) {
         expect(
           auditCoreLeanMap({
@@ -317,11 +330,13 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
           }).some((v) => v.kind === "core-lean-missing-proof")
         ).toBe(true);
       }
-      // Valid identifiers with primes, raw strings with comments inside, and safe interpolated strings still pass!
+      // Valid identifiers with primes, raw strings with comments inside, and safe interpolated strings (including `'}'`, `-- }`, `«}»`) still pass!
       const validTricky = [
         `def x' : Nat := 0`,
+        "def «}» : Nat := 1",
         `def s1 : String := r#"/- sorry -/"#`,
         `def s2 : String := s!"hello {1 + 2} -- axiom"`,
+        `def s3 : String := s!"{let _ := '}'; let _ := «}»; -- }\n 1}"`,
         `theorem ${thmName} : True := trivial`,
         "",
       ].join("\n");
@@ -369,7 +384,7 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
         ).toBe(true);
       }
 
-      // Plumbing cap overflow rejected
+      // Plumbing cap overflow & omitted/non-finite numeric caps rejected
       expect(
         auditCoreLeanMap({
           coreFiles: [f, `p2_${f}`],
@@ -383,6 +398,27 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
           },
         }).some((v) => v.kind === "core-lean-plumbing-exceeded")
       ).toBe(true);
+      expect(
+        auditCoreLeanMap({
+          coreFiles: [f],
+          leanFileText: new Map(),
+          leanMap: {
+            modules: { [f]: { kind: "plumbing", reason: "wiring facade one" } },
+          } as unknown as CoreLeanMap,
+        }).some((v) => v.kind === "core-lean-plumbing-exceeded")
+      ).toBe(true);
+      const omittedBudgetViolations = auditCoreBudget({
+        budget: {
+          maxBundleGzipBytes: 50_000,
+          shrinkStep: 50,
+          subsystems: { core: { files: [f] } },
+        } as unknown as CoreBudgetConfig,
+        fileLocByName: new Map([[f, 999_999]]),
+      });
+      expect(
+        omittedBudgetViolations.filter((v) => v.kind === "core-budget-exceeded")
+          .length
+      ).toBe(4);
     },
     { arbitrary: { runs: 25 } }
   );
@@ -426,7 +462,7 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
     // Recursive packages/core/src/<subdir>/<file>.ts detection prevents nested-subdir bypass
     const tmpRoot = mkdtempSync(join(tmpdir(), "lion-nested-core-"));
     try {
-      mkdirSync(join(tmpRoot, "packages", "core", "src", "sub"), {
+      mkdirSync(join(tmpRoot, "packages", "core", "src", "sub", "tests"), {
         recursive: true,
       });
       mkdirSync(join(tmpRoot, "packages", "core", "src", "tests"), {
@@ -445,11 +481,30 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
         "export const v = 3;\n"
       );
       writeFileSync(
+        join(tmpRoot, "packages", "core", "src", "sub", "tests", "hidden.ts"),
+        "export const h = 4;\n"
+      );
+      writeFileSync(
         join(tmpRoot, "packages", "core", "src", "tests", "ignored.test.ts"),
         "export const c = 3;\n"
       );
+      writeFileSync(join(tmpRoot, "outside.ts"), "export const o = 5;\n");
+      symlinkSync(
+        join(tmpRoot, "outside.ts"),
+        join(tmpRoot, "packages", "core", "src", "linked.ts")
+      );
+      symlinkSync(
+        join(tmpRoot, "packages", "core", "src", "sub"),
+        join(tmpRoot, "packages", "core", "src", "sub", "loop")
+      );
       const found = [...collectCoreFileLocs(tmpRoot).keys()].sort();
-      expect(found).toEqual(["a.ts", "sub/sneaky.ts", "sub/view.tsx"]);
+      expect(found).toEqual([
+        "a.ts",
+        "linked.ts",
+        "sub/sneaky.ts",
+        "sub/tests/hidden.ts",
+        "sub/view.tsx",
+      ]);
 
       // Un-gated or commented-out `.lean` references in `.mjs` MUST NOT count as replayed!
       mkdirSync(join(tmpRoot, ".lion", "proofs", "kernel-v2"), {
@@ -471,14 +526,19 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
       writeFileSync(
         join(tmpRoot, "policy", "core-lean-map.json"),
         JSON.stringify({
-          maxPlumbingFiles: 2,
+          maxPlumbingFiles: 4,
           modules: {
             "a.ts": {
               kind: "lean",
               leanFiles: ["Fake.lean"],
               theorems: ["ok_fake"],
             },
+            "linked.ts": { kind: "plumbing", reason: "test symlink stub" },
             "sub/sneaky.ts": { kind: "plumbing", reason: "test stub" },
+            "sub/tests/hidden.ts": {
+              kind: "plumbing",
+              reason: "test nested tests stub",
+            },
             "sub/view.tsx": { kind: "plumbing", reason: "test stub 2" },
           },
         })
