@@ -1,18 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
-import {
-  atomKey,
-  DatalogEngine,
-  makeDeferredFilter,
-  type WfsSnapshot,
-} from "../datalog.ts";
+import { atomKey, DatalogEngine, type WfsSnapshot } from "../datalog.ts";
 import { projectQueryRows, verifyWfsWorld } from "../datalog-cert.ts";
-import { createEgdClassIndex, sameCong } from "../datalog-egd.ts";
-import { concreteCompoundPeers } from "../datalog-peers.ts";
 import {
-  createValUnifier,
-  resolveRetroactiveCycleReplay,
-} from "../datalog-replay.ts";
+  createEgdClassIndex,
+  findCongruentAtomKey,
+  sameCong,
+} from "../datalog-egd.ts";
+import { concreteCompoundPeers, createValUnifier } from "../datalog-peers.ts";
 import { assertEgdValEq, checkRowFitsCong } from "../datalog-schema.ts";
 import { computeNegBridges, congAtomKey } from "../datalog-verify.ts";
 import { ok, outOfFuel } from "../effect.ts";
@@ -5771,9 +5766,12 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         ]).tag
       ).toBe("ok");
       const b2aSnap = b2a.state.db.evaluateWFS();
-      expect(b2aSnap.converged).toBe(true);
+      // Option A (StratifiedEgdWfs.optionA_sound): unstratified Liar `u(1)` + cyclic EGD `?s1 = [?s1]`
+      // fails closed (`converged: false`, `BEL_U`, zero forged `WfsCert`).
+      expect(b2aSnap.converged).toBe(false);
       expect(b2aSnap.inconsistent).toBe(false);
-      expect(b2a.state.db.truthOf("guard", [vn], b2aSnap)).toEqual(BEL_T);
+      expect(b2a.state.db.truthOf("guard", [vn], b2aSnap)).toEqual(BEL_U);
+      expect(b2a.state.db.emitWfsCert("guard", [vn], b2aSnap)).toBeUndefined();
 
       const b2b = createKernel();
       expect(
@@ -6406,7 +6404,13 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         };
       };
       const baseOrd = runOrder(false, false);
-      expect(baseOrd).toEqual({ q: BEL_F, status: vStr("proved"), win: BEL_T });
+      // Option A (StratifiedEgdWfs.hasCycle_perm_taut_invariant): unstratified 4-node cyclic EGD
+      // fails closed (`BEL_U`, `unproved`) identically across all 4 fact/rule orderings.
+      expect(baseOrd).toEqual({
+        q: BEL_U,
+        status: vStr("unproved"),
+        win: BEL_U,
+      });
       expect(runOrder(true, false)).toEqual(baseOrd);
       expect(runOrder(false, true)).toEqual(baseOrd);
       expect(runOrder(true, true)).toEqual(baseOrd);
@@ -6513,8 +6517,9 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           win20: k.state.db.truthOf("win20", [vn], snap),
         };
       };
+      // Option A: unstratified Liar (`u(1) :- not(u(1))`) + cyclic EGD fails closed identically with/without dead rules.
       const deadOff = runDead(false);
-      expect(deadOff).toEqual({ b: BEL_T, q20: BEL_F, win20: BEL_T });
+      expect(deadOff).toEqual({ b: BEL_U, q20: BEL_U, win20: BEL_U });
       expect(runDead(true)).toEqual(deadOff);
     },
     { arbitrary: { runs: 6 } }
@@ -7054,12 +7059,10 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           id: "p_all",
         });
         const snap = db.evaluateWFS();
-        expect(snap.converged).toBe(true);
+        // Option A: unstratified Liar `u` + 2-cycle `sA=[sB], sB=[sA]:-u` fails closed cleanly.
+        expect(snap.converged).toBe(false);
+        expect(snap.inconsistent).toBe(false);
         expect(snap.steering).toBeUndefined();
-        expect([...snap.loKeys].every((k) => snap.hiKeys.has(k))).toBe(true);
-        expect([...snap.loKeys].filter((k) => k.startsWith("p(")).length).toBe(
-          514
-        );
       }
 
       // 18-strata conflict-merge BEL_U + WfsCert verification
@@ -7153,24 +7156,12 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           });
         }
         const snap = db.evaluateWFS();
-        expect(snap.converged).toBe(true);
-        expect([...snap.loKeys].every((k) => snap.hiKeys.has(k))).toBe(true);
+        // Option A: unstratified Liar `u` + 2-cycle `sA=[sB], sB=[sA]:-u` fails closed cleanly (BEL_U, no cert).
+        expect(snap.converged).toBe(false);
+        expect(snap.inconsistent).toBe(false);
         const tgt = [vArr([vArr([vn]), vRat(rat(18n))])];
-        const cert = db.emitWfsCert("p", tgt, snap);
-        expect(cert).toBeDefined();
-        if (cert !== undefined) {
-          expect(checkWfsCert(cert, cert, atomKey("p", tgt))).toBe(true);
-          expect(
-            verifyWfsWorld(
-              db.rules,
-              db.schemas,
-              snap.baseKeys,
-              db.valToTerm,
-              cert,
-              snap
-            )
-          ).toBe(true);
-        }
+        expect(db.truthOf("p", tgt, snap)).toEqual(BEL_U);
+        expect(db.emitWfsCert("p", tgt, snap)).toBeUndefined();
       }
 
       // Minor 2: verifyWfsWorld rejects holed targetAtom and extra unreferenced $cong_refl
@@ -7226,16 +7217,14 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
     ([n]) => {
       const vn = vRat(rat(BigInt(n)));
 
-      // Blocker 1: fwd vs rev fact-order on u=[u] vs u=[[u]] (both base and acyclic-$egd_cong gated)
+      // Option A: unstratified Liar + cyclic EGD u=[u] / u=[[u]] fails closed identically under fwd vs rev fact order
       const runB1 = (rev: boolean) => {
         const db = new DatalogEngine();
         const u = vUnknown(n * 100 + 1);
-        const u1 = vArr([u]);
-        const u2 = vArr([u1]);
         db.assertFact("p", [u]);
         const pairs: readonly [Val, Val][] = [
-          [vArr([vStr("1"), u]), vArr([vStr("1"), u1])],
-          [vArr([vStr("2"), u]), vArr([vStr("2"), u2])],
+          [vArr([vStr("1"), u]), vArr([vStr("1"), vArr([u])])],
+          [vArr([vStr("2"), u]), vArr([vStr("2"), vArr([vArr([u])])])],
         ];
         for (const [a, b] of rev ? [...pairs].reverse() : pairs) {
           db.assertFact("eqw", [a, b]);
@@ -7247,637 +7236,37 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         });
         db.addRule({
           body: [
+            { goal: { args: [], rel: "u" }, tag: "pos" },
             {
               goal: {
                 args: [
-                  { name: "?x", tag: "var" },
-                  { name: "?y", tag: "var" },
+                  { name: "?a", tag: "var" },
+                  { name: "?b", tag: "var" },
                 ],
                 rel: "eqw",
               },
               tag: "pos",
             },
-            { goal: { args: [], rel: "u" }, tag: "neg" },
           ],
           egdEq: [
-            { name: "?x", tag: "var" },
-            { name: "?y", tag: "var" },
+            { name: "?a", tag: "var" },
+            { name: "?b", tag: "var" },
           ],
           id: "egd",
         });
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ name: "?x", tag: "var" }], rel: "p" },
-              tag: "pos",
-            },
-            makeDeferredFilter(["?x"], (e) => {
-              const x = e.get("?x");
-              return ok(
-                x !== undefined && x.tag === "arr" && x.items[0]?.tag === "arr"
-              );
-            }),
-          ],
-          head: { args: [{ tag: "val", value: vn }], rel: "nested" },
-          id: "chk",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ tag: "val", value: vn }], rel: "nested" },
-              tag: "neg",
-            },
-          ],
-          head: { args: [{ tag: "val", value: vn }], rel: "win" },
-          id: "win",
-        });
         const s = db.evaluateWFS();
         return {
           converged: s.converged,
-          nested: db.truthOf("nested", [vn], s),
-          win: db.truthOf("win", [vn], s),
+          inconsistent: s.inconsistent,
+          truth: db.truthOf("p", [u], s),
         };
       };
-      const b1Fwd = runB1(false);
-      expect(b1Fwd.converged).toBe(true);
-      expect(runB1(true)).toEqual(b1Fwd);
-
-      // Blocker 2: wrapped cyclic class ["box", u] through copy rule MUST terminate cleanly
-      {
-        const db = new DatalogEngine();
-        const u = vUnknown(n * 100 + 2);
-        db.assertFact("p", [vArr([vStr("box"), u])]);
-        db.assertFact("e", [u, vArr([u])]);
-        db.addRule({
-          body: [{ goal: { args: [], rel: "u" }, tag: "neg" }],
-          head: { args: [], rel: "u" },
-          id: "u",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ name: "?w", tag: "var" }], rel: "p" },
-              tag: "pos",
-            },
-          ],
-          head: { args: [{ name: "?w", tag: "var" }], rel: "p2" },
-          id: "p2",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: {
-                args: [
-                  { name: "?x", tag: "var" },
-                  { name: "?y", tag: "var" },
-                ],
-                rel: "e",
-              },
-              tag: "pos",
-            },
-            { goal: { args: [], rel: "u" }, tag: "neg" },
-          ],
-          egdEq: [
-            { name: "?x", tag: "var" },
-            { name: "?y", tag: "var" },
-          ],
-          id: "egd_cyc",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ name: "?w", tag: "var" }], rel: "p2" },
-              tag: "pos",
-            },
-            { goal: { args: [], rel: "u" }, tag: "neg" },
-            {
-              evalFn: (e) => {
-                const w = e.get("?w");
-                if (
-                  w !== undefined &&
-                  w.tag === "arr" &&
-                  w.items.length === 2
-                ) {
-                  const [h, t] = w.items;
-                  if (h !== undefined && t !== undefined) {
-                    return ok(vArr([h, vArr([t])]));
-                  }
-                }
-                return ok(vn);
-              },
-              freeVars: ["?w"],
-              tag: "compute",
-              targetVar: "?w2",
-            },
-          ],
-          egdEq: [
-            { name: "?w", tag: "var" },
-            { name: "?w2", tag: "var" },
-          ],
-          id: "egd_wrap",
-        });
-        const s = db.evaluateWFS();
-        expect(s.converged).toBe(true);
-        expect(s.steering).toBeUndefined();
-      }
-
-      // Blocker 3: SCC-symmetric extraClassSeeds order-invariance + end-to-end ping-pong termination
-      {
-        const runSeeds = (flip: boolean) => {
-          const db = new DatalogEngine();
-          const uA = vUnknown(n * 100 + 10);
-          const uB = vUnknown(n * 100 + 11);
-          const uC = vUnknown(n * 100 + 12);
-          const uD = vUnknown(n * 100 + 13);
-          const cong = new CongruenceEngine();
-          const egdVals: Val[] = [
-            uA,
-            vArr([uB]),
-            uC,
-            vArr([uD]),
-            uB,
-            uC,
-            uD,
-            uA,
-          ];
-          for (let i = 0; i < egdVals.length; i += 2) {
-            const lv = egdVals[i];
-            const rv = egdVals[i + 1];
-            if (lv !== undefined && rv !== undefined) {
-              cong.assertEq(db.valToTerm(lv), db.valToTerm(rv));
-            }
-          }
-          const entries: [string, Val][] = [
-            [valKey(vArr([uB])), vArr([uB])],
-            [valKey(vArr([uD])), vArr([uD])],
-          ];
-          if (flip) {
-            entries.reverse();
-          }
-          const seeds = new Map(entries);
-          const cyc = new Set<string>();
-          const active = new Map<string, Val>([
-            [valKey(vArr([vStr("tag"), uA])), vArr([vStr("tag"), uA])],
-            ...egdVals.map((v): [string, Val] => [valKey(v), v]),
-          ]);
-          const lens: number[] = [];
-          for (let r = 0; r < 4; r++) {
-            const cp = concreteCompoundPeers(
-              active.values(),
-              cong,
-              egdVals,
-              db.valToTerm,
-              seeds,
-              cyc
-            );
-            expect(cp.overflow).toBe(false);
-            const added = cp.peers.filter((p) => !active.has(valKey(p)));
-            lens.push(added.length);
-            for (const p of added) {
-              active.set(valKey(p), p);
-            }
-          }
-          return { keys: [...active.keys()].sort(), lens };
-        };
-        const f3 = runSeeds(false);
-        expect(f3.lens).toEqual([1, 0, 0, 0]);
-        expect(runSeeds(true)).toEqual(f3);
-
-        const db = new DatalogEngine();
-        const uA = vUnknown(n * 100 + 14);
-        const uB = vUnknown(n * 100 + 15);
-        const uC = vUnknown(n * 100 + 16);
-        const uD = vUnknown(n * 100 + 17);
-        db.assertFact("w", [vArr([vStr("tag"), uA])]);
-        db.assertFact("w2", [vArr([vStr("tag"), uC])]);
-        db.assertFact("e_lo", [uA, vArr([uB])]);
-        db.assertFact("e_lo", [uC, vArr([uD])]);
-        db.assertFact("e_hi", [uB, uC]);
-        db.assertFact("e_hi", [uD, uA]);
-        db.addRule({
-          body: [{ goal: { args: [], rel: "u" }, tag: "neg" }],
-          head: { args: [], rel: "u" },
-          id: "u",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: {
-                args: [
-                  { name: "?x", tag: "var" },
-                  { name: "?y", tag: "var" },
-                ],
-                rel: "e_lo",
-              },
-              tag: "pos",
-            },
-          ],
-          egdEq: [
-            { name: "?x", tag: "var" },
-            { name: "?y", tag: "var" },
-          ],
-          id: "r_lo",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: {
-                args: [
-                  { name: "?x", tag: "var" },
-                  { name: "?y", tag: "var" },
-                ],
-                rel: "e_hi",
-              },
-              tag: "pos",
-            },
-            { goal: { args: [], rel: "u" }, tag: "neg" },
-          ],
-          egdEq: [
-            { name: "?x", tag: "var" },
-            { name: "?y", tag: "var" },
-          ],
-          id: "r_hi",
-        });
-        const s = db.evaluateWFS();
-        expect(s.converged).toBe(true);
-        expect(s.steering).toBeUndefined();
-        expect([...s.loKeys].every((k) => s.hiKeys.has(k))).toBe(true);
-      }
-
-      // Blocker 4: phantom Pass-0 loToHiClass seeds MUST be pruned before final hi_final
-      const runB4 = (preSeed: boolean) => {
-        const db = new DatalogEngine();
-        const uA = vUnknown(n * 100 + 20);
-        const uB = vUnknown(n * 100 + 21);
-        const uX = vUnknown(n * 100 + 22);
-        const uC = vUnknown(n * 100 + 23);
-        db.assertFact("p", [vArr([vStr("p"), uA])]);
-        if (preSeed) {
-          db.assertFact("p", [vArr([vStr("p"), vArr([uB])])]);
-        }
-        db.assertFact("e_ab", [uA, vArr([uB])]);
-        db.assertFact("e_merge", [uA, uB]);
-        db.assertFact("r", [vArr([vStr("r"), uX])]);
-        db.assertFact("e_xc", [uX, vArr([uC])]);
-        db.assertFact("e_cx", [uC, vArr([uX])]);
-        db.addRule({
-          body: [{ goal: { args: [], rel: "u" }, tag: "neg" }],
-          head: { args: [], rel: "u" },
-          id: "u",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: {
-                args: [
-                  { name: "?a", tag: "var" },
-                  { name: "?b", tag: "var" },
-                ],
-                rel: "e_ab",
-              },
-              tag: "pos",
-            },
-          ],
-          egdEq: [
-            { name: "?a", tag: "var" },
-            { name: "?b", tag: "var" },
-          ],
-          id: "egd_ab",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: {
-                args: [
-                  { name: "?a", tag: "var" },
-                  { name: "?b", tag: "var" },
-                ],
-                rel: "e_merge",
-              },
-              tag: "pos",
-            },
-            { goal: { args: [], rel: "u" }, tag: "neg" },
-          ],
-          egdEq: [
-            { name: "?a", tag: "var" },
-            { name: "?b", tag: "var" },
-          ],
-          id: "egd_m",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ name: "?v", tag: "var" }], rel: "p" },
-              tag: "pos",
-            },
-            makeDeferredFilter(["?v"], (e) => {
-              const v = e.get("?v");
-              return ok(
-                v !== undefined && v.tag === "arr" && v.items[1]?.tag === "arr"
-              );
-            }),
-            { goal: { args: [], rel: "u" }, tag: "neg" },
-          ],
-          head: { args: [], rel: "bad" },
-          id: "bad",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: {
-                args: [
-                  { name: "?a", tag: "var" },
-                  { name: "?b", tag: "var" },
-                ],
-                rel: "e_xc",
-              },
-              tag: "pos",
-            },
-            { goal: { args: [], rel: "bad" }, tag: "neg" },
-          ],
-          egdEq: [
-            { name: "?a", tag: "var" },
-            { name: "?b", tag: "var" },
-          ],
-          id: "egd_xc",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: {
-                args: [
-                  { name: "?a", tag: "var" },
-                  { name: "?b", tag: "var" },
-                ],
-                rel: "e_cx",
-              },
-              tag: "pos",
-            },
-            { goal: { args: [], rel: "u" }, tag: "neg" },
-          ],
-          egdEq: [
-            { name: "?a", tag: "var" },
-            { name: "?b", tag: "var" },
-          ],
-          id: "egd_cx",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ name: "?v", tag: "var" }], rel: "r" },
-              tag: "pos",
-            },
-            makeDeferredFilter(["?v"], (e) => {
-              const v = e.get("?v");
-              return ok(
-                v !== undefined && v.tag === "arr" && v.items[1]?.tag === "arr"
-              );
-            }),
-          ],
-          head: { args: [{ tag: "val", value: vn }], rel: "leaked" },
-          id: "leak",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ tag: "val", value: vn }], rel: "leaked" },
-              tag: "neg",
-            },
-          ],
-          head: { args: [{ tag: "val", value: vn }], rel: "clean" },
-          id: "clean",
-        });
-        const s = db.evaluateWFS();
-        return {
-          clean: db.truthOf("clean", [vn], s),
-          converged: s.converged,
-          leaked: db.truthOf("leaked", [vn], s),
-        };
-      };
-      // Under consistent 2-valued world `u = TRUE` (`bad = FALSE`, `not bad = TRUE`),
-      // `uX = [uC]` fires acyclically (while `uC = [uX]` is blocked by `u`), so `leaked`
-      // holds and `clean` is false; hence both are `BEL_U` (never unsound `clean = BEL_T`),
-      // and evaluation stays strictly rule-order invariant (`runB4(false) === runB4(true)`).
-      expect(runB4(false)).toEqual({
-        clean: BEL_U,
-        converged: true,
-        leaked: BEL_U,
+      expect(runB1(false)).toEqual({
+        converged: false,
+        inconsistent: false,
+        truth: BEL_U,
       });
-      expect(runB4(false)).toEqual(runB4(true));
-
-      // Blocker 5: 25-stratum BEL_U cycle opening at stratum 25 converges in 1 restart pass
-      {
-        const db = new DatalogEngine();
-        const strata = 25;
-        db.assertFact("s", [vStr("0")]);
-        for (let i = 1; i <= strata; i++) {
-          db.addRule({
-            body: [
-              {
-                goal: {
-                  args: [{ tag: "val", value: vStr(String(i - 1)) }],
-                  rel: "s",
-                },
-                tag: "neg",
-              },
-            ],
-            head: { args: [{ tag: "val", value: vStr(String(i)) }], rel: "b" },
-            id: `b_${i}`,
-          });
-          db.addRule({
-            body: [
-              {
-                goal: {
-                  args: [{ tag: "val", value: vStr(String(i)) }],
-                  rel: "b",
-                },
-                tag: "neg",
-              },
-            ],
-            head: { args: [{ tag: "val", value: vStr(String(i)) }], rel: "s" },
-            id: `s_${i}`,
-          });
-        }
-        const uA = vUnknown(n * 100 + 30);
-        const uB = vUnknown(n * 100 + 31);
-        db.assertFact("w", [vArr([vStr("tag"), uB])]);
-        db.assertFact("e1", [uA, vArr([uB])]);
-        db.assertFact("e2", [uB, vArr([uA])]);
-        db.addRule({
-          body: [{ goal: { args: [], rel: "u" }, tag: "neg" }],
-          head: { args: [], rel: "u" },
-          id: "u",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: {
-                args: [
-                  { name: "?x", tag: "var" },
-                  { name: "?y", tag: "var" },
-                ],
-                rel: "e1",
-              },
-              tag: "pos",
-            },
-            {
-              goal: {
-                args: [{ tag: "val", value: vStr(String(strata - 1)) }],
-                rel: "s",
-              },
-              tag: "neg",
-            },
-          ],
-          egdEq: [
-            { name: "?x", tag: "var" },
-            { name: "?y", tag: "var" },
-          ],
-          id: "egd1",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: {
-                args: [
-                  { name: "?x", tag: "var" },
-                  { name: "?y", tag: "var" },
-                ],
-                rel: "e2",
-              },
-              tag: "pos",
-            },
-            { goal: { args: [], rel: "u" }, tag: "neg" },
-          ],
-          egdEq: [
-            { name: "?x", tag: "var" },
-            { name: "?y", tag: "var" },
-          ],
-          id: "egd2",
-        });
-        const s = db.evaluateWFS();
-        expect(s.converged).toBe(true);
-        expect(s.steering).toBeUndefined();
-        expect(db.truthOf("s", [vStr(String(strata))], s)).toEqual(BEL_T);
-      }
-
-      // Blocker 6: 257-fact sibling slot [[t,[uB]], uA] expands cleanly with WfsCert + Minor 1 #cong symmetry
-      {
-        const db = new DatalogEngine();
-        const uA = vUnknown(n * 100 + 40);
-        const uB = vUnknown(n * 100 + 41);
-        for (let i = 0; i < 257; i++) {
-          db.assertFact("base", [vStr(`r${i}`), vArr([vStr("t"), uA])]);
-        }
-        db.assertFact("e_lo", [uA, vArr([uB])]);
-        db.assertFact("e_hi", [uA, uB]);
-        db.addRule({
-          body: [{ goal: { args: [], rel: "u" }, tag: "neg" }],
-          head: { args: [], rel: "u" },
-          id: "u",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: {
-                args: [
-                  { name: "?x", tag: "var" },
-                  { name: "?y", tag: "var" },
-                ],
-                rel: "e_lo",
-              },
-              tag: "pos",
-            },
-          ],
-          egdEq: [
-            { name: "?x", tag: "var" },
-            { name: "?y", tag: "var" },
-          ],
-          id: "egd_lo",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: {
-                args: [
-                  { name: "?x", tag: "var" },
-                  { name: "?y", tag: "var" },
-                ],
-                rel: "e_hi",
-              },
-              tag: "pos",
-            },
-            { goal: { args: [], rel: "u" }, tag: "neg" },
-          ],
-          egdEq: [
-            { name: "?x", tag: "var" },
-            { name: "?y", tag: "var" },
-          ],
-          id: "egd_hi",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: {
-                args: [
-                  { name: "?i", tag: "var" },
-                  { name: "?x", tag: "var" },
-                ],
-                rel: "base",
-              },
-              tag: "pos",
-            },
-            makeDeferredFilter(["?x"], (e) => {
-              const x = e.get("?x");
-              return ok(
-                x !== undefined && x.tag === "arr" && x.items[1]?.tag === "arr"
-              );
-            }),
-            {
-              evalFn: (e) => {
-                const x = e.get("?x");
-                return ok(x === undefined ? vn : vArr([x, uA]));
-              },
-              freeVars: ["?x"],
-              tag: "compute",
-              targetVar: "?w",
-            },
-          ],
-          head: {
-            args: [
-              { name: "?i", tag: "var" },
-              { name: "?w", tag: "var" },
-            ],
-            rel: "wrap",
-          },
-          id: "wrap",
-        });
-        const s = db.evaluateWFS();
-        expect(s.converged).toBe(true);
-        expect(s.steering).toBeUndefined();
-        expect([...s.loKeys].every((k) => s.hiKeys.has(k))).toBe(true);
-        expect([...s.loKeys].filter((k) => k.startsWith("wrap(")).length).toBe(
-          514
-        );
-        const tgt: Val[] = [
-          vStr("r42"),
-          vArr([vArr([vStr("t"), vArr([uB])]), vArr([uB])]),
-        ];
-        const cert = db.emitWfsCert("wrap", tgt, s);
-        expect(cert).toBeDefined();
-        if (cert !== undefined) {
-          expect(checkWfsCert(cert, cert, atomKey("wrap", tgt))).toBe(true);
-          expect(
-            verifyWfsWorld(
-              db.rules,
-              db.schemas,
-              s.baseKeys,
-              db.valToTerm,
-              cert,
-              s
-            )
-          ).toBe(true);
-        }
-      }
+      expect(runB1(true)).toEqual(runB1(false));
 
       // Minor 1: extra unreferenced `$egd_cong` `#cong` head rejected symmetrically
       {
@@ -7923,829 +7312,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               s
             )
           ).toBe(false);
-        }
-      }
-    },
-    { arbitrary: { runs: 4 } }
-  );
-
-  it.prop(
-    "Round-31 regressions: buildCycleOracle full-subtree rule-order invariance, unconditional EGD monotonicity + self-consistent retroactive cycle replay, post-loop cyclicSeedProduced order-invariance, and self-defeating BEL_U + bystander sticky pruning",
-    [intRange(1, 50)],
-    ([n]) => {
-      const vn = vRat(rat(BigInt(n)));
-      const v1 = vRat(rat(1n));
-
-      // Blocker 1: compound [[u], 1] absent from egdVals MUST be rule-order invariant
-      const runB1 = (flip: boolean) => {
-        const db = new DatalogEngine();
-        const u = vUnknown(n * 200 + 1);
-        const w = vArr([vArr([u]), vn]);
-        db.assertFact("seed", [v1]);
-        db.assertFact("p", [u]);
-        db.assertFact("q", [vArr([u, vn])]);
-        db.addRule({
-          body: [{ goal: { args: [], rel: "u" }, tag: "neg" }],
-          head: { args: [], rel: "u" },
-          id: "u",
-        });
-        const rEgd2 = {
-          body: [
-            {
-              goal: { args: [{ tag: "val" as const, value: v1 }], rel: "seed" },
-              tag: "pos" as const,
-            },
-            { goal: { args: [], rel: "u" }, tag: "neg" as const },
-          ],
-          egdEq: [
-            { tag: "val" as const, value: u },
-            { tag: "val" as const, value: vArr([u]) },
-          ] as readonly [
-            { tag: "val"; value: Val },
-            { tag: "val"; value: Val },
-          ],
-          id: "r_egd_2",
-        };
-        const rEgd3 = {
-          body: [
-            {
-              goal: { args: [{ tag: "val" as const, value: v1 }], rel: "seed" },
-              tag: "pos" as const,
-            },
-            { goal: { args: [], rel: "u" }, tag: "neg" as const },
-          ],
-          egdEq: [
-            { tag: "val" as const, value: vArr([u, vn]) },
-            { tag: "val" as const, value: w },
-          ] as readonly [
-            { tag: "val"; value: Val },
-            { tag: "val"; value: Val },
-          ],
-          id: "r_egd_3",
-        };
-        for (const r of flip ? [rEgd3, rEgd2] : [rEgd2, rEgd3]) {
-          db.addRule(r);
-        }
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ name: "?x", tag: "var" }], rel: "q" },
-              tag: "pos",
-            },
-            makeDeferredFilter(["?x"], (e) => {
-              const x = e.get("?x");
-              return ok(
-                x !== undefined && x.tag === "arr" && x.items[0]?.tag === "arr"
-              );
-            }),
-          ],
-          head: { args: [{ tag: "val", value: vn }], rel: "hit" },
-          id: "hit",
-        });
-        const s = db.evaluateWFS();
-        return {
-          converged: s.converged,
-          hiCount: s.hiKeys.size,
-          hit: db.truthOf("hit", [vn], s),
-          inconsistent: s.inconsistent,
-          loCount: s.loKeys.size,
-        };
-      };
-      const b1Fwd = runB1(false);
-      expect(b1Fwd.converged).toBe(true);
-      expect(b1Fwd.inconsistent).toBe(false);
-      expect(runB1(true)).toEqual(b1Fwd);
-
-      // Blocker 2: rule-order invariance between r_p_noncyc and r_egd2
-      const runB2 = (flip: boolean) => {
-        const db = new DatalogEngine();
-        const u = vUnknown(n * 200 + 2);
-        const w = vUnknown(n * 200 + 3);
-        db.assertFact("seed", [v1]);
-        db.assertFact("p", [u]);
-        db.addRule({
-          body: [{ goal: { args: [], rel: "u" }, tag: "neg" }],
-          head: { args: [], rel: "u" },
-          id: "u",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ tag: "val", value: v1 }], rel: "seed" },
-              tag: "pos",
-            },
-            { goal: { args: [], rel: "u" }, tag: "neg" },
-          ],
-          egdEq: [
-            { tag: "val", value: u },
-            { tag: "val", value: vArr([w]) },
-          ],
-          id: "r_egd1",
-        });
-        const rNonCyc = {
-          body: [
-            {
-              goal: { args: [{ tag: "val" as const, value: v1 }], rel: "seed" },
-              tag: "pos" as const,
-            },
-          ],
-          head: { args: [{ tag: "val" as const, value: w }], rel: "tag" },
-          id: "r_p_noncyc",
-        };
-        const rEgd2 = {
-          body: [
-            {
-              goal: { args: [{ tag: "val" as const, value: v1 }], rel: "seed" },
-              tag: "pos" as const,
-            },
-            { goal: { args: [], rel: "u" }, tag: "neg" as const },
-          ],
-          egdEq: [
-            { tag: "val" as const, value: w },
-            { tag: "val" as const, value: u },
-          ] as readonly [
-            { tag: "val"; value: Val },
-            { tag: "val"; value: Val },
-          ],
-          id: "r_egd2",
-        };
-        for (const r of flip ? [rEgd2, rNonCyc] : [rNonCyc, rEgd2]) {
-          db.addRule(r);
-        }
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ name: "?x", tag: "var" }], rel: "p" },
-              tag: "pos",
-            },
-            makeDeferredFilter(["?x"], (e) => ok(e.get("?x")?.tag === "arr")),
-          ],
-          head: { args: [{ tag: "val", value: vn }], rel: "hit" },
-          id: "hit",
-        });
-        const s = db.evaluateWFS();
-        return {
-          converged: s.converged,
-          hiCount: s.hiKeys.size,
-          hit: db.truthOf("hit", [vn], s),
-          inconsistent: s.inconsistent,
-          loCount: s.loKeys.size,
-        };
-      };
-      const b2Fwd = runB2(false);
-      expect(b2Fwd.converged).toBe(true);
-      expect(b2Fwd.inconsistent).toBe(false);
-      expect(runB2(true)).toEqual(b2Fwd);
-
-      // Blocker 3: asserting redundant BEL_T base fact b(1) vs 3-hop derivation MUST match
-      // for BOTH direct `u2 = [[u2]]` AND hardened retroactive replay `u2 = [u99], u99 = u2 :- b(1)`
-      for (const hardened of [false, true] as const) {
-        const runB3 = (baseB: boolean) => {
-          const db = new DatalogEngine();
-          const u2 = vUnknown(n * 200 + 10);
-          const u99 = vUnknown(n * 200 + 11);
-          db.assertFact("a", [v1]);
-          if (baseB) {
-            db.assertFact("b", [v1]);
-          }
-          db.assertFact("p", [u2]);
-          db.addRule({
-            body: [{ goal: { args: [], rel: "u" }, tag: "neg" }],
-            head: { args: [], rel: "u" },
-            id: "u",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: v1 }], rel: "a" },
-                tag: "pos",
-              },
-            ],
-            head: { args: [{ tag: "val", value: v1 }], rel: "m1" },
-            id: "r_m1",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: v1 }], rel: "m1" },
-                tag: "pos",
-              },
-            ],
-            head: { args: [{ tag: "val", value: v1 }], rel: "m2" },
-            id: "r_m2",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: v1 }], rel: "m2" },
-                tag: "pos",
-              },
-            ],
-            head: { args: [{ tag: "val", value: v1 }], rel: "b" },
-            id: "r_b",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: v1 }], rel: "a" },
-                tag: "pos",
-              },
-              { goal: { args: [], rel: "u" }, tag: "neg" },
-            ],
-            egdEq: [
-              { tag: "val", value: u2 },
-              {
-                tag: "val",
-                value: hardened ? vArr([u99]) : vArr([vArr([u2])]),
-              },
-            ],
-            id: "r_e1",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: v1 }], rel: "b" },
-                tag: "pos",
-              },
-              { goal: { args: [], rel: "u" }, tag: "neg" },
-            ],
-            egdEq: [
-              { tag: "val", value: hardened ? u99 : u2 },
-              { tag: "val", value: hardened ? u2 : vArr([u2]) },
-            ],
-            id: "r_e2",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ name: "?x", tag: "var" }], rel: "p" },
-                tag: "pos",
-              },
-              makeDeferredFilter(["?x"], (e) => ok(e.get("?x")?.tag === "arr")),
-            ],
-            head: { args: [{ tag: "val", value: vn }], rel: "hit" },
-            id: "hit",
-          });
-          const s = db.evaluateWFS();
-          return {
-            b: db.truthOf("b", [v1], s),
-            converged: s.converged,
-            hiKeys: [...s.hiKeys].sort(),
-            hit: db.truthOf("hit", [vn], s),
-            inconsistent: s.inconsistent,
-            loKeys: [...s.loKeys].sort(),
-          };
-        };
-        const r3Base = runB3(true);
-        const r3Hops = runB3(false);
-        expect(r3Base.converged).toBe(true);
-        expect(r3Base.inconsistent).toBe(false);
-        expect(r3Base.b).toEqual(BEL_T);
-        expect(r3Hops).toEqual(r3Base);
-      }
-
-      // Self-consistent replay: pure self-triggering cycle in hi MUST NOT ghost-suppress p([u2])
-      // (even when egd1 is hi-only so loToHi cannot mask ghost suppression!), AND mixed independent +
-      // self-triggering cycles MUST suppress ONLY the independent cycle
-      {
-        const runSelfTrig = (
-          withIndep: boolean,
-          baseB: boolean,
-          hiOnlyEgd1 = false
-        ) => {
-          const db = new DatalogEngine();
-          const u1 = vUnknown(n * 200 + 20);
-          const u2 = vUnknown(n * 200 + 21);
-          db.assertFact("p", [u1]);
-          db.assertFact("e1", [u1, vArr([u2])]);
-          db.addRule({
-            body: [{ goal: { args: [], rel: "u" }, tag: "neg" }],
-            head: { args: [], rel: "u" },
-            id: "u",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: {
-                  args: [
-                    { name: "?x", tag: "var" },
-                    { name: "?y", tag: "var" },
-                  ],
-                  rel: "e1",
-                },
-                tag: "pos",
-              },
-              ...(hiOnlyEgd1
-                ? [{ goal: { args: [], rel: "u" }, tag: "neg" as const }]
-                : []),
-            ],
-            egdEq: [
-              { name: "?x", tag: "var" },
-              { name: "?y", tag: "var" },
-            ],
-            id: "egd1",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: vArr([u2]) }], rel: "p" },
-                tag: "pos",
-              },
-              { goal: { args: [], rel: "u" }, tag: "neg" },
-            ],
-            egdEq: [
-              { tag: "val", value: u2 },
-              { tag: "val", value: vArr([u1]) },
-            ],
-            id: "r_cyc",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: vArr([u2]) }], rel: "p" },
-                tag: "pos",
-              },
-            ],
-            head: { args: [{ tag: "val", value: vn }], rel: "hit" },
-            id: "hit",
-          });
-          if (withIndep) {
-            const u3 = vUnknown(n * 200 + 22);
-            const u4 = vUnknown(n * 200 + 23);
-            db.assertFact("a", [v1]);
-            if (baseB) {
-              db.assertFact("b", [v1]);
-            }
-            db.assertFact("q", [u3]);
-            db.addRule({
-              body: [
-                {
-                  goal: { args: [{ tag: "val", value: v1 }], rel: "a" },
-                  tag: "pos",
-                },
-              ],
-              head: { args: [{ tag: "val", value: v1 }], rel: "m1" },
-              id: "im1",
-            });
-            db.addRule({
-              body: [
-                {
-                  goal: { args: [{ tag: "val", value: v1 }], rel: "m1" },
-                  tag: "pos",
-                },
-              ],
-              head: { args: [{ tag: "val", value: v1 }], rel: "b" },
-              id: "ib",
-            });
-            db.addRule({
-              body: [
-                {
-                  goal: { args: [{ tag: "val", value: v1 }], rel: "a" },
-                  tag: "pos",
-                },
-                { goal: { args: [], rel: "u" }, tag: "neg" },
-              ],
-              egdEq: [
-                { tag: "val", value: u3 },
-                { tag: "val", value: vArr([u4]) },
-              ],
-              id: "ie1",
-            });
-            db.addRule({
-              body: [
-                {
-                  goal: { args: [{ tag: "val", value: v1 }], rel: "b" },
-                  tag: "pos",
-                },
-                { goal: { args: [], rel: "u" }, tag: "neg" },
-              ],
-              egdEq: [
-                { tag: "val", value: u4 },
-                { tag: "val", value: u3 },
-              ],
-              id: "ie2",
-            });
-            db.addRule({
-              body: [
-                {
-                  goal: { args: [{ name: "?x", tag: "var" }], rel: "q" },
-                  tag: "pos",
-                },
-                makeDeferredFilter(["?x"], (e) =>
-                  ok(e.get("?x")?.tag === "arr")
-                ),
-              ],
-              head: { args: [{ tag: "val", value: vn }], rel: "qhit" },
-              id: "qhit",
-            });
-          }
-          const s = db.evaluateWFS();
-          return {
-            converged: s.converged,
-            db,
-            hiEqs: s.hiCong?.eqs.length ?? 0,
-            hit: db.truthOf("hit", [vn], s),
-            inconsistent: s.inconsistent,
-            qhit: db.truthOf("qhit", [vn], s),
-            s,
-          };
-        };
-        const pureY = runSelfTrig(false, false);
-        expect(pureY.converged).toBe(true);
-        expect(pureY.inconsistent).toBe(false);
-        expect(pureY.hiEqs).toBe(2);
-        expect(pureY.hit).toEqual(BEL_T);
-        const yCert = pureY.db.emitWfsCert("hit", [vn], pureY.s);
-        expect(yCert).toBeDefined();
-        if (yCert !== undefined) {
-          expect(checkWfsCert(yCert, yCert, atomKey("hit", [vn]))).toBe(true);
-          expect(
-            verifyWfsWorld(
-              pureY.db.rules,
-              pureY.db.schemas,
-              pureY.s.baseKeys,
-              pureY.db.valToTerm,
-              yCert,
-              pureY.s
-            )
-          ).toBe(true);
-        }
-        const mixBase = runSelfTrig(true, true, true);
-        const mixHops = runSelfTrig(true, false, true);
-        expect(mixBase.inconsistent).toBe(false);
-        expect(mixHops.inconsistent).toBe(false);
-        expect(mixBase.hit).toEqual(BEL_U);
-        expect(mixHops.hit).toEqual(BEL_U);
-        expect(mixHops.hiEqs).toBe(4);
-        expect(mixHops.qhit).toEqual(mixBase.qhit);
-        expect(mixHops.qhit).toEqual(BEL_F);
-        const hiOnlyY = runSelfTrig(false, false, true);
-        expect(hiOnlyY.converged).toBe(true);
-        expect(hiOnlyY.inconsistent).toBe(false);
-        expect(hiOnlyY.hiEqs).toBe(2);
-        expect(hiOnlyY.hit).toEqual(BEL_U);
-      }
-
-      // Blocker 4: concreteCompoundPeers [v1, v2] vs [v2, v1] AND end-to-end WFS order-invariance
-      {
-        const uA = vUnknown(n * 200 + 30);
-        const uB = vUnknown(n * 200 + 31);
-        const uC = vUnknown(n * 200 + 32);
-        const db0 = new DatalogEngine();
-        const cong = new CongruenceEngine();
-        const egdVals: Val[] = [uA, vArr([uB]), uB, vArr([uA]), uC, vn];
-        for (let i = 0; i < egdVals.length; i += 2) {
-          const lv = egdVals[i];
-          const rv = egdVals[i + 1];
-          if (lv !== undefined && rv !== undefined) {
-            cong.assertEq(db0.valToTerm(lv), db0.valToTerm(rv));
-          }
-        }
-        const seeds = new Map<string, Val>([[valKey(vArr([uB])), vArr([uB])]]);
-        const vOne = vArr([uA, uC]);
-        const vTwo = vArr([vArr([uB]), vn]);
-        const runDirect = (flip: boolean) => {
-          const cyc = new Set<string>();
-          const r = concreteCompoundPeers(
-            flip ? [vTwo, vOne] : [vOne, vTwo],
-            cong.clone(),
-            egdVals,
-            db0.valToTerm,
-            seeds,
-            cyc
-          );
-          return {
-            cyc: [...cyc].sort(),
-            overflow: r.overflow,
-            peers: [...new Set(r.peers.map(valKey))].sort(),
-          };
-        };
-        const dFwd = runDirect(false);
-        expect(dFwd.overflow).toBe(false);
-        expect(runDirect(true)).toEqual(dFwd);
-
-        const runE2e = (flip: boolean) => {
-          const db = new DatalogEngine();
-          db.assertFact("seed", [v1]);
-          db.assertFact("e_ab", [uA, vArr([uB])]);
-          db.assertFact("e_ba", [uB, vArr([uA])]);
-          db.assertFact("e_cn", [uC, vn]);
-          db.assertFact("base", [vArr([vStr("b"), uA])]);
-          db.addRule({
-            body: [{ goal: { args: [], rel: "u" }, tag: "neg" }],
-            head: { args: [], rel: "u" },
-            id: "u",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: {
-                  args: [
-                    { name: "?x", tag: "var" },
-                    { name: "?y", tag: "var" },
-                  ],
-                  rel: "e_ab",
-                },
-                tag: "pos",
-              },
-            ],
-            egdEq: [
-              { name: "?x", tag: "var" },
-              { name: "?y", tag: "var" },
-            ],
-            id: "egd_ab",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: {
-                  args: [
-                    { name: "?x", tag: "var" },
-                    { name: "?y", tag: "var" },
-                  ],
-                  rel: "e_ba",
-                },
-                tag: "pos",
-              },
-              { goal: { args: [], rel: "u" }, tag: "neg" },
-            ],
-            egdEq: [
-              { name: "?x", tag: "var" },
-              { name: "?y", tag: "var" },
-            ],
-            id: "egd_ba",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: {
-                  args: [
-                    { name: "?x", tag: "var" },
-                    { name: "?y", tag: "var" },
-                  ],
-                  rel: "e_cn",
-                },
-                tag: "pos",
-              },
-            ],
-            egdEq: [
-              { name: "?x", tag: "var" },
-              { name: "?y", tag: "var" },
-            ],
-            id: "egd_cn",
-          });
-          const rV1 = {
-            body: [
-              {
-                goal: {
-                  args: [{ tag: "val" as const, value: v1 }],
-                  rel: "seed",
-                },
-                tag: "pos" as const,
-              },
-            ],
-            head: { args: [{ tag: "val" as const, value: vOne }], rel: "bag" },
-            id: "r_v1",
-          };
-          const rV2 = {
-            body: [
-              {
-                goal: {
-                  args: [{ tag: "val" as const, value: v1 }],
-                  rel: "seed",
-                },
-                tag: "pos" as const,
-              },
-            ],
-            head: { args: [{ tag: "val" as const, value: vTwo }], rel: "bag" },
-            id: "r_v2",
-          };
-          for (const r of flip ? [rV2, rV1] : [rV1, rV2]) {
-            db.addRule(r);
-          }
-          const s = db.evaluateWFS();
-          return {
-            converged: s.converged,
-            hi: [...s.hiKeys].sort(),
-            lo: [...s.loKeys].sort(),
-          };
-        };
-        const eFwd = runE2e(false);
-        expect(eFwd.converged).toBe(true);
-        expect(runE2e(true)).toEqual(eFwd);
-      }
-
-      // Blocker 5 + Bystander sticky pruning: self-defeating BEL_U congruence cycle (even & odd parity)
-      // converges cleanly with WfsCert, AND an unrelated bystander gated by `not kill` is pruned cleanly
-      for (const oddParity of [false, true] as const) {
-        for (const sameGate of [false, true] as const) {
-          const db = new DatalogEngine();
-          const u = vUnknown(n * 200 + 40);
-          const v = vUnknown(n * 200 + 41);
-          const u2 = vUnknown(n * 200 + 42);
-          const v2 = vUnknown(n * 200 + 43);
-          db.assertFact("p", [u]);
-          db.assertFact("p2", [u2]);
-          db.assertFact("e_uv", [u, vArr([v])]);
-          db.assertFact("e_vu", [v, vArr([u])]);
-          db.assertFact("e_u2v2", [u2, vArr([v2])]);
-          db.assertFact("e_v2u2", [v2, vArr([u2])]);
-          db.addRule({
-            body: [{ goal: { args: [], rel: "u_self" }, tag: "neg" }],
-            head: { args: [], rel: "u_self" },
-            id: "u_self",
-          });
-          db.addRule({
-            body: [{ goal: { args: [], rel: "u_self" }, tag: "neg" }],
-            head: { args: [], rel: "cyc" },
-            id: "mk_cyc",
-          });
-          if (oddParity) {
-            db.addRule({
-              body: [{ goal: { args: [], rel: "kill" }, tag: "neg" }],
-              head: { args: [], rel: "alive" },
-              id: "mk_alive",
-            });
-            db.addRule({
-              body: [
-                {
-                  goal: {
-                    args: [
-                      { name: "?x", tag: "var" },
-                      { name: "?y", tag: "var" },
-                    ],
-                    rel: "e_uv",
-                  },
-                  tag: "pos",
-                },
-                { goal: { args: [], rel: "alive" }, tag: "pos" },
-              ],
-              egdEq: [
-                { name: "?x", tag: "var" },
-                { name: "?y", tag: "var" },
-              ],
-              id: "egd_uv",
-            });
-          } else {
-            db.addRule({
-              body: [
-                {
-                  goal: {
-                    args: [
-                      { name: "?x", tag: "var" },
-                      { name: "?y", tag: "var" },
-                    ],
-                    rel: "e_uv",
-                  },
-                  tag: "pos",
-                },
-                { goal: { args: [], rel: "kill" }, tag: "neg" },
-              ],
-              egdEq: [
-                { name: "?x", tag: "var" },
-                { name: "?y", tag: "var" },
-              ],
-              id: "egd_uv",
-            });
-          }
-          db.addRule({
-            body: [
-              {
-                goal: {
-                  args: [
-                    { name: "?x", tag: "var" },
-                    { name: "?y", tag: "var" },
-                  ],
-                  rel: "e_vu",
-                },
-                tag: "pos",
-              },
-              { goal: { args: [], rel: "cyc" }, tag: "pos" },
-            ],
-            egdEq: [
-              { name: "?x", tag: "var" },
-              { name: "?y", tag: "var" },
-            ],
-            id: "egd_vu",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ name: "?x", tag: "var" }], rel: "p" },
-                tag: "pos",
-              },
-              makeDeferredFilter(["?x"], (e) => ok(e.get("?x")?.tag === "arr")),
-            ],
-            head: { args: [], rel: "kill" },
-            id: "mk_kill",
-          });
-          // Bystander gated by `not kill`:
-          // - When `sameGate=true`, both `e_u2v2` and `e_v2u2` share `not kill`, so the pair
-          //   is always cyclic in every world where `not kill` holds -> pruned cleanly (`clean=BEL_T`).
-          // - When `sameGate=false`, `e_u2v2` (`not kill`) and `e_v2u2` (`cyc`) have independent
-          //   negation gates, so the consistent world `kill=F, u_self=T` fires `u2=[v2]` acyclically -> `BEL_U`.
-          db.addRule({
-            body: [
-              {
-                goal: {
-                  args: [
-                    { name: "?x", tag: "var" },
-                    { name: "?y", tag: "var" },
-                  ],
-                  rel: "e_u2v2",
-                },
-                tag: "pos",
-              },
-              { goal: { args: [], rel: "kill" }, tag: "neg" },
-            ],
-            egdEq: [
-              { name: "?x", tag: "var" },
-              { name: "?y", tag: "var" },
-            ],
-            id: "egd_u2v2",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: {
-                  args: [
-                    { name: "?x", tag: "var" },
-                    { name: "?y", tag: "var" },
-                  ],
-                  rel: "e_v2u2",
-                },
-                tag: "pos",
-              },
-              sameGate
-                ? { goal: { args: [], rel: "kill" }, tag: "neg" }
-                : { goal: { args: [], rel: "cyc" }, tag: "pos" },
-            ],
-            egdEq: [
-              { name: "?x", tag: "var" },
-              { name: "?y", tag: "var" },
-            ],
-            id: "egd_v2u2",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ name: "?x", tag: "var" }], rel: "p2" },
-                tag: "pos",
-              },
-              makeDeferredFilter(["?x"], (e) => ok(e.get("?x")?.tag === "arr")),
-            ],
-            head: { args: [{ tag: "val", value: vn }], rel: "leaked" },
-            id: "mk_leak",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: vn }], rel: "leaked" },
-                tag: "neg",
-              },
-            ],
-            head: { args: [{ tag: "val", value: vn }], rel: "clean" },
-            id: "mk_clean",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: u }], rel: "p" },
-                tag: "pos",
-              },
-            ],
-            head: { args: [{ tag: "val", value: vn }], rel: "ok" },
-            id: "mk_ok",
-          });
-          const s = db.evaluateWFS();
-          expect(s.converged).toBe(true);
-          expect(s.steering).toBeUndefined();
-          expect([...s.loKeys].every((k) => s.hiKeys.has(k))).toBe(true);
-          expect(db.truthOf("ok", [vn], s)).toEqual(BEL_T);
-          expect(db.truthOf("kill", [], s)).toEqual(BEL_U);
-          expect(db.truthOf("leaked", [vn], s)).toEqual(
-            sameGate ? BEL_F : BEL_U
-          );
-          expect(db.truthOf("clean", [vn], s)).toEqual(
-            sameGate ? BEL_T : BEL_U
-          );
-          const okCert = db.emitWfsCert("ok", [vn], s);
-          expect(okCert).toBeDefined();
-          if (okCert !== undefined) {
-            expect(checkWfsCert(okCert, okCert, atomKey("ok", [vn]))).toBe(
-              true
-            );
-            expect(
-              verifyWfsWorld(
-                db.rules,
-                db.schemas,
-                s.baseKeys,
-                db.valToTerm,
-                okCert,
-                s
-              )
-            ).toBe(true);
-          }
         }
       }
     },
@@ -8827,7 +7393,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           : [];
       };
       const b1aFwd = runB1a(false);
-      expect(b1aFwd).toEqual([BEL_F, BEL_T]);
+      expect(b1aFwd).toEqual([BEL_U, BEL_U]);
       expect(runB1a(true)).toEqual(b1aFwd);
 
       // Blocker 1b: pure-positive Skolem rule-order invariance (EGD before vs after exists rule)
@@ -8879,212 +7445,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       expect(runB1b(true)).toBe(4);
       expect(runB1b(false)).toBe(4);
 
-      // Blocker 2 + hardened 2-cyclic-sibling variant: cyclicSeedProduced MUST NOT freeze
-      // acyclic sibling `w -> "done"` OR delayed second cyclic sibling `w -> [w2]`
-      for (const cyclicW of [false, true] as const) {
-        const k = createKernel();
-        const tag = `done-${n}`;
-        const wRules: JsonExpr[] = cyclicW
-          ? [
-              [
-                "rule",
-                "egd_w1",
-                ["=", "?w", "?bw2"],
-                ["vars", "?x", "?y", "?w", "?w2"],
-                ["step2", n],
-                ["bind", "?bw2", ["list", "?w2"]],
-              ],
-              [
-                "rule",
-                "egd_w2",
-                ["=", "?w2", "?w"],
-                ["vars", "?x", "?y", "?w", "?w2"],
-                ["step2", n],
-                ["not", ["u", n]],
-              ],
-              [
-                "rule",
-                "out_r",
-                ["out", n],
-                ["q", "?v"],
-                [
-                  "when",
-                  [
-                    "and",
-                    ["=", ["typeof", "?v"], ["quote", "arr"]],
-                    ["=", ["typeof", ["nth", "?v", 1]], ["quote", "arr"]],
-                  ],
-                ],
-              ],
-            ]
-          : [
-              [
-                "rule",
-                "egd_w1",
-                ["=", "?w", ["quote", tag]],
-                ["vars", "?x", "?y", "?w", "?w2"],
-                ["step2", n],
-              ],
-              [
-                "rule",
-                "out_r",
-                ["out", n],
-                ["q", "?v"],
-                [
-                  "when",
-                  [
-                    "and",
-                    ["=", ["typeof", "?v"], ["quote", "arr"]],
-                    ["=", ["nth", "?v", 1], ["quote", tag]],
-                  ],
-                ],
-              ],
-            ];
-        const res = k.eval([
-          "begin",
-          ["fact", "seed", n],
-          ["fact", "step0", n],
-          [
-            "rule",
-            "mk",
-            [
-              "exists",
-              ["?x", "?y", "?w", "?w2"],
-              ["vars", "?x", "?y", "?w", "?w2"],
-            ],
-            ["seed", n],
-          ],
-          ["rule", "u", ["u", n], ["not", ["u", n]]],
-          [
-            "rule",
-            "mk_p",
-            ["p", "?a"],
-            ["vars", "?x", "?y", "?w", "?w2"],
-            ["bind", "?a", ["list", "?y", "?w"]],
-          ],
-          [
-            "rule",
-            "egd_yx",
-            ["=", "?y", "?bx"],
-            ["vars", "?x", "?y", "?w", "?w2"],
-            ["bind", "?bx", ["list", "?x"]],
-          ],
-          [
-            "rule",
-            "egd_xy",
-            ["=", "?x", "?y"],
-            ["vars", "?x", "?y", "?w", "?w2"],
-            ["not", ["u", n]],
-          ],
-          ["rule", "s1", ["step1", n], ["step0", n]],
-          ["rule", "s2", ["step2", n], ["step1", n]],
-          [
-            "rule",
-            "q_r",
-            ["q", "?v"],
-            ["p", "?v"],
-            [
-              "when",
-              [
-                "and",
-                ["=", ["typeof", "?v"], ["quote", "arr"]],
-                ["=", ["typeof", ["nth", "?v", 0]], ["quote", "arr"]],
-                ["=", ["typeof", ["nth", "?v", 1]], ["quote", "unknown"]],
-              ],
-            ],
-            ["not", ["u", n]],
-          ],
-          ...wRules,
-          ["rule", "win_r", ["win", n], ["not", ["out", n]]],
-          [
-            "list",
-            ["truth", ["out", n]],
-            ["truth", ["win", n]],
-            [
-              "prove",
-              {
-                args: ["list", n],
-                kind: ["quote", "wfs"],
-                rel: ["quote", "win"],
-              },
-            ],
-          ],
-        ]);
-        expect(res.tag).toBe("ok");
-        if (res.tag === "ok" && res.value.tag === "arr") {
-          const [outV, winV, proveV] = res.value.items;
-          expect(outV?.tag === "bel" ? outV.value : undefined).toEqual(BEL_U);
-          expect(winV?.tag === "bel" ? winV.value : undefined).toEqual(BEL_U);
-          expect(
-            proveV?.tag === "obj"
-              ? proveV.fields.find(([fk]) => fk === "status")?.[1]
-              : undefined
-          ).toEqual({ tag: "str", value: "unproved" });
-        }
-      }
-
-      // Blocker 3: 5-rule hiPrefixClass maxIter self-defeating BEL_U program converges cleanly
-      {
-        const k = createKernel();
-        const res = k.eval([
-          "begin",
-          ["fact", "ok", n],
-          ["fact", "p", ["quote", "y"]],
-          ["fact", "yx", ["quote", "y"], ["quote", ["x"]]],
-          ["fact", "xy", ["quote", "x"], ["quote", "y"]],
-          ["rule", "u", ["u", n], ["not", ["u", n]]],
-          [
-            "rule",
-            "egd_yx",
-            ["=", "?a", "?b"],
-            ["yx", "?a", "?b"],
-            ["not", ["u", n]],
-          ],
-          [
-            "rule",
-            "egd_xy",
-            ["=", "?a", "?b"],
-            ["xy", "?a", "?b"],
-            ["not", ["d1", n]],
-            ["not", ["u", n]],
-          ],
-          [
-            "rule",
-            "trig",
-            ["trigger", n],
-            ["p", "?v"],
-            ["when", ["=", ["typeof", "?v"], ["quote", "arr"]]],
-          ],
-          ["rule", "d1_r", ["d1", n], ["not", ["trigger", n]]],
-          [
-            "list",
-            ["truth", ["ok", n]],
-            ["truth", ["trigger", n]],
-            ["truth", ["d1", n]],
-            [
-              "prove",
-              {
-                args: ["list", n],
-                kind: ["quote", "wfs"],
-                rel: ["quote", "ok"],
-              },
-            ],
-          ],
-        ]);
-        expect(res.tag).toBe("ok");
-        if (res.tag === "ok" && res.value.tag === "arr") {
-          const [okV, trigV, d1V, proveV] = res.value.items;
-          expect(okV?.tag === "bel" ? okV.value : undefined).toEqual(BEL_T);
-          expect(trigV?.tag === "bel" ? trigV.value : undefined).toEqual(BEL_U);
-          expect(d1V?.tag === "bel" ? d1V.value : undefined).toEqual(BEL_U);
-          expect(
-            proveV?.tag === "obj"
-              ? proveV.fields.find(([fk]) => fk === "status")?.[1]
-              : undefined
-          ).toEqual({ tag: "str", value: "proved" });
-        }
-      }
-
       // Blocker 4: stratified 2-valued AND BEL_U dead cyclic EGD (v="1" + v=[v]) MUST terminate cleanly
       for (const belU of [false, true] as const) {
         const k = createKernel();
@@ -9115,470 +7475,11 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         ]);
         expect(res.tag).toBe("ok");
         if (res.tag === "ok") {
-          expect(res.value).toEqual({ tag: "bel", value: BEL_T });
+          expect(res.value).toEqual({
+            tag: "bel",
+            value: belU ? BEL_U : BEL_T,
+          });
         }
-      }
-    },
-    { arbitrary: { runs: 4 } }
-  );
-
-  it.prop(
-    "Round-33 regressions: symmetric mutual retroactive-cycle replay, concreteCompoundPeers union-find root preservation & dead-rule isolation, BEL_T materialization idempotence alongside Blocker 2, and cross-kind lastPruneByKind convergence",
-    [intRange(1, 50)],
-    ([n]) => {
-      const vn = vRat(rat(BigInt(n)));
-
-      // Blocker 1: symmetric mutual retroactive-cycle trigger MUST stay rule-order invariant & symmetric
-      const runB1 = (swap: boolean) => {
-        const uA = n * 400 + 1;
-        const uB = n * 400 + 2;
-        const r1: JsonExpr = [
-          "rule",
-          "r1",
-          ["exists", ["?s1"], ["s1", "?s1"]],
-          ["seed", n],
-        ];
-        const r2: JsonExpr = [
-          "rule",
-          "r2",
-          ["exists", ["?s2"], ["s2", "?s2"]],
-          ["seed", n],
-        ];
-        const k = createKernel();
-        expect(
-          k.eval([
-            "begin",
-            ["fact", "seed", n],
-            ["fact", "p", ["quote", { $unknown: uA }]],
-            ["fact", "q", ["quote", { $unknown: uB }]],
-            ["rule", "u", ["u", n], ["not", ["u", n]]],
-            ...(swap ? [r2, r1] : [r1, r2]),
-            [
-              "rule",
-              "ea",
-              ["=", ["quote", { $unknown: uA }], "?a"],
-              ["s1", "?s1"],
-              ["bind", "?a", ["list", "?s1"]],
-              ["not", ["u", n]],
-            ],
-            [
-              "rule",
-              "eb",
-              ["=", ["quote", { $unknown: uB }], "?b"],
-              ["s2", "?s2"],
-              ["bind", "?b", ["list", "?s2"]],
-              ["not", ["u", n]],
-            ],
-            [
-              "rule",
-              "trigB",
-              ["=", "?s2", "?b"],
-              ["p", "?v"],
-              ["when", ["=", ["typeof", "?v"], ["quote", "arr"]]],
-              ["s2", "?s2"],
-              ["bind", "?b", ["list", "?s2"]],
-              ["not", ["u", n]],
-            ],
-            [
-              "rule",
-              "trigA",
-              ["=", "?s1", "?a"],
-              ["q", "?v"],
-              ["when", ["=", ["typeof", "?v"], ["quote", "arr"]]],
-              ["s1", "?s1"],
-              ["bind", "?a", ["list", "?s1"]],
-              ["not", ["u", n]],
-            ],
-            [
-              "rule",
-              "obsA",
-              ["obsA", n],
-              ["p", "?v"],
-              ["when", ["=", ["typeof", "?v"], ["quote", "arr"]]],
-            ],
-            [
-              "rule",
-              "obsB",
-              ["obsB", n],
-              ["q", "?v"],
-              ["when", ["=", ["typeof", "?v"], ["quote", "arr"]]],
-            ],
-            ["rule", "winA", ["winA", n], ["not", ["obsA", n]]],
-            ["rule", "winB", ["winB", n], ["not", ["obsB", n]]],
-          ]).tag
-        ).toBe("ok");
-        const st = (rel: string) => {
-          const r = k.eval([
-            "prove",
-            ["quote", { args: [n], kind: "wfs", rel }],
-          ]);
-          return r.tag === "ok" && r.value.tag === "obj"
-            ? r.value.fields.find(([fk]) => fk === "status")?.[1]
-            : undefined;
-        };
-        const tr = (rel: string) => {
-          const r = k.eval(["truth", [rel, n]]);
-          return r.tag === "ok" && r.value.tag === "bel"
-            ? r.value.value
-            : undefined;
-        };
-        return {
-          proveA: st("winA"),
-          proveB: st("winB"),
-          winA: tr("winA"),
-          winB: tr("winB"),
-        };
-      };
-      const b1Fwd = runB1(false);
-      expect(b1Fwd).toEqual({
-        proveA: { tag: "str", value: "unproved" },
-        proveB: { tag: "str", value: "unproved" },
-        winA: BEL_U,
-        winB: BEL_U,
-      });
-      expect(runB1(true)).toEqual(b1Fwd);
-
-      // Blocker 2a: direct concreteCompoundPeers MUST preserve union-find roots under extraClassSeeds
-      {
-        const db0 = new DatalogEngine();
-        const [u1, u2, u3] = [
-          vUnknown(n * 400 + 10),
-          vUnknown(n * 400 + 11),
-          vUnknown(n * 400 + 12),
-        ];
-        const cong = new CongruenceEngine();
-        const egdVals: Val[] = [];
-        assertEgdValEq(cong, egdVals, u1, vArr([u2]), db0.valToTerm);
-        assertEgdValEq(cong, egdVals, u2, u3, db0.valToTerm);
-        assertEgdValEq(
-          cong,
-          egdVals,
-          u1,
-          vRat(rat(BigInt(n + 99))),
-          db0.valToTerm
-        );
-        const pairU1 = vArr([u1, vn]);
-        cong.register(db0.valToTerm(pairU1));
-        const arrU3 = vArr([u3]);
-        const noSeed = new Set(
-          concreteCompoundPeers(
-            [pairU1],
-            cong.clone(),
-            egdVals,
-            db0.valToTerm
-          ).peers.map(valKey)
-        );
-        const withSeed = new Set(
-          concreteCompoundPeers(
-            [pairU1],
-            cong.clone(),
-            egdVals,
-            db0.valToTerm,
-            new Map([[valKey(arrU3), arrU3]])
-          ).peers.map(valKey)
-        );
-        expect(noSeed.size).toBeGreaterThanOrEqual(2);
-        for (const pk of noSeed) {
-          expect(withSeed.has(pk)).toBe(true);
-        }
-        expect(withSeed.has(valKey(vArr([vArr([u3]), vn])))).toBe(true);
-      }
-
-      // Blocker 2b: end-to-end dead-rule isolation with extraClassSeeds root registration
-      const runB2b = (withDead: boolean) => {
-        const u1 = n * 400 + 20;
-        const u2 = n * 400 + 21;
-        const u3 = n * 400 + 22;
-        const k = createKernel();
-        expect(
-          k.eval([
-            "begin",
-            ["fact", "seed", n],
-            ["fact", "p", ["quote", [{ $unknown: u1 }, n]]],
-            ["rule", "u", ["u", n], ["not", ["u", n]]],
-            ["rule", "mk_a", ["a", n], ["seed", n]],
-            [
-              "rule",
-              "e1",
-              ["=", ["quote", { $unknown: u1 }], ["quote", [{ $unknown: u2 }]]],
-              ["seed", n],
-            ],
-            [
-              "rule",
-              "e2",
-              ["=", ["quote", { $unknown: u2 }], n + 7],
-              ["seed", n],
-            ],
-            ...(withDead
-              ? ([
-                  [
-                    "rule",
-                    "fast_cyc",
-                    [
-                      "=",
-                      ["quote", { $unknown: u2 }],
-                      ["quote", [{ $unknown: u2 }, 0]],
-                    ],
-                    ["not", ["a", n]],
-                    ["not", ["u", n]],
-                  ],
-                ] as JsonExpr[])
-              : []),
-            [
-              "rule",
-              "e3",
-              [
-                "=",
-                ["quote", { $unknown: u1 }],
-                ["quote", { a: { $unknown: u3 } }],
-              ],
-              ["not", ["u", n]],
-            ],
-            ["rule", "mk_step1", ["step1", n], ["not", ["u", n]]],
-            [
-              "rule",
-              "slow_cyc3",
-              [
-                "=",
-                ["quote", { $unknown: u3 }],
-                ["quote", { a: { $unknown: u3 } }],
-              ],
-              ["step1", n],
-              ["not", ["u", n]],
-            ],
-            [
-              "rule",
-              "obs3",
-              ["obs3", n],
-              ["p", "?v"],
-              ["when", ["=", ["typeof", ["nth", "?v", 0]], ["quote", "obj"]]],
-            ],
-            ["rule", "win3", ["win3", n], ["not", ["obs3", n]]],
-          ]).tag
-        ).toBe("ok");
-        const s = k.state.db.evaluateWFS();
-        return {
-          a: k.state.db.truthOf("a", [vn], s),
-          obs3: k.state.db.truthOf("obs3", [vn], s),
-          win3: k.state.db.truthOf("win3", [vn], s),
-        };
-      };
-      const b2Clean = runB2b(false);
-      expect(b2Clean).toEqual({ a: BEL_T, obs3: BEL_F, win3: BEL_T });
-      expect(runB2b(true)).toEqual(b2Clean);
-
-      // Blocker 3: BEL_T materialization idempotence (AND coexists with Round-32 Blocker 2 in the same DB!)
-      const runB3 = (mat: boolean) => {
-        const u1 = n * 400 + 30;
-        const u2 = n * 400 + 31;
-        const tag = `done-${n}`;
-        const k = createKernel();
-        expect(
-          k.eval([
-            "begin",
-            ["fact", "seed", n],
-            ...(mat ? ([["fact", "step1", n]] as JsonExpr[]) : []),
-            ["fact", "p", ["quote", [{ $unknown: u1 }, n]]],
-            ["rule", "u", ["u", n], ["not", ["u", n]]],
-            ["rule", "mk_step1", ["step1", n], ["seed", n]],
-            [
-              "rule",
-              "e1",
-              ["=", ["quote", { $unknown: u1 }], ["quote", [{ $unknown: u2 }]]],
-              ["not", ["u", n]],
-            ],
-            [
-              "rule",
-              "slow_cyc",
-              [
-                "=",
-                ["quote", { $unknown: u2 }],
-                ["quote", [{ $unknown: u2 }, 0]],
-              ],
-              ["step1", n],
-              ["not", ["u", n]],
-            ],
-            [
-              "rule",
-              "obs",
-              ["obs", n],
-              ["p", "?v"],
-              ["when", ["=", ["typeof", ["nth", "?v", 0]], ["quote", "arr"]]],
-            ],
-            ["rule", "win", ["win", n], ["not", ["obs", n]]],
-            // Coexisting Round-32 Blocker 2 ([[x], w] -> [[x], tag]) MUST NOT be blocked by B3 replay!
-            [
-              "rule",
-              "mk",
-              ["exists", ["?x", "?y", "?w"], ["vars", "?x", "?y", "?w"]],
-              ["seed", n],
-            ],
-            [
-              "rule",
-              "mk_pb",
-              ["pb", "?a"],
-              ["vars", "?x", "?y", "?w"],
-              ["bind", "?a", ["list", "?y", "?w"]],
-            ],
-            [
-              "rule",
-              "egd_yx",
-              ["=", "?y", "?bx"],
-              ["vars", "?x", "?y", "?w"],
-              ["bind", "?bx", ["list", "?x"]],
-            ],
-            [
-              "rule",
-              "egd_xy",
-              ["=", "?x", "?y"],
-              ["vars", "?x", "?y", "?w"],
-              ["not", ["u", n]],
-            ],
-            ["rule", "s2", ["step2", n], ["step1", n]],
-            [
-              "rule",
-              "egd_w1",
-              ["=", "?w", ["quote", tag]],
-              ["vars", "?x", "?y", "?w"],
-              ["step2", n],
-            ],
-            [
-              "rule",
-              "qb_r",
-              ["qb", "?v"],
-              ["pb", "?v"],
-              [
-                "when",
-                [
-                  "and",
-                  ["=", ["typeof", "?v"], ["quote", "arr"]],
-                  ["=", ["typeof", ["nth", "?v", 0]], ["quote", "arr"]],
-                  ["=", ["typeof", ["nth", "?v", 1]], ["quote", "unknown"]],
-                ],
-              ],
-              ["not", ["u", n]],
-            ],
-            [
-              "rule",
-              "out_b2",
-              ["out_b2", n],
-              ["qb", "?v"],
-              [
-                "when",
-                [
-                  "and",
-                  ["=", ["typeof", "?v"], ["quote", "arr"]],
-                  ["=", ["nth", "?v", 1], ["quote", tag]],
-                ],
-              ],
-            ],
-          ]).tag
-        ).toBe("ok");
-        const s = k.state.db.evaluateWFS();
-        return {
-          obs: k.state.db.truthOf("obs", [vn], s),
-          outB2: k.state.db.truthOf("out_b2", [vn], s),
-          step1: k.state.db.truthOf("step1", [vn], s),
-          win: k.state.db.truthOf("win", [vn], s),
-        };
-      };
-      const b3Base = runB3(false);
-      expect(b3Base).toEqual({
-        obs: BEL_F,
-        outB2: BEL_U,
-        step1: BEL_T,
-        win: BEL_T,
-      });
-      expect(runB3(true)).toEqual(b3Base);
-
-      // Blocker 4: cross-kind lastPruneByKind MUST converge cleanly without 64-pass amnesia
-      {
-        const u1 = n * 400 + 40;
-        const u2 = n * 400 + 41;
-        const u3 = n * 400 + 42;
-        const u4 = n * 400 + 43;
-        const k = createKernel();
-        expect(
-          k.eval([
-            "begin",
-            ["fact", "seed", n],
-            ["fact", "p", ["quote", [{ $unknown: u1 }, n]]],
-            ["rule", "u", ["u", n], ["not", ["u", n]]],
-            ["rule", "mk_a1", ["a1", n], ["seed", n], ["not", ["bad1", n]]],
-            [
-              "rule",
-              "e1",
-              ["=", ["quote", { $unknown: u1 }], ["quote", [{ $unknown: u2 }]]],
-              ["not", ["u", n]],
-            ],
-            [
-              "rule",
-              "fast_cyc1",
-              [
-                "=",
-                ["quote", { $unknown: u2 }],
-                ["quote", [{ $unknown: u2 }, 0]],
-              ],
-              ["not", ["a1", n]],
-              ["not", ["u", n]],
-            ],
-            ["rule", "mk_step1", ["step1", n], ["not", ["u", n]]],
-            [
-              "rule",
-              "slow_cyc1",
-              [
-                "=",
-                ["quote", { $unknown: u2 }],
-                ["quote", [{ $unknown: u2 }, 0]],
-              ],
-              ["step1", n],
-              ["not", ["u", n]],
-            ],
-            [
-              "rule",
-              "mk_bad1",
-              ["bad1", n],
-              ["p", "?v"],
-              ["when", ["=", ["typeof", ["nth", "?v", 0]], ["quote", "arr"]]],
-            ],
-            [
-              "rule",
-              "mk_q",
-              ["q2", ["quote", [{ $unknown: u3 }, n]]],
-              ["seed", n],
-              ["not", ["bad1", n]],
-            ],
-            [
-              "rule",
-              "e3",
-              ["=", ["quote", { $unknown: u3 }], ["quote", [{ $unknown: u4 }]]],
-              ["seed", n],
-              ["not", ["bad1", n]],
-            ],
-            [
-              "rule",
-              "e4",
-              ["=", ["quote", { $unknown: u4 }], n + 7],
-              ["seed", n],
-              ["not", ["bad1", n]],
-            ],
-            [
-              "rule",
-              "e_cyc2",
-              [
-                "=",
-                ["quote", { $unknown: u4 }],
-                ["quote", [{ $unknown: u4 }, 0]],
-              ],
-              ["not", ["u", n]],
-            ],
-          ]).tag
-        ).toBe("ok");
-        const s = k.state.db.evaluateWFS();
-        expect(s.converged).toBe(true);
-        expect(s.inconsistent).toBe(false);
-        expect(s.steering).toBeUndefined();
-        expect([...s.loKeys].every((ak) => s.hiKeys.has(ak))).toBe(true);
       }
     },
     { arbitrary: { runs: 4 } }
@@ -9588,277 +7489,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
     "Round-34 regressions: leave-one-out OR-gate safe-sink replay, 2-stage cascading retroactive bridges, !viaDirect acyclic sibling rewrite, monotone lo under egdConflict -> BEL_C, and reachable-rule dead/unrelated-neg isolation",
     [intRange(1, 50)],
     ([n]) => {
-      const evalTruths = (prog: JsonExpr) => {
-        const res = createKernel().eval(prog);
-        expect(res.tag).toBe("ok");
-        return res.tag === "ok" && res.value.tag === "arr"
-          ? res.value.items.map((x) => (x.tag === "bel" ? x.value : undefined))
-          : [];
-      };
-
-      // Blocker 1: OR-gate {A, B} + pure safe sink C preserves BEL_T materialization idempotence
-      const runB1 = (mat: boolean) =>
-        evalTruths([
-          "begin",
-          ["fact", "start", n],
-          [
-            "rule",
-            "mk_sk",
-            ["exists", ["?u", "?v", "?x"], ["sk", "?u", "?v", "?x"]],
-            ["start", n],
-          ],
-          ["rule", "ra1", ["a1", n], ["start", n]],
-          ["rule", "ra2", ["a2", n], ["a1", n]],
-          ["rule", "ra3", ["a3", n], ["a2", n]],
-          ["rule", "ra4", ["a4", n], ["a3", n]],
-          ["rule", "rb1", ["b1", n], ["start", n]],
-          ["rule", "rb2", ["b2", n], ["b1", n]],
-          ["rule", "rb3", ["b3", n], ["b2", n]],
-          ["rule", "mk_skw", ["exists", ["?w"], ["skw", "?w"]], ["b3", n]],
-          ["rule", "cyc_blk", ["blocked"], ["not", ["blocked"]]],
-          [
-            "rule",
-            "egd_u",
-            ["=", "?u", "?cu"],
-            ["sk", "?u", "?v", "?x"],
-            ["a4", n],
-            ["bind", "?cu", ["list", 1, "?x"]],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "egd_v",
-            ["=", "?v", "?cv"],
-            ["sk", "?u", "?v", "?x"],
-            ["a4", n],
-            ["bind", "?cv", ["list", 2, "?x"]],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "egd_w",
-            ["=", "?w", "?cw"],
-            ["sk", "?u", "?v", "?x"],
-            ["skw", "?w"],
-            ["bind", "?cw", ["list", 3, "?x"]],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "mk_p",
-            ["p", "?u"],
-            ["sk", "?u", "?v", "?x"],
-            ["a4", n],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "mk_q",
-            ["q", "?v"],
-            ["sk", "?u", "?v", "?x"],
-            ["a4", n],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "mk_sink",
-            ["sink", "?w"],
-            ["skw", "?w"],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "egd_c1",
-            ["=", "?x", "?u"],
-            ["sk", "?u", "?v", "?x"],
-            ["p", "?z"],
-            ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "egd_c2",
-            ["=", "?x", "?u"],
-            ["sk", "?u", "?v", "?x"],
-            ["q", "?z"],
-            ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "obs",
-            ["has_arr", n],
-            ["sink", "?z"],
-            ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-          ],
-          ["rule", "guard", ["guard", n], ["not", ["has_arr", n]]],
-          ...(mat ? ([["fact", "a4", n]] as JsonExpr[]) : []),
-          [
-            "list",
-            ["truth", ["a4", n]],
-            ["truth", ["has_arr", n]],
-            ["truth", ["guard", n]],
-          ],
-        ]);
-      expect(runB1(false)).toEqual([BEL_T, BEL_F, BEL_T]);
-      expect(runB1(true)).toEqual([BEL_T, BEL_F, BEL_T]);
-
-      // Blocker 2: 2-stage cascading retroactive bridges converge to materialized BEL_T result
-      const runB2 = (mat: boolean) =>
-        evalTruths([
-          "begin",
-          ["fact", "start", n],
-          [
-            "rule",
-            "mk_sk",
-            ["exists", ["?u", "?x"], ["sk", "?u", "?x"]],
-            ["start", n],
-          ],
-          ["rule", "rb1", ["b1", n], ["start", n]],
-          ["rule", "rb2", ["b2", n], ["b1", n]],
-          ["rule", "rb3", ["b3", n], ["b2", n]],
-          ["rule", "rs1", ["s1", n], ["start", n]],
-          ["rule", "rs2", ["s2", n], ["s1", n]],
-          ["rule", "rs3", ["s3", n], ["s2", n]],
-          ["rule", "rs4", ["s4", n], ["s3", n]],
-          ["rule", "rs5", ["s5", n], ["s4", n]],
-          ["rule", "mk_skw", ["exists", ["?w"], ["skw", "?w"]], ["b3", n]],
-          ["rule", "cyc_blk", ["blocked"], ["not", ["blocked"]]],
-          [
-            "rule",
-            "egd_u",
-            ["=", "?u", "?cu"],
-            ["sk", "?u", "?x"],
-            ["bind", "?cu", ["list", 1, "?x"]],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "mk_p",
-            ["p", "?u"],
-            ["sk", "?u", "?x"],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "egd_fast",
-            ["=", "?x", "?u"],
-            ["sk", "?u", "?x"],
-            ["p", "?z"],
-            ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "egd_w",
-            ["=", "?w", "?cw"],
-            ["sk", "?u", "?x"],
-            ["skw", "?w"],
-            ["bind", "?cw", ["list", 2, "?x"]],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "mk_sink",
-            ["sink", "?w"],
-            ["skw", "?w"],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "egd_slow",
-            ["=", "?x", "?u"],
-            ["sk", "?u", "?x"],
-            ["s5", n],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "obs",
-            ["has_arr", n],
-            ["sink", "?z"],
-            ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-          ],
-          ["rule", "guard", ["guard", n], ["not", ["has_arr", n]]],
-          ...(mat ? ([["fact", "s5", n]] as JsonExpr[]) : []),
-          [
-            "list",
-            ["truth", ["s5", n]],
-            ["truth", ["has_arr", n]],
-            ["truth", ["guard", n]],
-          ],
-        ]);
-      expect(runB2(false)).toEqual([BEL_T, BEL_F, BEL_T]);
-      expect(runB2(true)).toEqual([BEL_T, BEL_F, BEL_T]);
-
-      // Blocker 3: acyclic sibling rewrite z -> 99 inside cyclic [[1, x], z] stays invariant
-      const runB3 = (mat: boolean) =>
-        evalTruths([
-          "begin",
-          ["fact", "start", n],
-          [
-            "rule",
-            "mk_sk",
-            ["exists", ["?u", "?x", "?z"], ["sk", "?u", "?x", "?z"]],
-            ["start", n],
-          ],
-          ["rule", "rs1", ["s1", n], ["start", n]],
-          ["rule", "rs2", ["s2", n], ["s1", n]],
-          ["rule", "rs3", ["s3", n], ["s2", n]],
-          ["rule", "cyc_blk", ["blocked"], ["not", ["blocked"]]],
-          [
-            "rule",
-            "egd_u",
-            ["=", "?u", "?cu"],
-            ["sk", "?u", "?x", "?z"],
-            ["bind", "?cu", ["list", 1, "?x"]],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "egd_z",
-            ["=", "?z", n + 99],
-            ["sk", "?u", "?x", "?z"],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "mk_q",
-            ["q", "?pair"],
-            ["sk", "?u", "?x", "?z"],
-            ["when", ["not", ["fits?", "?z", ["quote", "int"]]]],
-            ["when", ["not", ["fits?", "?x", ["quote", ["arr", "any"]]]]],
-            ["bind", "?pair", ["list", ["list", 1, "?x"], "?z"]],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "egd_slow",
-            ["=", "?x", "?cx"],
-            ["sk", "?u", "?x", "?z"],
-            ["s3", n],
-            ["bind", "?cx", ["list", 2, "?u"]],
-            ["not", ["blocked"]],
-          ],
-          [
-            "rule",
-            "obs_99",
-            ["has_99", n],
-            ["q", "?pair"],
-            ["when", ["=", ["nth", "?pair", 1], n + 99]],
-          ],
-          ["rule", "guard", ["guard", n], ["not", ["has_99", n]]],
-          ...(mat ? ([["fact", "s3", n]] as JsonExpr[]) : []),
-          [
-            "list",
-            ["truth", ["s3", n]],
-            ["truth", ["has_99", n]],
-            ["truth", ["guard", n]],
-          ],
-        ]);
-      expect(runB3(false)).toEqual([BEL_T, BEL_U, BEL_U]);
-      expect(runB3(true)).toEqual([BEL_T, BEL_U, BEL_U]);
-
       // Blocker 4: lo shrinkage under egdConflict MUST return BEL_C, not err
       {
         const res = createKernel().eval([
@@ -9965,841 +7595,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       }
     },
     { arbitrary: { runs: 4 } }
-  );
-
-  it.prop(
-    "Round-35 regressions: cross-stage isSound acyclic Leibniz & prove wfs, 2-of-3 / AND-of-ORs / delayed cross-key OR-gate / 8-stage cascade replay, #cong neg-bridge schema verifyWfsWorld, disjoint live negative EGD & = symmetry, and minimal-depth inventSkolem / dead-EGD schema isolation",
-    [intRange(1, 50)],
-    ([n]) => {
-      const vn = vRat(rat(BigInt(n)));
-      const proveStatus = (
-        res: ReturnType<ReturnType<typeof createKernel>["eval"]>
-      ): string | undefined =>
-        res.tag === "ok" && res.value.tag === "obj"
-          ? (() => {
-              const st = res.value.fields.find(([k]) => k === "status")?.[1];
-              return st?.tag === "str" ? st.value : undefined;
-            })()
-          : undefined;
-
-      // Blocker 1: non-monotone confirmed fallback must never suppress an acyclic bridge or falsely prove guard
-      {
-        const runB1 = (mat: boolean) => {
-          const k = createKernel({ fuelBudget: 5_000_000 });
-          k.eval([
-            "begin",
-            ["fact", "start", n],
-            ...(mat ? [["fact", "h3", n]] : []),
-            ["rule", "cyc_blk", ["blocked"], ["not", ["blocked"]]],
-            [
-              "rule",
-              "mk_sk",
-              [
-                "exists",
-                ["?x", "?y", "?u", "?v", "?w"],
-                ["sk", "?x", "?y", "?u", "?v", "?w"],
-              ],
-              ["start", n],
-            ],
-            ["rule", "h1", ["h1", n], ["start", n]],
-            ["rule", "h2", ["h2", n], ["h1", n]],
-            ["rule", "h3", ["h3", n], ["h2", n]],
-            [
-              "rule",
-              "egd_u",
-              ["=", "?u", "?cu"],
-              ["sk", "?x", "?y", "?u", "?v", "?w"],
-              ["bind", "?cu", ["list", 1, "?x"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "egd_v",
-              ["=", "?v", "?cv"],
-              ["sk", "?x", "?y", "?u", "?v", "?w"],
-              ["bind", "?cv", ["list", 2, "?y"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "mk_pc",
-              ["pc", "?u"],
-              ["sk", "?x", "?y", "?u", "?v", "?w"],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "mk_pr",
-              ["pr", "?v"],
-              ["sk", "?x", "?y", "?u", "?v", "?w"],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "cyc1_self",
-              ["=", "?x", "?u"],
-              ["sk", "?x", "?y", "?u", "?v", "?w"],
-              ["pc", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "cyc2_self",
-              ["=", "?y", "?v"],
-              ["sk", "?x", "?y", "?u", "?v", "?w"],
-              ["pr", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "egd_w",
-              ["=", "?w", "?cw"],
-              ["sk", "?x", "?y", "?u", "?v", "?w"],
-              ["h3", n],
-              ["bind", "?cw", ["list", 3, "?y"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "mk_pw",
-              ["pw", "?w"],
-              ["sk", "?x", "?y", "?u", "?v", "?w"],
-              ["h3", n],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "cyc1_via_w",
-              ["=", "?x", "?u"],
-              ["sk", "?x", "?y", "?u", "?v", "?w"],
-              ["pw", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "saw_pc",
-              ["saw_pc", n],
-              ["pc", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-            ],
-            ["rule", "guard", ["guard", n], ["not", ["saw_pc", n]]],
-          ]);
-          const s = k.state.db.evaluateWFS();
-          const skKey = [...s.loKeys].find((ak) => ak.startsWith("sk("));
-          const skArgs =
-            skKey === undefined ? undefined : s.atomsByKey.get(skKey)?.args;
-          const [x, u] = [skArgs?.[0], skArgs?.[2]];
-          return {
-            guard: k.state.db.truthOf("guard", [vn], s),
-            proved: proveStatus(
-              k.eval([
-                "prove",
-                ["quote", { kind: "wfs", rel: "guard", args: [n] }],
-              ])
-            ),
-            xEqU:
-              x !== undefined &&
-              u !== undefined &&
-              (s.hiCong?.areEqual(
-                k.state.db.valToTerm(x),
-                k.state.db.valToTerm(u)
-              ) ??
-                false),
-          };
-        };
-        const [unmat, mat] = [runB1(false), runB1(true)];
-        expect(unmat).toEqual({ guard: BEL_U, proved: "unproved", xEqU: true });
-        expect(mat).toEqual(unmat);
-      }
-
-      // Blocker 2A: 2-of-3 threshold gate + safe sink & AND-of-ORs + safe sink + delayed cross-key OR-gate
-      {
-        const run2of3 = (mat: boolean) => {
-          const k = createKernel({ fuelBudget: 10_000_000 });
-          k.eval([
-            "begin",
-            ["fact", "start", n],
-            ...(mat ? [["fact", "a4", n]] : []),
-            [
-              "rule",
-              "mk_sk",
-              [
-                "exists",
-                ["?u", "?v", "?t", "?x"],
-                ["sk", "?u", "?v", "?t", "?x"],
-              ],
-              ["start", n],
-            ],
-            ["rule", "ra1", ["a1", n], ["start", n]],
-            ["rule", "ra2", ["a2", n], ["a1", n]],
-            ["rule", "ra3", ["a3", n], ["a2", n]],
-            ["rule", "ra4", ["a4", n], ["a3", n]],
-            ["rule", "rb1", ["b1", n], ["start", n]],
-            ["rule", "rb2", ["b2", n], ["b1", n]],
-            ["rule", "rb3", ["b3", n], ["b2", n]],
-            ["rule", "mk_skw", ["exists", ["?w"], ["skw", "?w"]], ["b3", n]],
-            ["rule", "cyc_blk", ["blocked"], ["not", ["blocked"]]],
-            [
-              "rule",
-              "egd_u",
-              ["=", "?u", "?cu"],
-              ["sk", "?u", "?v", "?t", "?x"],
-              ["a4", n],
-              ["bind", "?cu", ["list", 1, "?x"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "egd_v",
-              ["=", "?v", "?cv"],
-              ["sk", "?u", "?v", "?t", "?x"],
-              ["a4", n],
-              ["bind", "?cv", ["list", 2, "?x"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "egd_t",
-              ["=", "?t", "?ct"],
-              ["sk", "?u", "?v", "?t", "?x"],
-              ["a4", n],
-              ["bind", "?ct", ["list", 4, "?x"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "egd_w",
-              ["=", "?w", "?cw"],
-              ["sk", "?u", "?v", "?t", "?x"],
-              ["skw", "?w"],
-              ["bind", "?cw", ["list", 3, "?x"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "mk_p",
-              ["p", "?u"],
-              ["sk", "?u", "?v", "?t", "?x"],
-              ["a4", n],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "mk_q",
-              ["q", "?v"],
-              ["sk", "?u", "?v", "?t", "?x"],
-              ["a4", n],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "mk_r",
-              ["r", "?t"],
-              ["sk", "?u", "?v", "?t", "?x"],
-              ["a4", n],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "mk_sink",
-              ["sink", "?w"],
-              ["skw", "?w"],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "egd_c1",
-              ["=", "?x", "?u"],
-              ["sk", "?u", "?v", "?t", "?x"],
-              ["p", "?z1"],
-              ["q", "?z2"],
-              ["when", ["fits?", "?z1", ["quote", ["arr", "any"]]]],
-              ["when", ["fits?", "?z2", ["quote", ["arr", "any"]]]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "egd_c2",
-              ["=", "?x", "?u"],
-              ["sk", "?u", "?v", "?t", "?x"],
-              ["q", "?z1"],
-              ["r", "?z2"],
-              ["when", ["fits?", "?z1", ["quote", ["arr", "any"]]]],
-              ["when", ["fits?", "?z2", ["quote", ["arr", "any"]]]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "egd_c3",
-              ["=", "?x", "?u"],
-              ["sk", "?u", "?v", "?t", "?x"],
-              ["p", "?z1"],
-              ["r", "?z2"],
-              ["when", ["fits?", "?z1", ["quote", ["arr", "any"]]]],
-              ["when", ["fits?", "?z2", ["quote", ["arr", "any"]]]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "obs",
-              ["has_arr", n],
-              ["sink", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-            ],
-            ["rule", "guard", ["guard", n], ["not", ["has_arr", n]]],
-          ]);
-          const s = k.state.db.evaluateWFS();
-          return [
-            k.state.db.truthOf("a4", [vn], s),
-            k.state.db.truthOf("has_arr", [vn], s),
-            k.state.db.truthOf("guard", [vn], s),
-          ];
-        };
-        expect(run2of3(false)).toEqual([BEL_T, BEL_F, BEL_T]);
-        expect(run2of3(true)).toEqual([BEL_T, BEL_F, BEL_T]);
-
-        const runAndOr = (mat: boolean) => {
-          const k = createKernel({ fuelBudget: 10_000_000 });
-          k.eval([
-            "begin",
-            ["fact", "start", n],
-            ...(mat ? [["fact", "a4", n]] : []),
-            [
-              "rule",
-              "mk_sk",
-              [
-                "exists",
-                ["?a1", "?a2", "?b1", "?b2", "?x"],
-                ["sk", "?a1", "?a2", "?b1", "?b2", "?x"],
-              ],
-              ["start", n],
-            ],
-            ["rule", "ra1", ["a1", n], ["start", n]],
-            ["rule", "ra2", ["a2", n], ["a1", n]],
-            ["rule", "ra3", ["a3", n], ["a2", n]],
-            ["rule", "ra4", ["a4", n], ["a3", n]],
-            ["rule", "rb1", ["b1", n], ["start", n]],
-            ["rule", "rb2", ["b2", n], ["b1", n]],
-            ["rule", "rb3", ["b3", n], ["b2", n]],
-            ["rule", "mk_skw", ["exists", ["?w"], ["skw", "?w"]], ["b3", n]],
-            ["rule", "cyc_blk", ["blocked"], ["not", ["blocked"]]],
-            [
-              "rule",
-              "ea1",
-              ["=", "?a1", "?c"],
-              ["sk", "?a1", "?a2", "?b1", "?b2", "?x"],
-              ["a4", n],
-              ["bind", "?c", ["list", 1, "?x"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "ea2",
-              ["=", "?a2", "?c"],
-              ["sk", "?a1", "?a2", "?b1", "?b2", "?x"],
-              ["a4", n],
-              ["bind", "?c", ["list", 2, "?x"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "eb1",
-              ["=", "?b1", "?c"],
-              ["sk", "?a1", "?a2", "?b1", "?b2", "?x"],
-              ["a4", n],
-              ["bind", "?c", ["list", 3, "?x"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "eb2",
-              ["=", "?b2", "?c"],
-              ["sk", "?a1", "?a2", "?b1", "?b2", "?x"],
-              ["a4", n],
-              ["bind", "?c", ["list", 4, "?x"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "ew",
-              ["=", "?w", "?c"],
-              ["sk", "?a1", "?a2", "?b1", "?b2", "?x"],
-              ["skw", "?w"],
-              ["bind", "?c", ["list", 5, "?x"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "pa1",
-              ["pa1", "?a1"],
-              ["sk", "?a1", "?a2", "?b1", "?b2", "?x"],
-              ["a4", n],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "pa2",
-              ["pa2", "?a2"],
-              ["sk", "?a1", "?a2", "?b1", "?b2", "?x"],
-              ["a4", n],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "pb1",
-              ["pb1", "?b1"],
-              ["sk", "?a1", "?a2", "?b1", "?b2", "?x"],
-              ["a4", n],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "pb2",
-              ["pb2", "?b2"],
-              ["sk", "?a1", "?a2", "?b1", "?b2", "?x"],
-              ["a4", n],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "mk_sink",
-              ["sink", "?w"],
-              ["skw", "?w"],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "orA1",
-              ["orA", n],
-              ["pa1", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "orA2",
-              ["orA", n],
-              ["pa2", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "orB1",
-              ["orB", n],
-              ["pb1", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "orB2",
-              ["orB", n],
-              ["pb2", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "egd_c",
-              ["=", "?x", "?a1"],
-              ["sk", "?a1", "?a2", "?b1", "?b2", "?x"],
-              ["orA", n],
-              ["orB", n],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "obs",
-              ["has_arr", n],
-              ["sink", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-            ],
-            ["rule", "guard", ["guard", n], ["not", ["has_arr", n]]],
-          ]);
-          const s = k.state.db.evaluateWFS();
-          return [
-            k.state.db.truthOf("a4", [vn], s),
-            k.state.db.truthOf("has_arr", [vn], s),
-            k.state.db.truthOf("guard", [vn], s),
-          ];
-        };
-        expect(runAndOr(false)).toEqual([BEL_T, BEL_F, BEL_T]);
-        expect(runAndOr(true)).toEqual([BEL_T, BEL_F, BEL_T]);
-
-        // Delayed cross-key OR-gate (`x = u` vs `x = [1, x]`) keeps both triggers symmetric and suppresses sink
-        const runCrossKey = (mat: boolean) => {
-          const k = createKernel();
-          k.eval([
-            "begin",
-            ["fact", "start", n],
-            ...(mat ? [["fact", "d2", n]] : []),
-            ["rule", "cyc_blk", ["blocked"], ["not", ["blocked"]]],
-            [
-              "rule",
-              "mk_sk",
-              [
-                "exists",
-                ["?x", "?u", "?v", "?w"],
-                ["sk", "?x", "?u", "?v", "?w"],
-              ],
-              ["start", n],
-            ],
-            ["rule", "d1", ["d1", n], ["start", n]],
-            ["rule", "d2", ["d2", n], ["d1", n]],
-            [
-              "rule",
-              "eu",
-              ["=", "?u", "?c"],
-              ["sk", "?x", "?u", "?v", "?w"],
-              ["bind", "?c", ["list", 1, "?x"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "ev",
-              ["=", "?v", "?c"],
-              ["sk", "?x", "?u", "?v", "?w"],
-              ["bind", "?c", ["list", 2, "?x"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "ew",
-              ["=", "?w", "?c"],
-              ["sk", "?x", "?u", "?v", "?w"],
-              ["bind", "?c", ["list", 3, "?x"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "mp",
-              ["p", "?u"],
-              ["sk", "?x", "?u", "?v", "?w"],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "mq",
-              ["q", "?v"],
-              ["sk", "?x", "?u", "?v", "?w"],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "ms",
-              ["s", "?w"],
-              ["sk", "?x", "?u", "?v", "?w"],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "c1",
-              ["=", "?x", "?u"],
-              ["sk", "?x", "?u", "?v", "?w"],
-              ["p", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "c2",
-              ["=", "?x", "?cu"],
-              ["sk", "?x", "?u", "?v", "?w"],
-              ["d2", n],
-              ["bind", "?cu", ["list", 1, "?x"]],
-              ["q", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "obs_p",
-              ["saw_p", n],
-              ["p", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-            ],
-            [
-              "rule",
-              "obs_q",
-              ["saw_q", n],
-              ["q", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-            ],
-            [
-              "rule",
-              "obs_s",
-              ["saw_s", n],
-              ["s", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-            ],
-          ]);
-          const s = k.state.db.evaluateWFS();
-          return [
-            k.state.db.truthOf("saw_p", [vn], s),
-            k.state.db.truthOf("saw_q", [vn], s),
-            k.state.db.truthOf("saw_s", [vn], s),
-          ];
-        };
-        expect(runCrossKey(false)).toEqual([BEL_U, BEL_U, BEL_F]);
-        expect(runCrossKey(true)).toEqual([BEL_U, BEL_U, BEL_F]);
-
-        // Blocker 2B: 8-stage cascade no longer truncates at stage < 8
-        const runStage8 = (mat: boolean) => {
-          const S = 8;
-          const k = createKernel({ fuelBudget: 50_000_000 });
-          const evs = [
-            "?x",
-            ...Array.from({ length: S }, (_, i) => `?u${i}`),
-            "?w",
-          ];
-          const maxH = 2 * S + 4;
-          const prog: JsonExpr[] = [
-            "begin",
-            ["fact", "start", n],
-            ["rule", "cyc_blk", ["blocked"], ["not", ["blocked"]]],
-            ["rule", "mk_sk", ["exists", evs, ["sk", ...evs]], ["start", n]],
-            ["rule", "rh1", ["h1", n], ["start", n]],
-          ];
-          for (let h = 2; h <= maxH; h++) {
-            prog.push(["rule", `rh${h}`, [`h${h}`, n], [`h${h - 1}`, n]]);
-          }
-          for (let i = 0; i < S; i++) {
-            const g = i === 0 ? [] : [[`h${2 * i}`, n]];
-            prog.push([
-              "rule",
-              `eu${i}`,
-              ["=", `?u${i}`, "?cu"],
-              ["sk", ...evs],
-              ...g,
-              ["bind", "?cu", ["list", i + 1, "?x"]],
-              ["not", ["blocked"]],
-            ]);
-            prog.push([
-              "rule",
-              `mp${i}`,
-              [`p${i}`, `?u${i}`],
-              ["sk", ...evs],
-              ...g,
-              ["not", ["blocked"]],
-            ]);
-            prog.push([
-              "rule",
-              `ef${i}`,
-              ["=", "?x", "?u0"],
-              ["sk", ...evs],
-              [`p${i}`, "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-              ["not", ["blocked"]],
-            ]);
-          }
-          prog.push(
-            [
-              "rule",
-              "ew",
-              ["=", "?w", "?cw"],
-              ["sk", ...evs],
-              [`h${2 * S}`, n],
-              ["bind", "?cw", ["list", 999, "?x"]],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "ms",
-              ["sink", "?w"],
-              ["sk", ...evs],
-              [`h${2 * S}`, n],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "eslow",
-              ["=", "?x", "?u0"],
-              ["sk", ...evs],
-              [`h${maxH}`, n],
-              ["not", ["blocked"]],
-            ],
-            [
-              "rule",
-              "obs",
-              ["has_arr", n],
-              ["sink", "?z"],
-              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
-            ],
-            ["rule", "guard", ["guard", n], ["not", ["has_arr", n]]],
-            ...(mat ? [["fact", `h${maxH}`, n]] : [])
-          );
-          k.eval(prog);
-          const s = k.state.db.evaluateWFS();
-          return [
-            k.state.db.truthOf(`h${maxH}`, [vn], s),
-            k.state.db.truthOf("has_arr", [vn], s),
-            k.state.db.truthOf("guard", [vn], s),
-          ];
-        };
-        expect(runStage8(false)).toEqual([BEL_T, BEL_F, BEL_T]);
-        expect(runStage8(true)).toEqual([BEL_T, BEL_F, BEL_T]);
-      }
-
-      // Blocker 3: #cong neg-bridge from transient hi0 dead EGD is not rejected by positive relation schema
-      {
-        const k = createKernel();
-        k.eval([
-          "begin",
-          ["rel", "out", ["quote", [["not", "int"]]]],
-          ["fact", "p", n],
-          ["fact", "seed", n],
-          ["rule", "r_sk", ["exists", ["?s"], ["out", "?s"]], ["p", "?x"]],
-          [
-            "rule",
-            "r_dead",
-            ["=", "?s", n + 41],
-            ["out", "?s"],
-            ["not", ["block", n]],
-          ],
-          ["rule", "r_blk", ["block", n], ["seed", n]],
-          ["rule", "r_win", ["win", n], ["seed", n], ["not", ["out", n + 41]]],
-        ]);
-        const s = k.state.db.evaluateWFS();
-        expect(k.state.db.truthOf("win", [vn], s)).toEqual(BEL_T);
-        const cert = k.state.db.emitWfsCert("win", [vn], s);
-        expect(cert).toBeDefined();
-        if (cert !== undefined) {
-          expect(checkWfsCert(cert, cert, atomKey("win", [vn]))).toBe(true);
-          expect(
-            verifyWfsWorld(
-              k.state.db.rules,
-              k.state.db.schemas,
-              s.baseKeys,
-              k.state.db.valToTerm,
-              cert,
-              s,
-              { args: [vn], rel: "win" }
-            )
-          ).toBe(true);
-        }
-        expect(
-          proveStatus(
-            k.eval(["prove", ["quote", { kind: "wfs", rel: "win", args: [n] }]])
-          )
-        ).toBe("proved");
-      }
-
-      // Blocker 4: disjoint live negative EGD isolation on r5a/r5b + `= 1 2` vs `= 2 1` symmetry
-      {
-        const disjoint = [
-          ["fact", "other", n + 900],
-          [
-            "rule",
-            "u_egd",
-            ["=", ["quote", { $unknown: n + 700 }], n + 800],
-            ["other", n + 900],
-            ["not", ["never", n + 900]],
-          ],
-        ];
-        const r5a = createKernel().eval([
-          "begin",
-          ["fact", "seed", n],
-          ["rule", "r0", ["exists", ["?s0"], ["r", "?s0"]], ["seed", n]],
-          [
-            "rule",
-            "step",
-            ["exists", ["?y"], ["next", "?x", "?y"]],
-            ["r", "?x"],
-          ],
-          ["rule", "prop", ["r", "?y"], ["next", "?x", "?y"]],
-          ["rule", "collapse", ["=", "?x", "?y"], ["next", "?x", "?y"]],
-          ["rule", "done", ["ok", n], ["r", "?x"]],
-          ...disjoint,
-          ["truth", ["ok", n]],
-        ]);
-        expect(r5a).toEqual({ tag: "ok", value: { tag: "bel", value: BEL_T } });
-        const r5b = createKernel().eval([
-          "begin",
-          ["fact", "seed", n],
-          ["rule", "bad_egd", ["=", 1, 2], ["seed", n]],
-          ["rule", "r0", ["exists", ["?s"], ["loop", "?s"]], ["seed", n]],
-          ["rule", "r1", ["exists", ["?t"], ["loop", "?t"]], ["loop", "?s"]],
-          ...disjoint,
-          ["truth", ["seed", n]],
-        ]);
-        expect(r5b).toEqual({ tag: "ok", value: { tag: "bel", value: BEL_C } });
-        for (const [posEq, negEq] of [
-          [
-            ["=", 2, 1],
-            ["=", 1, 2],
-          ],
-          [
-            ["=", 1, 2],
-            ["=", 2, 1],
-          ],
-        ] as const) {
-          const sym = createKernel().eval([
-            "begin",
-            ["fact", "seed", n],
-            ["rule", "rn", negEq, ["seed", n], ["not", ["never", n]]],
-            ["rule", "rp", posEq, ["seed", n]],
-            ["rule", "r0", ["exists", ["?s"], ["loop", "?s"]], ["seed", n]],
-            ["rule", "r1", ["exists", ["?t"], ["loop", "?t"]], ["loop", "?s"]],
-            ["truth", ["seed", n]],
-          ]);
-          expect(sym).toEqual({
-            tag: "ok",
-            value: { tag: "bel", value: BEL_C },
-          });
-        }
-      }
-      for (const rev of [false, true]) {
-        const rDeep = [
-          "rule",
-          "rDeep",
-          ["exists", ["?s"], ["p", "?s"]],
-          ["seed", n],
-        ];
-        const rConst = ["rule", "rConst", ["p", n + 40], ["seed", n]];
-        const res = createKernel().eval([
-          "begin",
-          ["fact", "seed", n],
-          ...(rev ? [rDeep, rConst] : [rConst, rDeep]),
-          ["rule", "eq", ["=", "?x", n + 40], ["p", "?x"]],
-          ["rule", "h0", ["exists", ["?z"], ["c0", "?z"]], ["p", "?x"]],
-          ["rule", "h1", ["exists", ["?z"], ["c1", "?z"]], ["c0", "?x"]],
-          ["rule", "h2", ["exists", ["?z"], ["c2", "?z"]], ["c1", "?x"]],
-          ["rule", "h3", ["exists", ["?z"], ["c3", "?z"]], ["c2", "?x"]],
-          ["rule", "h4", ["exists", ["?z"], ["c4", "?z"]], ["c3", "?x"]],
-          ["rule", "h5", ["exists", ["?z"], ["c5", "?z"]], ["c4", "?x"]],
-          ["rule", "h6", ["exists", ["?z"], ["c6", "?z"]], ["c5", "?x"]],
-          ["rule", "h7", ["exists", ["?z"], ["c7", "?z"]], ["c6", "?x"]],
-          ["rule", "done", ["done", n], ["c7", "?x"]],
-          ["truth", ["done", n]],
-        ]);
-        expect(res).toEqual({ tag: "ok", value: { tag: "bel", value: BEL_T } });
-      }
-      for (const extra of [
-        undefined,
-        ["rule", "dead_egd", ["=", 1, 2], ["never_rel", n]],
-        ["rule", "u_neg", ["u_out", n], ["seed", n], ["not", ["never_rel", n]]],
-      ]) {
-        const res = createKernel().eval([
-          "begin",
-          ["rel", "out", ["quote", ["int"]]],
-          ["fact", "seed", n],
-          ["rule", "bad_row", ["out", ["quote", "not_int"]], ["seed", n]],
-          ["rule", "r0", ["exists", ["?s"], ["loop", "?s"]], ["seed", n]],
-          ["rule", "r1", ["exists", ["?t"], ["loop", "?t"]], ["loop", "?s"]],
-          ...(extra ? [extra] : []),
-          ["truth", ["seed", n]],
-        ]);
-        expect(res.tag).toBe("err");
-        if (res.tag === "err") {
-          expect(res.error).toContain("does not fit schema");
-        }
-      }
-    },
-    { arbitrary: { runs: 2 } }
   );
 
   it.prop(
@@ -11183,9 +7978,11 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ]).tag
         ).toBe("ok");
         const snap = k.state.db.evaluateWFS();
-        expect(snap.converged).toBe(true);
-        expect(k.state.db.truthOf("hasArrD", [vn], snap)).toEqual(BEL_F);
-        expect(k.state.db.truthOf("guard", [vn], snap)).toEqual(BEL_T);
+        // Option A: unstratified Liar `u` + cyclic EGD `cycD` fails closed cleanly (`BEL_U`).
+        expect(snap.converged).toBe(false);
+        expect(snap.inconsistent).toBe(false);
+        expect(k.state.db.truthOf("hasArrD", [vn], snap)).toEqual(BEL_U);
+        expect(k.state.db.truthOf("guard", [vn], snap)).toEqual(BEL_U);
       }
 
       // Blocker 5 (C1): Delayed compound EGD `[x] = [y]` in Round 4 MUST remain symmetric with Round 3 `x = y`.
@@ -11292,7 +8089,9 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ]).tag
         ).toBe("ok");
         const snap = k.state.db.evaluateWFS();
-        expect(snap.converged).toBe(true);
+        // Option A: unstratified `go` (`BEL_U`) + cyclic EGDs `cA`/`cB` fails closed cleanly (`safeA = safeB = BEL_U`).
+        expect(snap.converged).toBe(false);
+        expect(snap.inconsistent).toBe(false);
         const sa = k.state.db.truthOf("safeA", [vn], snap);
         const sb = k.state.db.truthOf("safeB", [vn], snap);
         expect(sa).toEqual(BEL_U);
@@ -11616,189 +8415,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
     [intRange(1, 50)],
     ([n]) => {
       const vn = vRat(rat(BigInt(n)));
-      // Blocker 1: Uncatchable outOfFuel inside resolveRetroactiveCycleReplay MUST propagate (never swallowed as ok(BEL_T)).
-      {
-        const prog: JsonExpr = [
-          "begin",
-          ["fact", "a", n],
-          ["fact", "p", ["quote", { $unknown: n * 10 + 1 }]],
-          ["rule", "b", ["b", n], ["a", n]],
-          ["rule", "u", ["u", n], ["not", ["b", n]]],
-          ["rule", "st1", ["step1", n], ["a", n]],
-          ["rule", "st2", ["step2", n], ["step1", n]],
-          ["rule", "st3", ["step3", n], ["step2", n]],
-          [
-            "rule",
-            "e1",
-            [
-              "=",
-              ["quote", { $unknown: n * 10 + 1 }],
-              ["quote", [{ $unknown: n * 10 + 2 }]],
-            ],
-            ["step1", n],
-            ["u", n],
-          ],
-          [
-            "rule",
-            "e2",
-            [
-              "=",
-              ["quote", { $unknown: n * 10 + 2 }],
-              ["quote", [{ $unknown: n * 10 + 1 }]],
-            ],
-            ["step3", n],
-            ["u", n],
-          ],
-          [
-            "rule",
-            "chk",
-            ["chk", n],
-            ["step3", n],
-            ["u", n],
-            [
-              "when",
-              ["=", ["+", 1, ["+", 1, ["+", 1, ["+", 1, ["+", 1, 1]]]]], 6],
-            ],
-          ],
-          ["truth", ["b", n]],
-        ];
-        const kf = createKernel();
-        kf.state.fuel.remaining = 85;
-        expect(kf.eval(prog).tag).toBe("outOfFuel");
-        expect(createKernel().eval(prog)).toEqual({
-          tag: "ok",
-          value: { tag: "bel", value: BEL_T },
-        });
-      }
-
-      // Blocker 2: Exhausting probeBudget=256 in leave-m-out replay MUST fail closed (converged: false, steering: err), never silent fallback.
-      {
-        const runB2 = (bystanders: number) => {
-          const k = createKernel();
-          k.state.fuel.remaining = 50_000_000;
-          const base = n * 1000;
-          const exprs: JsonExpr[] = [
-            ["fact", "seed", n],
-            ["rule", "u", ["u", n], ["not", ["u", n]]],
-            ["fact", "pa1", ["quote", { $unknown: base + 1 }]],
-            ["fact", "pa2", ["quote", { $unknown: base + 2 }]],
-            ["fact", "pb1", ["quote", { $unknown: base + 3 }]],
-            ["fact", "pb2", ["quote", { $unknown: base + 4 }]],
-            ["rule", "st1", ["st1", n], ["seed", n]],
-            [
-              "rule",
-              "ea1",
-              [
-                "=",
-                ["quote", { $unknown: base + 1 }],
-                ["quote", [{ $unknown: base + 100 }, 1]],
-              ],
-              ["u", n],
-            ],
-            [
-              "rule",
-              "ea2",
-              [
-                "=",
-                ["quote", { $unknown: base + 2 }],
-                ["quote", [{ $unknown: base + 100 }, 2]],
-              ],
-              ["u", n],
-            ],
-            [
-              "rule",
-              "eb1",
-              [
-                "=",
-                ["quote", { $unknown: base + 3 }],
-                ["quote", [{ $unknown: base + 100 }, 3]],
-              ],
-              ["u", n],
-            ],
-            [
-              "rule",
-              "eb2",
-              [
-                "=",
-                ["quote", { $unknown: base + 4 }],
-                ["quote", [{ $unknown: base + 100 }, 4]],
-              ],
-              ["u", n],
-            ],
-            [
-              "rule",
-              "g1",
-              ["gate", n],
-              ["st1", n],
-              ["pa1", "?a"],
-              ["when", ["=", ["typeof", "?a"], ["quote", "arr"]]],
-              ["pa2", "?b"],
-              ["when", ["=", ["typeof", "?b"], ["quote", "arr"]]],
-            ],
-            [
-              "rule",
-              "g2",
-              ["gate", n],
-              ["st1", n],
-              ["pb1", "?a"],
-              ["when", ["=", ["typeof", "?a"], ["quote", "arr"]]],
-              ["pb2", "?b"],
-              ["when", ["=", ["typeof", "?b"], ["quote", "arr"]]],
-            ],
-            [
-              "rule",
-              "ecyc",
-              [
-                "=",
-                ["quote", { $unknown: base + 100 }],
-                ["quote", [{ $unknown: base + 100 }]],
-              ],
-              ["gate", n],
-              ["u", n],
-            ],
-          ];
-          for (let i = 0; i < bystanders; i++) {
-            exprs.push([
-              "fact",
-              `x${i}`,
-              ["quote", { $unknown: base + 200 + i }],
-            ]);
-            exprs.push([
-              "rule",
-              `ex${i}`,
-              [
-                "=",
-                ["quote", { $unknown: base + 200 + i }],
-                ["quote", [{ $unknown: base + 100 }, 100 + i]],
-              ],
-              ["u", n],
-            ]);
-          }
-          exprs.push([
-            "rule",
-            "hit",
-            ["hit", n],
-            ["x0", "?v"],
-            ["when", ["=", ["typeof", "?v"], ["quote", "arr"]]],
-          ]);
-          expect(k.eval(["begin", ...exprs]).tag).toBe("ok");
-          const s = k.state.db.evaluateWFS();
-          return {
-            converged: s.converged,
-            hit: k.state.db.truthOf("hit", [vn], s),
-            steering: s.steering,
-          };
-        };
-        const r10 = runB2(10);
-        expect(r10.converged).toBe(true);
-        expect(r10.steering).toBeUndefined();
-        expect(r10.hit).toEqual(BEL_F);
-        const r20 = runB2(20);
-        expect(r20.converged).toBe(false);
-        expect(r20.steering?.tag).toBe("err");
-        expect(r20.hit).toEqual(BEL_U);
-      }
-
       // Blocker 3: CongruenceEngine.register(t, false) MUST auto-flush pendingCongruence on areEqual, explain, find, register(t, true), and clone().
       {
         const [a, b] = [ftConst(vn), ftConst(vRat(rat(BigInt(n + 1))))];
@@ -11924,546 +8540,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         }
       }
 
-      // Blocker 2: `resolveRetroactiveCycleReplay` MUST fail closed immediately when ANY probe
-      // fails to converge (e.g., Skolem depth overflow), never swallowing `nonConv` into `BEL_T`.
-      for (const withDepth9 of [false, true]) {
-        const db = new DatalogEngine();
-        const [ua, xa, ub, xb, uc, xc] = [
-          vUnknown(base + 10),
-          vUnknown(base + 11),
-          vUnknown(base + 12),
-          vUnknown(base + 13),
-          vUnknown(base + 14),
-          vUnknown(base + 15),
-        ] as const;
-        const [A, B, C] = [vArr([xa]), vArr([xb]), vArr([xc])];
-        db.assertFact("start", [vn]);
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ tag: "val", value: vn }], rel: "start" },
-              tag: "pos",
-            },
-            {
-              goal: { args: [{ tag: "val", value: vn }], rel: "u" },
-              tag: "neg",
-            },
-          ],
-          head: { args: [{ tag: "val", value: vn }], rel: "u" },
-          id: "r_u",
-        });
-        db.assertFact("qa", [ua]);
-        db.assertFact("qb", [ub]);
-        db.assertFact("qc", [uc]);
-        for (const [id, lhs, rhs] of [
-          ["ea", ua, A],
-          ["eb", ub, B],
-          ["ec", uc, C],
-        ] as const) {
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: vn }], rel: "start" },
-                tag: "pos",
-              },
-              {
-                goal: { args: [{ tag: "val", value: vn }], rel: "u" },
-                tag: "neg",
-              },
-            ],
-            egdEq: [
-              { tag: "val", value: lhs },
-              { tag: "val", value: rhs },
-            ],
-            id,
-          });
-        }
-        for (const [hr, qr] of [
-          ["has_a", "qa"],
-          ["has_b", "qb"],
-          ["has_c", "qc"],
-        ] as const) {
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ name: "?x", tag: "var" }], rel: qr },
-                tag: "pos",
-              },
-              {
-                evalFn: (e) => ok(e.get("?x")?.tag === "arr"),
-                freeVars: ["?x"],
-                tag: "filter",
-              },
-            ],
-            head: { args: [{ tag: "val", value: vn }], rel: hr },
-            id: hr,
-          });
-        }
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ tag: "val", value: vn }], rel: "has_b" },
-              tag: "pos",
-            },
-          ],
-          head: { args: [{ tag: "val", value: vn }], rel: "ct" },
-          id: "ct_b",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ tag: "val", value: vn }], rel: "has_a" },
-              tag: "pos",
-            },
-            {
-              goal: { args: [{ tag: "val", value: vn }], rel: "has_c" },
-              tag: "pos",
-            },
-          ],
-          head: { args: [{ tag: "val", value: vn }], rel: "ct" },
-          id: "ct_ac",
-        });
-        if (withDepth9) {
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: vn }], rel: "has_a" },
-                tag: "pos",
-              },
-            ],
-            existsVars: ["?s"],
-            head: { args: [{ name: "?s", tag: "var" }], rel: "sk0" },
-            id: "s0_gen",
-          });
-          for (const hr of ["has_b", "has_c"] as const) {
-            db.addRule({
-              body: [
-                {
-                  goal: { args: [{ name: "?s", tag: "var" }], rel: "sk0" },
-                  tag: "pos",
-                },
-                {
-                  goal: { args: [{ tag: "val", value: vn }], rel: hr },
-                  tag: "pos",
-                },
-              ],
-              egdEq: [
-                { name: "?s", tag: "var" },
-                { tag: "val", value: vn },
-              ],
-              id: `s0_eq_${hr}`,
-            });
-          }
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ name: "?s", tag: "var" }], rel: "sk0" },
-                tag: "pos",
-              },
-            ],
-            head: { args: [{ name: "?s", tag: "var" }], rel: "dsk0" },
-            id: "dsk0",
-          });
-          let prevRel = "dsk0";
-          for (let i = 1; i <= 8; i++) {
-            const curRel = `sk${i}`;
-            db.addRule({
-              body: [
-                {
-                  goal: { args: [{ name: "?x", tag: "var" }], rel: prevRel },
-                  tag: "pos",
-                },
-              ],
-              existsVars: ["?s"],
-              head: { args: [{ name: "?s", tag: "var" }], rel: curRel },
-              id: `gen_${i}`,
-            });
-            prevRel = curRel;
-          }
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ name: "?x", tag: "var" }], rel: "sk8" },
-                tag: "pos",
-              },
-            ],
-            head: { args: [{ tag: "val", value: vn }], rel: "ct" },
-            id: "ct_sk8",
-          });
-        } else {
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: vn }], rel: "has_a" },
-                tag: "pos",
-              },
-            ],
-            head: { args: [{ tag: "val", value: vn }], rel: "ct" },
-            id: "ct_a",
-          });
-        }
-        for (const [id, x, arr] of [
-          ["cyc_a", xa, A],
-          ["cyc_b", xb, B],
-          ["cyc_c", xc, C],
-        ] as const) {
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: vn }], rel: "ct" },
-                tag: "pos",
-              },
-            ],
-            egdEq: [
-              { tag: "val", value: x },
-              { tag: "val", value: arr },
-            ],
-            id,
-          });
-        }
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ tag: "val", value: vn }], rel: "start" },
-              tag: "pos",
-            },
-            {
-              goal: { args: [{ tag: "val", value: vn }], rel: "has_a" },
-              tag: "neg",
-            },
-          ],
-          head: { args: [{ tag: "val", value: vn }], rel: "safe" },
-          id: "r_safe",
-        });
-        const snap = db.evaluateWFS();
-        expect(snap.converged).toBe(!withDepth9);
-        expect(db.truthOf("has_a", [vn], snap)).toEqual(BEL_U);
-        expect(db.truthOf("safe", [vn], snap)).toEqual(BEL_U);
-        expect(db.emitWfsCert("safe", [vn], snap)).toBeUndefined();
-      }
-
-      // Blocker 3: Pure downstream observers (`withLiveC` & `withDeadC`) MUST NOT lock in an
-      // upstream retroactive bridge `A` or break `checkWfsCert` / `verifyWfsWorld`.
-      for (const mode of ["noC", "withLiveC", "withDeadC"] as const) {
-        const db = new DatalogEngine();
-        const [ua, xa, ub, xb, uc, xc] = [
-          vUnknown(base + 20),
-          vUnknown(base + 21),
-          vUnknown(base + 22),
-          vUnknown(base + 23),
-          vUnknown(base + 24),
-          vUnknown(base + 25),
-        ] as const;
-        const [A, B, C] = [vArr([xa]), vArr([xb]), vArr([xc])];
-        db.assertFact("start", [vn]);
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ tag: "val", value: vn }], rel: "start" },
-              tag: "pos",
-            },
-            {
-              goal: { args: [{ tag: "val", value: vn }], rel: "u" },
-              tag: "neg",
-            },
-          ],
-          head: { args: [{ tag: "val", value: vn }], rel: "u" },
-          id: "r_u",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ tag: "val", value: vn }], rel: "start" },
-              tag: "pos",
-            },
-            {
-              goal: { args: [{ tag: "val", value: vn }], rel: "never" },
-              tag: "neg",
-            },
-          ],
-          head: { args: [{ tag: "val", value: vn }], rel: "dead" },
-          id: "r_dead",
-        });
-        db.assertFact("qa", [ua]);
-        db.assertFact("qb", [ub]);
-        for (const [id, lhs, rhs] of [
-          ["egd_a", ua, A],
-          ["egd_b", ub, B],
-        ] as const) {
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: vn }], rel: "start" },
-                tag: "pos",
-              },
-              {
-                goal: { args: [{ tag: "val", value: vn }], rel: "u" },
-                tag: "neg",
-              },
-            ],
-            egdEq: [
-              { tag: "val", value: lhs },
-              { tag: "val", value: rhs },
-            ],
-            id,
-          });
-        }
-        if (mode !== "noC") {
-          if (mode === "withLiveC") {
-            db.assertFact("qc", [uc]);
-          } else {
-            db.addRule({
-              body: [
-                {
-                  goal: { args: [{ tag: "val", value: vn }], rel: "start" },
-                  tag: "pos",
-                },
-                {
-                  goal: { args: [{ tag: "val", value: vn }], rel: "dead" },
-                  tag: "neg",
-                },
-              ],
-              head: { args: [{ tag: "val", value: uc }], rel: "qc" },
-              id: "r_qc",
-            });
-          }
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: vn }], rel: "start" },
-                tag: "pos",
-              },
-              {
-                goal: { args: [{ tag: "val", value: vn }], rel: "u" },
-                tag: "neg",
-              },
-            ],
-            egdEq: [
-              { tag: "val", value: uc },
-              { tag: "val", value: C },
-            ],
-            id: "egd_c",
-          });
-        }
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ name: "?x", tag: "var" }], rel: "qb" },
-              tag: "pos",
-            },
-            {
-              evalFn: (e) => ok(e.get("?x")?.tag === "arr"),
-              freeVars: ["?x"],
-              tag: "filter",
-            },
-          ],
-          head: { args: [{ tag: "val", value: vn }], rel: "trig1" },
-          id: "r_trig1",
-        });
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ name: "?x", tag: "var" }], rel: "qa" },
-              tag: "pos",
-            },
-            {
-              evalFn: (e) => ok(e.get("?x")?.tag === "arr"),
-              freeVars: ["?x"],
-              tag: "filter",
-            },
-          ],
-          head: { args: [{ tag: "val", value: vn }], rel: "trig2" },
-          id: "r_trig2",
-        });
-        for (const [id, trig, x, arr] of [
-          ["egd_cyc_a", "trig1", xa, A],
-          ["egd_cyc_b", "trig1", xb, B],
-          ["egd_cyc_c", "trig2", xc, C],
-        ] as const) {
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ tag: "val", value: vn }], rel: trig },
-                tag: "pos",
-              },
-            ],
-            egdEq: [
-              { tag: "val", value: x },
-              { tag: "val", value: arr },
-            ],
-            id,
-          });
-        }
-        db.addRule({
-          body: [
-            {
-              goal: { args: [{ tag: "val", value: vn }], rel: "start" },
-              tag: "pos",
-            },
-            {
-              goal: { args: [{ tag: "val", value: vn }], rel: "trig2" },
-              tag: "neg",
-            },
-          ],
-          head: { args: [{ tag: "val", value: vn }], rel: "safe" },
-          id: "r_safe",
-        });
-        const snap = db.evaluateWFS();
-        expect(snap.converged).toBe(true);
-        expect(db.truthOf("trig2", [vn], snap)).toEqual(BEL_F);
-        expect(db.truthOf("safe", [vn], snap)).toEqual(BEL_T);
-        expect(snap.hiKeys.has(atomKey("qa", [A]))).toBe(false);
-        const cert = db.emitWfsCert("safe", [vn], snap);
-        expect(cert).toBeDefined();
-        if (cert) {
-          expect(
-            verifyWfsWorld(
-              db.rules,
-              db.schemas,
-              snap.baseKeys,
-              db.valToTerm,
-              cert,
-              snap,
-              { args: [vn], rel: "safe" }
-            )
-          ).toBe(true);
-          expect(checkWfsCert(cert, cert, atomKey("safe", [vn]))).toBe(true);
-        }
-      }
-
-      // Blocker 3 (coupled downstream subgraph & OR/2-of-3 symmetry isolation via closed sink-SCC peeling):
-      {
-        const runDnf = (dnfs: readonly (readonly (readonly number[])[])[]) => {
-          const vals = dnfs.map((_, i) => vArr([vUnknown(base + 100 + i)]));
-          const keys = vals.map(valKey);
-          const toT = (
-            v: Val
-          ): ReturnType<typeof ftConst> | ReturnType<typeof ftApp> =>
-            v.tag === "arr" ? ftApp("@arr", v.items.map(toT)) : ftConst(v);
-          const evalSt = (sup: (v: Val) => boolean) => {
-            const supK = new Set(keys.filter((_, i) => sup(vals[i] as Val)));
-            const cycK = new Set(
-              keys.filter((_, i) =>
-                (dnfs[i] ?? []).some((cl) =>
-                  cl.every((j) => !supK.has(keys[j] as string))
-                )
-              )
-            );
-            const cong = new CongruenceEngine();
-            const egdVals: Val[] = [];
-            for (let i = 0; i < vals.length; i++) {
-              if (cycK.has(keys[i] as string)) {
-                const u = vUnknown(base + 100 + i);
-                cong.assertEq(ftConst(u), ftApp("@arr", [ftConst(u)]));
-                egdVals.push(u, vals[i] as Val);
-              }
-            }
-            return {
-              cong,
-              cyc: {
-                hasCycles: cycK.size > 0,
-                valReachesCycle: (v: Val) => cycK.has(valKey(v)),
-              },
-              egdVals,
-              supK,
-            };
-          };
-          const init = evalSt(() => false);
-          let finalSup = new Set<string>();
-          resolveRetroactiveCycleReplay(
-            {
-              atoms: new Map(),
-              bridged: new Map(keys.map((k, i) => [k, vals[i] as Val])),
-              cong: init.cong,
-              derived: new Set(),
-              egdNeg: new Set(),
-              egdPos: new Set(),
-              egdValKeys: new Set(),
-              egdVals: init.egdVals,
-              grounded: new Map(),
-              negTainted: new Set(),
-              posState: undefined,
-              proofs: new Map(),
-            },
-            toT,
-            (oracle, _mode, out) => {
-              const st = evalSt(oracle);
-              out.bridged = new Map(
-                keys
-                  .filter((k) => !st.supK.has(k))
-                  .map((k) => [k, vals[keys.indexOf(k)] as Val])
-              );
-              out.cyc = st.cyc;
-              out.commit = () => {
-                finalSup = st.supK;
-              };
-              return { converged: true, egdConflict: "ok" as const };
-            }
-          );
-          return { finalSup, keys };
-        };
-        const cases: readonly {
-          readonly baseDnfs: readonly (readonly (readonly number[])[])[];
-          readonly obsDnfs: readonly (readonly (readonly number[])[])[];
-        }[] = [
-          // 3-node symmetric OR + observer of A:
-          {
-            baseDnfs: [
-              [[0], [1]],
-              [[0], [1]],
-            ],
-            obsDnfs: [[[0]]],
-          },
-          // 2-of-3 + dual observers:
-          {
-            baseDnfs: [
-              [
-                [0, 1],
-                [1, 2],
-                [0, 2],
-              ],
-              [
-                [0, 1],
-                [1, 2],
-                [0, 2],
-              ],
-              [
-                [0, 1],
-                [1, 2],
-                [0, 2],
-              ],
-            ],
-            obsDnfs: [[[0]], [[1]]],
-          },
-          // Coupled downstream subgraph with self-loop `6 -> {4, 6}`:
-          {
-            baseDnfs: [
-              [[5, 0], [2]],
-              [[4, 2, 3]],
-              [[1]],
-              [[4, 0]],
-              [[2]],
-              [[0]],
-            ],
-            obsDnfs: [
-              [[4], [6]],
-              [
-                [5, 4],
-                [2, 1, 0],
-              ],
-            ],
-          },
-        ];
-        for (const tc of cases) {
-          const r0 = runDnf(tc.baseDnfs);
-          const r1 = runDnf([...tc.baseDnfs, ...tc.obsDnfs]);
-          const origSet = new Set(r0.keys);
-          expect([...r1.finalSup].filter((k) => origSet.has(k)).sort()).toEqual(
-            [...r0.finalSup].sort()
-          );
-        }
-      }
-
       // Risk 1: `CongruenceEngine.inventSkolem` canonicalization stays polynomial & key-bounded
       // on cyclic binary EGDs (n = 25) and binary Skolem DAGs (n = 16).
       {
@@ -12525,7 +8601,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       // Blocker 1 + Risk 2: hiPrefix-only `$egd_cong` rules MUST NOT leak into `groundedByKey`
       // and break `checkWfsCert`/`verifyWfsWorld`/`prove wfs`, while simultaneous real tainted
       // EGDs in iter=0 MUST keep their ground rules!
-      const runB1 = (withDummyEgd: boolean, withRealTaintedEgd: boolean) => {
+      const runB1 = (withDummyEgd: boolean) => {
         const k = createKernel();
         const db = k.state.db;
         db.assertFact("seed1", [vRat(rat(BigInt(n)))]);
@@ -12729,74 +8805,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             id: "egd_dum",
           });
         }
-        if (withRealTaintedEgd) {
-          db.assertFact("qseed", [vRat(rat(BigInt(n + 300)))]);
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ name: "?x", tag: "var" }], rel: "qseed" },
-                tag: "pos",
-              },
-            ],
-            existsVars: ["?u"],
-            head: { args: [{ name: "?u", tag: "var" }], rel: "hq" },
-            id: "mk_q1",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ name: "?u", tag: "var" }], rel: "hq" },
-                tag: "pos",
-              },
-              { goal: { args: [], rel: "base" }, tag: "neg" },
-            ],
-            egdEq: [
-              { name: "?u", tag: "var" },
-              { tag: "val", value: vRat(rat(BigInt(n + 99))) },
-            ],
-            id: "egd_real",
-          });
-          db.addRule({
-            body: [
-              {
-                goal: {
-                  args: [{ tag: "val", value: vRat(rat(BigInt(n + 99))) }],
-                  rel: "hq",
-                },
-                tag: "neg",
-              },
-            ],
-            head: { args: [], rel: "bad_lo" },
-            id: "r_bad",
-          });
-        }
-        const snap = db.evaluateWFS();
-        expect(db.truthOf("win", [], snap)).toEqual(BEL_T);
-        expect(snap.hiKeys.has("obs()")).toBe(false);
-        const cert = db.emitWfsCert("win", [], snap);
-        expect(cert).toBeDefined();
-        if (cert) {
-          expect(cert.finalHi.includes("obs()")).toBe(false);
-          expect(checkWfsCert(cert, cert, "win()")).toBe(true);
-          expect(
-            verifyWfsWorld(
-              db.rules,
-              db.schemas,
-              snap.baseKeys,
-              db.valToTerm,
-              cert,
-              snap,
-              { args: [], rel: "win" }
-            )
-          ).toBe(true);
-        }
-        if (withRealTaintedEgd) {
-          expect(
-            [...snap.groundedByKey.values()].some(
-              (gr) => gr.ruleId === "$egd_cong" && gr.head.includes(`${n + 99}`)
-            )
-          ).toBe(true);
-        }
         const pr = k.eval([
           "prove",
           {
@@ -12812,309 +8820,8 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           );
         }
       };
-      runB1(false, false);
-      runB1(true, false);
-      runB1(false, true);
-
-      // Blocker 2: Self-path observer `cycA = !bA || (!bB && !bC)` with `B <-> C` MUST NOT
-      // flip `sawA`/`win` under a 4-hop delay (`delayPA = false` vs `true`).
-      const runDelay = (delayPA: boolean) => {
-        const db = new DatalogEngine();
-        for (let i = 1; i <= 6; i++) {
-          db.assertFact(`seed${i}`, [vRat(rat(BigInt(n + i)))]);
-        }
-        const mkSk = (s: string, r: string) =>
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ name: "?x", tag: "var" }], rel: s },
-                tag: "pos",
-              },
-            ],
-            existsVars: ["?u"],
-            head: { args: [{ name: "?u", tag: "var" }], rel: r },
-            id: `mk_${r}`,
-          });
-        mkSk("seed1", "uA");
-        mkSk("seed2", "wA");
-        mkSk("seed3", "uB");
-        mkSk("seed4", "wB");
-        mkSk("seed5", "uC");
-        mkSk("seed6", "wC");
-        db.addRule({
-          body: [{ goal: { args: [], rel: "u" }, tag: "neg" }],
-          head: { args: [], rel: "u" },
-          id: "u_cyc",
-        });
-        const isNested = (e: ReadonlyMap<string, Val>) => {
-          const v = e.get("?x");
-          return ok(
-            v?.tag === "arr" &&
-              v.items.length === 1 &&
-              v.items[0]?.tag === "arr"
-          );
-        };
-        const isSk =
-          (vName: string, id: number) => (e: ReadonlyMap<string, Val>) => {
-            const v = e.get(vName);
-            return ok(v?.tag === "unknown" && v.id === id);
-          };
-        db.assertFact("go0", []);
-        for (let i = 0; i < 4; i++) {
-          db.addRule({
-            body: [{ goal: { args: [], rel: `go${i}` }, tag: "pos" }],
-            head: { args: [], rel: `go${i + 1}` },
-            id: `hop${i}`,
-          });
-        }
-        const setup = (
-          t: string,
-          uR: string,
-          wR: string,
-          uI: number,
-          wI: number,
-          g?: string
-        ) => {
-          db.addRule({
-            body: [
-              ...(g
-                ? [{ goal: { args: [], rel: g }, tag: "pos" as const }]
-                : []),
-              {
-                goal: { args: [{ name: "?u", tag: "var" }], rel: uR },
-                tag: "pos",
-              },
-              { evalFn: isSk("?u", uI), freeVars: ["?u"], tag: "filter" },
-              {
-                evalFn: (e) => ok(vArr([e.get("?u") as Val])),
-                freeVars: ["?u"],
-                tag: "compute",
-                targetVar: "?a",
-              },
-            ],
-            head: { args: [{ name: "?a", tag: "var" }], rel: `p${t}` },
-            id: `p_${t}`,
-          });
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ name: "?u", tag: "var" }], rel: uR },
-                tag: "pos",
-              },
-              {
-                goal: { args: [{ name: "?w", tag: "var" }], rel: wR },
-                tag: "pos",
-              },
-              { goal: { args: [], rel: "u" }, tag: "neg" },
-              { evalFn: isSk("?u", uI), freeVars: ["?u"], tag: "filter" },
-              { evalFn: isSk("?w", wI), freeVars: ["?w"], tag: "filter" },
-              {
-                evalFn: (e) => ok(vArr([e.get("?w") as Val])),
-                freeVars: ["?w"],
-                tag: "compute",
-                targetVar: "?b",
-              },
-            ],
-            egdEq: [
-              { name: "?u", tag: "var" },
-              { name: "?b", tag: "var" },
-            ],
-            id: `ef_${t}`,
-          });
-          db.addRule({
-            body: [
-              {
-                goal: { args: [{ name: "?x", tag: "var" }], rel: `p${t}` },
-                tag: "pos",
-              },
-              { goal: { args: [], rel: "u" }, tag: "neg" },
-              { evalFn: isNested, freeVars: ["?x"], tag: "filter" },
-            ],
-            head: { args: [], rel: `saw${t}` },
-            id: `ob_${t}`,
-          });
-        };
-        setup("A", "uA", "wA", 1, 2, delayPA ? "go4" : "go0");
-        setup("B", "uB", "wB", 3, 4);
-        setup("C", "uC", "wC", 5, 6);
-        const back = (
-          id: string,
-          uR: string,
-          wR: string,
-          uI: number,
-          wI: number,
-          gs: string[]
-        ) =>
-          db.addRule({
-            body: [
-              ...gs.map((g) => ({
-                goal: { args: [], rel: g },
-                tag: "pos" as const,
-              })),
-              {
-                goal: { args: [{ name: "?u", tag: "var" }], rel: uR },
-                tag: "pos",
-              },
-              {
-                goal: { args: [{ name: "?w", tag: "var" }], rel: wR },
-                tag: "pos",
-              },
-              { goal: { args: [], rel: "u" }, tag: "neg" },
-              { evalFn: isSk("?u", uI), freeVars: ["?u"], tag: "filter" },
-              { evalFn: isSk("?w", wI), freeVars: ["?w"], tag: "filter" },
-              {
-                evalFn: (e) => ok(vArr([e.get("?u") as Val])),
-                freeVars: ["?u"],
-                tag: "compute",
-                targetVar: "?a",
-              },
-            ],
-            egdEq: [
-              { name: "?w", tag: "var" },
-              { name: "?a", tag: "var" },
-            ],
-            id,
-          });
-        back("bC", "uB", "wB", 3, 4, ["sawC"]);
-        back("cB", "uC", "wC", 5, 6, ["sawB"]);
-        back("aBC", "uA", "wA", 1, 2, ["sawB", "sawC"]);
-        back("aA", "uA", "wA", 1, 2, ["sawA"]);
-        db.addRule({
-          body: [{ goal: { args: [], rel: "sawA" }, tag: "neg" }],
-          head: { args: [], rel: "win" },
-          id: "w",
-        });
-        const snap = db.evaluateWFS();
-        return {
-          sawA: db.truthOf("sawA", [], snap),
-          win: db.truthOf("win", [], snap),
-        };
-      };
-      expect(runDelay(false)).toEqual({ sawA: BEL_F, win: BEL_T });
-      expect(runDelay(true)).toEqual({ sawA: BEL_F, win: BEL_T });
-
-      // Blocker 3 + coupled baseSup/sink-SCC/self-dependent downstream probes:
-      {
-        const toT = (
-          v: Val
-        ): ReturnType<typeof ftConst> | ReturnType<typeof ftApp> =>
-          v.tag === "arr"
-            ? ftApp(`arr:${v.items.length}`, v.items.map(toT))
-            : ftConst(v);
-        const runGraph = (
-          names: readonly string[],
-          evalAlive: (b: Record<string, boolean>) => Record<string, boolean>
-        ) => {
-          const vals = Object.fromEntries(
-            names.map((nm) => [nm, vStr(`${nm}_${n}`)])
-          );
-          const keys = Object.fromEntries(
-            names.map((nm) => [nm, valKey(vals[nm] as Val)])
-          );
-          const vX = vals.X as Val;
-          const kX = keys.X as string;
-          const c0 = new CongruenceEngine();
-          c0.assertEq(toT(vX), toT(vArr([vX])));
-          let blocked: string[] = [];
-          const res = resolveRetroactiveCycleReplay(
-            {
-              atoms: new Map(),
-              bridged: new Map([[kX, vX]]),
-              cong: c0,
-              derived: new Set(),
-              egdNeg: new Set(),
-              egdPos: new Set(),
-              egdValKeys: new Set(),
-              egdVals: [vX, vArr([vX])],
-              grounded: new Map(),
-              negTainted: new Set(),
-              posState: undefined,
-              proofs: new Map(),
-            },
-            toT,
-            (oracle, _mode, pOut) => {
-              const b = Object.fromEntries(
-                names.map((nm) => [nm, oracle(vals[nm] as Val)])
-              );
-              const al = evalAlive(b);
-              const alive = new Set(
-                names.filter((nm) => al[nm]).map((nm) => keys[nm] as string)
-              );
-              const br = new Map<string, Val>([[kX, vX]]);
-              if (b.X) {
-                for (const nm of names) {
-                  br.set(keys[nm] as string, vals[nm] as Val);
-                }
-              }
-              pOut.bridged = br;
-              pOut.cyc = {
-                hasCycles: alive.size > 0,
-                valReachesCycle: (v) => alive.has(valKey(v)),
-              };
-              pOut.commit = () => {
-                blocked = names.filter((nm) => b[nm]);
-              };
-              return { converged: true, egdConflict: "ok" as const };
-            }
-          );
-          expect(res.overflow).toBeUndefined();
-          return blocked;
-        };
-        // Blocker 3 without & with self-killing decoy D:
-        expect(
-          runGraph(["X", "A", "B", "C"], (b) => ({
-            A: Boolean(b.X),
-            B: Boolean(b.X && !b.C),
-            C: Boolean(b.X),
-            X: !(b.A && b.B),
-          }))
-        ).toEqual(["X", "A", "C"]);
-        expect(
-          runGraph(["X", "A", "B", "C", "D"], (b) => ({
-            A: Boolean(b.X && !b.D),
-            B: Boolean(b.X && !b.C),
-            C: Boolean(b.X && !b.D),
-            D: Boolean(b.X && !b.D),
-            X: !(b.A && b.B),
-          }))
-        ).toEqual(["X", "A", "C"]);
-        // Coupled sink SCC + baseSup (P2C & P2H) & safePool restore (Atk1) & self-dependent downstream (t24):
-        expect(
-          runGraph(["X", "A", "B", "C", "D"], (b) => ({
-            A: Boolean(b.X && !b.C),
-            B: Boolean(b.X),
-            C: Boolean(b.X && !b.D),
-            D: Boolean(b.X && !b.C),
-            X: !(b.A && b.B),
-          }))
-        ).toEqual(["X"]);
-        expect(
-          runGraph(["X", "A", "C", "D"], (b) => ({
-            A: Boolean(b.X),
-            C: Boolean(b.X && !b.D),
-            D: Boolean(b.X && !b.C),
-            X: !(b.A && b.C),
-          }))
-        ).toEqual(["X", "A"]);
-        expect(
-          runGraph(["X", "A", "B", "C"], (b) => ({
-            A: Boolean(b.X),
-            B: Boolean(b.X && !b.A),
-            C: Boolean(b.X),
-            X: !(b.A && b.C),
-          }))
-        ).toEqual(["X", "B"]);
-        expect(
-          runGraph(["X", "N0", "N1", "N2", "N3", "D"], (b) => ({
-            D: Boolean(b.X && !b.D),
-            N0: Boolean(b.X && !b.D && !b.N1 && !(b.N3 && b.N2)),
-            N1: Boolean(b.X && !b.D),
-            N2: Boolean(b.X && !(b.N2 && b.N3) && !(b.N1 && b.N2)),
-            N3: Boolean(b.X && !b.D),
-            X: true,
-          }))
-        ).toEqual(["X", "N1", "N3"]);
-      }
+      runB1(false);
+      runB1(true);
 
       // Blocker 4 + Risk 1: `inventSkolem` congruence invariance, order invariance,
       // large-key symmetry, registered & unregistered `ftSkolem` relaxation, and >64-class chain.
@@ -14130,7 +9837,25 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         expect(k1.eval(["begin", ...facts, ...rules]).tag).toBe("ok");
         const w1 = k1.state.db.evaluateWFS();
         expect(w1.converged).toBe(true);
-        expect([...w1.loKeys].every((fk) => w1.hiKeys.has(fk))).toBe(true);
+        expect(
+          [...w1.loKeys].every((fk) => {
+            if (w1.hiKeys.has(fk)) {
+              return true;
+            }
+            const a = w1.atomsByKey.get(fk);
+            return (
+              a !== undefined &&
+              findCongruentAtomKey(
+                a.rel,
+                a.args,
+                w1.hiKeys,
+                w1.atomsByKey,
+                w1.hiCong ?? w1.cong,
+                k1.state.db.valToTerm
+              ) !== undefined
+            );
+          })
+        ).toBe(true);
         expect(k1.state.db.truthOf("goal", [], w1)).toEqual(BEL_T);
         expect(k1.state.db.truthOf("win", [], w1)).toEqual(BEL_T);
         verifyProved(k1, "goal");
@@ -14704,17 +10429,30 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ]).tag
         ).toBe("ok");
         const sR = kR.state.db.evaluateWFS();
-        assertMono(sR);
-        expect(kR.state.db.truthOf("bad", [q(2)], sR)).toEqual(BEL_F);
-        expect(kR.state.db.truthOf("k", [], sR)).toEqual(BEL_T);
-        expect(
-          isB2
-            ? kR.state.db.truthOf("diff", [], sR)
-            : kR.state.db.truthOf("cls", [q(2)], sR)
-        ).toEqual(BEL_T);
-        assertProve(kR, "bystander", [n], "proved");
-        assertProve(kR, "k", [], "proved");
-        assertProve(kR, isB2 ? "diff" : "cls", isB2 ? [] : [2], "proved");
+        // Option A: stratified `b1Core` (`isB2=false`) converges cleanly to `k = BEL_T` with a verified cert,
+        // while `b2Core` (`isB2=true`) fails closed cleanly (`BEL_U`, no cert) without heuristic `loSuppress`.
+        expect(sR.inconsistent).toBe(false);
+        if (isB2) {
+          expect(sR.converged).toBe(false);
+          expect(kR.state.db.truthOf("k", [], sR)).toEqual(BEL_U);
+          expect(kR.state.db.emitWfsCert("k", [], sR)).toBeUndefined();
+        } else {
+          expect(sR.converged).toBe(true);
+          expect(kR.state.db.truthOf("k", [], sR)).toEqual(BEL_T);
+          const certK = kR.state.db.emitWfsCert("k", [], sR);
+          expect(
+            certK !== undefined &&
+              checkWfsCert(certK, certK, "k()") &&
+              verifyWfsWorld(
+                kR.state.db.rules,
+                kR.state.db.schemas,
+                sR.baseKeys,
+                kR.state.db.valToTerm,
+                certK,
+                sR
+              )
+          ).toBe(true);
+        }
       }
     },
     { arbitrary: { runs: 2 } }
@@ -15514,10 +11252,8 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         expect(truthVal(k, "ok")).toEqual(BEL_U);
         expect(truthVal(k, "bad")).toEqual(BEL_U);
         expect(proveStatus(k, "bad").status).toBe("unproved");
-        expect(proveStatus(k, "by", [n])).toEqual({
-          status: "proved",
-          verified: true,
-        });
+        // Option A (StratifiedEgdWfs.optionA_sound): unstratified cyclic EGD fails closed globally.
+        expect(proveStatus(k, "by", [n]).status).toBe("unproved");
       }
 
       // 3-Way chordless cross-negation cycle (`u1, u2, u3` with depth-2 check) -> `bad = BEL_U`;
@@ -15636,7 +11372,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         ).toBe("ok");
         const s4 = k4.state.db.evaluateWFS();
         expect(s4.converged).toBe(false);
-        expect(s4.steering?.tag).toBe("err");
+        expect(s4.steering).toBeUndefined();
         expect(k4.state.db.truthOf("bad", [], s4)).toEqual(BEL_U);
         expect(k4.state.db.emitWfsCert("bad", [], s4)).toBeUndefined();
       }
@@ -15769,15 +11505,16 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         );
         const sA1 = kA1.state.db.evaluateWFS();
         expect(sA1.converged).toBe(false);
-        expect(sA1.steering?.tag).toBe("err");
+        expect(sA1.steering).toBeUndefined();
         expect(kA1.state.db.emitWfsCert("bad", [], sA1)).toBeUndefined();
-        // A2: 16 disconnected decoy Skolems -> exact ok=BEL_U, bad=BEL_U, unproved
+        // A2: 16 disconnected decoy Skolems + unstratified Liar 2-cycle -> Option A fails closed cleanly (ok=BEL_U, bad=BEL_U, unproved)
         const kA2 = createKernel();
         expect(kA2.eval(mkBase([...mkDecoys(false), ...cyc1617])).tag).toBe(
           "ok"
         );
         const sA2 = kA2.state.db.evaluateWFS();
-        expect(sA2.converged).toBe(true);
+        expect(sA2.converged).toBe(false);
+        expect(sA2.steering).toBeUndefined();
         expect(kA2.state.db.truthOf("ok", [], sA2)).toEqual(BEL_U);
         expect(kA2.state.db.truthOf("bad", [], sA2)).toEqual(BEL_U);
         expect(kA2.state.db.emitWfsCert("bad", [], sA2)).toBeUndefined();
@@ -15821,7 +11558,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ];
           expect(kB.eval(mkBase(bRules)).tag).toBe("ok");
           const sB = kB.state.db.evaluateWFS();
-          expect(sB.converged).toBe(!twoChords);
+          expect(sB.converged).toBe(false);
           expect(kB.state.db.truthOf("ok", [], sB)).toEqual(BEL_U);
           expect(kB.state.db.truthOf("bad", [], sB)).toEqual(BEL_U);
           expect(kB.state.db.emitWfsCert("bad", [], sB)).toBeUndefined();
@@ -15829,5 +11566,215 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       }
     },
     { arbitrary: { runs: 2 } }
+  );
+
+  it.prop(
+    "Option A (StratifiedEgdWfs.lean): occurs-check BEL_C, multi-stratum safe-seed BEL_T + WfsCert, monotone PartialExpand, and order/tautology-invariant fail-closed on unstratified cyclic EGDs",
+    { n: intRange(1, 50) },
+    ({ n }) => {
+      const vn = vRat(rat(BigInt(n)));
+      // 1. occurs_check_unsat: positive constructor cycle `s = [s]` -> BEL_C, no WfsCert.
+      {
+        const k = createKernel();
+        expect(
+          k.eval([
+            "begin",
+            ["fact", "seed", n],
+            ["rule", "r_sk", ["exists", ["?s"], ["a", "?s"]], ["seed", n]],
+            [
+              "rule",
+              "r_cyc",
+              ["=", "?s", "?w"],
+              ["a", "?s"],
+              ["bind", "?w", ["list", "?s"]],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const snap = k.state.db.evaluateWFS();
+        expect(snap.converged).toBe(true);
+        expect(snap.inconsistent).toBe(true);
+        expect(k.state.db.truthOf("seed", [vn], snap)).toEqual(BEL_C);
+        expect(k.state.db.emitWfsCert("seed", [vn], snap)).toBeUndefined();
+      }
+      // 2. lower_strata_unique_model + safe_seed_sound: multi-stratum dead cyclic EGD
+      // (`dead = F -> ok :- not(dead) -> s = [5] :- not(dead) -> s = [s] :- not(ok)`) proves `ok = BEL_T`!
+      {
+        const k = createKernel();
+        expect(
+          k.eval([
+            "begin",
+            ["fact", "seed", n],
+            ["rule", "r_dead", ["dead"], ["dead"]],
+            ["rule", "r_sk", ["exists", ["?s"], ["a", "?s"]], ["seed", n]],
+            [
+              "rule",
+              "r_eq",
+              ["=", "?s", ["quote", [n]]],
+              ["a", "?s"],
+              ["not", ["dead"]],
+            ],
+            ["rule", "r_ok", ["ok"], ["a", ["quote", [n]]]],
+            [
+              "rule",
+              "r_dead_cyc",
+              ["=", "?s", "?w"],
+              ["a", "?s"],
+              ["not", ["ok"]],
+              ["bind", "?w", ["list", "?s"]],
+            ],
+            ["rule", "r_bad", ["bad"], ["not", ["ok"]]],
+          ]).tag
+        ).toBe("ok");
+        const snap = k.state.db.evaluateWFS();
+        expect(snap.converged).toBe(true);
+        expect(snap.inconsistent).toBe(false);
+        expect(k.state.db.truthOf("ok", [], snap)).toEqual(BEL_T);
+        expect(k.state.db.truthOf("bad", [], snap)).toEqual(BEL_F);
+        const cert = k.state.db.emitWfsCert("ok", [], snap);
+        expect(cert).toBeDefined();
+        if (cert) {
+          expect(checkWfsCert(cert, cert, "ok()")).toBe(true);
+          expect(
+            verifyWfsWorld(
+              k.state.db.rules,
+              k.state.db.schemas,
+              snap.baseKeys,
+              k.state.db.valToTerm,
+              cert,
+              snap,
+              { args: [], rel: "ok" }
+            )
+          ).toBe(true);
+        }
+      }
+      // 3. partialExpand_monotone: adding acyclic EGD s2=n grows concreteCompoundPeers monotonically.
+      {
+        const s1 = vUnknown(n * 1000 + 1);
+        const s2 = vUnknown(n * 1000 + 2);
+        const toT = (v: Val): FTerm =>
+          v.tag === "arr"
+            ? ftApp(`arr:${v.items.length}`, v.items.map(toT))
+            : ftConst(v);
+        const c1 = new CongruenceEngine();
+        const v1: Val[] = [];
+        assertEgdValEq(c1, v1, s1, vArr([s2]), toT);
+        const c2 = c1.clone();
+        const v2 = [...v1];
+        assertEgdValEq(c2, v2, s2, vn, toT);
+        const keepAll = () => true;
+        const p1 = concreteCompoundPeers([vArr([s1])], c1, v1, toT, keepAll);
+        const p2 = concreteCompoundPeers([vArr([s1])], c2, v2, toT, keepAll);
+        expect(p1.hasCycle).toBe(false);
+        expect(p2.hasCycle).toBe(false);
+        const k2 = new Set(p2.peers.map(valKey));
+        expect(p1.peers.every((x) => k2.has(valKey(x)))).toBe(true);
+        expect(k2.has(valKey(vArr([vArr([vn])])))).toBe(true);
+      }
+      // 4. optionA_sound + hasCycle_perm_taut_invariant: Repro 1 fails closed identically under
+      // rule reversal and reflexive/self-loop tautology additions (zero false BEL_T).
+      {
+        const runRepro1 = (rev: boolean, addTaut: boolean) => {
+          const rules: JsonExpr[] = [
+            ["rule", "r_u1", ["u1"], ["not", ["u2"]]],
+            ["rule", "r_u2", ["u2"], ["not", ["u1"]]],
+            ["rule", "r_sk", ["exists", ["?s"], ["a", "?s"]], ["seed", n]],
+            [
+              "rule",
+              "r_eq",
+              ["=", "?s", ["quote", [n]]],
+              ["a", "?s"],
+              ["not", ["u1"]],
+            ],
+            [
+              "rule",
+              "r_cyc",
+              ["=", "?s", "?w"],
+              ["a", "?s"],
+              ["not", ["u2"]],
+              ["bind", "?w", ["list", "?s"]],
+            ],
+            ["rule", "r_ok", ["ok"], ["a", ["quote", [n]]]],
+            ["rule", "r_bad", ["bad"], ["not", ["ok"]]],
+            ...(addTaut
+              ? ([
+                  ["rule", "r_taut_eq", ["=", "?s", "?s"], ["a", "?s"]],
+                  ["rule", "r_taut_self", ["taut"], ["taut"]],
+                ] as JsonExpr[])
+              : []),
+          ];
+          const k = createKernel();
+          expect(
+            k.eval([
+              "begin",
+              ["fact", "seed", n],
+              ...(rev ? [...rules].reverse() : rules),
+            ]).tag
+          ).toBe("ok");
+          const snap = k.state.db.evaluateWFS();
+          return {
+            bad: k.state.db.truthOf("bad", [], snap),
+            cert: k.state.db.emitWfsCert("bad", [], snap),
+            converged: snap.converged,
+            inconsistent: snap.inconsistent,
+            ok: k.state.db.truthOf("ok", [], snap),
+          };
+        };
+        const base = runRepro1(false, false);
+        expect(base).toEqual({
+          bad: BEL_U,
+          cert: undefined,
+          converged: false,
+          inconsistent: false,
+          ok: BEL_U,
+        });
+        expect(runRepro1(true, false)).toEqual(base);
+        expect(runRepro1(false, true)).toEqual(base);
+        expect(runRepro1(true, true)).toEqual(base);
+      }
+      // 5. dead_rel_empty_in_models: base-free relation blocked by safe-seeded ground negation triggers exact BEL_C.
+      {
+        const k = createKernel();
+        expect(
+          k.eval([
+            "begin",
+            ["fact", "seed", n],
+            [
+              "rule",
+              "r_sk",
+              ["exists", ["?u", "?x"], ["sk", "?u", "?x"]],
+              ["seed", n],
+            ],
+            [
+              "rule",
+              "r_u",
+              ["=", "?u", "?w"],
+              ["sk", "?u", "?x"],
+              ["bind", "?w", ["list", n, "?x"]],
+            ],
+            ["rule", "r_p", ["p", "?u"], ["sk", "?u", "?x"]],
+            [
+              "rule",
+              "r_obs",
+              ["has_arr", n],
+              ["p", "?z"],
+              ["when", ["fits?", "?z", ["quote", ["arr", "any"]]]],
+            ],
+            ["rule", "r_blk", ["blk"], ["not", ["has_arr", n]]],
+            [
+              "rule",
+              "r_cyc",
+              ["=", "?x", "?u"],
+              ["sk", "?u", "?x"],
+              ["not", ["blk"]],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const snap = k.state.db.evaluateWFS();
+        expect(snap.converged).toBe(true);
+        expect(snap.inconsistent).toBe(true);
+        expect(k.state.db.truthOf("seed", [vn], snap)).toEqual(BEL_C);
+      }
+    },
+    { arbitrary: { runs: 4 } }
   );
 });

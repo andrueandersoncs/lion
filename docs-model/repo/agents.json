@@ -88,6 +88,7 @@
         "bun .lion/proofs/kernel-v2/phase4.mjs                 # replay Phase 4 Lean 4.21.0 Storage Algebras, Reference Core & Active Disambiguation",
         "bun .lion/proofs/kernel-v2/effect-wp.mjs              # replay Phase 5 Lean 4.21.0 Effect WP, Recursion, Holes & 36-module unified build",
         "bun .lion/proofs/kernel-v2/phase6.mjs                 # replay Phase 6 Lean 4.21.0 Checker Soundness, Extended Core, 7 Bridges & 46-module unified build",
+        "bun .lion/proofs/kernel-v2/stratified-egd.mjs         # replay Option A Stratified WFS+EGD Lean 4.21.0 proofs (17 theorems, 6 mutations)",
         "bunx vitest run packages/<pkg>/src/.../file.test.ts    # single test file from root",
         "turbo test --filter=@lionlang/<pkg>                    # package tests (or typecheck / build / dev)",
         "```",

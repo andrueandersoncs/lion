@@ -1,6 +1,5 @@
 /** Three-valued WFS Datalog+- engine with CALM Z-set facts, existential Skolem chase, and monotone EGD congruence bridges. */
 import {
-  type HiBridgeSeeds,
   materializeCongruenceBridges,
   runWfsAlternation,
 } from "./datalog-bridge.ts";
@@ -31,16 +30,11 @@ import {
   matchRuleBody,
   type PositiveStepResult,
   type RelGoal,
-  type RetroProbeOut,
   resolveArg,
   type StepScratch,
   syncIndexDelta,
   type WfsSnapshot,
 } from "./datalog-ir.ts";
-import {
-  buildEffectiveCycleOracle,
-  resolveRetroactiveCycleReplay,
-} from "./datalog-replay.ts";
 import { checkHeadSchemaFit } from "./datalog-schema.ts";
 import {
   checkEgdStructuralConflict,
@@ -235,19 +229,28 @@ export class DatalogEngine {
       : ftConst(v);
   };
 
-  /** Purely monotone positive fixpoint operator `T_P(negBlocked)` with congruence-bridge closure. */
+  /** Purely monotone positive fixpoint operator `T_P(negBlocked)` with acyclic congruence-bridge closure. */
   private positiveFixpoint(
     baseKeys: ReadonlySet<string>,
     negBlocked: ReadonlySet<string>,
     atomsByKey: Map<string, GroundAtom>,
     groundedByKey: Map<string, GroundRuleInstance>,
     negOracle?: NegOracle,
-    extraSeeds?: HiBridgeSeeds,
-    maxRounds = 1024,
-    prevCycleOracle?: (v: Val) => boolean,
-    replayMode: "init" | "probe" = "init",
-    probeOut?: RetroProbeOut
+    ruleFilter?: (r: DatalogRule) => boolean,
+    hiKeepFromLo?: {
+      readonly cong: CongruenceEngine;
+      readonly skolems?: readonly FTerm[];
+      readonly vals: readonly Val[];
+    },
+    maxRounds = 1024
   ): PositiveStepResult {
+    const activeEntries: (readonly [number, DatalogRule])[] = [];
+    for (let i = 0; i < this.rules.length; i++) {
+      const r = this.rules[i] as DatalogRule;
+      if (!ruleFilter || ruleFilter(r)) {
+        activeEntries.push([i, r]);
+      }
+    }
     const reach = new Set(
       [...baseKeys]
         .map((k) => atomsByKey.get(k)?.rel)
@@ -257,25 +260,22 @@ export class DatalogEngine {
       r.body.every((g) => g.tag !== "pos" || reach.has(g.goal.rel));
     for (let grow = true; grow; ) {
       grow = false;
-      for (const r of this.rules) {
+      for (const [, r] of activeEntries) {
         if (r.head && !reach.has(r.head.rel) && isAct(r)) {
           reach.add(r.head.rel);
           grow = true;
         }
       }
     }
-    const liveRules = this.rules.filter(isAct);
+    const liveRules = activeEntries.map(([, r]) => r).filter(isAct);
     const hasActiveEgd = liveRules.some((r) => r.egdEq !== undefined);
     const hasNoNegation = !liveRules.some((r) =>
       r.body.some((g) => g.tag === "neg")
     );
     const s: StepScratch = {
       atoms: new Map(atomsByKey),
-      bridged: new Map(),
       cong: new CongruenceEngine(),
       derived: new Set(baseKeys),
-      egdEdgeKeys: new Set(),
-      egdEdges: [],
       egdNeg: new Set(),
       egdPos: new Set(),
       egdValKeys: new Set(),
@@ -291,39 +291,25 @@ export class DatalogEngine {
             vals: [],
           },
       proofs: new Map(),
-      suppressHeads: extraSeeds?.suppressHeads,
     };
     const posIndex = createPosIndex();
     const indexedKeys = new Set<string>();
-    const cyclicProduced = new Set<string>();
     syncIndexDelta(s.derived, s.atoms, posIndex, indexedKeys, new Map());
     let prevDeltaByRel = new Map<string, GroundAtom[]>();
     let prevCongEqCount = 0;
-    let lastNormVals: readonly Val[] = [];
     let hadDeferred = false;
     let hadPromotion = false;
     let egdNegTainted = false;
-    let lastUncoveredCross = false;
     const toTerm = this.valToTerm;
     const commitAndReturn = (
       converged: boolean,
       steering?: Outcome<never, string>,
       deferredSchemaErr?: Outcome<never, string>,
-      egdConflict: "ok" | "conflict" | "budget" = "ok"
+      egdConflict: "ok" | "conflict" | "budget" = "ok",
+      hasCycle = false
     ): PositiveStepResult => {
-      const commit = () => {
-        copyMissing(s.atoms, atomsByKey);
-        copyMissing(s.grounded, groundedByKey);
-      };
-      if (probeOut) {
-        Object.assign(probeOut, {
-          bridged: s.bridged,
-          commit,
-          cyc: buildEffectiveCycleOracle(s, toTerm),
-        });
-      } else {
-        commit();
-      }
+      copyMissing(s.atoms, atomsByKey);
+      copyMissing(s.grounded, groundedByKey);
       return {
         cong: s.cong,
         converged,
@@ -332,13 +318,18 @@ export class DatalogEngine {
         egdConflict,
         egdNeg: [...s.egdNeg],
         egdPos: [...s.egdPos],
-        normVals: lastNormVals,
+        egdVals: s.egdVals,
+        ...(hasCycle ? { hasCycle: true } : {}),
         proofs: s.proofs,
         steering,
-        ...(lastUncoveredCross ? { uncoveredCrossCycle: true } : {}),
       };
     };
-    const hasExists = this.rules.some((r) => (r.existsVars?.length ?? 0) > 0);
+    const hasExists = activeEntries.some(
+      ([, r]) => (r.existsVars?.length ?? 0) > 0
+    );
+    if (hasActiveEgd && hasExists && hiKeepFromLo?.skolems?.length) {
+      s.cong.registerAll(hiKeepFromLo.skolems);
+    }
     const failBudget = (msg: string) =>
       commitAndReturn(false, err(msg), undefined, "budget");
     for (let round = 0; round < maxRounds; round++) {
@@ -363,8 +354,7 @@ export class DatalogEngine {
           : undefined;
       const [deferFull, deferPos]: [FTerm[], FTerm[]] = [[], []];
 
-      for (let ruleIdx = 0; ruleIdx < this.rules.length; ruleIdx++) {
-        const rule = this.rules[ruleIdx] as DatalogRule;
+      for (const [ruleIdx, rule] of activeEntries) {
         const matchRes = matchRuleBody(
           rule.body,
           posIndex,
@@ -498,16 +488,15 @@ export class DatalogEngine {
         s,
         toTerm,
         this.schemas,
-        extraSeeds,
-        cyclicProduced,
-        prevCycleOracle,
-        egdNegTainted
+        egdNegTainted,
+        hiKeepFromLo
       );
+      if (bridge.hasCycle) {
+        return commitAndReturn(false, undefined, undefined, "conflict", true);
+      }
       if (bridge.overflow) {
         return failBudget("Congruence bridge expansion exceeded limit");
       }
-      lastNormVals = bridge.normVals;
-      lastUncoveredCross = Boolean(bridge.uncoveredCrossCycle);
       changed ||= bridge.changed;
       roundPromoted ||= bridge.promoted;
       if (bridge.schemaErr !== undefined) {
@@ -519,28 +508,6 @@ export class DatalogEngine {
       prevCongEqCount = s.cong.eqs.length;
       hadPromotion = roundPromoted;
       if (!changed) {
-        if (replayMode === "init") {
-          const replayed = resolveRetroactiveCycleReplay(s, toTerm, (o, m, p) =>
-            this.positiveFixpoint(
-              baseKeys,
-              negBlocked,
-              atomsByKey,
-              groundedByKey,
-              negOracle,
-              extraSeeds,
-              maxRounds,
-              o,
-              m,
-              p
-            )
-          );
-          if (replayed.overflow) {
-            return failBudget("Retroactive cycle replay exceeded stage limit");
-          }
-          if (replayed.res) {
-            return replayed.res;
-          }
-        }
         const f = finalizeStepOutcome(
           s,
           this.schemas,
@@ -559,7 +526,7 @@ export class DatalogEngine {
     return commitAndReturn(false);
   }
 
-  /** Computes the exact 3-valued Well-Founded Semantics `(lo, hi)` via alternating fixpoint. */
+  /** Computes the exact 3-valued Well-Founded Semantics `(lo, hi)` via Option A stratified alternation. */
   evaluateWFS(maxAlternations = 128): WfsSnapshot {
     const baseKeys = new Set<string>();
     const activeAtoms = new Map<string, GroundAtom>();
@@ -575,11 +542,21 @@ export class DatalogEngine {
     return runWfsAlternation(
       baseKeys,
       activeAtoms,
+      this.rules,
+      this.schemas,
       this.rules.map((r, i) => this.ruleUidAt(i, r)),
       maxAlternations,
       this.valToTerm,
-      (neg, atoms, grounded, oracle, extra) =>
-        this.positiveFixpoint(baseKeys, neg, atoms, grounded, oracle, extra)
+      (neg, atoms, grounded, oracle, ruleFilter, hiKeepFromLo) =>
+        this.positiveFixpoint(
+          baseKeys,
+          neg,
+          atoms,
+          grounded,
+          oracle,
+          ruleFilter,
+          hiKeepFromLo
+        )
     );
   }
 

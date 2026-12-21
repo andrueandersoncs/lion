@@ -98,6 +98,7 @@ export const LOCAL_GATES = [
   [".lion/proofs/kernel-v2/phase4.mjs"],
   [".lion/proofs/kernel-v2/effect-wp.mjs"],
   [".lion/proofs/kernel-v2/phase6.mjs"],
+  [".lion/proofs/kernel-v2/stratified-egd.mjs"],
   ["run", "release", "verify"],
   ["run", "test"],
   ["run", "--cwd", "packages/repl", "test:e2e"],

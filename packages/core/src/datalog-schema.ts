@@ -9,7 +9,7 @@ import {
   walkUniqueSubVals,
 } from "./datalog-egd.ts";
 import type { StepScratch } from "./datalog-ir.ts";
-import { createValUnifier } from "./datalog-replay.ts";
+import { createValUnifier } from "./datalog-peers.ts";
 import { err } from "./effect.ts";
 import {
   type CongruenceEngine,

@@ -5,7 +5,6 @@ import {
   addAll,
   assertEgdValEq,
   buildCycleOracle,
-  compoundHeadArgs,
   findCongruentAtomKey,
   type PendingEgd,
 } from "./datalog-egd.ts";
@@ -419,11 +418,6 @@ export const applyPendingEgds = (
     if (applyOne(s.cong, s.egdVals, s.egdValKeys, pe, s.egdPos, s.egdNeg)) {
       return { changed, overflow: true, tainted };
     }
-    const ek = wk(pe);
-    if (s.egdEdgeKeys && !s.egdEdgeKeys.has(ek)) {
-      s.egdEdgeKeys.add(ek);
-      s.egdEdges?.push(pe);
-    }
     const ps = s.posState;
     if (
       ps &&
@@ -439,8 +433,7 @@ export const applyPendingEgds = (
 /** Computes the set of `valKey`s reachable purely from untainted atoms, untainted EGDs, and their peers. */
 export const collectUntaintedValKeys = (
   s: StepScratch,
-  valToTerm: (v: Val) => FTerm,
-  prevCycleOracle?: (v: Val) => boolean
+  valToTerm: (v: Val) => FTerm
 ): Set<string> => {
   const uVals = new Map<string, Val>();
   const addU = (v: Val): void => {
@@ -458,30 +451,25 @@ export const collectUntaintedValKeys = (
   }
   const uCong = ps.cong.clone();
   const uCyc = buildCycleOracle(uCong, ps.vals, valToTerm);
-  const isUCyc = (v: Val): boolean =>
-    uCyc.valReachesCycle(v) || (prevCycleOracle?.(v) ?? false);
-  for (const v of ps.vals) {
-    if (!(compoundHeadArgs(v) && isUCyc(v))) {
+  if (!uCyc.hasCycles) {
+    for (const v of ps.vals) {
       addU(v);
     }
-  }
-  if (uCong.eqs.length > 0) {
-    for (const v of uVals.values()) {
-      uCong.register(valToTerm(v), false);
-    }
-    uCong.flushCongruence();
-    const uCp = concreteCompoundPeers(
-      uVals.values(),
-      uCong,
-      ps.vals,
-      valToTerm,
-      undefined,
-      undefined,
-      isUCyc
-    );
-    if (!uCp.overflow) {
-      uCp.normVals.forEach(addU);
-      uCp.peers.forEach(addU);
+    if (uCong.eqs.length > 0) {
+      for (const v of uVals.values()) {
+        uCong.register(valToTerm(v), false);
+      }
+      uCong.flushCongruence();
+      const uCp = concreteCompoundPeers(
+        uVals.values(),
+        uCong,
+        ps.vals,
+        valToTerm
+      );
+      if (!(uCp.overflow || uCp.hasCycle)) {
+        uCp.normVals.forEach(addU);
+        uCp.peers.forEach(addU);
+      }
     }
   }
   return new Set(uVals.keys());
@@ -530,9 +518,6 @@ export const recordDerivedAtom = (
   s: StepScratch
 ): "none" | "added" | "promoted" => {
   const hk = atomKey(rel, headArgs);
-  if (s.suppressHeads?.has(hk)) {
-    return "none";
-  }
   s.atoms.set(hk, s.atoms.get(hk) ?? { rel, args: headArgs });
   const extraPos =
     egdUse === "full"
@@ -564,33 +549,3 @@ export const recordDerivedAtom = (
   }
   return "none";
 };
-
-/** Builds a scratch view scoped to a single consistent EGD slice. */
-export const makeSliceScratch = (
-  root: StepScratch,
-  sl: {
-    readonly cong: CongruenceEngine;
-    readonly isUntainted: boolean;
-    readonly negKeys: ReadonlySet<string>;
-    readonly posKeys: ReadonlySet<string>;
-    readonly vals: readonly Val[];
-  }
-): StepScratch => ({
-  ...root,
-  bridged: new Map(),
-  cong: sl.cong.clone(),
-  egdEdgeKeys: new Set(),
-  egdEdges: [],
-  egdNeg: new Set(sl.negKeys),
-  egdPos: new Set(sl.posKeys),
-  egdValKeys: new Set(sl.vals.map(valKey)),
-  egdVals: [...sl.vals],
-  posState: sl.isUntainted
-    ? {
-        cong: sl.cong.clone(),
-        keys: new Set(),
-        posKeys: new Set(sl.posKeys),
-        vals: [...sl.vals],
-      }
-    : undefined,
-});

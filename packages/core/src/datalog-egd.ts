@@ -7,7 +7,15 @@ import {
   isSkolemVal,
   valChildren,
 } from "./euf-chase.ts";
-import { type Val, vAdt, vArr, valEq, valKey, vObj } from "./value.ts";
+import {
+  containsHole,
+  type Val,
+  vAdt,
+  vArr,
+  valEq,
+  valKey,
+  vObj,
+} from "./value.ts";
 
 export type {
   DerivCert,
@@ -33,10 +41,13 @@ export interface NegOracle {
   readonly atomsByRel: ReadonlyMap<string, readonly GroundAtom[]>;
   readonly cong: CongruenceEngine;
   readonly negAtoms?: Map<string, GroundAtom>;
+  readonly safePreNeg?: {
+    readonly hiPre: ReadonlySet<string>;
+    readonly preRels: ReadonlySet<string>;
+  };
 }
 export interface CycleOracle {
   readonly hasCycles: boolean;
-  readonly valReachesCycle: (v: Val) => boolean;
 }
 export interface PendingEgd {
   readonly key: string;
@@ -196,7 +207,7 @@ export const compoundHeadArgs = (
 };
 
 /** Iterative Tarjan SCC partition (order-independent equivalence classes of mutually reachable nodes). */
-export const computeSccIds = (
+const computeSccIds = (
   adj: ReadonlyMap<string, readonly string[]>
 ): Map<string, number> => {
   const idx = new Map<string, number>();
@@ -250,33 +261,16 @@ export const computeSccIds = (
   return scc;
 };
 
-/** Rewrites unknown leaves in `v` using `normByRep`, stopping inside `frozenKeys` subtrees. */
-export const substByRep = (
-  v: Val,
-  normByRep: ReadonlyMap<string, Val>,
-  cong: CongruenceEngine,
-  valToTerm: (x: Val) => FTerm,
-  frozenKeys?: ReadonlySet<string>
-): Val =>
-  frozenKeys?.has(valKey(v))
-    ? v
-    : v.tag === "unknown"
-      ? (normByRep.get(cong.find(cong.register(valToTerm(v)))) ?? v)
-      : mapValChildren(v, (c) =>
-          substByRep(c, normByRep, cong, valToTerm, frozenKeys)
-        );
-
-/** Precomputes in O(V+E) which congruence classes reach ANY constructor cycle (per-compound strict-child check). */
+/** Checks in O(V+E) whether the congruence quotient graph contains any constructor cycle. */
 export const buildCycleOracle = (
   cong: CongruenceEngine,
   egdVals: readonly Val[],
   valToTerm: (x: Val) => FTerm
 ): CycleOracle => {
   if (cong.eqs.length === 0) {
-    return { hasCycles: false, valReachesCycle: () => false };
+    return { hasCycles: false };
   }
   const adj = new Map<string, string[]>();
-  const rev = new Map<string, string[]>();
   const selfLoop = new Set<string>();
   for (const [r, bucket] of createEgdClassIndex(
     cong,
@@ -294,45 +288,20 @@ export const buildCycleOracle = (
       }
     }
     adj.set(r, [...edges]);
-    for (const c of edges) {
-      pushMap(rev, c, r);
-    }
+  }
+  if (selfLoop.size > 0) {
+    return { hasCycles: true };
   }
   const scc = computeSccIds(adj);
   const sccCount = new Map<number, number>();
   for (const sid of scc.values()) {
-    sccCount.set(sid, (sccCount.get(sid) ?? 0) + 1);
-  }
-  const reachesCyc = new Set<string>();
-  for (const [r, sid] of scc) {
-    if (selfLoop.has(r) || (sccCount.get(sid) ?? 0) > 1) {
-      reachesCyc.add(r);
+    const n = (sccCount.get(sid) ?? 0) + 1;
+    if (n > 1) {
+      return { hasCycles: true };
     }
+    sccCount.set(sid, n);
   }
-  for (const cur of reachesCyc) {
-    addAll(reachesCyc, rev.get(cur) ?? []);
-  }
-  if (reachesCyc.size === 0) {
-    return { hasCycles: false, valReachesCycle: () => false };
-  }
-  const cycRoots = [...reachesCyc];
-  let liveCyc: ReadonlySet<string> = reachesCyc;
-  let cachedVersion = cong.mergeVersion;
-  return {
-    hasCycles: true,
-    valReachesCycle: (v: Val): boolean => {
-      if (cachedVersion !== cong.mergeVersion) {
-        liveCyc = new Set(cycRoots.map((r) => cong.find(r)));
-        cachedVersion = cong.mergeVersion;
-      }
-      const ha = compoundHeadArgs(v);
-      let hit = false;
-      walkUniqueSubVals(ha ? ha[1] : [v], (sub) => {
-        hit ||= liveCyc.has(cong.find(cong.register(valToTerm(sub))));
-      });
-      return hit;
-    },
-  };
+  return { hasCycles: false };
 };
 
 /** Asserts `lv = rv` in `cong` and closes under free-constructor injectivity (upward congruence is native via `ftApp`). */
@@ -552,46 +521,70 @@ export const checkFactLimitError = (
     : undefined;
 };
 
-/** Collects missing class-level normal forms (or EGD-relevant fallback atom args) for `src \ dst`. */
-export const collectMissingSeeds = (
-  src: {
-    readonly derived: ReadonlySet<string>;
-    readonly normVals: readonly Val[];
-  },
-  dst: {
-    readonly cong: CongruenceEngine;
-    readonly derived: ReadonlySet<string>;
-    readonly normVals: readonly Val[];
-  },
-  srcAtoms: ReadonlyMap<string, GroundAtom>,
-  valToTerm: (v: Val) => FTerm,
-  recordClass: (vk: string, v: Val) => boolean,
-  recordVal: (vk: string, v: Val) => boolean
-): "none" | "added" | "exhausted" => {
-  if ([...src.derived].every((ak) => dst.derived.has(ak))) {
-    return "none";
-  }
-  let added = false;
-  const dstNormKeys = new Set(dst.normVals.map(valKey));
-  for (const v of src.normVals) {
-    const vk = valKey(v);
-    added = (!dstNormKeys.has(vk) && recordClass(vk, v)) || added;
-  }
-  if (!added) {
-    const c = dst.cong.eqs.length > 0 ? dst.cong.clone() : undefined;
-    const eqReps = new Set(
-      c?.eqs.flatMap(([l, r]) => [c.find(c.register(l)), c.find(c.register(r))])
+export const sameSet = (
+  a: ReadonlySet<string>,
+  b: ReadonlySet<string>
+): boolean => a.size === b.size && [...a].every((k) => b.has(k));
+
+/** Checks `subKeys ⊆ supKeys` modulo `supCong` congruence. */
+export const isSubsetModuloCong = (
+  subKeys: ReadonlySet<string>,
+  subAtoms: ReadonlyMap<string, GroundAtom>,
+  supKeys: ReadonlySet<string>,
+  supAtoms: ReadonlyMap<string, GroundAtom>,
+  supCong: CongruenceEngine,
+  valToTerm: (v: Val) => FTerm
+): boolean =>
+  [...subKeys].every((k) => {
+    if (supKeys.has(k)) {
+      return true;
+    }
+    const a = subAtoms.get(k);
+    return (
+      a !== undefined &&
+      findCongruentAtomKey(
+        a.rel,
+        a.args,
+        supKeys,
+        supAtoms,
+        supCong,
+        valToTerm
+      ) !== undefined
     );
-    for (const ak of src.derived) {
-      for (const av of dst.derived.has(ak)
-        ? []
-        : (srcAtoms.get(ak)?.args ?? [])) {
-        const rel =
-          hasUnknownVal(av) ||
-          (c !== undefined && eqReps.has(c.find(c.register(valToTerm(av)))));
-        added = (rel && recordVal(valKey(av), av)) || added;
+  });
+
+/** Builds a predicate identifying Skolems not yet rewritten in `lo` so `PartialExpand` preserves `lo ⊆ hi`. */
+export const buildKeepSelfUnknown = (
+  loCongSrc: CongruenceEngine,
+  loVals: readonly Val[],
+  valToTerm: (v: Val) => FTerm
+): ((u: Val) => boolean) => {
+  const loCong = loCongSrc.clone();
+  const loRewrittenReps = new Set<string>();
+  for (const v of loVals) {
+    if (!containsHole(v) && v.tag !== "unknown") {
+      loRewrittenReps.add(loCong.find(loCong.register(valToTerm(v), false)));
+    }
+  }
+  loCong.flushCongruence();
+  return (u: Val) =>
+    !loRewrittenReps.has(loCong.find(loCong.register(valToTerm(u))));
+};
+
+/** Collects Skolem `FTerm` witnesses already committed in `lo` so `hi` reuses congruent Skolems. */
+export const collectLoSkolems = (
+  lo: ReadonlySet<string>,
+  atoms: ReadonlyMap<string, GroundAtom>,
+  valToTerm: (v: Val) => FTerm
+): readonly FTerm[] => {
+  const out: FTerm[] = [];
+  for (const k of lo) {
+    for (const v of atoms.get(k)?.args ?? []) {
+      const t = valToTerm(v);
+      if (t.tag === "skolem") {
+        out.push(t);
       }
     }
   }
-  return added ? "added" : "exhausted";
+  return out;
 };

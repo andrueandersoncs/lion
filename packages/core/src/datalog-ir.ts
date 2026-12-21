@@ -6,19 +6,18 @@ import {
   addAtomToPosIndex,
   atomKey,
   buildPosIndex,
-  type CycleOracle,
   type GroundAtom,
   type GroundRuleInstance,
+  hasUnknownVal,
   isCongruentToAtom,
   type NegOracle,
-  type PendingEgd,
   type PosIndex,
   pushMap,
   type WfsProofRecord,
 } from "./datalog-egd.ts";
 import { type Outcome, wait } from "./effect.ts";
 import type { CongruenceEngine, FTerm } from "./euf-chase.ts";
-import { type Val, valEq, valKey } from "./value.ts";
+import { containsHole, type Val, valEq, valKey } from "./value.ts";
 
 export {
   addAtomToPosIndex,
@@ -104,11 +103,8 @@ export interface WfsSnapshot {
 
 export interface StepScratch {
   readonly atoms: Map<string, GroundAtom>;
-  readonly bridged: Map<string, Val>;
   readonly cong: CongruenceEngine;
   readonly derived: Set<string>;
-  readonly egdEdgeKeys?: Set<string>;
-  readonly egdEdges?: PendingEgd[];
   readonly egdNeg: Set<string>;
   readonly egdPos: Set<string>;
   readonly egdValKeys: Set<string>;
@@ -124,7 +120,6 @@ export interface StepScratch {
       }
     | undefined;
   readonly proofs: Map<string, WfsProofRecord>;
-  readonly suppressHeads?: ReadonlySet<string> | undefined;
 }
 export interface PositiveStepResult {
   readonly cong: CongruenceEngine;
@@ -134,15 +129,14 @@ export interface PositiveStepResult {
   readonly egdConflict: "ok" | "conflict" | "budget";
   readonly egdNeg: readonly string[];
   readonly egdPos: readonly string[];
-  readonly normVals: readonly Val[];
+  readonly egdVals: readonly Val[];
+  readonly hasCycle?: boolean | undefined;
   readonly proofs: Map<string, WfsProofRecord>;
   readonly steering?: Outcome<never, string> | undefined;
-  readonly uncoveredCrossCycle?: boolean | undefined;
 }
-export interface RetroProbeOut {
-  bridged?: ReadonlyMap<string, Val>;
-  commit?: () => void;
-  cyc?: CycleOracle;
+export interface SafePreNeg {
+  readonly hiPre: ReadonlySet<string>;
+  readonly preRels: ReadonlySet<string>;
 }
 export interface EgdPremises {
   readonly negKeys: readonly string[];
@@ -316,18 +310,21 @@ const stepGoal = (
       if (resolved.every((v): v is Val => v !== undefined)) {
         const k = atomKey(g.goal.rel, resolved);
         negOracle?.negAtoms?.set(k, { args: resolved, rel: g.goal.rel });
-        const blocked =
-          negBlocked.has(k) ||
-          Boolean(
-            negOracle?.cong.eqs.length &&
-              isCongruentToAtom(
-                g.goal.rel,
-                resolved,
-                negOracle.atomsByRel.get(g.goal.rel) ?? [],
-                negOracle.cong,
-                valToTerm
-              )
-          );
+        const blocked = negOracle?.safePreNeg
+          ? !negOracle.safePreNeg.preRels.has(g.goal.rel) ||
+            resolved.some((v) => hasUnknownVal(v) || containsHole(v)) ||
+            negOracle.safePreNeg.hiPre.has(k)
+          : negBlocked.has(k) ||
+            Boolean(
+              negOracle?.cong.eqs.length &&
+                isCongruentToAtom(
+                  g.goal.rel,
+                  resolved,
+                  negOracle.atomsByRel.get(g.goal.rel) ?? [],
+                  negOracle.cong,
+                  valToTerm
+                )
+            );
         if (!blocked) {
           next.push({
             env: new Map(st.env),

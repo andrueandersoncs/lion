@@ -96,6 +96,7 @@ const checkLeanKernelV2 = () => {
     ".lion/proofs/kernel-v2/phase4.mjs",
     ".lion/proofs/kernel-v2/effect-wp.mjs",
     ".lion/proofs/kernel-v2/phase6.mjs",
+    ".lion/proofs/kernel-v2/stratified-egd.mjs",
   ];
   const transcripts = [
     ".lion/proofs/kernel-v2/transcript.jsonl",

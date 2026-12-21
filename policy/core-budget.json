@@ -1,8 +1,8 @@
 {
   "description": "Total, bundle, and per-subsystem complexity budget for @lionlang/core. Existing subsystems follow a shrink-only ratchet (stale headroom >= shrinkStep or extra file slots must tighten). Adding or expanding a subsystem for a genuinely new or missing feature is permitted ONLY when every file in that subsystem has kind=\"lean\" in policy/core-lean-map.json and declares a valid featureBasis ID present in factory/project.json.",
-  "maxBundleGzipBytes": 114688,
-  "maxCoreFiles": 45,
-  "maxCoreLoc": 20850,
+  "maxBundleGzipBytes": 108544,
+  "maxCoreFiles": 44,
+  "maxCoreLoc": 20100,
   "shrinkStep": 200,
   "subsystems": {
     "analyze": {
@@ -22,13 +22,12 @@
         "datalog-egd.ts",
         "datalog-ir.ts",
         "datalog-peers.ts",
-        "datalog-replay.ts",
         "datalog-schema.ts",
         "datalog-verify.ts",
         "datalog.ts"
       ],
-      "maxFiles": 9,
-      "maxLoc": 5500
+      "maxFiles": 8,
+      "maxLoc": 4750
     },
     "disambiguate": {
       "files": ["disambiguate.ts"],

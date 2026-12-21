@@ -88,7 +88,6 @@
   ["fact", "forbidden_kernel_target_layer", ["quote", "datalog-cert.ts"]],
   ["fact", "forbidden_kernel_target_layer", ["quote", "datalog-egd.ts"]],
   ["fact", "forbidden_kernel_target_layer", ["quote", "datalog-peers.ts"]],
-  ["fact", "forbidden_kernel_target_layer", ["quote", "datalog-replay.ts"]],
   ["fact", "forbidden_kernel_target_layer", ["quote", "datalog-schema.ts"]],
   ["fact", "forbidden_kernel_target_layer", ["quote", "datalog-verify.ts"]],
   ["fact", "forbidden_kernel_target_layer", ["quote", "disambiguate.ts"]],

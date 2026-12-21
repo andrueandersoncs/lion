@@ -12,8 +12,18 @@
     },
     "datalog-bridge.ts": {
       "kind": "lean",
-      "leanFiles": ["ChaseEUF.lean", "DeBruijnKernel.lean"],
-      "theorems": ["checkCong_semantic_sound", "checkWFSRounds_sound"]
+      "leanFiles": ["StratifiedEgdWfs.lean", "ChaseEUF.lean", "DeBruijnKernel.lean"],
+      "theorems": [
+        "lower_strata_unique_model",
+        "safe_seed_sound",
+        "safe_seed_conflict_unsat",
+        "dead_rel_empty_in_models",
+        "hi_step_bounds_model",
+        "alternation_bounds_sound",
+        "optionA_sound",
+        "checkCong_semantic_sound",
+        "checkWFSRounds_sound"
+      ]
     },
     "datalog-cert.ts": {
       "kind": "lean",
@@ -27,18 +37,23 @@
     },
     "datalog-ir.ts": {
       "kind": "lean",
-      "leanFiles": ["DeBruijnKernel.lean", "CanonicalData.lean"],
-      "theorems": ["checkDerivUnderHi_sound", "evalLogic_order_independent"]
+      "leanFiles": ["StratifiedEgdWfs.lean", "DeBruijnKernel.lean", "CanonicalData.lean"],
+      "theorems": [
+        "conservative_ground_cong",
+        "checkDerivUnderHi_sound",
+        "evalLogic_order_independent"
+      ]
     },
     "datalog-peers.ts": {
       "kind": "lean",
-      "leanFiles": ["ChaseEUF.lean"],
-      "theorems": ["cong_sound", "skolem_step_depth_bound"]
-    },
-    "datalog-replay.ts": {
-      "kind": "lean",
-      "leanFiles": ["ChaseEUF.lean", "DeBruijnKernel.lean"],
-      "theorems": ["cong_sound", "checkHiClosed_sound"]
+      "leanFiles": ["StratifiedEgdWfs.lean", "ChaseEUF.lean"],
+      "theorems": [
+        "partialExpand_monotone",
+        "dead_rel_empty_in_models",
+        "hasCycle_perm_taut_invariant",
+        "cong_sound",
+        "skolem_step_depth_bound"
+      ]
     },
     "datalog-schema.ts": {
       "kind": "lean",
@@ -52,8 +67,14 @@
     },
     "datalog.ts": {
       "kind": "lean",
-      "leanFiles": ["DeBruijnKernel.lean", "ChaseEUF.lean"],
-      "theorems": ["checkWFSRounds_sound", "checkCong_semantic_sound"]
+      "leanFiles": ["StratifiedEgdWfs.lean", "DeBruijnKernel.lean", "ChaseEUF.lean"],
+      "theorems": [
+        "optionA_sound",
+        "wfs_cert_egd_sound",
+        "occurs_check_unsat",
+        "checkWFSRounds_sound",
+        "checkCong_semantic_sound"
+      ]
     },
     "disambiguate.ts": {
       "kind": "lean",
