@@ -280,7 +280,9 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
         }).some((v) => v.kind === "core-lean-missing-proof")
       ).toBe(true);
 
-      // sorry, sorryAx, admit, modifier-prefixed axioms, @[extern|implemented_by], and string/char-literal comment smuggling ALL rejected
+      // sorry, sorryAx, admit, modifier/command-prefixed axioms, native_decide, ofReduceBool,
+      // trustCompiler, unsafe, @[extern|implemented_by], prime+char, raw strings r#"..."#,
+      // guillemets «...», and interpolated strings s!"..." ALL rejected!
       for (const badBody of [
         `theorem ${thmName} : True := by sorry\n`,
         `theorem ${thmName} : False := sorryAx False false\n`,
@@ -290,10 +292,21 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
         `protected axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
         `noncomputable axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
         `unsafe axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
+        `open Nat in axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
+        `set_option pp.all true in axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
+        `theorem ${thmName} : True := by native_decide\n`,
+        `theorem ${thmName} : Bool := Lean.ofReduceBool true\n`,
+        `theorem ${thmName} : Bool := Lean.trustCompiler true\n`,
+        `unsafe def ${thmName} : Nat := 0\n`,
         `@[extern "c_bogus"] opaque bogus : Nat\ntheorem ${thmName} : True := trivial\n`,
         `@[implemented_by bogusImpl] def f : Nat := 0\ntheorem ${thmName} : True := trivial\n`,
         `theorem ${thmName} : False := let _ := "/-"; sorry -- -/\n`,
         `theorem ${thmName} : False := let _ := '"'; let _ := "/-"; sorry -- -/\n`,
+        `def x' (_ : Char) : Nat := 0\ntheorem ${thmName} : False := let _ := x' '"'; let _ := "/-"; sorry -- -/\n`,
+        `theorem ${thmName} : False := let _ := r#""/-"#; sorry -- -/\n`,
+        `def «/-» : Nat := 0\ntheorem ${thmName} : False := sorry -- -/\n`,
+        `theorem ${thmName} : String := s!"{sorry}"\n`,
+        `theorem ${thmName} : False := let _ := s!"{let _ := "/-"; 1}"; sorry -- -/\n`,
       ]) {
         expect(
           auditCoreLeanMap({
@@ -304,6 +317,22 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
           }).some((v) => v.kind === "core-lean-missing-proof")
         ).toBe(true);
       }
+      // Valid identifiers with primes, raw strings with comments inside, and safe interpolated strings still pass!
+      const validTricky = [
+        `def x' : Nat := 0`,
+        `def s1 : String := r#"/- sorry -/"#`,
+        `def s2 : String := s!"hello {1 + 2} -- axiom"`,
+        `theorem ${thmName} : True := trivial`,
+        "",
+      ].join("\n");
+      expect(
+        auditCoreLeanMap({
+          coreFiles: [f],
+          leanFileText: new Map([["Good.lean", validTricky]]),
+          leanMap: validMap,
+          replayedLeanFiles: new Set(["Good.lean"]),
+        })
+      ).toEqual([]);
 
       // Unreplayed Lean file rejected
       expect(
@@ -412,11 +441,69 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
         "export const b = 2;\n"
       );
       writeFileSync(
+        join(tmpRoot, "packages", "core", "src", "sub", "view.tsx"),
+        "export const v = 3;\n"
+      );
+      writeFileSync(
         join(tmpRoot, "packages", "core", "src", "tests", "ignored.test.ts"),
         "export const c = 3;\n"
       );
       const found = [...collectCoreFileLocs(tmpRoot).keys()].sort();
-      expect(found).toEqual(["a.ts", "sub/sneaky.ts"]);
+      expect(found).toEqual(["a.ts", "sub/sneaky.ts", "sub/view.tsx"]);
+
+      // Un-gated or commented-out `.lean` references in `.mjs` MUST NOT count as replayed!
+      mkdirSync(join(tmpRoot, ".lion", "proofs", "kernel-v2"), {
+        recursive: true,
+      });
+      mkdirSync(join(tmpRoot, "policy"), { recursive: true });
+      writeFileSync(
+        join(tmpRoot, ".lion", "proofs", "kernel-v2", "Fake.lean"),
+        "theorem ok_fake : True := trivial\n"
+      );
+      writeFileSync(
+        join(tmpRoot, ".lion", "proofs", "kernel-v2", "orphan.mjs"),
+        '// Fake.lean\nconsole.log("Fake.lean");\n'
+      );
+      writeFileSync(
+        join(tmpRoot, ".lion", "proofs", "kernel-v2", "replay.mjs"),
+        '// Fake.lean\n/* Fake.lean */\nconsole.log("no real replay");\n'
+      );
+      writeFileSync(
+        join(tmpRoot, "policy", "core-lean-map.json"),
+        JSON.stringify({
+          maxPlumbingFiles: 2,
+          modules: {
+            "a.ts": {
+              kind: "lean",
+              leanFiles: ["Fake.lean"],
+              theorems: ["ok_fake"],
+            },
+            "sub/sneaky.ts": { kind: "plumbing", reason: "test stub" },
+            "sub/view.tsx": { kind: "plumbing", reason: "test stub 2" },
+          },
+        })
+      );
+      const replayAtoms = collectCoreLeanMapAtoms(
+        tmpRoot
+      ) as readonly (readonly [
+        string,
+        readonly [string, string],
+        readonly [string, string],
+        readonly [string, string],
+      ])[];
+      expect(
+        replayAtoms.some(
+          (a) =>
+            a[1]?.[1] === "core-lean-missing-proof" &&
+            String(a[3]?.[1]).includes("not compiled")
+        )
+      ).toBe(true);
+      // Positive control: uncommented reference in a LOCAL_GATES harness (`replay.mjs`) passes
+      writeFileSync(
+        join(tmpRoot, ".lion", "proofs", "kernel-v2", "replay.mjs"),
+        'const file = "Fake.lean";\nconsole.log(file);\n'
+      );
+      expect(collectCoreLeanMapAtoms(tmpRoot)).toEqual([]);
     } finally {
       rmSync(tmpRoot, { force: true, recursive: true });
     }

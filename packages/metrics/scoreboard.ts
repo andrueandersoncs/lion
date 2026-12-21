@@ -232,7 +232,7 @@ if (asJson) {
         coreBudget && bundleGzipBytes !== undefined
           ? `${fmtKb(bundleGzipBytes)} / ${fmtKb(coreBudget.maxBundleGzipBytes)}`
           : fmtKb(bundleGzipBytes),
-        bundleGzipBytes === undefined ? "INFO" : bundleGzipOk ? "PASS" : "FAIL",
+        bundleGzipOk ? "PASS" : "FAIL",
       ],
       [
         "Runtime dependencies",

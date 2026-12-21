@@ -1153,6 +1153,1242 @@ theorem repro2_safe_seed_derives_ok_and_blocks_cycle :
 
 end Controls
 
+/-! ## 7. Two-Mode Normalization (`groundExpand` + `partialExpand`) & End-to-End Opaque-Rule Soundness -/
+
+-- Decidable Skolem-free ground check matching `IsGround`.
+mutual
+def isGroundBool : FTerm → Bool
+  | .const _ => true
+  | .skolem _ _ => false
+  | .app _ args => isGroundListBool args
+
+def isGroundListBool : List FTerm → Bool
+  | [] => true
+  | t :: ts => isGroundBool t && isGroundListBool ts
+end
+
+mutual
+theorem isGroundBool_iff : ∀ t : FTerm, isGroundBool t = true ↔ IsGround t
+  | .const _ => by simp [isGroundBool, IsGround]
+  | .skolem _ _ => by simp [isGroundBool, IsGround]
+  | .app _ args => isGroundListBool_iff args
+
+theorem isGroundListBool_iff : ∀ ts : List FTerm, isGroundListBool ts = true ↔ IsGroundList ts
+  | [] => by simp [isGroundListBool, IsGroundList]
+  | t :: ts => by
+    simp only [isGroundListBool, IsGroundList, Bool.and_eq_true]
+    exact ⟨fun ⟨h1, h2⟩ => ⟨(isGroundBool_iff t).mp h1, (isGroundListBool_iff ts).mp h2⟩,
+           fun ⟨h1, h2⟩ => ⟨(isGroundBool_iff t).mpr h1, (isGroundListBool_iff ts).mpr h2⟩⟩
+end
+
+theorem congList_refl : ∀ xs : List FTerm, CongList E xs xs
+  | [] => .nil
+  | x :: xs => .cons (Cong.refl x) (congList_refl xs)
+
+theorem congList_symm : ∀ {xs ys : List FTerm}, CongList E xs ys → CongList E ys xs
+  | [], [], .nil => .nil
+  | _ :: _, _ :: _, .cons h1 htl => .cons (Cong.symm h1) (congList_symm htl)
+
+theorem congList_trans : ∀ {xs ys zs : List FTerm},
+    CongList E xs ys → CongList E ys zs → CongList E xs zs
+  | [], [], [], .nil, .nil => .nil
+  | _ :: _, _ :: _, _ :: _, .cons h1 htl1, .cons h2 htl2 =>
+    .cons (Cong.trans h1 h2) (congList_trans htl1 htl2)
+
+/-- Constructive pointwise binary relation on equal-length lists. -/
+inductive ListRel {α β : Type} (R : α → β → Prop) : List α → List β → Prop where
+  | nil : ListRel R [] []
+  | cons {a : α} {b : β} {as : List α} {bs : List β} :
+      R a b → ListRel R as bs → ListRel R (a :: as) (b :: bs)
+
+theorem listRel_cons_iff {α β : Type} {R : α → β → Prop}
+    {a : α} {b : β} {as : List α} {bs : List β} :
+    ListRel R (a :: as) (b :: bs) ↔ R a b ∧ ListRel R as bs := by
+  constructor
+  · intro h; cases h with | cons h1 h2 => exact ⟨h1, h2⟩
+  · intro ⟨h1, h2⟩; exact .cons h1 h2
+
+/-- Helper: every element of `cartesianApp f xss` satisfies `ListRel (· ∈ ·)` against `xss`. -/
+theorem mem_cartesianApp_iff (f : Nat) :
+    ∀ (xss : List (List FTerm)) (ls : List FTerm),
+      ls ∈ cartesianApp f xss ↔ ListRel (fun x xs => x ∈ xs) ls xss
+  | [], [] => by
+    constructor
+    · intro _; exact .nil
+    · intro _; exact .head _
+  | [], _ :: _ => by
+    constructor
+    · intro h; simp only [cartesianApp, List.mem_singleton] at h; cases h
+    · intro h; cases h
+  | _ :: _, [] => by
+    constructor
+    · intro h; simp only [cartesianApp, List.mem_flatMap, List.mem_map] at h
+      rcases h with ⟨_, _, _, _, heq⟩; cases heq
+    · intro h; cases h
+  | xs :: xss, l :: ls => by
+    simp only [cartesianApp, List.mem_flatMap, List.mem_map, List.cons.injEq, listRel_cons_iff]
+    constructor
+    · rintro ⟨o, ho, tl, htl, rfl, rfl⟩
+      exact ⟨ho, (mem_cartesianApp_iff f xss tl).mp htl⟩
+    · rintro ⟨ho, htl⟩
+      exact ⟨l, ho, ls, (mem_cartesianApp_iff f xss ls).mpr htl, rfl, rfl⟩
+
+-- Mode 1 (`groundExpand`): Skolem-free ground-only normal-form expansion for extensional relations.
+-- Never emits `.skolem` leaves; on any consistent EGD set, produces at most ONE ground form (`O(V+E)`).
+mutual
+def groundExpand (gnorm : Nat → List FTerm) : FTerm → List FTerm
+  | .const c => [.const c]
+  | .skolem r _ => gnorm r
+  | .app f args =>
+    (cartesianApp f (groundExpandList gnorm args)).map (FTerm.app f)
+
+def groundExpandList (gnorm : Nat → List FTerm) : List FTerm → List (List FTerm)
+  | [] => []
+  | t :: ts => groundExpand gnorm t :: groundExpandList gnorm ts
+end
+
+theorem groundExpandList_length (gnorm : Nat → List FTerm) (ts : List FTerm) :
+    (groundExpandList gnorm ts).length = ts.length := by
+  induction ts with
+  | nil => rfl
+  | cons _ _ ih => simp [groundExpandList, ih]
+
+-- Unconditional monotonicity of Mode 1 `groundExpand` (holds even if `E2` has a rigid conflict!).
+mutual
+theorem groundExpand_monotone {g1 g2 : Nat → List FTerm}
+    (hSub : ∀ r u, u ∈ g1 r → u ∈ g2 r) :
+    ∀ t u, u ∈ groundExpand g1 t → u ∈ groundExpand g2 t
+  | .const _, _, hu => hu
+  | .skolem r _, u, hu => hSub r u hu
+  | .app f args, u, hu => by
+    simp only [groundExpand, List.mem_map] at hu ⊢
+    rcases hu with ⟨ls, hls, hEq⟩
+    refine ⟨ls, ?_, hEq⟩
+    apply cartesianApp_mono f
+      (by rw [groundExpandList_length, groundExpandList_length]) _ ls hls
+    exact groundExpandList_monotone hSub args
+
+theorem groundExpandList_monotone {g1 g2 : Nat → List FTerm}
+    (hSub : ∀ r u, u ∈ g1 r → u ∈ g2 r) :
+    ∀ (ts : List FTerm) (i : Nat)
+      (hx : i < (groundExpandList g1 ts).length)
+      (hy : i < (groundExpandList g2 ts).length)
+      (u : FTerm),
+      u ∈ (groundExpandList g1 ts)[i] → u ∈ (groundExpandList g2 ts)[i]
+  | [], _, hx, _, _, _ => by cases hx
+  | t :: _, 0, _, _, u, hu => groundExpand_monotone hSub t u hu
+  | _ :: ts, i + 1, hx, hy, u, hu =>
+    groundExpandList_monotone hSub ts i
+      (Nat.lt_of_succ_lt_succ hx) (Nat.lt_of_succ_lt_succ hy) u hu
+end
+
+-- Every term produced by `groundExpand` is Skolem-free ground (`IsGround`).
+mutual
+theorem groundExpand_isGround {gnorm : Nat → List FTerm}
+    (hG : ∀ r u, u ∈ gnorm r → IsGround u) :
+    ∀ t u, u ∈ groundExpand gnorm t → IsGround u
+  | .const _, u, hu => by
+    simp only [groundExpand, List.mem_singleton] at hu
+    subst hu; trivial
+  | .skolem r _, u, hu => hG r u hu
+  | .app f args, u, hu => by
+    simp only [groundExpand, List.mem_map] at hu
+    rcases hu with ⟨ls, hls, rfl⟩
+    exact groundExpandList_isGround hG args ls ((mem_cartesianApp_iff f _ _).mp hls)
+
+theorem groundExpandList_isGround {gnorm : Nat → List FTerm}
+    (hG : ∀ r u, u ∈ gnorm r → IsGround u) :
+    ∀ (args ls : List FTerm),
+      ListRel (fun x xs => x ∈ xs) ls (groundExpandList gnorm args) → IsGroundList ls
+  | [], [], .nil => trivial
+  | a :: as, l :: ls, .cons hl htl =>
+    ⟨groundExpand_isGround hG a l hl, groundExpandList_isGround hG as ls htl⟩
+end
+
+-- Predicate stating every `.skolem r args` subterm has `args = []` (matching unique integer Skolem IDs).
+mutual
+def NullarySkolems : FTerm → Prop
+  | .const _ => True
+  | .skolem _ args => args = []
+  | .app _ args => NullarySkolemsList args
+
+def NullarySkolemsList : List FTerm → Prop
+  | [] => True
+  | t :: ts => NullarySkolems t ∧ NullarySkolemsList ts
+end
+
+-- Every term produced by `groundExpand` is EUF-congruent to the input term.
+mutual
+theorem groundExpand_sound {E : List (FTerm × FTerm)} {gnorm : Nat → List FTerm}
+    (hSound : ∀ r u, u ∈ gnorm r → Cong E (.skolem r []) u) :
+    ∀ t u, NullarySkolems t → u ∈ groundExpand gnorm t → Cong E t u
+  | .const _, u, _, hu => by
+    simp only [groundExpand, List.mem_singleton] at hu
+    subst hu; exact Cong.refl _
+  | .skolem r args, u, hNul, hu => by
+    have hEq : args = [] := hNul
+    subst hEq
+    exact hSound r u hu
+  | .app f args, u, hNul, hu => by
+    simp only [groundExpand, List.mem_map] at hu
+    rcases hu with ⟨ls, hls, rfl⟩
+    exact Cong.congApp f
+      (groundExpandList_sound hSound args ls hNul ((mem_cartesianApp_iff f _ _).mp hls))
+
+theorem groundExpandList_sound {E : List (FTerm × FTerm)} {gnorm : Nat → List FTerm}
+    (hSound : ∀ r u, u ∈ gnorm r → Cong E (.skolem r []) u) :
+    ∀ (args ls : List FTerm),
+      NullarySkolemsList args →
+      ListRel (fun x xs => x ∈ xs) ls (groundExpandList gnorm args) → CongList E args ls
+  | [], [], _, .nil => .nil
+  | a :: as, l :: ls, ⟨ha, has⟩, .cons hl htl =>
+    .cons (groundExpand_sound hSound a l ha hl) (groundExpandList_sound hSound as ls has htl)
+end
+
+/-- Zero-Branching Uniqueness Theorem for Mode 1 `groundExpand`:
+    on ANY consistent EGD set (`HasFiniteTreeModel E`), every term has AT MOST ONE ground normal form! -/
+theorem groundExpand_unique_of_consistent {E : List (FTerm × FTerm)} {gnorm : Nat → List FTerm}
+    (hModel : HasFiniteTreeModel E)
+    (hG : ∀ r u, u ∈ gnorm r → IsGround u)
+    (hSound : ∀ r u, u ∈ gnorm r → Cong E (.skolem r []) u)
+    {t u1 u2 : FTerm} (hNul : NullarySkolems t)
+    (h1 : u1 ∈ groundExpand gnorm t) (h2 : u2 ∈ groundExpand gnorm t) :
+    u1 = u2 := by
+  rcases hModel with ⟨D, I, ft, hSat⟩
+  have hc : Cong E u1 u2 :=
+    Cong.trans (Cong.symm (groundExpand_sound hSound t u1 hNul h1))
+      (groundExpand_sound hSound t u2 hNul h2)
+  exact conservative_ground_cong ft E hSat
+    (groundExpand_isGround hG t u1 h1) (groundExpand_isGround hG t u2 h2) hc
+
+-- Reflexivity of Mode 2 `partialExpand`: keeping `.skolem r args ::` guarantees `t ∈ partialExpand norm t`!
+mutual
+theorem partialExpand_self (norm : Nat → List FTerm) :
+    ∀ t : FTerm, t ∈ partialExpand norm t
+  | .const _ => by simp [partialExpand]
+  | .skolem _ _ => by simp [partialExpand]
+  | .app f args => by
+    simp only [partialExpand, List.mem_map]
+    exact ⟨args, (mem_cartesianApp_iff f _ _).mpr (partialExpandList_self norm args), rfl⟩
+
+theorem partialExpandList_self (norm : Nat → List FTerm) :
+    ∀ args : List FTerm, ListRel (fun x xs => x ∈ xs) args (partialExpandList norm args)
+  | [] => .nil
+  | a :: as => .cons (partialExpand_self norm a) (partialExpandList_self norm as)
+end
+
+-- Soundness of Mode 2 `partialExpand`: every expanded peer is EUF-congruent to the input term.
+mutual
+theorem partialExpand_sound {E : List (FTerm × FTerm)} {norm : Nat → List FTerm}
+    (hSound : ∀ r u, u ∈ norm r → Cong E (.skolem r []) u) :
+    ∀ t u, NullarySkolems t → u ∈ partialExpand norm t → Cong E t u
+  | .const _, u, _, hu => by
+    simp only [partialExpand, List.mem_singleton] at hu
+    subst hu; exact Cong.refl _
+  | .skolem r args, u, hNul, hu => by
+    simp only [partialExpand, List.mem_cons] at hu
+    cases hu with
+    | inl hEq => subst hEq; exact Cong.refl _
+    | inr hMem =>
+      have hEq : args = [] := hNul
+      subst hEq
+      exact hSound r u hMem
+  | .app f args, u, hNul, hu => by
+    simp only [partialExpand, List.mem_map] at hu
+    rcases hu with ⟨ls, hls, rfl⟩
+    exact Cong.congApp f
+      (partialExpandList_sound hSound args ls hNul ((mem_cartesianApp_iff f _ _).mp hls))
+
+theorem partialExpandList_sound {E : List (FTerm × FTerm)} {norm : Nat → List FTerm}
+    (hSound : ∀ r u, u ∈ norm r → Cong E (.skolem r []) u) :
+    ∀ (args ls : List FTerm),
+      NullarySkolemsList args →
+      ListRel (fun x xs => x ∈ xs) ls (partialExpandList norm args) → CongList E args ls
+  | [], [], _, .nil => .nil
+  | a :: as, l :: ls, ⟨ha, has⟩, .cons hl htl =>
+    .cons (partialExpand_sound hSound a l ha hl) (partialExpandList_sound hSound as ls has htl)
+end
+
+-- Mode 1 `groundExpand` is a subset of Mode 2 `partialExpand` whenever `gnorm ⊆ norm`.
+mutual
+theorem groundExpand_sub_partialExpand {gnorm norm : Nat → List FTerm}
+    (hSub : ∀ r u, u ∈ gnorm r → u ∈ norm r) :
+    ∀ t u, u ∈ groundExpand gnorm t → u ∈ partialExpand norm t
+  | .const _, _, hu => hu
+  | .skolem r _, u, hu => by
+    simp only [partialExpand, List.mem_cons]
+    exact Or.inr (hSub r u hu)
+  | .app f args, u, hu => by
+    simp only [groundExpand, partialExpand, List.mem_map] at hu ⊢
+    rcases hu with ⟨ls, hls, hEq⟩
+    refine ⟨ls, ?_, hEq⟩
+    apply cartesianApp_mono f
+      (by rw [groundExpandList_length, partialExpandList_length]) _ ls hls
+    exact groundExpandList_sub_partialExpand hSub args
+
+theorem groundExpandList_sub_partialExpand {gnorm norm : Nat → List FTerm}
+    (hSub : ∀ r u, u ∈ gnorm r → u ∈ norm r) :
+    ∀ (ts : List FTerm) (i : Nat)
+      (hx : i < (groundExpandList gnorm ts).length)
+      (hy : i < (partialExpandList norm ts).length)
+      (u : FTerm),
+      u ∈ (groundExpandList gnorm ts)[i] → u ∈ (partialExpandList norm ts)[i]
+  | [], _, hx, _, _, _ => by cases hx
+  | t :: _, 0, _, _, u, hu => groundExpand_sub_partialExpand hSub t u hu
+  | _ :: ts, i + 1, hx, hy, u, hu =>
+    groundExpandList_sub_partialExpand hSub ts i
+      (Nat.lt_of_succ_lt_succ hx) (Nat.lt_of_succ_lt_succ hy) u hu
+end
+
+-- Exact Ground-Projection Theorem: `groundExpand` is literally the Skolem-free ground slice of `partialExpand`!
+mutual
+theorem partialExpand_ground_iff_groundExpand {gnorm norm : Nat → List FTerm}
+    (hEq : ∀ r u, u ∈ gnorm r ↔ u ∈ norm r ∧ IsGround u) :
+    ∀ t u, u ∈ groundExpand gnorm t ↔ u ∈ partialExpand norm t ∧ IsGround u
+  | .const c, u => by
+    simp only [groundExpand, partialExpand, List.mem_singleton]
+    constructor
+    · intro h; subst h; exact ⟨rfl, trivial⟩
+    · intro ⟨h, _⟩; exact h
+  | .skolem r args, u => by
+    simp only [groundExpand, partialExpand, List.mem_cons]
+    constructor
+    · intro h
+      have ⟨hm, hg⟩ := (hEq r u).mp h
+      exact ⟨Or.inr hm, hg⟩
+    · rintro ⟨hmem, hg⟩
+      cases hmem with
+      | inl heq => subst heq; cases hg
+      | inr hm => exact (hEq r u).mpr ⟨hm, hg⟩
+  | .app f args, u => by
+    simp only [groundExpand, partialExpand, List.mem_map]
+    constructor
+    · rintro ⟨ls, hls, rfl⟩
+      have hBoth := (partialExpandList_ground_iff_groundExpand hEq args ls).mp
+        ((mem_cartesianApp_iff f _ _).mp hls)
+      exact ⟨⟨ls, (mem_cartesianApp_iff f _ _).mpr hBoth.1, rfl⟩, hBoth.2⟩
+    · rintro ⟨⟨ls, hls, rfl⟩, hg⟩
+      have hG := (partialExpandList_ground_iff_groundExpand hEq args ls).mpr
+        ⟨(mem_cartesianApp_iff f _ _).mp hls, hg⟩
+      exact ⟨ls, (mem_cartesianApp_iff f _ _).mpr hG, rfl⟩
+
+theorem partialExpandList_ground_iff_groundExpand {gnorm norm : Nat → List FTerm}
+    (hEq : ∀ r u, u ∈ gnorm r ↔ u ∈ norm r ∧ IsGround u) :
+    ∀ (args ls : List FTerm),
+      ListRel (fun x xs => x ∈ xs) ls (groundExpandList gnorm args) ↔
+        ListRel (fun x xs => x ∈ xs) ls (partialExpandList norm args) ∧ IsGroundList ls
+  | [], [] => by
+    constructor
+    · intro _; exact ⟨.nil, trivial⟩
+    · intro _; exact .nil
+  | [], _ :: _ => by
+    constructor
+    · intro h; cases h
+    · rintro ⟨h, _⟩; cases h
+  | _ :: _, [] => by
+    constructor
+    · intro h; cases h
+    · rintro ⟨h, _⟩; cases h
+  | a :: as, l :: ls => by
+    simp only [groundExpandList, partialExpandList, listRel_cons_iff, IsGroundList]
+    have hHead := partialExpand_ground_iff_groundExpand hEq a l
+    have hTail := partialExpandList_ground_iff_groundExpand hEq as ls
+    constructor
+    · rintro ⟨h1, h2⟩
+      exact ⟨⟨(hHead.mp h1).1, (hTail.mp h2).1⟩, ⟨(hHead.mp h1).2, (hTail.mp h2).2⟩⟩
+    · rintro ⟨⟨h1, h2⟩, ⟨g1, g2⟩⟩
+      exact ⟨hHead.mpr ⟨h1, g1⟩, hTail.mpr ⟨h2, g2⟩⟩
+end
+
+/-- A WFS+EGD program partitioned into extensional relations (`isIntensional = false`) and
+    intensional relations (`isIntensional = true`) read by non-congruent opaque `when`/`bind` rules. -/
+structure TwoModeProgram where
+  baseProg : EgdProgram
+  isIntensional : Nat → Bool
+  opaqueRules : List GroundRule
+  opaque_reads_intensional : ∀ o, o ∈ opaqueRules →
+    ∀ p, p ∈ o.posBody → p < baseProg.bound ∧ isIntensional (baseProg.atomRel p) = true
+  skolemsNullary : ∀ a, a < baseProg.bound → NullarySkolemsList (baseProg.atomArgs a)
+
+/-- Monotone, sound normal-form oracle for `partialExpand` (and its ground projection `gnormOf`). -/
+structure NormOracle where
+  normOf : List (FTerm × FTerm) → Nat → List FTerm
+  mono : ∀ {E1 E2}, (∀ p, p ∈ E1 → p ∈ E2) → ∀ r u, u ∈ normOf E1 r → u ∈ normOf E2 r
+  sound : ∀ E r u, u ∈ normOf E r → Cong E (.skolem r []) u
+
+def NormOracle.gnormOf (no : NormOracle) (E : List (FTerm × FTerm)) (r : Nat) : List FTerm :=
+  (no.normOf E r).filter isGroundBool
+
+theorem NormOracle.gnormOf_iff (no : NormOracle) (E : List (FTerm × FTerm)) (r : Nat) (u : FTerm) :
+    u ∈ no.gnormOf E r ↔ u ∈ no.normOf E r ∧ IsGround u := by
+  simp only [NormOracle.gnormOf, List.mem_filter, isGroundBool_iff]
+
+theorem NormOracle.gnormOf_mono (no : NormOracle) {E1 E2 : List (FTerm × FTerm)}
+    (hSub : ∀ p, p ∈ E1 → p ∈ E2) (r : Nat) (u : FTerm) :
+    u ∈ no.gnormOf E1 r → u ∈ no.gnormOf E2 r := by
+  rw [no.gnormOf_iff, no.gnormOf_iff]
+  exact fun ⟨hm, hg⟩ => ⟨no.mono hSub r u hm, hg⟩
+
+theorem NormOracle.gnormOf_sound (no : NormOracle) (E : List (FTerm × FTerm))
+    (r : Nat) (u : FTerm) :
+    u ∈ no.gnormOf E r → Cong E (.skolem r []) u := by
+  rw [no.gnormOf_iff]
+  exact fun ⟨hm, _⟩ => no.sound E r u hm
+
+/-- Exact two-mode semantic interpretation of a runtime atom set `S` with congruence `E`:
+    intensional atoms require exact syntactic membership (`S a = true`), while extensional atoms
+    are interpreted natively modulo `CongList E` (matching `evalTruthOf` and `matchBody`). -/
+def extInterp (P : TwoModeProgram) (E : List (FTerm × FTerm)) (S : Nat → Bool) (a : Nat) : Prop :=
+  if P.isIntensional (P.baseProg.atomRel a) then
+    S a = true
+  else
+    ∃ a', a' < P.baseProg.bound ∧ S a' = true ∧
+      P.baseProg.atomRel a' = P.baseProg.atomRel a ∧
+      CongList E (P.baseProg.atomArgs a') (P.baseProg.atomArgs a)
+
+theorem extInterp_of_mem (P : TwoModeProgram) (E : List (FTerm × FTerm)) (S : Nat → Bool)
+    {a : Nat} (ha : a < P.baseProg.bound) (hS : S a = true) :
+    extInterp P E S a := by
+  unfold extInterp
+  cases hInt : P.isIntensional (P.baseProg.atomRel a) with
+  | true => exact hS
+  | false => exact ⟨a, ha, hS, rfl, congList_refl _⟩
+
+theorem extInterp_cong_of_ext (P : TwoModeProgram) (E : List (FTerm × FTerm)) (S : Nat → Bool)
+    {a b : Nat} (hNotInt : P.isIntensional (P.baseProg.atomRel b) = false)
+    (hRel : P.baseProg.atomRel a = P.baseProg.atomRel b)
+    (hA : extInterp P E S a)
+    (hCong : CongList E (P.baseProg.atomArgs a) (P.baseProg.atomArgs b)) :
+    extInterp P E S b := by
+  unfold extInterp at hA ⊢
+  rw [hRel, hNotInt] at hA
+  rw [hNotInt]
+  rcases hA with ⟨a', ha', hSa', hRel', hCong'⟩
+  exact ⟨a', ha', hSa', hRel', congList_trans hCong' hCong⟩
+
+/-- Semantic two-mode closure of a predicate `S : Nat → Prop` against `negCtx` and EGD list `E`. -/
+structure TwoModePropClosed (P : TwoModeProgram) (no : NormOracle)
+    (negCtx : Nat → Bool) (E : List (FTerm × FTerm)) (S : Nat → Prop) : Prop where
+  base_closed : ∀ a, a < P.baseProg.bound → P.baseProg.base a = true → S a
+  rule_closed : ∀ r, r ∈ P.baseProg.rules → r.head < P.baseProg.bound →
+    (∀ p, p ∈ r.posBody → S p) →
+    (∀ n, n ∈ r.negBody → negCtx n = false) →
+    S r.head
+  opaque_closed : ∀ o, o ∈ P.opaqueRules → o.head < P.baseProg.bound →
+    (∀ p, p ∈ o.posBody → S p) →
+    (∀ n, n ∈ o.negBody → negCtx n = false) →
+    S o.head
+  ext_cong_closed : ∀ a b, a < P.baseProg.bound → b < P.baseProg.bound →
+    P.isIntensional (P.baseProg.atomRel a) = false →
+    S a → P.baseProg.atomRel a = P.baseProg.atomRel b →
+    CongList E (P.baseProg.atomArgs a) (P.baseProg.atomArgs b) →
+    S b
+  int_expand_closed : ∀ a b, a < P.baseProg.bound → b < P.baseProg.bound →
+    P.isIntensional (P.baseProg.atomRel a) = true →
+    S a → P.baseProg.atomRel a = P.baseProg.atomRel b →
+    ListRel (fun t u => u ∈ partialExpand (no.normOf E) t)
+      (P.baseProg.atomArgs a) (P.baseProg.atomArgs b) →
+    S b
+
+/-- Consistent, minimal 2-valued model of a `TwoModeProgram` with opaque intensional rules. -/
+structure ConsistentTwoModeModel (P : TwoModeProgram) (no : NormOracle) (M : Nat → Bool) : Prop where
+  sat : HasFiniteTreeModel (firedEgds P.baseProg M)
+  closed : TwoModePropClosed P no M (firedEgds P.baseProg M) (fun a => M a = true)
+  minimal : ∀ (S : Nat → Prop) (E_S : List (FTerm × FTerm)),
+    (∀ e, e ∈ P.baseProg.egds →
+      (∀ p, p ∈ e.posBody → S p) →
+      (∀ n, n ∈ e.negBody → M n = false) →
+      (e.lhs, e.rhs) ∈ E_S) →
+    TwoModePropClosed P no M E_S S →
+    ∀ a, a < P.baseProg.bound → M a = true → S a
+
+/-- Runtime two-mode fixpoint closure (1:1 with `positiveFixpoint` + `materializeCongruenceBridges`):
+    - Extensional relations (`isIntensional = false`) ONLY materialize `groundExpand`, while
+      `matchBody` matches congruent rules and EGDs modulo `CongList Ehi` (`extInterp`).
+    - Intensional relations (`isIntensional = true`) materialize unconditional monotone `partialExpand`
+      (`keepSelf = true`) so opaque `when`/`bind` rules fire identically. -/
+structure TwoModeRuntimeClosed (P : TwoModeProgram) (no : NormOracle)
+    (negCtx : Nat → Bool) (hi : Nat → Bool) (Ehi : List (FTerm × FTerm)) : Prop where
+  base_closed : ∀ a, a < P.baseProg.bound → P.baseProg.base a = true → hi a = true
+  rule_closed_cong : ∀ r, r ∈ P.baseProg.rules → r.head < P.baseProg.bound →
+    (∀ p, p ∈ r.posBody → extInterp P Ehi hi p) →
+    (∀ n, n ∈ r.negBody → negCtx n = false) →
+    hi r.head = true
+  opaque_closed : ∀ o, o ∈ P.opaqueRules → o.head < P.baseProg.bound →
+    (∀ p, p ∈ o.posBody → hi p = true) →
+    (∀ n, n ∈ o.negBody → negCtx n = false) →
+    hi o.head = true
+  ground_closed : ∀ a b, a < P.baseProg.bound → b < P.baseProg.bound →
+    hi a = true → P.baseProg.atomRel a = P.baseProg.atomRel b →
+    ListRel (fun t u => u ∈ groundExpand (no.gnormOf Ehi) t)
+      (P.baseProg.atomArgs a) (P.baseProg.atomArgs b) →
+    hi b = true
+  intensional_closed : ∀ a b, a < P.baseProg.bound → b < P.baseProg.bound →
+    P.isIntensional (P.baseProg.atomRel a) = true →
+    hi a = true → P.baseProg.atomRel a = P.baseProg.atomRel b →
+    ListRel (fun t u => u ∈ partialExpand (no.normOf Ehi) t)
+      (P.baseProg.atomArgs a) (P.baseProg.atomArgs b) →
+    hi b = true
+  egd_closed : ∀ e, e ∈ P.baseProg.egds →
+    (∀ p, p ∈ e.posBody → extInterp P Ehi hi p) →
+    (∀ n, n ∈ e.negBody → negCtx n = false) →
+    (e.lhs, e.rhs) ∈ Ehi
+
+/-- End-to-End Two-Mode Upper-Bound Theorem (`hi_step_bounds_model_twoMode`):
+    wires `partialExpand_monotone` + `extInterp` + `opaque_reads_intensional` end-to-end!
+    Proves that a two-mode runtime upper bound `(hi, Ehi)` over `lo ⊆ M` bounds EVERY
+    consistent 2-valued model `M` (exact syntactic bound on intensional relations, modulo-`Ehi`
+    bound on extensional relations) AND contains EVERY EGD fired by `M`! -/
+theorem hi_step_bounds_model_twoMode (P : TwoModeProgram) (no : NormOracle)
+    (M lo hi : Nat → Bool) (Ehi : List (FTerm × FTerm))
+    (hM : ConsistentTwoModeModel P no M)
+    (hLo : ∀ a, lo a = true → M a = true)
+    (hHi : TwoModeRuntimeClosed P no lo hi Ehi)
+    (hEgdPosBound : ∀ e, e ∈ P.baseProg.egds → ∀ p, p ∈ e.posBody → p < P.baseProg.bound) :
+    (∀ a, a < P.baseProg.bound → M a = true → extInterp P Ehi hi a) ∧
+    (∀ eq, eq ∈ firedEgds P.baseProg M → eq ∈ Ehi) := by
+  have hNegLo : ∀ n, M n = false → lo n = false := by
+    intro n hMn
+    cases hln : lo n with
+    | false => rfl
+    | true =>
+      have hm := hLo n hln
+      rw [hMn] at hm
+      cases hm
+  have hEgdSup : ∀ e, e ∈ P.baseProg.egds →
+      (∀ p, p ∈ e.posBody → extInterp P Ehi hi p) →
+      (∀ n, n ∈ e.negBody → M n = false) →
+      (e.lhs, e.rhs) ∈ Ehi := by
+    intro e he hPos hNeg
+    exact hHi.egd_closed e he hPos (fun n hn => hNegLo n (hNeg n hn))
+  have hClosed : TwoModePropClosed P no M Ehi (extInterp P Ehi hi) := by
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro a ha hb
+      exact extInterp_of_mem P Ehi hi ha (hHi.base_closed a ha hb)
+    · intro r hr hlt hPos hNeg
+      exact extInterp_of_mem P Ehi hi hlt
+        (hHi.rule_closed_cong r hr hlt hPos (fun n hn => hNegLo n (hNeg n hn)))
+    · intro o ho hlt hPos hNeg
+      have hPosHi : ∀ p, p ∈ o.posBody → hi p = true := by
+        intro p hp
+        have ⟨_, hInt⟩ := P.opaque_reads_intensional o ho p hp
+        have hExt := hPos p hp
+        unfold extInterp at hExt
+        rw [hInt] at hExt
+        exact hExt
+      exact extInterp_of_mem P Ehi hi hlt
+        (hHi.opaque_closed o ho hlt hPosHi (fun n hn => hNegLo n (hNeg n hn)))
+    · intro a b _ _ hNotInt hA hRel hCong
+      have hNotIntB : P.isIntensional (P.baseProg.atomRel b) = false := by
+        rw [← hRel]; exact hNotInt
+      exact extInterp_cong_of_ext P Ehi hi hNotIntB hRel hA hCong
+    · intro a b ha hb hInt hA hRel hExp
+      unfold extInterp at hA ⊢
+      rw [hInt] at hA
+      rw [← hRel, hInt]
+      exact hHi.intensional_closed a b ha hb hInt hA hRel hExp
+  have hBound : ∀ a, a < P.baseProg.bound → M a = true → extInterp P Ehi hi a :=
+    hM.minimal (extInterp P Ehi hi) Ehi hEgdSup hClosed
+  refine ⟨hBound, ?_⟩
+  intro eq heq
+  rw [firedEgds, mem_activeEgds_iff] at heq
+  rcases heq with ⟨e, he, hPos, hNeg, rfl⟩
+  exact hEgdSup e he (fun p hp => hBound p (hEgdPosBound e he p hp) (hPos p hp)) hNeg
+
+-- Inductive lower-bound closure for Two-Mode WFS+EGD alternation (`DerivedBelowHiTwoMode`),
+-- directly modeling extensional `groundExpand` + `CongList` matching AND intensional `partialExpand`.
+mutual
+inductive DerivedBelowHiTwoMode (P : TwoModeProgram) (no : NormOracle)
+    (hi : Nat → Bool) (Ehi : List (FTerm × FTerm)) : Nat → Prop where
+  | base {a : Nat} : a < P.baseProg.bound → P.baseProg.base a = true →
+      DerivedBelowHiTwoMode P no hi Ehi a
+  | rule {r : GroundRule} : r ∈ P.baseProg.rules → r.head < P.baseProg.bound →
+      (∀ p, p ∈ r.posBody → DerivedBelowHiTwoMode P no hi Ehi p) →
+      (∀ n, n ∈ r.negBody → n < P.baseProg.bound ∧ ¬ extInterp P Ehi hi n) →
+      DerivedBelowHiTwoMode P no hi Ehi r.head
+  | opaque {o : GroundRule} : o ∈ P.opaqueRules → o.head < P.baseProg.bound →
+      (∀ p, p ∈ o.posBody → DerivedBelowHiTwoMode P no hi Ehi p) →
+      (∀ n, n ∈ o.negBody → n < P.baseProg.bound ∧ ¬ extInterp P Ehi hi n) →
+      DerivedBelowHiTwoMode P no hi Ehi o.head
+  | groundCong {a b : Nat} {E : List (FTerm × FTerm)} :
+      a < P.baseProg.bound → b < P.baseProg.bound →
+      DerivedBelowHiTwoMode P no hi Ehi a →
+      P.baseProg.atomRel a = P.baseProg.atomRel b →
+      (∀ eq, eq ∈ E → EgdBelowHiTwoMode P no hi Ehi eq) →
+      ListRel (fun t u => u ∈ groundExpand (no.gnormOf E) t)
+        (P.baseProg.atomArgs a) (P.baseProg.atomArgs b) →
+      DerivedBelowHiTwoMode P no hi Ehi b
+  | extCong {a b : Nat} {E : List (FTerm × FTerm)} :
+      a < P.baseProg.bound → b < P.baseProg.bound →
+      P.isIntensional (P.baseProg.atomRel a) = false →
+      DerivedBelowHiTwoMode P no hi Ehi a →
+      P.baseProg.atomRel a = P.baseProg.atomRel b →
+      (∀ eq, eq ∈ E → EgdBelowHiTwoMode P no hi Ehi eq) →
+      CongList E (P.baseProg.atomArgs a) (P.baseProg.atomArgs b) →
+      DerivedBelowHiTwoMode P no hi Ehi b
+  | intExpand {a b : Nat} {E : List (FTerm × FTerm)} :
+      a < P.baseProg.bound → b < P.baseProg.bound →
+      P.isIntensional (P.baseProg.atomRel a) = true →
+      DerivedBelowHiTwoMode P no hi Ehi a →
+      P.baseProg.atomRel a = P.baseProg.atomRel b →
+      (∀ eq, eq ∈ E → EgdBelowHiTwoMode P no hi Ehi eq) →
+      ListRel (fun t u => u ∈ partialExpand (no.normOf E) t)
+        (P.baseProg.atomArgs a) (P.baseProg.atomArgs b) →
+      DerivedBelowHiTwoMode P no hi Ehi b
+
+inductive EgdBelowHiTwoMode (P : TwoModeProgram) (no : NormOracle)
+    (hi : Nat → Bool) (Ehi : List (FTerm × FTerm)) : (FTerm × FTerm) → Prop where
+  | fire {e : EgdRule} : e ∈ P.baseProg.egds →
+      (∀ p, p ∈ e.posBody → DerivedBelowHiTwoMode P no hi Ehi p) →
+      (∀ n, n ∈ e.negBody → n < P.baseProg.bound ∧ ¬ extInterp P Ehi hi n) →
+      EgdBelowHiTwoMode P no hi Ehi (e.lhs, e.rhs)
+end
+
+private theorem forall₂_groundExpand_sound {E : List (FTerm × FTerm)} {no : NormOracle} :
+    ∀ {xs ys : List FTerm},
+      NullarySkolemsList xs →
+      ListRel (fun t u => u ∈ groundExpand (no.gnormOf E) t) xs ys → CongList E xs ys
+  | [], [], _, .nil => .nil
+  | _ :: _, _ :: _, ⟨hx, hxs⟩, .cons h1 htl =>
+    .cons (groundExpand_sound (no.gnormOf_sound E) _ _ hx h1)
+      (forall₂_groundExpand_sound hxs htl)
+
+private theorem forall₂_groundExpand_sub_partial {E1 E2 : List (FTerm × FTerm)} {no : NormOracle}
+    (hSub : ∀ p, p ∈ E1 → p ∈ E2) :
+    ∀ {xs ys : List FTerm},
+      ListRel (fun t u => u ∈ groundExpand (no.gnormOf E1) t) xs ys →
+      ListRel (fun t u => u ∈ partialExpand (no.normOf E2) t) xs ys
+  | [], [], .nil => .nil
+  | _ :: _, _ :: _, .cons h1 htl =>
+    .cons
+      (groundExpand_sub_partialExpand
+        (fun r u hu => no.mono hSub r u ((no.gnormOf_iff E1 r u).mp hu).1) _ _ h1)
+      (forall₂_groundExpand_sub_partial hSub htl)
+
+private theorem forall₂_partialExpand_mono {E1 E2 : List (FTerm × FTerm)} {no : NormOracle}
+    (hSub : ∀ p, p ∈ E1 → p ∈ E2) :
+    ∀ {xs ys : List FTerm},
+      ListRel (fun t u => u ∈ partialExpand (no.normOf E1) t) xs ys →
+      ListRel (fun t u => u ∈ partialExpand (no.normOf E2) t) xs ys
+  | [], [], .nil => .nil
+  | _ :: _, _ :: _, .cons h1 htl =>
+    .cons (partialExpand_monotone (no.mono hSub) _ _ h1)
+      (forall₂_partialExpand_mono hSub htl)
+
+/-- End-to-End Two-Mode Alternation Soundness (`alternation_bounds_sound_twoMode`):
+    from any sound upper bound `(hi, Ehi)`, every atom derived in `lo'` (under Mode 1 `groundExpand`,
+    extensional `CongList`, Mode 2 `partialExpand`, congruent rules, and opaque rules) holds in EVERY
+    consistent model `M`, and every EGD derived in `lo'` fires in `M`! -/
+theorem alternation_bounds_sound_twoMode (P : TwoModeProgram) (no : NormOracle)
+    (M hi : Nat → Bool) (Ehi : List (FTerm × FTerm))
+    (hM : ConsistentTwoModeModel P no M)
+    (hHi : ∀ a, a < P.baseProg.bound → M a = true → extInterp P Ehi hi a) :
+    (∀ a, DerivedBelowHiTwoMode P no hi Ehi a → M a = true) ∧
+    (∀ eq, EgdBelowHiTwoMode P no hi Ehi eq → eq ∈ firedEgds P.baseProg M) := by
+  have hNegF : ∀ n, n < P.baseProg.bound → ¬ extInterp P Ehi hi n → M n = false := by
+    intro n hn hNot
+    cases hm : M n with
+    | false => rfl
+    | true => exact False.elim (hNot (hHi n hn hm))
+  have stepGround : ∀ a b, a < P.baseProg.bound → b < P.baseProg.bound →
+      M a = true → P.baseProg.atomRel a = P.baseProg.atomRel b →
+      ∀ E, (∀ eq, eq ∈ E → eq ∈ firedEgds P.baseProg M) →
+      ListRel (fun t u => u ∈ groundExpand (no.gnormOf E) t)
+        (P.baseProg.atomArgs a) (P.baseProg.atomArgs b) →
+      M b = true := by
+    intro a b ha hb hMa hRel E hSub hG
+    cases hInt : P.isIntensional (P.baseProg.atomRel a) with
+    | false =>
+      exact hM.closed.ext_cong_closed a b ha hb hInt hMa hRel
+        (congList_mono hSub (forall₂_groundExpand_sound (P.skolemsNullary a ha) hG))
+    | true =>
+      exact hM.closed.int_expand_closed a b ha hb hInt hMa hRel
+        (forall₂_groundExpand_sub_partial hSub hG)
+  constructor
+  · intro a ha
+    exact DerivedBelowHiTwoMode.rec
+      (motive_1 := fun x _ => M x = true)
+      (motive_2 := fun eq _ => eq ∈ firedEgds P.baseProg M)
+      (fun hlt hb => hM.closed.base_closed _ hlt hb)
+      (fun hr hlt _ hneg ihPos =>
+        hM.closed.rule_closed _ hr hlt ihPos (fun n hn =>
+          let ⟨hnB, hnN⟩ := hneg n hn
+          hNegF n hnB hnN))
+      (fun ho hlt _ hneg ihPos =>
+        hM.closed.opaque_closed _ ho hlt ihPos (fun n hn =>
+          let ⟨hnB, hnN⟩ := hneg n hn
+          hNegF n hnB hnN))
+      (fun haB hbB _ hRel _ hG ihA ihE =>
+        stepGround _ _ haB hbB ihA hRel _ ihE hG)
+      (fun haB hbB hNotInt _ hRel _ hCong ihA ihE =>
+        hM.closed.ext_cong_closed _ _ haB hbB hNotInt ihA hRel (congList_mono ihE hCong))
+      (fun haB hbB hInt _ hRel _ hExp ihA ihE =>
+        hM.closed.int_expand_closed _ _ haB hbB hInt ihA hRel (forall₂_partialExpand_mono ihE hExp))
+      (fun he _ hneg ihPos => by
+        show (_, _) ∈ activeEgds P.baseProg M M
+        rw [mem_activeEgds_iff]
+        exact ⟨_, he, ihPos, fun n hn =>
+          let ⟨hnB, hnN⟩ := hneg n hn
+          hNegF n hnB hnN, rfl⟩)
+      ha
+  · intro eq heq
+    exact EgdBelowHiTwoMode.rec
+      (motive_1 := fun x _ => M x = true)
+      (motive_2 := fun p _ => p ∈ firedEgds P.baseProg M)
+      (fun hlt hb => hM.closed.base_closed _ hlt hb)
+      (fun hr hlt _ hneg ihPos =>
+        hM.closed.rule_closed _ hr hlt ihPos (fun n hn =>
+          let ⟨hnB, hnN⟩ := hneg n hn
+          hNegF n hnB hnN))
+      (fun ho hlt _ hneg ihPos =>
+        hM.closed.opaque_closed _ ho hlt ihPos (fun n hn =>
+          let ⟨hnB, hnN⟩ := hneg n hn
+          hNegF n hnB hnN))
+      (fun haB hbB _ hRel _ hG ihA ihE =>
+        stepGround _ _ haB hbB ihA hRel _ ihE hG)
+      (fun haB hbB hNotInt _ hRel _ hCong ihA ihE =>
+        hM.closed.ext_cong_closed _ _ haB hbB hNotInt ihA hRel (congList_mono ihE hCong))
+      (fun haB hbB hInt _ hRel _ hExp ihA ihE =>
+        hM.closed.int_expand_closed _ _ haB hbB hInt ihA hRel (forall₂_partialExpand_mono ihE hExp))
+      (fun he _ hneg ihPos => by
+        show (_, _) ∈ activeEgds P.baseProg M M
+        rw [mem_activeEgds_iff]
+        exact ⟨_, he, ihPos, fun n hn =>
+          let ⟨hnB, hnN⟩ := hneg n hn
+          hNegF n hnB hnN, rfl⟩)
+      heq
+
+-- Two-Mode Safe Seed Soundness (`safe_seed_sound_twoMode`):
+-- safe-seeded derivations (positive rules, opaque rules, Mode 1 `groundExpand`, Mode 2 `partialExpand`,
+-- and lower-strata negative premises `hiPre n = false`) hold in EVERY consistent two-mode model!
+mutual
+inductive SafeSeedAtomTwoMode (P : TwoModeProgram) (no : NormOracle)
+    (relStratum : Nat → Nat) (egdStratum : Nat) (hiPre : Nat → Bool) : Nat → Prop where
+  | base {a : Nat} : a < P.baseProg.bound → P.baseProg.base a = true →
+      SafeSeedAtomTwoMode P no relStratum egdStratum hiPre a
+  | rule {r : GroundRule} : r ∈ P.baseProg.rules → r.head < P.baseProg.bound →
+      (∀ p, p ∈ r.posBody → SafeSeedAtomTwoMode P no relStratum egdStratum hiPre p) →
+      (∀ n, n ∈ r.negBody → n < P.baseProg.bound ∧ relStratum (P.baseProg.atomRel n) < egdStratum ∧ hiPre n = false) →
+      SafeSeedAtomTwoMode P no relStratum egdStratum hiPre r.head
+  | opaque {o : GroundRule} : o ∈ P.opaqueRules → o.head < P.baseProg.bound →
+      (∀ p, p ∈ o.posBody → SafeSeedAtomTwoMode P no relStratum egdStratum hiPre p) →
+      (∀ n, n ∈ o.negBody → n < P.baseProg.bound ∧ relStratum (P.baseProg.atomRel n) < egdStratum ∧ hiPre n = false) →
+      SafeSeedAtomTwoMode P no relStratum egdStratum hiPre o.head
+  | groundCong {a b : Nat} {E : List (FTerm × FTerm)} :
+      a < P.baseProg.bound → b < P.baseProg.bound →
+      SafeSeedAtomTwoMode P no relStratum egdStratum hiPre a →
+      P.baseProg.atomRel a = P.baseProg.atomRel b →
+      (∀ eq, eq ∈ E → SafeSeedEgdTwoMode P no relStratum egdStratum hiPre eq) →
+      ListRel (fun t u => u ∈ groundExpand (no.gnormOf E) t)
+        (P.baseProg.atomArgs a) (P.baseProg.atomArgs b) →
+      SafeSeedAtomTwoMode P no relStratum egdStratum hiPre b
+  | extCong {a b : Nat} {E : List (FTerm × FTerm)} :
+      a < P.baseProg.bound → b < P.baseProg.bound →
+      P.isIntensional (P.baseProg.atomRel a) = false →
+      SafeSeedAtomTwoMode P no relStratum egdStratum hiPre a →
+      P.baseProg.atomRel a = P.baseProg.atomRel b →
+      (∀ eq, eq ∈ E → SafeSeedEgdTwoMode P no relStratum egdStratum hiPre eq) →
+      CongList E (P.baseProg.atomArgs a) (P.baseProg.atomArgs b) →
+      SafeSeedAtomTwoMode P no relStratum egdStratum hiPre b
+  | intExpand {a b : Nat} {E : List (FTerm × FTerm)} :
+      a < P.baseProg.bound → b < P.baseProg.bound →
+      P.isIntensional (P.baseProg.atomRel a) = true →
+      SafeSeedAtomTwoMode P no relStratum egdStratum hiPre a →
+      P.baseProg.atomRel a = P.baseProg.atomRel b →
+      (∀ eq, eq ∈ E → SafeSeedEgdTwoMode P no relStratum egdStratum hiPre eq) →
+      ListRel (fun t u => u ∈ partialExpand (no.normOf E) t)
+        (P.baseProg.atomArgs a) (P.baseProg.atomArgs b) →
+      SafeSeedAtomTwoMode P no relStratum egdStratum hiPre b
+
+inductive SafeSeedEgdTwoMode (P : TwoModeProgram) (no : NormOracle)
+    (relStratum : Nat → Nat) (egdStratum : Nat) (hiPre : Nat → Bool) : (FTerm × FTerm) → Prop where
+  | fire {e : EgdRule} : e ∈ P.baseProg.egds →
+      (∀ p, p ∈ e.posBody → SafeSeedAtomTwoMode P no relStratum egdStratum hiPre p) →
+      (∀ n, n ∈ e.negBody → n < P.baseProg.bound ∧ relStratum (P.baseProg.atomRel n) < egdStratum ∧ hiPre n = false) →
+      SafeSeedEgdTwoMode P no relStratum egdStratum hiPre (e.lhs, e.rhs)
+end
+
+theorem safe_seed_sound_twoMode (P : TwoModeProgram) (no : NormOracle)
+    (relStratum : Nat → Nat) (egdStratum : Nat) (hiPre : Nat → Bool)
+    (M : Nat → Bool) (hM : ConsistentTwoModeModel P no M)
+    (hHiPre : ∀ n, n < P.baseProg.bound → relStratum (P.baseProg.atomRel n) < egdStratum →
+      M n = true → hiPre n = true) :
+    (∀ a, SafeSeedAtomTwoMode P no relStratum egdStratum hiPre a → M a = true) ∧
+    (∀ eq, SafeSeedEgdTwoMode P no relStratum egdStratum hiPre eq → eq ∈ firedEgds P.baseProg M) := by
+  have hNegF : ∀ n, n < P.baseProg.bound → relStratum (P.baseProg.atomRel n) < egdStratum →
+      hiPre n = false → M n = false := by
+    intro n hn hlt hf
+    cases hm : M n with
+    | false => rfl
+    | true =>
+      have ht := hHiPre n hn hlt hm
+      rw [hf] at ht
+      cases ht
+  have stepGround : ∀ a b, a < P.baseProg.bound → b < P.baseProg.bound →
+      M a = true → P.baseProg.atomRel a = P.baseProg.atomRel b →
+      ∀ E, (∀ eq, eq ∈ E → eq ∈ firedEgds P.baseProg M) →
+      ListRel (fun t u => u ∈ groundExpand (no.gnormOf E) t)
+        (P.baseProg.atomArgs a) (P.baseProg.atomArgs b) →
+      M b = true := by
+    intro a b ha hb hMa hRel E hSub hG
+    cases hInt : P.isIntensional (P.baseProg.atomRel a) with
+    | false =>
+      exact hM.closed.ext_cong_closed a b ha hb hInt hMa hRel
+        (congList_mono hSub (forall₂_groundExpand_sound (P.skolemsNullary a ha) hG))
+    | true =>
+      exact hM.closed.int_expand_closed a b ha hb hInt hMa hRel
+        (forall₂_groundExpand_sub_partial hSub hG)
+  constructor
+  · intro a ha
+    exact SafeSeedAtomTwoMode.rec
+      (motive_1 := fun x _ => M x = true)
+      (motive_2 := fun eq _ => eq ∈ firedEgds P.baseProg M)
+      (fun hlt hb => hM.closed.base_closed _ hlt hb)
+      (fun hr hlt _ hneg ihPos =>
+        hM.closed.rule_closed _ hr hlt ihPos (fun n hn =>
+          let ⟨hnB, hnLt, hnF⟩ := hneg n hn
+          hNegF n hnB hnLt hnF))
+      (fun ho hlt _ hneg ihPos =>
+        hM.closed.opaque_closed _ ho hlt ihPos (fun n hn =>
+          let ⟨hnB, hnLt, hnF⟩ := hneg n hn
+          hNegF n hnB hnLt hnF))
+      (fun haB hbB _ hRel _ hG ihA ihE =>
+        stepGround _ _ haB hbB ihA hRel _ ihE hG)
+      (fun haB hbB hNotInt _ hRel _ hCong ihA ihE =>
+        hM.closed.ext_cong_closed _ _ haB hbB hNotInt ihA hRel (congList_mono ihE hCong))
+      (fun haB hbB hInt _ hRel _ hExp ihA ihE =>
+        hM.closed.int_expand_closed _ _ haB hbB hInt ihA hRel (forall₂_partialExpand_mono ihE hExp))
+      (fun he _ hneg ihPos => by
+        show (_, _) ∈ activeEgds P.baseProg M M
+        rw [mem_activeEgds_iff]
+        exact ⟨_, he, ihPos, fun n hn =>
+          let ⟨hnB, hnLt, hnF⟩ := hneg n hn
+          hNegF n hnB hnLt hnF, rfl⟩)
+      ha
+  · intro eq heq
+    exact SafeSeedEgdTwoMode.rec
+      (motive_1 := fun x _ => M x = true)
+      (motive_2 := fun p _ => p ∈ firedEgds P.baseProg M)
+      (fun hlt hb => hM.closed.base_closed _ hlt hb)
+      (fun hr hlt _ hneg ihPos =>
+        hM.closed.rule_closed _ hr hlt ihPos (fun n hn =>
+          let ⟨hnB, hnLt, hnF⟩ := hneg n hn
+          hNegF n hnB hnLt hnF))
+      (fun ho hlt _ hneg ihPos =>
+        hM.closed.opaque_closed _ ho hlt ihPos (fun n hn =>
+          let ⟨hnB, hnLt, hnF⟩ := hneg n hn
+          hNegF n hnB hnLt hnF))
+      (fun haB hbB _ hRel _ hG ihA ihE =>
+        stepGround _ _ haB hbB ihA hRel _ ihE hG)
+      (fun haB hbB hNotInt _ hRel _ hCong ihA ihE =>
+        hM.closed.ext_cong_closed _ _ haB hbB hNotInt ihA hRel (congList_mono ihE hCong))
+      (fun haB hbB hInt _ hRel _ hExp ihA ihE =>
+        hM.closed.int_expand_closed _ _ haB hbB hInt ihA hRel (forall₂_partialExpand_mono ihE hExp))
+      (fun he _ hneg ihPos => by
+        show (_, _) ∈ activeEgds P.baseProg M M
+        rw [mem_activeEgds_iff]
+        exact ⟨_, he, ihPos, fun n hn =>
+          let ⟨hnB, hnLt, hnF⟩ := hneg n hn
+          hNegF n hnB hnLt hnF, rfl⟩)
+      heq
+
+/-- Explicit fail-closed triggers in Lion's two-mode Option A evaluator. -/
+inductive FailClosedReason where
+  | hiCycle
+  | budgetOverflow
+  | undecidedHiConflict
+
+inductive TwoModeOutcome where
+  | converged (lo hi : Nat → Bool) (Elo Ehi : List (FTerm × FTerm))
+  | inconsistent
+  | failClosed (reason : FailClosedReason)
+
+def twoModeTruth (P : TwoModeProgram) (out : TwoModeOutcome) (a : Nat) : Bel :=
+  match out with
+  | .inconsistent => Bel.C
+  | .failClosed _ => Bel.U
+  | .converged lo hi Elo Ehi => ⟨extInterp P Elo lo a, extInterp P Ehi hi a⟩
+
+def twoModeCanCert (out : TwoModeOutcome) (a : Nat) : Bool :=
+  match out with
+  | .converged lo hi _ _ => lo a && hi a
+  | .inconsistent => false
+  | .failClosed _ => false
+
+def TwoModeValid (P : TwoModeProgram) (no : NormOracle) (out : TwoModeOutcome) : Prop :=
+  match out with
+  | .converged lo hi Elo Ehi =>
+    ∀ M, ConsistentTwoModeModel P no M →
+      ∀ a, a < P.baseProg.bound →
+        (extInterp P Elo lo a → M a = true) ∧ (M a = true → extInterp P Ehi hi a)
+  | .inconsistent => ∀ M, ¬ ConsistentTwoModeModel P no M
+  | .failClosed _ => True
+
+/-- End-to-End Option A Two-Mode Soundness Theorem (`optionA_sound_twoMode`):
+    covers converged two-mode snapshots, inconsistent snapshots, AND fail-closed outcomes
+    (`hiCycle`, `budgetOverflow`, `undecidedHiConflict`). NEVER certifies a false `Bel.T`,
+    NEVER rejects a true atom as `Bel.F`, and NEVER emits a `WfsCert` for a false atom! -/
+theorem optionA_sound_twoMode (P : TwoModeProgram) (no : NormOracle) (out : TwoModeOutcome)
+    (hValid : TwoModeValid P no out)
+    (M : Nat → Bool) (hM : ConsistentTwoModeModel P no M)
+    (a : Nat) (ha : a < P.baseProg.bound) :
+    ((twoModeTruth P out a).lo → M a = true) ∧
+    (M a = true → (twoModeTruth P out a).hi) ∧
+    (twoModeCanCert out a = true → M a = true) := by
+  cases out with
+  | converged lo hi Elo Ehi =>
+    have hb := hValid M hM a ha
+    refine ⟨hb.1, hb.2, fun hc => ?_⟩
+    simp only [twoModeCanCert, Bool.and_eq_true] at hc
+    exact hb.1 (extInterp_of_mem P Elo lo ha hc.1)
+  | inconsistent =>
+    exact False.elim (hValid M hM)
+  | failClosed _ =>
+    refine ⟨fun h => False.elim h, fun _ => trivial, fun hc => by cases hc⟩
+
+/-! ## 8. Two-Mode Constructive Negative & Positive Controls (`safe_seed_sound` Killer / Repro 2G) -/
+
+namespace TwoModeControls
+
+def s1 : FTerm := .skolem 1 []
+def s2 : FTerm := .skolem 2 []
+def c1 : FTerm := .const 1
+def c2 : FTerm := .const 2
+def mkPair (x y : FTerm) : FTerm := .app 7 [x, y]
+
+def pS1S2 : FTerm := mkPair s1 s2
+def pS1C2 : FTerm := mkPair s1 c2
+def pC1S2 : FTerm := mkPair c1 s2
+def pC1C2 : FTerm := mkPair c1 c2
+
+def hasEqPair (E : List (FTerm × FTerm)) (a b : FTerm) : Bool :=
+  E.any (fun p => ftermEqB p.1 a && ftermEqB p.2 b)
+
+theorem hasEqPair_sound {E : List (FTerm × FTerm)} {a b : FTerm}
+    (h : hasEqPair E a b = true) : (a, b) ∈ E := by
+  unfold hasEqPair at h
+  rw [List.any_eq_true] at h
+  rcases h with ⟨⟨x, y⟩, hMem, hEq⟩
+  simp only [Bool.and_eq_true] at hEq
+  rw [← ftermEqB_sound x a hEq.1, ← ftermEqB_sound y b hEq.2]
+  exact hMem
+
+theorem hasEqPair_mono {E1 E2 : List (FTerm × FTerm)}
+    (hSub : ∀ p, p ∈ E1 → p ∈ E2) {a b : FTerm}
+    (h : hasEqPair E1 a b = true) : hasEqPair E2 a b = true := by
+  unfold hasEqPair at h ⊢
+  rw [List.any_eq_true] at h ⊢
+  rcases h with ⟨p, hMem, hEq⟩
+  exact ⟨p, hSub p hMem, hEq⟩
+
+/-- Concrete constructive monotone normal-form oracle for the 2-Skolem program (`s1 ↦ 1`, `s2 ↦ 2`). -/
+def repro2GNormFn (E : List (FTerm × FTerm)) : Nat → List FTerm
+  | 1 => if hasEqPair E s1 c1 then [c1] else []
+  | 2 => if hasEqPair E s2 c2 then [c2] else []
+  | _ => []
+
+def repro2GOracle : NormOracle where
+  normOf := repro2GNormFn
+  mono := by
+    intro E1 E2 hSub r u hu
+    cases r with
+    | zero => cases hu
+    | succ r' =>
+      cases r' with
+      | zero =>
+        simp only [repro2GNormFn] at hu ⊢
+        cases hP : hasEqPair E1 s1 c1 with
+        | false => simp [hP] at hu
+        | true =>
+          simp only [hP, ↓reduceIte] at hu
+          rw [hasEqPair_mono hSub hP]
+          exact hu
+      | succ r'' =>
+        cases r'' with
+        | zero =>
+          simp only [repro2GNormFn] at hu ⊢
+          cases hP : hasEqPair E1 s2 c2 with
+          | false => simp [hP] at hu
+          | true =>
+            simp only [hP, ↓reduceIte] at hu
+            rw [hasEqPair_mono hSub hP]
+            exact hu
+        | succ _ => cases hu
+  sound := by
+    intro E r u hu
+    cases r with
+    | zero => cases hu
+    | succ r' =>
+      cases r' with
+      | zero =>
+        simp only [repro2GNormFn] at hu
+        cases hP : hasEqPair E s1 c1 with
+        | false => simp [hP] at hu
+        | true =>
+          simp only [hP, ↓reduceIte, List.mem_singleton] at hu
+          subst hu
+          exact Cong.base (hasEqPair_sound hP)
+      | succ r'' =>
+        cases r'' with
+        | zero =>
+          simp only [repro2GNormFn] at hu
+          cases hP : hasEqPair E s2 c2 with
+          | false => simp [hP] at hu
+          | true =>
+            simp only [hP, ↓reduceIte, List.mem_singleton] at hu
+            subst hu
+            exact Cong.base (hasEqPair_sound hP)
+        | succ _ => cases hu
+
+-- Buggy `keepSelf = false` expansion (Round-1/2 heuristic that dropped `.skolem r args ::`
+-- whenever `norm r` was non-empty): loses partial compound peers `{a: s1, b: 2}` under `E_hi`!
+mutual
+def partialExpandDropSelf (norm : Nat → List FTerm) : FTerm → List FTerm
+  | .const c => [.const c]
+  | .skolem r args => match norm r with | [] => [.skolem r args] | ns => ns
+  | .app f args =>
+    (cartesianApp f (partialExpandDropSelfList norm args)).map (FTerm.app f)
+
+def partialExpandDropSelfList (norm : Nat → List FTerm) : List FTerm → List (List FTerm)
+  | [] => []
+  | t :: ts => partialExpandDropSelf norm t :: partialExpandDropSelfList norm ts
+end
+
+/-- The 4-line `safe_seed_sound` killer / Repro 2G:
+    `fact p(pair(s1, s2)); egd s2 = 2; opaque obs :- p(pair(s1, 2)); egd s1 = 1 :- not obs`.
+    Atoms: 0 = p(s1,s2), 1 = p(s1,2), 2 = p(1,s2), 3 = p(1,2), 4 = obs. -/
+def repro2GRel : Nat → Nat
+  | 0 => 0  -- p (intensional)
+  | 1 => 0  -- p
+  | 2 => 0  -- p
+  | 3 => 0  -- p
+  | 4 => 1  -- obs (extensional)
+  | n => n + 10
+
+def repro2GArgs : Nat → List FTerm
+  | 0 => [pS1S2]
+  | 1 => [pS1C2]
+  | 2 => [pC1S2]
+  | 3 => [pC1C2]
+  | _ => []
+
+def repro2GBase : EgdProgram where
+  bound := 5
+  base := fun a => a == 0
+  rules := []
+  egds := [
+    ⟨s2, c2, [0], []⟩,   -- positive: s2 = 2 :- p(s1, s2)
+    ⟨s1, c1, [0], [4]⟩   -- guarded:  s1 = 1 :- p(s1, s2), not obs
+  ]
+  atomRel := repro2GRel
+  atomArgs := repro2GArgs
+  atomKeyInj := by
+    intro a b ha hb hrel hargs
+    have : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 ∨ a = 4 := by omega
+    have : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3 ∨ b = 4 := by omega
+    rcases ‹a = 0 ∨ _› with rfl | rfl | rfl | rfl | rfl <;>
+    rcases ‹b = 0 ∨ _› with rfl | rfl | rfl | rfl | rfl <;>
+    first
+    | rfl
+    | (dsimp [repro2GRel] at hrel; omega)
+    | (dsimp [repro2GArgs, pS1S2, pS1C2, pC1S2, pC1C2, mkPair, s1, s2, c1, c2] at hargs;
+       injection hargs with h1 _; injection h1 with _ h2;
+       injection h2 with h3 h4;
+       first | (cases h3; done) | (injection h4 with h5 _; cases h5))
+
+def repro2GProg : TwoModeProgram where
+  baseProg := repro2GBase
+  isIntensional := fun rel => rel == 0
+  opaqueRules := [⟨4, [1], []⟩]  -- obs :- p(s1, 2) [opaque when]
+  opaque_reads_intensional := by
+    intro o ho p hp
+    simp only [List.mem_singleton] at ho
+    subst ho
+    simp only [List.mem_singleton] at hp
+    subst hp
+    exact ⟨by decide, rfl⟩
+  skolemsNullary := by
+    intro a ha
+    have : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 ∨ a = 4 := by
+      simp [repro2GBase] at ha; omega
+    rcases ‹a = 0 ∨ _› with rfl | rfl | rfl | rfl | rfl <;>
+      simp [repro2GBase, repro2GArgs, pS1S2, pS1C2, pC1S2, pC1C2, mkPair, s1, s2, c1, c2,
+        NullarySkolems, NullarySkolemsList]
+
+/-- Unique consistent 2-valued model `M_obs` of Repro 2G:
+    `p(s1, s2) = T`, `p(s1, 2) = T`, `obs = T`, `p(1, s2) = F`, `p(1, 2) = F`, `firedEgds = [(s2, 2)]`. -/
+def repro2GModel : Nat → Bool
+  | 0 => true   -- p(s1, s2)
+  | 1 => true   -- p(s1, 2)
+  | 4 => true   -- obs
+  | _ => false
+
+theorem repro2GModel_consistent : ConsistentTwoModeModel repro2GProg repro2GOracle repro2GModel := by
+  have hFired : firedEgds repro2GProg.baseProg repro2GModel = [(s2, c2)] := rfl
+  refine ⟨?_, ?_, ?_⟩
+  · -- Herbrand finite-tree model mapping `skolem 2 [] ↦ c2` and keeping `skolem 1 []` symbolic!
+    refine ⟨FTerm, herbrandInterp (fun r args => if r == 2 then c2 else .skolem r args),
+      herbrandInterp_finiteTree _, ?_⟩
+    rw [hFired]
+    intro p hp
+    cases hp with
+    | head => rfl
+    | tail _ hnil => cases hnil
+  · -- TwoModePropClosed
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro a _ hb
+      have : a = 0 := by simp [repro2GProg, repro2GBase] at hb; exact hb
+      subst this; rfl
+    · intro r hr; cases hr
+    · intro o ho _ _ _
+      simp only [repro2GProg, List.mem_singleton] at ho
+      subst ho; rfl
+    · intro a b ha hb hNotInt hMa hRel _
+      have : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 ∨ a = 4 := by
+        simp [repro2GProg, repro2GBase] at ha; omega
+      have : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3 ∨ b = 4 := by
+        simp [repro2GProg, repro2GBase] at hb; omega
+      rcases ‹a = 0 ∨ _› with rfl | rfl | rfl | rfl | rfl <;>
+      rcases ‹b = 0 ∨ _› with rfl | rfl | rfl | rfl | rfl <;>
+      first
+      | rfl
+      | exact absurd hNotInt (by decide)
+      | exact absurd hRel (by decide)
+    · intro a b ha hb hInt hMa hRel hExp
+      rw [hFired] at hExp
+      have : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 ∨ a = 4 := by
+        simp [repro2GProg, repro2GBase] at ha; omega
+      have : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3 ∨ b = 4 := by
+        simp [repro2GProg, repro2GBase] at hb; omega
+      rcases ‹a = 0 ∨ _› with rfl | rfl | rfl | rfl | rfl <;>
+      rcases ‹b = 0 ∨ _› with rfl | rfl | rfl | rfl | rfl <;>
+      first
+      | rfl
+      | exact absurd hMa (by decide)
+      | exact absurd hInt (by decide)
+      | exact absurd hRel (by decide)
+      | (simp only [repro2GProg, repro2GBase, repro2GArgs, listRel_cons_iff] at hExp;
+         have hMem := hExp.1;
+         have hList : partialExpand (repro2GOracle.normOf [(s2, c2)]) pS1S2 = [pS1S2, pS1C2] := rfl;
+         have hList1 : partialExpand (repro2GOracle.normOf [(s2, c2)]) pS1C2 = [pS1C2] := rfl;
+         first | rw [hList] at hMem | rw [hList1] at hMem;
+         simp only [List.mem_cons, List.not_mem_nil, or_false] at hMem;
+         rcases hMem with hEq | hEq <;>
+           (dsimp [pS1S2, pS1C2, pC1S2, pC1C2, mkPair, s1, s2, c1, c2] at hEq;
+            injection hEq with _ hArgs; injection hArgs with hA hB;
+            first | (cases hA; done) | (injection hB with hB1 _; cases hB1)))
+  · -- Minimal
+    intro S E_S hEgdS hClosedS a ha hMa
+    have hS0 : S 0 := hClosedS.base_closed 0 (by decide) rfl
+    have hE2 : (s2, c2) ∈ E_S :=
+      hEgdS ⟨s2, c2, [0], []⟩ (.head _)
+        (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact hS0)
+        (fun _ hn => by cases hn)
+    have hHas2 : hasEqPair E_S s2 c2 = true := by
+      unfold hasEqPair
+      rw [List.any_eq_true]
+      exact ⟨(s2, c2), hE2, rfl⟩
+    have hMemP1 : pS1C2 ∈ partialExpand (repro2GOracle.normOf E_S) pS1S2 := by
+      have hSub : ∀ p, p ∈ [(s2, c2)] → p ∈ E_S := by
+        intro p hp; simp only [List.mem_singleton] at hp; subst hp; exact hE2
+      exact partialExpand_monotone (repro2GOracle.mono hSub) pS1S2 pS1C2
+        (by
+          have hExp0 : partialExpand (repro2GOracle.normOf [(s2, c2)]) pS1S2 = [pS1S2, pS1C2] := rfl
+          rw [hExp0]; exact .tail _ (.head _))
+    have hS1 : S 1 :=
+      hClosedS.int_expand_closed 0 1 (by decide) (by decide) rfl hS0 rfl
+        (.cons hMemP1 .nil)
+    have hS4 : S 4 :=
+      hClosedS.opaque_closed ⟨4, [1], []⟩ (.head _) (by decide)
+        (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact hS1)
+        (fun _ hn => by cases hn)
+    have : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 ∨ a = 4 := by
+      simp [repro2GProg, repro2GBase] at ha; omega
+    rcases ‹a = 0 ∨ _› with rfl | rfl | rfl | rfl | rfl
+    · exact hS0
+    · exact hS1
+    · cases hMa
+    · cases hMa
+    · exact hS4
+
+/-- Negative Control (`repro2G_keepSelf_false_unsound`):
+    Under `E_hi = [(s2, 2), (s1, 1)]`, dropping `.skolem r args ::` (`keepSelf = false`)
+    omits `p(s1, 2)` from `hi_0`, causing `hiDropSelf(obs) = false` — DIRECTLY CONTRADICTING
+    the consistent model `repro2GModel` (`obs = true`)! -/
+theorem repro2G_keepSelf_false_unsound :
+    let Ehi := [(s2, c2), (s1, c1)]
+    pS1C2 ∉ partialExpandDropSelf (repro2GOracle.normOf Ehi) pS1S2 ∧
+    ∃ M, ConsistentTwoModeModel repro2GProg repro2GOracle M ∧ M 4 = true := by
+  refine ⟨?_, repro2GModel, repro2GModel_consistent, rfl⟩
+  intro hMem
+  have hEval : partialExpandDropSelf (repro2GOracle.normOf [(s2, c2), (s1, c1)]) pS1S2 = [pC1C2] := rfl
+  rw [hEval, List.mem_singleton] at hMem
+  dsimp [pS1C2, pC1C2, mkPair, s1, c1, c2] at hMem
+  injection hMem with _ hArgs
+  injection hArgs with hA _
+  cases hA
+
+/-- Positive Control (`twoMode_repro2G_sound`):
+    With unconditional monotone `partialExpand` (`keepSelf = true`), `p(s1, 2)` IS preserved under
+    `E_hi = [(s2, 2), (s1, 1)]`, `SafeSeedAtomTwoMode` derives `obs (4)`, and EVERY consistent model
+    satisfies `M 4 = true`! -/
+theorem twoMode_repro2G_sound :
+    let Ehi := [(s2, c2), (s1, c1)]
+    pS1C2 ∈ partialExpand (repro2GOracle.normOf Ehi) pS1S2 ∧
+    SafeSeedAtomTwoMode repro2GProg repro2GOracle (fun _ => 0) 0 (fun _ => false) 4 ∧
+    (∀ M, ConsistentTwoModeModel repro2GProg repro2GOracle M → M 4 = true) := by
+  have hInHi : pS1C2 ∈ partialExpand (repro2GOracle.normOf [(s2, c2), (s1, c1)]) pS1S2 := by
+    have hEval : partialExpand (repro2GOracle.normOf [(s2, c2), (s1, c1)]) pS1S2 =
+        [pS1S2, pS1C2, pC1S2, pC1C2] := rfl
+    rw [hEval]
+    exact .tail _ (.head _)
+  have hSeed0 : SafeSeedAtomTwoMode repro2GProg repro2GOracle (fun _ => 0) 0 (fun _ => false) 0 :=
+    .base (by decide) rfl
+  have hSeedE2 : SafeSeedEgdTwoMode repro2GProg repro2GOracle (fun _ => 0) 0 (fun _ => false) (s2, c2) :=
+    .fire (e := ⟨s2, c2, [0], []⟩) (.head _)
+      (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact hSeed0)
+      (fun _ hn => by cases hn)
+  have hSeed1 : SafeSeedAtomTwoMode repro2GProg repro2GOracle (fun _ => 0) 0 (fun _ => false) 1 := by
+    apply SafeSeedAtomTwoMode.intExpand (a := 0) (b := 1) (E := [(s2, c2)]) (by decide) (by decide) rfl hSeed0 rfl
+      (fun eq heq => by simp only [List.mem_singleton] at heq; subst heq; exact hSeedE2)
+    have hExp : partialExpand (repro2GOracle.normOf [(s2, c2)]) pS1S2 = [pS1S2, pS1C2] := rfl
+    exact .cons (by rw [hExp]; exact .tail _ (.head _)) .nil
+  have hSeed4 : SafeSeedAtomTwoMode repro2GProg repro2GOracle (fun _ => 0) 0 (fun _ => false) 4 :=
+    .opaque (o := ⟨4, [1], []⟩) (.head _) (by decide)
+      (fun p hp => by simp only [List.mem_singleton] at hp; subst hp; exact hSeed1)
+      (fun _ hn => by cases hn)
+  refine ⟨hInHi, hSeed4, fun M hM => ?_⟩
+  exact (safe_seed_sound_twoMode repro2GProg repro2GOracle (fun _ => 0) 0 (fun _ => false)
+    M hM (fun _ _ hlt _ => by omega)).1 4 hSeed4
+
+/-- Positive Control (`twoMode_extensional_groundExpand_unique`):
+    On `E = [(s1, 1), (s2, 2)]`, Mode 1 `groundExpand` yields the UNIQUE ground form `[pC1C2]`
+    (zero branching, exact cardinality 1, vs 4 forms in `partialExpand`)! -/
+theorem twoMode_extensional_groundExpand_unique :
+    let E := [(s1, c1), (s2, c2)]
+    groundExpand (repro2GOracle.gnormOf E) pS1S2 = [pC1C2] ∧
+    (∀ u1 u2, u1 ∈ groundExpand (repro2GOracle.gnormOf E) pS1S2 →
+              u2 ∈ groundExpand (repro2GOracle.gnormOf E) pS1S2 → u1 = u2) := by
+  refine ⟨rfl, ?_⟩
+  intro u1 u2 h1 h2
+  have hModel : HasFiniteTreeModel [(s1, c1), (s2, c2)] := by
+    refine ⟨FTerm, herbrandInterp (fun r _ => if r == 1 then c1 else c2),
+      herbrandInterp_finiteTree _, ?_⟩
+    intro p hp
+    cases hp with
+    | head => rfl
+    | tail _ hp2 =>
+      cases hp2 with
+      | head => rfl
+      | tail _ hnil => cases hnil
+  exact groundExpand_unique_of_consistent hModel
+    (fun r u hu => ((repro2GOracle.gnormOf_iff _ r u).mp hu).2)
+    (repro2GOracle.gnormOf_sound _)
+    (by simp [pS1S2, mkPair, s1, s2, NullarySkolems, NullarySkolemsList])
+    h1 h2
+
+end TwoModeControls
+
 #print axioms occurs_check_unsat
 #print axioms conservative_ground_cong
 #print axioms lower_strata_unique_model
@@ -1170,5 +2406,21 @@ end Controls
 #print axioms Controls.naive_cyclic_suppression_unsound
 #print axioms Controls.optionA_repro1_detects_cycle_and_fails_closed
 #print axioms Controls.repro2_safe_seed_derives_ok_and_blocks_cycle
+#print axioms groundExpand_monotone
+#print axioms groundExpand_isGround
+#print axioms groundExpand_sound
+#print axioms groundExpand_unique_of_consistent
+#print axioms partialExpand_self
+#print axioms partialExpand_sound
+#print axioms groundExpand_sub_partialExpand
+#print axioms partialExpand_ground_iff_groundExpand
+#print axioms hi_step_bounds_model_twoMode
+#print axioms alternation_bounds_sound_twoMode
+#print axioms safe_seed_sound_twoMode
+#print axioms optionA_sound_twoMode
+#print axioms TwoModeControls.repro2GModel_consistent
+#print axioms TwoModeControls.repro2G_keepSelf_false_unsound
+#print axioms TwoModeControls.twoMode_repro2G_sound
+#print axioms TwoModeControls.twoMode_extensional_groundExpand_unique
 
 end Lion.KernelV2.StratifiedEgdWfs

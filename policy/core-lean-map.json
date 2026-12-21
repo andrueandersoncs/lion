@@ -16,11 +16,15 @@
       "theorems": [
         "lower_strata_unique_model",
         "safe_seed_sound",
+        "safe_seed_sound_twoMode",
         "safe_seed_conflict_unsat",
         "dead_rel_empty_in_models",
         "hi_step_bounds_model",
+        "hi_step_bounds_model_twoMode",
         "alternation_bounds_sound",
+        "alternation_bounds_sound_twoMode",
         "optionA_sound",
+        "optionA_sound_twoMode",
         "checkCong_semantic_sound",
         "checkWFSRounds_sound"
       ]
@@ -48,7 +52,11 @@
       "kind": "lean",
       "leanFiles": ["StratifiedEgdWfs.lean", "ChaseEUF.lean"],
       "theorems": [
+        "groundExpand_monotone",
+        "groundExpand_unique_of_consistent",
+        "partialExpand_self",
         "partialExpand_monotone",
+        "partialExpand_ground_iff_groundExpand",
         "dead_rel_empty_in_models",
         "hasCycle_perm_taut_invariant",
         "cong_sound",
@@ -70,6 +78,7 @@
       "leanFiles": ["StratifiedEgdWfs.lean", "DeBruijnKernel.lean", "ChaseEUF.lean"],
       "theorems": [
         "optionA_sound",
+        "optionA_sound_twoMode",
         "wfs_cert_egd_sound",
         "occurs_check_unsat",
         "checkWFSRounds_sound",
@@ -127,8 +136,12 @@
     },
     "eval-logic.ts": {
       "kind": "lean",
-      "leanFiles": ["ReferenceCore.lean", "CanonicalData.lean"],
-      "theorems": ["evalCore_assuming_isolated", "evalLogic_order_independent"]
+      "leanFiles": ["ReferenceCore.lean", "CanonicalData.lean", "StratifiedEgdWfs.lean"],
+      "theorems": [
+        "evalCore_assuming_isolated",
+        "evalLogic_order_independent",
+        "hi_step_bounds_model_twoMode"
+      ]
     },
     "eval-match.ts": {
       "kind": "lean",

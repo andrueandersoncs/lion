@@ -19,7 +19,6 @@ import {
   type StepScratch,
   type WfsCert,
   type WfsProofRecord,
-  type WfsRoundSnapshot,
   type WfsSnapshot,
 } from "./datalog-ir.ts";
 import { concreteCompoundPeers } from "./datalog-peers.ts";
@@ -120,13 +119,12 @@ export const querySnapshotGoal = (
   if (!isSnapReady(snap)) {
     return [];
   }
-  const trueAtoms = [...snap.loKeys].flatMap((k) => {
-    const a = snap.atomsByKey.get(k);
-    return a ? [a] : [];
-  });
   const res = matchBody(
     [{ tag: "pos", goal }],
-    trueAtoms,
+    [...snap.loKeys].flatMap((k) => {
+      const a = snap.atomsByKey.get(k);
+      return a ? [a] : [];
+    }),
     snap.hiKeys,
     snap.cong,
     valToTerm
@@ -172,6 +170,10 @@ export const buildWhyExplanation = (
     ga: GroundAtom,
     path: ReadonlySet<string>
   ): WhyExplanation => {
+    const hit = memo.get(ak);
+    if (hit) {
+      return hit;
+    }
     if (snap.baseKeys.has(ak)) {
       return { atom: ga, kind: "base", truth: BEL_T };
     }
@@ -185,13 +187,9 @@ export const buildWhyExplanation = (
             truth: BEL_F,
           };
     }
-    const p = snap.proofs.get(ak);
-    if (!p || path.has(ak)) {
+    const p = path.has(ak) ? undefined : snap.proofs.get(ak);
+    if (!p) {
       return { atom: ga, kind: "base", truth: BEL_T };
-    }
-    const hit = memo.get(ak);
-    if (hit) {
-      return hit;
     }
     const nextPath = new Set(path).add(ak);
     const res: WhyExplanation = {
@@ -371,20 +369,21 @@ export const buildWfsCert = (
     ...(targetBridge ? [target] : []),
   ]);
   closeHi(finalHiSet, curLo);
-  const universe = new Set([
-    ...snap.baseKeys,
-    ...finalHiSet,
-    target,
-    ...roundsOut.flatMap((rd) => rd.hi),
-    ...groundRules.flatMap((r) => [r.head, ...r.posBody, ...r.negBody]),
-  ]);
   return {
     baseFacts: [...snap.baseKeys],
     finalHi: [...finalHiSet],
     finalTree,
     groundRules,
     rounds: roundsOut,
-    universe: [...universe],
+    universe: [
+      ...new Set([
+        ...snap.baseKeys,
+        ...finalHiSet,
+        target,
+        ...roundsOut.flatMap((rd) => rd.hi),
+        ...groundRules.flatMap((r) => [r.head, ...r.posBody, ...r.negBody]),
+      ]),
+    ],
   };
 };
 
@@ -436,43 +435,48 @@ export const applyPendingEgds = (
 /** Computes the set of `valKey`s reachable purely from untainted atoms, untainted EGDs, and their peers. */
 export const collectUntaintedValKeys = (
   s: StepScratch,
-  valToTerm: (v: Val) => FTerm
+  valToTerm: (v: Val) => FTerm,
+  intensionalRels: ReadonlySet<string> = new Set()
 ): Set<string> => {
-  const uVals = new Map<string, Val>();
-  const addU = (v: Val): void => {
-    const k = valKey(v);
-    uVals.set(k, uVals.get(k) ?? v);
+  const [uVals, uIntVals] = [new Map<string, Val>(), new Map<string, Val>()];
+  const addAllVals = (dst: Map<string, Val>, vs: Iterable<Val>): void => {
+    for (const v of vs) {
+      const k = valKey(v);
+      dst.set(k, dst.get(k) ?? v);
+    }
   };
   for (const dk of s.derived) {
-    if (!s.negTainted.has(dk)) {
-      s.atoms.get(dk)?.args.forEach(addU);
+    const a = s.negTainted.has(dk) ? undefined : s.atoms.get(dk);
+    if (a) {
+      addAllVals(uVals, a.args);
+      if (intensionalRels.has(a.rel)) {
+        addAllVals(uIntVals, a.args);
+      }
     }
   }
   const ps = s.posState;
-  if (!ps) {
+  const uCong = ps?.cong.clone();
+  if (!(ps && uCong) || buildCycleOracle(uCong, ps.vals, valToTerm).hasCycles) {
     return new Set(uVals.keys());
   }
-  const uCong = ps.cong.clone();
-  const uCyc = buildCycleOracle(uCong, ps.vals, valToTerm);
-  if (!uCyc.hasCycles) {
-    for (const v of ps.vals) {
-      addU(v);
+  addAllVals(uVals, ps.vals);
+  if (uCong.eqs.length > 0) {
+    for (const v of uVals.values()) {
+      uCong.register(valToTerm(v), false);
     }
-    if (uCong.eqs.length > 0) {
-      for (const v of uVals.values()) {
-        uCong.register(valToTerm(v), false);
-      }
-      uCong.flushCongruence();
-      const uCp = concreteCompoundPeers(
-        uVals.values(),
-        uCong,
-        ps.vals,
-        valToTerm
-      );
-      if (!(uCp.overflow || uCp.hasCycle)) {
-        uCp.normVals.forEach(addU);
-        uCp.peers.forEach(addU);
-      }
+    uCong.flushCongruence();
+    const c = concreteCompoundPeers(
+      uVals.values(),
+      uCong,
+      ps.vals,
+      valToTerm,
+      uIntVals.values()
+    );
+    if (!(c.overflow || c.hasCycle)) {
+      addAllVals(uVals, c.groundNormVals);
+      addAllVals(uVals, c.groundPeers);
+      addAllVals(uVals, c.intNormVals);
+      addAllVals(uVals, c.intPeers);
     }
   }
   return new Set(uVals.keys());
@@ -485,10 +489,9 @@ export const collectTaintedValOrigins = (
   peersBySrc: ReadonlyMap<string, ReadonlySet<string>>
 ): Map<string, string> => {
   const m = new Map<string, string>();
-  const setMin = (k: string, orig: string): boolean => {
-    const prev = m.get(k);
-    return (prev === undefined || orig < prev) && Boolean(m.set(k, orig));
-  };
+  const setMin = (k: string, orig: string) =>
+    (m.get(k) === undefined || orig < (m.get(k) as string)) &&
+    Boolean(m.set(k, orig));
   for (const dk of taintedKeys) {
     for (const v of atoms.get(dk)?.args ?? []) {
       setMin(valKey(v), dk);
@@ -555,15 +558,15 @@ export const recordDerivedAtom = (
 
 /** Constructs a `WfsSnapshot` from shared pass containers and per-return overrides. */
 export const buildWfsSnapshot = <R extends string>(
-  ctx: {
-    readonly atomsByKey: Map<string, GroundAtom>;
-    readonly baseKeys: ReadonlySet<string>;
-    readonly emptyCong: CongruenceEngine;
-    readonly groundedByKey: Map<string, GroundRuleInstance>;
-    readonly negAtoms: Map<string, GroundAtom>;
-    readonly rounds: WfsRoundSnapshot[];
-    readonly ruleUids: readonly number[];
-  },
+  ctx: Pick<
+    WfsSnapshot,
+    | "atomsByKey"
+    | "baseKeys"
+    | "groundedByKey"
+    | "negAtoms"
+    | "rounds"
+    | "ruleUids"
+  > & { readonly emptyCong: CongruenceEngine },
   o: {
     readonly converged?: boolean;
     readonly hi: ReadonlySet<string>;
@@ -574,24 +577,22 @@ export const buildWfsSnapshot = <R extends string>(
     readonly retry?: R | undefined;
     readonly steering?: Outcome<never, string> | undefined;
   }
-): WfsSnapshot & { readonly retry?: R } => ({
-  atomsByKey: ctx.atomsByKey,
-  baseKeys: ctx.baseKeys,
-  cong: o.lastLo?.cong ?? ctx.emptyCong,
-  converged: o.converged ?? false,
-  egdNeg: o.lastLo?.egdNeg ?? [],
-  egdPos: o.lastLo?.egdPos ?? [],
-  groundedByKey: ctx.groundedByKey,
-  hiCong: o.lastHi?.cong ?? ctx.emptyCong,
-  hiEgdNeg: o.lastHi?.egdNeg ?? [],
-  hiEgdPos: o.lastHi?.egdPos ?? [],
-  hiKeys: o.hi,
-  inconsistent: o.inconsistent ?? false,
-  loKeys: o.lo,
-  negAtoms: ctx.negAtoms,
-  proofs: o.lastLo?.proofs ?? new Map(),
-  rounds: ctx.rounds,
-  ruleUids: ctx.ruleUids,
-  ...(o.steering === undefined ? {} : { steering: o.steering }),
-  ...(o.retry ? { retry: o.retry } : {}),
-});
+): WfsSnapshot & { readonly retry?: R } => {
+  const { emptyCong, ...shared } = ctx;
+  return {
+    ...shared,
+    cong: o.lastLo?.cong ?? emptyCong,
+    converged: o.converged ?? false,
+    egdNeg: o.lastLo?.egdNeg ?? [],
+    egdPos: o.lastLo?.egdPos ?? [],
+    hiCong: o.lastHi?.cong ?? emptyCong,
+    hiEgdNeg: o.lastHi?.egdNeg ?? [],
+    hiEgdPos: o.lastHi?.egdPos ?? [],
+    hiKeys: o.hi,
+    inconsistent: o.inconsistent ?? false,
+    loKeys: o.lo,
+    proofs: o.lastLo?.proofs ?? new Map(),
+    ...(o.steering === undefined ? {} : { steering: o.steering }),
+    ...(o.retry ? { retry: o.retry } : {}),
+  };
+};

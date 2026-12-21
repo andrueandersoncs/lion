@@ -114,6 +114,31 @@ export const hasSkolemVal = (v: Val, valToTerm: (x: Val) => FTerm): boolean =>
 export const hasUnknownVal = (v: Val): boolean =>
   v.tag === "unknown" || valChildren(v).some(hasUnknownVal);
 
+export const hasBadVal = (v: Val): boolean =>
+  hasUnknownVal(v) || containsHole(v);
+
+export const expandCompoundVal = (
+  root: Val,
+  combine: (
+    cs: readonly Val[],
+    build: (xs: readonly Val[]) => Val
+  ) => readonly Val[] | undefined
+): readonly Val[] | undefined => {
+  if (root.tag === "arr" || root.tag === "adt") {
+    return root.tag === "arr"
+      ? combine(root.items, vArr)
+      : combine(root.args, (xs) => vAdt(root.ctor, xs));
+  }
+  if (root.tag !== "obj") {
+    return [root];
+  }
+  const es = [...canonObjMap(root.fields)];
+  return combine(
+    es.map(([, mv]) => mv),
+    (xs) => vObj(es.map(([k], i) => [k, xs[i] as Val]))
+  );
+};
+
 export const walkUniqueSubVals = (
   roots: readonly Val[],
   fn: (sub: Val, key: string) => void,
@@ -552,27 +577,6 @@ export const isSubsetModuloCong = (
       ) !== undefined
     );
   });
-
-/** Builds a predicate identifying Skolems not yet normalized in `lo` so `PartialExpand` preserves `lo ⊆ hi` and `hi_{k+1} ⊆ hi_k`. */
-export const buildKeepSelfUnknown = (
-  loCongSrc: CongruenceEngine,
-  loVals: readonly Val[],
-  valToTerm: (v: Val) => FTerm
-): ((u: Val) => boolean) => {
-  if (loCongSrc.eqs.length === 0) {
-    return () => true;
-  }
-  const loCong = loCongSrc.clone();
-  const loRewrittenReps = new Set<string>();
-  for (const v of loVals) {
-    if (!containsHole(v) && v.tag !== "unknown") {
-      loRewrittenReps.add(loCong.find(loCong.register(valToTerm(v), false)));
-    }
-  }
-  loCong.flushCongruence();
-  return (u: Val) =>
-    !loRewrittenReps.has(loCong.find(loCong.register(valToTerm(u))));
-};
 
 /** Collects Skolem `FTerm` witnesses already committed in `lo` (including nested compound args) so `hi` reuses congruent Skolems. */
 export const collectLoSkolems = (

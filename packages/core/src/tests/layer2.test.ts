@@ -5142,39 +5142,89 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       expect(sameCong(c1, c2)).toBe(false);
       expect(sameCong(c2, c2.clone())).toBe(true);
 
-      // Minor Risk 2: Linear Skolem chain of length 63 converges cleanly via acyclic memoization:
-      const c63Stmts: JsonExpr[] = [["fact", "seed", n + 1]];
-      for (let i = 0; i < 63; i++) {
-        c63Stmts.push([
+      // Minor Risk 2: Two-mode Skolem chain scaling:
+      // (a) Pure-extensional chains of length 63 & 100 converge in O(L) via Mode 1 `groundExpand`,
+      // (b) Bounded intensional chain (length 16) with opaque `when` converges via Mode 2 `partialExpand`,
+      //     while intensional length 70 exceeds MAX_CLASS_NORMS=64 and fails closed cleanly (BEL_U, no WfsCert).
+      const mkChainStmts = (len: number, intensional: boolean): JsonExpr[] => {
+        const stmts: JsonExpr[] = [["fact", "seed", n + 1]];
+        for (let i = 0; i < len; i++) {
+          stmts.push([
+            "rule",
+            `cm${i}`,
+            ["exists", [`?c${i}`], [`cr${i}`, `?c${i}`]],
+            ["seed", n + 1],
+          ]);
+        }
+        stmts.push([
           "rule",
-          `cm${i}`,
-          ["exists", [`?c${i}`], [`cr${i}`, `?c${i}`]],
-          ["seed", n + 1],
+          `ce${len - 1}`,
+          ["=", `?c${len - 1}`, n + 1],
+          [`cr${len - 1}`, `?c${len - 1}`],
         ]);
-      }
-      c63Stmts.push(["rule", "ce62", ["=", "?c62", n + 1], ["cr62", "?c62"]]);
-      for (let i = 0; i < 62; i++) {
-        c63Stmts.push([
+        for (let i = 0; i < len - 1; i++) {
+          stmts.push([
+            "rule",
+            `ce${i}`,
+            ["=", `?c${i}`, "?a"],
+            [`cr${i}`, `?c${i}`],
+            [`cr${i + 1}`, `?c${i + 1}`],
+            ...(intensional
+              ? ([
+                  [
+                    "when",
+                    ["=", ["typeof", `?c${i + 1}`], ["quote", "unknown"]],
+                  ],
+                ] as JsonExpr[])
+              : []),
+            ["bind", "?a", ["list", `?c${i + 1}`]],
+          ]);
+        }
+        stmts.push([
           "rule",
-          `ce${i}`,
-          ["=", `?c${i}`, "?a"],
-          [`cr${i}`, `?c${i}`],
-          [`cr${i + 1}`, `?c${i + 1}`],
-          ["when", ["=", ["typeof", `?c${i + 1}`], ["quote", "unknown"]]],
-          ["bind", "?a", ["list", `?c${i + 1}`]],
+          "cput",
+          ["box", "?a"],
+          ["cr0", "?c0"],
+          ...(intensional
+            ? ([
+                ["when", ["=", ["typeof", "?c0"], ["quote", "unknown"]]],
+              ] as JsonExpr[])
+            : []),
+          ["bind", "?a", ["list", "?c0"]],
         ]);
+        return stmts;
+      };
+      for (const extLen of [63, 100] as const) {
+        const extK = createKernel();
+        expect(extK.eval(["begin", ...mkChainStmts(extLen, false)]).tag).toBe(
+          "ok"
+        );
+        const extSnap = extK.state.db.evaluateWFS();
+        expect(extSnap.converged).toBe(true);
+        let nested: Val = vRat(rat(BigInt(n + 1)));
+        for (let i = 0; i < extLen; i++) {
+          nested = vArr([nested]);
+        }
+        expect(extK.state.db.truthOf("box", [nested], extSnap)).toEqual(BEL_T);
       }
-      c63Stmts.push([
-        "rule",
-        "cput",
-        ["box", "?a"],
-        ["cr0", "?c0"],
-        ["when", ["=", ["typeof", "?c0"], ["quote", "unknown"]]],
-        ["bind", "?a", ["list", "?c0"]],
-      ]);
-      const c63K = createKernel();
-      expect(c63K.eval(["begin", ...c63Stmts]).tag).toBe("ok");
-      expect(c63K.state.db.evaluateWFS().converged).toBe(true);
+      const int16K = createKernel();
+      expect(int16K.eval(["begin", ...mkChainStmts(16, true)]).tag).toBe("ok");
+      expect(int16K.state.db.evaluateWFS().converged).toBe(true);
+      const int70K = createKernel();
+      expect(int70K.eval(["begin", ...mkChainStmts(70, true)]).tag).toBe("ok");
+      const int70Snap = int70K.state.db.evaluateWFS();
+      expect(int70Snap.converged).toBe(false);
+      expect(int70Snap.inconsistent).toBe(false);
+      expect(
+        int70K.state.db.truthOf("seed", [vRat(rat(BigInt(n + 1)))], int70Snap)
+      ).toEqual(BEL_U);
+      expect(
+        int70K.state.db.emitWfsCert(
+          "seed",
+          [vRat(rat(BigInt(n + 1)))],
+          int70Snap
+        )
+      ).toBeUndefined();
 
       // Minor Risk 3 (`bind ?_` non-collision / no key leak) & Minor Risk 5 (`projectQueryRows` immutability):
       const bwc = createKernel();
@@ -6605,6 +6655,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       expect(runB1(true, true)).toEqual(b1Base);
 
       // Blocker 1B: 6-way rule-order permutation of [u1=u3, u2=[u1], u2=[u3]] + WfsCert
+      // Tested for BOTH extensional `p` (`#cong` cert + `BEL_T`) and intensional `p` (3 materialized `loKeys` rows + direct cert).
       const perms = [
         [0, 1, 2],
         [0, 2, 1],
@@ -6613,102 +6664,133 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         [2, 0, 1],
         [2, 1, 0],
       ];
-      const b1Perms = perms.map((perm) => {
-        const db = new DatalogEngine();
-        const [u1, u2, u3] = [
-          vUnknown(n * 10 + 1),
-          vUnknown(n * 10 + 2),
-          vUnknown(n * 10 + 3),
-        ];
-        db.assertFact("seed", [vn]);
-        db.assertFact("p", [u2]);
-        const rs = [
-          {
-            body: [
-              {
-                goal: {
-                  args: [{ tag: "val" as const, value: vn }],
-                  rel: "seed",
+      for (const intensional of [false, true] as const) {
+        const b1Perms = perms.map((perm) => {
+          const db = new DatalogEngine();
+          const [u1, u2, u3] = [
+            vUnknown(n * 10 + 1),
+            vUnknown(n * 10 + 2),
+            vUnknown(n * 10 + 3),
+          ];
+          db.assertFact("seed", [vn]);
+          db.assertFact("p", [u2]);
+          const rs = [
+            {
+              body: [
+                {
+                  goal: {
+                    args: [{ tag: "val" as const, value: vn }],
+                    rel: "seed",
+                  },
+                  tag: "pos" as const,
                 },
-                tag: "pos" as const,
-              },
-            ],
-            egdEq: [
-              { tag: "val" as const, value: u1 },
-              { tag: "val" as const, value: u3 },
-            ] as const,
-            id: "r0",
-          },
-          {
-            body: [
-              {
-                goal: {
-                  args: [{ tag: "val" as const, value: vn }],
-                  rel: "seed",
+              ],
+              egdEq: [
+                { tag: "val" as const, value: u1 },
+                { tag: "val" as const, value: u3 },
+              ] as const,
+              id: "r0",
+            },
+            {
+              body: [
+                {
+                  goal: {
+                    args: [{ tag: "val" as const, value: vn }],
+                    rel: "seed",
+                  },
+                  tag: "pos" as const,
                 },
-                tag: "pos" as const,
-              },
-            ],
-            egdEq: [
-              { tag: "val" as const, value: u2 },
-              { tag: "val" as const, value: vArr([u1]) },
-            ] as const,
-            id: "r1",
-          },
-          {
-            body: [
-              {
-                goal: {
-                  args: [{ tag: "val" as const, value: vn }],
-                  rel: "seed",
+              ],
+              egdEq: [
+                { tag: "val" as const, value: u2 },
+                { tag: "val" as const, value: vArr([u1]) },
+              ] as const,
+              id: "r1",
+            },
+            {
+              body: [
+                {
+                  goal: {
+                    args: [{ tag: "val" as const, value: vn }],
+                    rel: "seed",
+                  },
+                  tag: "pos" as const,
                 },
-                tag: "pos" as const,
+              ],
+              egdEq: [
+                { tag: "val" as const, value: u2 },
+                { tag: "val" as const, value: vArr([u3]) },
+              ] as const,
+              id: "r2",
+            },
+          ];
+          for (const i of perm) {
+            db.addRule(rs[i] as (typeof rs)[number]);
+          }
+          if (intensional) {
+            db.addRule({
+              body: [
+                {
+                  goal: {
+                    args: [{ name: "?x", tag: "var" as const }],
+                    rel: "p",
+                  },
+                  tag: "pos" as const,
+                },
+                {
+                  evalFn: () => ok(true),
+                  freeVars: ["?x"],
+                  tag: "filter" as const,
+                },
+              ],
+              head: {
+                args: [{ name: "?x", tag: "var" as const }],
+                rel: "seen",
               },
-            ],
-            egdEq: [
-              { tag: "val" as const, value: u2 },
-              { tag: "val" as const, value: vArr([u3]) },
-            ] as const,
-            id: "r2",
-          },
-        ];
-        for (const i of perm) {
-          db.addRule(rs[i] as (typeof rs)[number]);
+              id: "obs",
+            });
+          }
+          const snap = db.evaluateWFS();
+          expect(db.truthOf("p", [vArr([u1])], snap)).toEqual(BEL_T);
+          expect(db.truthOf("p", [vArr([u3])], snap)).toEqual(BEL_T);
+          const c1 = db.emitWfsCert("p", [vArr([u1])], snap);
+          const c3 = db.emitWfsCert("p", [vArr([u3])], snap);
+          expect(c1).toBeDefined();
+          expect(c3).toBeDefined();
+          const k1 = atomKey("p", [vArr([u1])]);
+          const k3 = atomKey("p", [vArr([u3])]);
+          if (c1 !== undefined && c3 !== undefined) {
+            expect(
+              checkWfsCert(c1, c1, intensional ? k1 : congAtomKey(k1)) &&
+                verifyWfsWorld(
+                  db.rules,
+                  db.schemas,
+                  snap.baseKeys,
+                  db.valToTerm,
+                  c1,
+                  snap,
+                  intensional ? undefined : { args: [vArr([u1])], rel: "p" }
+                )
+            ).toBe(true);
+            expect(
+              checkWfsCert(c3, c3, intensional ? k3 : congAtomKey(k3)) &&
+                verifyWfsWorld(
+                  db.rules,
+                  db.schemas,
+                  snap.baseKeys,
+                  db.valToTerm,
+                  c3,
+                  snap,
+                  intensional ? undefined : { args: [vArr([u3])], rel: "p" }
+                )
+            ).toBe(true);
+          }
+          return [...snap.loKeys].filter((x) => x.startsWith("p(")).sort();
+        });
+        for (const rows of b1Perms) {
+          expect(rows).toEqual(b1Perms[0]);
+          expect(rows.length).toBe(intensional ? 3 : 1);
         }
-        const snap = db.evaluateWFS();
-        const c1 = db.emitWfsCert("p", [vArr([u1])], snap);
-        const c3 = db.emitWfsCert("p", [vArr([u3])], snap);
-        expect(c1).toBeDefined();
-        expect(c3).toBeDefined();
-        if (c1 !== undefined && c3 !== undefined) {
-          expect(
-            checkWfsCert(c1, c1, atomKey("p", [vArr([u1])])) &&
-              verifyWfsWorld(
-                db.rules,
-                db.schemas,
-                snap.baseKeys,
-                db.valToTerm,
-                c1,
-                snap
-              )
-          ).toBe(true);
-          expect(
-            checkWfsCert(c3, c3, atomKey("p", [vArr([u3])])) &&
-              verifyWfsWorld(
-                db.rules,
-                db.schemas,
-                snap.baseKeys,
-                db.valToTerm,
-                c3,
-                snap
-              )
-          ).toBe(true);
-        }
-        return [...snap.loKeys].filter((x) => x.startsWith("p(")).sort();
-      });
-      for (const rows of b1Perms) {
-        expect(rows).toEqual(b1Perms[0]);
-        expect(rows.length).toBe(3);
       }
 
       // Blocker 2A: stratified dead rule `not b(n)` MUST NOT leak into lo_final
@@ -10108,9 +10190,8 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         ],
       ];
 
-      // Blocker 1 (bind+match & when+fits?) + Blocker 2 (inventSkolem reuse):
-      // 2-cycle MUST match omitNotK ref (blocker=BEL_U, leak=BEL_U, prove(leak)=unproved),
-      // and stratified win MUST converge & prove + verify cleanly!
+      // Blocker 1 (monotone partialExpand Modus Ponens on b1Core: p([[y]])=BEL_T => cls(1)=BEL_T & cls(2)=BEL_T
+      // identically for omitNotK=false and omitNotK=true) + Blocker 2 (inventSkolem reuse on b2Core):
       for (const useFits of [false, true] as const) {
         for (const omitNotK of [false, true] as const) {
           const k2c = createKernel();
@@ -10130,12 +10211,24 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ).toBe("ok");
           const s2c = k2c.state.db.evaluateWFS();
           assertMono(s2c);
+          const yrRows = k2c.state.db.query(
+            { args: [{ name: "?y", tag: "var" }], rel: "yr" },
+            s2c
+          );
+          const yVal = yrRows[0]?.get("?y");
+          expect(yVal).toBeDefined();
+          if (yVal) {
+            expect(
+              k2c.state.db.truthOf("p", [vArr([vArr([yVal])])], s2c)
+            ).toEqual(BEL_T);
+          }
           expect(k2c.state.db.truthOf("cls", [q(1)], s2c)).toEqual(BEL_T);
-          expect(k2c.state.db.truthOf("cls", [q(2)], s2c)).toEqual(BEL_F);
-          expect(k2c.state.db.truthOf("blocker", [], s2c)).toEqual(BEL_U);
-          expect(k2c.state.db.truthOf("leak", [], s2c)).toEqual(BEL_U);
+          expect(k2c.state.db.truthOf("cls", [q(2)], s2c)).toEqual(BEL_T);
+          expect(k2c.state.db.truthOf("blocker", [], s2c)).toEqual(BEL_F);
+          expect(k2c.state.db.truthOf("leak", [], s2c)).toEqual(BEL_T);
           assertProve(k2c, "cls", [1], "proved");
-          assertProve(k2c, "leak", [], "unproved");
+          assertProve(k2c, "cls", [2], "proved");
+          assertProve(k2c, "leak", [], "proved");
 
           const kSt = createKernel();
           expect(
@@ -10147,9 +10240,9 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ).toBe("ok");
           const sSt = kSt.state.db.evaluateWFS();
           assertMono(sSt);
-          expect(kSt.state.db.truthOf("cls", [q(2)], sSt)).toEqual(BEL_F);
-          expect(kSt.state.db.truthOf("win", [], sSt)).toEqual(BEL_T);
-          assertProve(kSt, "win", [], "proved");
+          expect(kSt.state.db.truthOf("cls", [q(2)], sSt)).toEqual(BEL_T);
+          expect(kSt.state.db.truthOf("win", [], sSt)).toEqual(BEL_F);
+          assertProve(kSt, "win", [], "unproved");
         }
       }
       for (const omitNotK of [false, true] as const) {
@@ -10190,8 +10283,8 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         assertProve(kSt, "win", [], "proved");
       }
 
-      // Evil #1 (alternative derivation), Evil #3 (3-stratum B1), Attack 3 (2-shrink stratified),
-      // Evil #5 / #5b (suppressed + live + transient conflicting EGDs), and Evil #7c (direct EGD):
+      // Monotone b1Core follow-ups: alternative derivation + live/conflict EGDs, 3-stratum B1,
+      // 2-shrink stratified B1, and direct EGD (`kDir`).
       {
         const kAlt = createKernel();
         expect(
@@ -10204,16 +10297,26 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["rule", "mks2", ["exists", ["?s2"], ["r", "?s2"]], ["base", n]],
             ["rule", "e_sup", ["=", "?s1", n + 20], ["q", "?s1"], ["cls", 2]],
             ["rule", "e_live", ["=", "?s2", n + 40], ["r", "?s2"], ["base", n]],
-            ["rule", "e_boom", ["=", 1, 2], ["cls", 2]],
           ]).tag
         ).toBe("ok");
         const sAlt = kAlt.state.db.evaluateWFS();
         assertMono(sAlt);
-        expect(kAlt.state.db.truthOf("q", [q(n + 20)], sAlt)).toEqual(BEL_F);
+        expect(kAlt.state.db.truthOf("q", [q(n + 20)], sAlt)).toEqual(BEL_T);
         expect(kAlt.state.db.truthOf("r", [q(n + 40)], sAlt)).toEqual(BEL_T);
         assertProve(kAlt, "good", [1], "proved");
-        assertProve(kAlt, "win", [], "proved");
         assertProve(kAlt, "r", [n + 40], "proved");
+
+        const kBoom = createKernel();
+        expect(
+          kBoom.eval([
+            "begin",
+            ...b1Core(false),
+            ["rule", "e_boom", ["=", 1, 2], ["cls", 2]],
+          ]).tag
+        ).toBe("ok");
+        const sBoom = kBoom.state.db.evaluateWFS();
+        expect(sBoom.converged).toBe(true);
+        expect(sBoom.inconsistent).toBe(true);
 
         const k3 = createKernel();
         expect(
@@ -10237,9 +10340,10 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         ).toBe("ok");
         const s3 = k3.state.db.evaluateWFS();
         assertMono(s3);
-        expect(k3.state.db.truthOf("blocker", [], s3)).toEqual(BEL_U);
-        expect(k3.state.db.truthOf("leak", [], s3)).toEqual(BEL_U);
-        assertProve(k3, "win", [], "proved");
+        expect(k3.state.db.truthOf("cls", [q(2)], s3)).toEqual(BEL_T);
+        expect(k3.state.db.truthOf("blocker", [], s3)).toEqual(BEL_F);
+        expect(k3.state.db.truthOf("leak", [], s3)).toEqual(BEL_T);
+        assertProve(k3, "leak", [], "proved");
 
         const kA3 = createKernel();
         expect(
@@ -10257,7 +10361,8 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         assertMono(sA3);
         expect(kA3.state.db.truthOf("m", [], sA3)).toEqual(BEL_T);
         expect(kA3.state.db.truthOf("k", [], sA3)).toEqual(BEL_F);
-        assertProve(kA3, "win", [], "proved");
+        expect(kA3.state.db.truthOf("cls", [q(2)], sA3)).toEqual(BEL_T);
+        assertProve(kA3, "cls", [2], "proved");
 
         const kDir = createKernel();
         expect(
@@ -10326,55 +10431,71 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         ).toBe("ok");
         const sDir = kDir.state.db.evaluateWFS();
         assertMono(sDir);
-        expect(kDir.state.db.truthOf("blocker", [], sDir)).toEqual(BEL_U);
-        expect(kDir.state.db.truthOf("leak", [], sDir)).toEqual(BEL_U);
+        expect(kDir.state.db.truthOf("q", [vArr([q(n + 10)])], sDir)).toEqual(
+          BEL_T
+        );
+        expect(kDir.state.db.truthOf("blocker", [], sDir)).toEqual(BEL_F);
+        expect(kDir.state.db.truthOf("leak", [], sDir)).toEqual(BEL_T);
       }
 
-      // Evil #4 / #4b: Oscillating non-monotone Liar paradoxes across depths 0 & 1 for both B1 and B2
-      // MUST fail closed cleanly (converged: false, steering err — never converging with INF-suppressed
-      // atoms that break L* = T_P(H*)!), keeping k, cls(2)/diff, and delayed leak BEL_U with no bogus proof!
-      for (const isB2 of [false, true] as const) {
-        for (const delay of [false, true] as const) {
-          const tgt: JsonExpr = isB2 ? ["diff"] : ["cls", 2];
-          const delayRules: JsonExpr[] = delay
-            ? [
-                ["rule", "rdm", ["dm"], ["not", ["base", n]]],
-                ["rule", "rmid", ["mid"], ["not", ["dm"]]],
-                ["rule", "r_leak", ["leak"], ["mid"], ["not", tgt]],
-              ]
-            : [["rule", "r_leak", ["leak"], ["base", n], ["not", tgt]]];
-          const kL = createKernel();
-          expect(
-            kL.eval([
-              "begin",
-              ...(isB2
-                ? b2Core(false, [["rule", "rk", ["k"], ["not", tgt]]])
-                : b1Core(false, false, [["rule", "rk", ["k"], ["not", tgt]]])),
-              ...delayRules,
-              ["rule", "r_by", ["bystander", n], ["base", n]],
-            ]).tag
-          ).toBe("ok");
-          const sL = kL.state.db.evaluateWFS();
-          expect(sL.converged).toBe(false);
-          expect(sL.steering?.tag).toBe("err");
-          expect(kL.state.db.truthOf("k", [], sL)).toEqual(BEL_U);
-          expect(
-            isB2
-              ? kL.state.db.truthOf("diff", [], sL)
-              : kL.state.db.truthOf("cls", [q(2)], sL)
-          ).toEqual(BEL_U);
-          expect(kL.state.db.truthOf("leak", [], sL)).toEqual(BEL_U);
-          expect(
-            kL.eval([
-              "prove",
-              ["quote", { args: [], kind: "wfs", rel: "leak" }],
-            ]).tag
-          ).toBe("err");
-        }
+      // Evil #4 / #4b: Oscillating non-monotone Liar paradoxes on B2 MUST fail closed cleanly
+      // (converged: false, steering err), keeping k, diff, and delayed leak BEL_U with no bogus proof;
+      // while monotone B1 (`cls(2)` unconditional) converges uniquely with k=BEL_F, cls(2)=BEL_T, leak=BEL_F!
+      for (const delay of [false, true] as const) {
+        const b2DelayRules: JsonExpr[] = delay
+          ? [
+              ["rule", "rdm", ["dm"], ["not", ["base", n]]],
+              ["rule", "rmid", ["mid"], ["not", ["dm"]]],
+              ["rule", "r_leak", ["leak"], ["mid"], ["not", ["diff"]]],
+            ]
+          : [["rule", "r_leak", ["leak"], ["base", n], ["not", ["diff"]]]];
+        const kL = createKernel();
+        expect(
+          kL.eval([
+            "begin",
+            ...b2Core(false, [["rule", "rk", ["k"], ["not", ["diff"]]]]),
+            ...b2DelayRules,
+            ["rule", "r_by", ["bystander", n], ["base", n]],
+          ]).tag
+        ).toBe("ok");
+        const sL = kL.state.db.evaluateWFS();
+        expect(sL.converged).toBe(false);
+        expect(sL.steering?.tag).toBe("err");
+        expect(kL.state.db.truthOf("k", [], sL)).toEqual(BEL_U);
+        expect(kL.state.db.truthOf("diff", [], sL)).toEqual(BEL_U);
+        expect(kL.state.db.truthOf("leak", [], sL)).toEqual(BEL_U);
+        expect(
+          kL.eval(["prove", ["quote", { args: [], kind: "wfs", rel: "leak" }]])
+            .tag
+        ).toBe("err");
+
+        const b1DelayRules: JsonExpr[] = delay
+          ? [
+              ["rule", "rdm", ["dm"], ["not", ["base", n]]],
+              ["rule", "rmid", ["mid"], ["not", ["dm"]]],
+              ["rule", "r_leak", ["leak"], ["mid"], ["not", ["cls", 2]]],
+            ]
+          : [["rule", "r_leak", ["leak"], ["base", n], ["not", ["cls", 2]]]];
+        const kB1L = createKernel();
+        expect(
+          kB1L.eval([
+            "begin",
+            ...b1Core(false, false, [
+              ["rule", "rk", ["k"], ["not", ["cls", 2]]],
+            ]),
+            ...b1DelayRules,
+            ["rule", "r_by", ["bystander", n], ["base", n]],
+          ]).tag
+        ).toBe("ok");
+        const sB1L = kB1L.state.db.evaluateWFS();
+        assertMono(sB1L);
+        expect(kB1L.state.db.truthOf("k", [], sB1L)).toEqual(BEL_F);
+        expect(kB1L.state.db.truthOf("cls", [q(2)], sB1L)).toEqual(BEL_T);
+        expect(kB1L.state.db.truthOf("leak", [], sB1L)).toEqual(BEL_F);
+        assertProve(kB1L, "leak", [], "unproved");
       }
 
-      // Evil #6: Stratified recovery for both B1 and B2 (cls(2)/diff shrinks at iter 1,
-      // then recovers as BEL_T once k = BEL_T blocks y/e EGD) MUST prove & verify cleanly!
+      // Evil #6: Monotone two-stage program (`bad(2)=BEL_T` => `k=BEL_F`) converges cleanly for both B1 and B2 with verified certs!
       for (const isB2 of [false, true] as const) {
         const c2 = n + 100;
         const stage1: JsonExpr[] = [
@@ -10429,26 +10550,25 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ]).tag
         ).toBe("ok");
         const sR = kR.state.db.evaluateWFS();
-        // Option A: stratified `b1Core` (`isB2=false`) converges cleanly to `k = BEL_T` with a verified cert,
-        // while `b2Core` (`isB2=true`) fails closed cleanly (`BEL_U`, no cert) without heuristic `loSuppress`.
         expect(sR.inconsistent).toBe(false);
         if (isB2) {
           expect(sR.converged).toBe(false);
           expect(kR.state.db.truthOf("k", [], sR)).toEqual(BEL_U);
           expect(kR.state.db.emitWfsCert("k", [], sR)).toBeUndefined();
         } else {
-          expect(sR.converged).toBe(true);
-          expect(kR.state.db.truthOf("k", [], sR)).toEqual(BEL_T);
-          const certK = kR.state.db.emitWfsCert("k", [], sR);
+          assertMono(sR);
+          expect(kR.state.db.truthOf("bad", [q(2)], sR)).toEqual(BEL_T);
+          expect(kR.state.db.truthOf("k", [], sR)).toEqual(BEL_F);
+          const certBad = kR.state.db.emitWfsCert("bad", [q(2)], sR);
           expect(
-            certK !== undefined &&
-              checkWfsCert(certK, certK, "k()") &&
+            certBad !== undefined &&
+              checkWfsCert(certBad, certBad, "bad(q:2)") &&
               verifyWfsWorld(
                 kR.state.db.rules,
                 kR.state.db.schemas,
                 sR.baseKeys,
                 kR.state.db.valToTerm,
-                certK,
+                certBad,
                 sR
               )
           ).toBe(true);
@@ -11647,7 +11767,8 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ).toBe(true);
         }
       }
-      // 3. partialExpand_monotone: adding acyclic EGD s2=n grows concreteCompoundPeers monotonically.
+      // 3. Two-mode concreteCompoundPeers: Mode 2 `partialExpand` grows monotonically (`intPeers`)
+      //    while Mode 1 `groundExpand` produces exact singleton Skolem-free ground forms (`groundPeers`).
       {
         const s1 = vUnknown(n * 1000 + 1);
         const s2 = vUnknown(n * 1000 + 2);
@@ -11661,14 +11782,15 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         const c2 = c1.clone();
         const v2 = [...v1];
         assertEgdValEq(c2, v2, s2, vn, toT);
-        const keepAll = () => true;
-        const p1 = concreteCompoundPeers([vArr([s1])], c1, v1, toT, keepAll);
-        const p2 = concreteCompoundPeers([vArr([s1])], c2, v2, toT, keepAll);
+        const p1 = concreteCompoundPeers([vArr([s1])], c1, v1, toT);
+        const p2 = concreteCompoundPeers([vArr([s1])], c2, v2, toT);
         expect(p1.hasCycle).toBe(false);
         expect(p2.hasCycle).toBe(false);
-        const k2 = new Set(p2.peers.map(valKey));
-        expect(p1.peers.every((x) => k2.has(valKey(x)))).toBe(true);
+        const k2 = new Set(p2.intPeers.map(valKey));
+        expect(p1.intPeers.every((x) => k2.has(valKey(x)))).toBe(true);
         expect(k2.has(valKey(vArr([vArr([vn])])))).toBe(true);
+        expect(p1.groundPeers).toEqual([]);
+        expect(p2.groundPeers).toEqual([vArr([vArr([vn])])]);
       }
       // 4. optionA_sound + hasCycle_perm_taut_invariant: Repro 1 fails closed identically under
       // rule reversal and reflexive/self-loop tautology additions (zero false BEL_T).
@@ -12126,6 +12248,298 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             expect(rFail.error).toContain("does not fit schema");
           }
         }
+      }
+      // 9. Two-mode SPEC_FIRST_REDESIGN & Round-2 Blocker 1/2 regressions:
+      //    (a) 4-line safe_seed_sound killer / Repro 2G (obs=BEL_T, prove(obs)=proved, s1=n+1 blocked),
+      //    (b) Round-2 Blocker 1a/1b (unconditional partialExpand prevents false BEL_T/BEL_F/BEL_C & broken prove),
+      //    (c) self-masking `c1 :- not ok` stays BEL_U,
+      //    (d) Round-2 Blocker 2a/2b (variable-neg preRels + undecided rigid conflict in pre/seed),
+      //    (e) extensional `q([[s1, s2]])` + compound equality `[s1, 2] = 99` resolves cleanly via groundExpand + WfsCert.
+      {
+        const r2gKiller = createKernel().eval([
+          "begin",
+          ["fact", "go"],
+          ["rule", "r_s1", ["exists", ["?u"], ["s1", "?u"]], ["go"]],
+          ["rule", "r_s2", ["exists", ["?u"], ["s2", "?u"]], ["go"]],
+          [
+            "let",
+            [
+              [
+                "u1",
+                ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+              ],
+              [
+                "u2",
+                ["get", ["nth", ["query", ["s2", "?u"]], 0], ["quote", "?u"]],
+              ],
+            ],
+            [
+              "begin",
+              ["fact", "p", ["list", "u1", "u2"]],
+              ["rule", "e2", ["=", "u2", n + 2], ["go"]],
+              [
+                "rule",
+                "r_obs",
+                ["obs"],
+                ["p", "?x"],
+                ["when", ["=", "?x", ["list", "u1", n + 2]]],
+              ],
+              ["rule", "e1", ["=", "u1", n + 1], ["go"], ["not", ["obs"]]],
+              [
+                "list",
+                ["truth", ["obs"]],
+                ["truth", ["s1", n + 1]],
+                ["prove", ["quote", { args: [], kind: "wfs", rel: "obs" }]],
+              ],
+            ],
+          ],
+        ]);
+        expect(r2gKiller.tag).toBe("ok");
+        if (r2gKiller.tag === "ok" && r2gKiller.value.tag === "arr") {
+          expect(r2gKiller.value.items[0]).toEqual({
+            tag: "bel",
+            value: BEL_T,
+          });
+          expect(r2gKiller.value.items[1]).toEqual({
+            tag: "bel",
+            value: BEL_F,
+          });
+          const pr = r2gKiller.value.items[2];
+          expect(
+            pr?.tag === "obj" && pr.fields.find(([fk]) => fk === "status")?.[1]
+          ).toEqual(vStr("proved"));
+        }
+
+        for (const withBoom of [false, true] as const) {
+          const rB1 = createKernel().eval([
+            "begin",
+            ["fact", "go"],
+            ["fact", "src", n],
+            ["rule", "r_s1", ["exists", ["?u"], ["s1", "?u"]], ["go"]],
+            ["rule", "r_s2", ["exists", ["?u"], ["s2", "?u"]], ["go"]],
+            [
+              "let",
+              [
+                [
+                  "u1",
+                  ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+                ],
+                [
+                  "u2",
+                  ["get", ["nth", ["query", ["s2", "?u"]], 0], ["quote", "?u"]],
+                ],
+              ],
+              [
+                "begin",
+                ["rule", "rc1", ["c1"], ["not", ["c2"]]],
+                ["rule", "rc2", ["c2"], ["not", ["c1"]]],
+                ["fact", "p", ["list", "u1", "u2"]],
+                ["rule", "e1", ["=", "u1", n + 1], ["go"], ["not", ["c1"]]],
+                ["rule", "e2", ["=", "u2", n + 2], ["go"], ["not", ["c2"]]],
+                [
+                  "rule",
+                  "rq",
+                  ["q"],
+                  ["p", "?x"],
+                  ["when", ["=", "?x", ["list", "u1", n + 2]]],
+                ],
+                ["rule", "rwin", ["win"], ["not", ["q"]]],
+                ...(withBoom
+                  ? ([["rule", "eboom", ["=", 1, 2], ["win"]]] as JsonExpr[])
+                  : []),
+                [
+                  "list",
+                  ["truth", ["q"]],
+                  ["truth", ["win"]],
+                  ["prove", ["quote", { args: [n], kind: "wfs", rel: "src" }]],
+                ],
+              ],
+            ],
+          ]);
+          expect(rB1.tag).toBe("ok");
+          if (rB1.tag === "ok" && rB1.value.tag === "arr") {
+            expect(rB1.value.items[0]).toEqual({ tag: "bel", value: BEL_U });
+            expect(rB1.value.items[1]).toEqual({ tag: "bel", value: BEL_U });
+            const pr = rB1.value.items[2];
+            expect(
+              pr?.tag === "obj" &&
+                pr.fields.find(([fk]) => fk === "status")?.[1]
+            ).toEqual(vStr("proved"));
+          }
+        }
+
+        const rMask = createKernel().eval([
+          "begin",
+          ["fact", "go"],
+          ["rule", "r_s1", ["exists", ["?u"], ["s1", "?u"]], ["go"]],
+          ["rule", "r_s2", ["exists", ["?u"], ["s2", "?u"]], ["go"]],
+          [
+            "let",
+            [
+              [
+                "u1",
+                ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+              ],
+              [
+                "u2",
+                ["get", ["nth", ["query", ["s2", "?u"]], 0], ["quote", "?u"]],
+              ],
+            ],
+            [
+              "begin",
+              ["fact", "p", ["list", "u1", "u2"]],
+              ["rule", "rc1", ["c1"], ["not", ["ok"]]],
+              ["rule", "e1", ["=", "u1", n + 1], ["go"], ["not", ["c1"]]],
+              ["rule", "e2", ["=", "u2", n + 2], ["go"]],
+              [
+                "rule",
+                "rok",
+                ["ok"],
+                ["p", "?x"],
+                ["when", ["=", "?x", ["list", n + 1, "u2"]]],
+              ],
+              ["list", ["truth", ["ok"]], ["truth", ["c1"]]],
+            ],
+          ],
+        ]);
+        expect(rMask).toEqual({
+          tag: "ok",
+          value: vArr([
+            { tag: "bel", value: BEL_U },
+            { tag: "bel", value: BEL_U },
+          ]),
+        });
+
+        const rVarNeg = createKernel().eval([
+          "begin",
+          ["fact", "go"],
+          ["fact", "dom", n],
+          ["rule", "r_sk", ["exists", ["?s"], ["a", "?s"]], ["go"]],
+          ["rule", "r_eq", ["=", "?s", n], ["a", "?s"], ["not", ["c1"]]],
+          ["rule", "rc1", ["c1"], ["not", ["c2"]]],
+          ["rule", "rc2", ["c2"], ["not", ["c1"]]],
+          [
+            "rule",
+            "r_miss",
+            ["miss", "?x"],
+            ["dom", "?x"],
+            ["not", ["a", "?x"]],
+          ],
+          [
+            "rule",
+            "r_cyc",
+            ["=", "?s", "?w"],
+            ["a", "?s"],
+            ["bind", "?w", ["list", "?s"]],
+            ["not", ["c2"]],
+          ],
+          ["list", ["truth", ["miss", n]], ["truth", ["go"]]],
+        ]);
+        expect(rVarNeg).toEqual({
+          tag: "ok",
+          value: vArr([
+            { tag: "bel", value: BEL_U },
+            { tag: "bel", value: BEL_U },
+          ]),
+        });
+
+        const rRig = createKernel().eval([
+          "begin",
+          ["fact", "go"],
+          ["rule", "r_sk", ["exists", ["?s"], ["a", "?s"]], ["go"]],
+          ["rule", "rc1", ["c1"], ["not", ["c2"]]],
+          ["rule", "rc2", ["c2"], ["not", ["c1"]]],
+          ["rule", "r_eq1", ["=", "?s", n + 1], ["a", "?s"], ["not", ["c1"]]],
+          ["rule", "r_eq2", ["=", "?s", n + 2], ["a", "?s"], ["not", ["c2"]]],
+          [
+            "rule",
+            "r_dead",
+            ["=", "?s", "?w"],
+            ["a", "?s"],
+            ["bind", "?w", ["list", "?s"]],
+            ["not", ["go"]],
+          ],
+          ["rule", "r_bad", ["bad"], ["not", ["a", n + 1]]],
+          ["truth", ["bad"]],
+        ]);
+        expect(rRig).toEqual({
+          tag: "ok",
+          value: { tag: "bel", value: BEL_U },
+        });
+
+        const rExt = createKernel().eval([
+          "begin",
+          ["fact", "go"],
+          ["rule", "r_s1", ["exists", ["?u"], ["s1", "?u"]], ["go"]],
+          ["rule", "r_s2", ["exists", ["?u"], ["s2", "?u"]], ["go"]],
+          [
+            "let",
+            [
+              [
+                "u1",
+                ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+              ],
+              [
+                "u2",
+                ["get", ["nth", ["query", ["s2", "?u"]], 0], ["quote", "?u"]],
+              ],
+            ],
+            [
+              "begin",
+              ["fact", "q", ["list", ["list", "u1", "u2"]]],
+              ["rule", "e2", ["=", "u2", n + 2], ["go"]],
+              [
+                "rule",
+                "ec",
+                ["=", ["list", "u1", n + 2], ["quote", [n + 99, n + 2]]],
+                ["go"],
+              ],
+              [
+                "list",
+                ["truth", ["q", ["quote", [[n + 99, n + 2]]]]],
+                [
+                  "prove",
+                  [
+                    "quote",
+                    { args: [[[n + 99, n + 2]]], kind: "wfs", rel: "q" },
+                  ],
+                ],
+              ],
+            ],
+          ],
+        ]);
+        expect(rExt.tag).toBe("ok");
+        if (rExt.tag === "ok" && rExt.value.tag === "arr") {
+          expect(rExt.value.items[0]).toEqual({ tag: "bel", value: BEL_T });
+          const pr = rExt.value.items[1];
+          expect(
+            pr?.tag === "obj" && pr.fields.find(([fk]) => fk === "status")?.[1]
+          ).toEqual(vStr("proved"));
+        }
+        // Rigid constructor-vs-constant conflict (`constNeApp`: `[u1, n+2] = n+99`) -> exact BEL_C!
+        const rConstNeApp = createKernel().eval([
+          "begin",
+          ["fact", "go"],
+          ["rule", "r_s1", ["exists", ["?u"], ["s1", "?u"]], ["go"]],
+          [
+            "let",
+            [
+              [
+                "u1",
+                ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+              ],
+            ],
+            [
+              "begin",
+              ["rule", "ec", ["=", ["list", "u1", n + 2], n + 99], ["go"]],
+              ["truth", ["go"]],
+            ],
+          ],
+        ]);
+        expect(rConstNeApp).toEqual({
+          tag: "ok",
+          value: { tag: "bel", value: BEL_C },
+        });
       }
     },
     { arbitrary: { runs: 4 } }

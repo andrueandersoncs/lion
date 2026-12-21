@@ -56,6 +56,7 @@ export type BodyGoal =
       readonly tag: "compute";
       readonly targetVar: string;
       readonly freeVars: readonly string[];
+      readonly congruenceSafe?: boolean;
       readonly sourceExpr?: unknown;
       readonly evalFn: (env: ReadonlyMap<string, Val>) => Outcome<Val, string>;
     };

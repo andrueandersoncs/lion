@@ -10,12 +10,14 @@ import {
 import {
   atomKey,
   buildCycleOracle,
-  buildKeepSelfUnknown,
   buildNegOracle,
   collectLoSkolems,
+  compoundHeadArgs,
   copyMissing,
   type GroundAtom,
   type GroundRuleInstance,
+  hasBadVal,
+  hasUnknownVal,
   isSubsetModuloCong,
   type NegOracle,
   sameCong,
@@ -33,23 +35,15 @@ import {
   computeEgdStratification,
   concreteCompoundPeers,
   findDeadHeadRels,
-  hasBadVal,
-  hasStaleHiCongRule,
   mkWfsRound,
   probeDeadRelConflict,
 } from "./datalog-peers.ts";
 import { checkRowFitsCong } from "./datalog-schema.ts";
 import { err, type Outcome } from "./effect.ts";
 import { CongruenceEngine, type FTerm } from "./euf-chase.ts";
-import { type Schema, type Val, valEq, valKey } from "./value.ts";
+import { containsHole, type Schema, type Val, valEq, valKey } from "./value.ts";
 
 export { computeEgdStratification } from "./datalog-peers.ts";
-
-export interface HiKeepFromLo {
-  readonly cong: CongruenceEngine;
-  readonly skolems?: readonly FTerm[];
-  readonly vals: readonly Val[];
-}
 
 const EMPTY_PASS = {
   changed: false,
@@ -59,13 +53,13 @@ const EMPTY_PASS = {
   schemaErr: undefined as string | undefined,
 };
 
-/** Materializes ground `$egd_cong` bridges over an acyclic EGD congruence closure, failing closed on cycles. */
+/** Materializes two-mode ground/intensional `$egd_cong` bridges over an acyclic EGD congruence closure, failing closed on cycles or budget overflow. */
 export const materializeCongruenceBridges = (
   s: StepScratch,
   valToTerm: (v: Val) => FTerm,
   schemas?: ReadonlyMap<string, readonly Schema[]>,
   egdNegTainted?: boolean,
-  hiKeepFromLo?: HiKeepFromLo
+  intensionalRels: ReadonlySet<string> = new Set()
 ) => {
   if (s.cong.eqs.length === 0) {
     return EMPTY_PASS;
@@ -82,15 +76,25 @@ export const materializeCongruenceBridges = (
     if (s.negTainted.size === 0 && !egdNegTainted) {
       return true;
     }
-    untaintedValKeys ??= collectUntaintedValKeys(s, valToTerm);
+    untaintedValKeys ??= collectUntaintedValKeys(s, valToTerm, intensionalRels);
     return untaintedValKeys.has(vk);
   };
-  const activeVals = new Map<string, Val>();
-  const trackVal = (v: Val): void => {
+  const [groundVals, fullVals, intensionalVals] = [
+    new Map<string, Val>(),
+    new Map<string, Val>(),
+    new Map<string, Val>(),
+  ];
+  const trackIn = (dst: Map<string, Val>, v: Val): void => {
     const vk = valKey(v);
-    if (!activeVals.has(vk)) {
-      activeVals.set(vk, v);
+    if (!dst.has(vk)) {
+      dst.set(vk, v);
       s.cong.register(valToTerm(v), false);
+    }
+  };
+  const trackBoth = (v: Val): void => {
+    trackIn(fullVals, v);
+    if (!(containsHole(v) || (hasUnknownVal(v) && compoundHeadArgs(v)))) {
+      trackIn(groundVals, v);
     }
   };
   const allowed: (readonly [string, GroundAtom])[] = [];
@@ -98,52 +102,66 @@ export const materializeCongruenceBridges = (
     const a = s.atoms.get(ak);
     if (a) {
       allowed.push([ak, a]);
-      a.args.forEach(trackVal);
+      const isInt = intensionalRels.has(a.rel);
+      for (const v of a.args) {
+        trackBoth(v);
+        if (isInt) {
+          trackIn(intensionalVals, v);
+        }
+      }
     }
   }
-  s.egdVals.forEach(trackVal);
+  for (const v of s.egdVals) {
+    trackBoth(v);
+  }
   s.cong.flushCongruence();
-  const keepSelfUnknown =
-    hiKeepFromLo !== undefined && egdNegTainted
-      ? buildKeepSelfUnknown(hiKeepFromLo.cong, hiKeepFromLo.vals, valToTerm)
-      : undefined;
   const cp = concreteCompoundPeers(
-    activeVals.values(),
+    fullVals.values(),
     s.cong,
     s.egdVals,
     valToTerm,
-    keepSelfUnknown
+    intensionalVals.values()
   );
   if (cp.hasCycle || cp.overflow) {
     return { ...EMPTY_PASS, hasCycle: cp.hasCycle, overflow: cp.overflow };
   }
-  cp.normVals.forEach(trackVal);
-  cp.peers.forEach(trackVal);
+  for (const v of [...cp.groundNormVals, ...cp.groundPeers]) {
+    trackBoth(v);
+  }
+  for (const v of [...cp.intNormVals, ...cp.intPeers]) {
+    trackIn(fullVals, v);
+  }
   s.cong.flushCongruence();
   if (posCheck) {
-    for (const v of activeVals.values()) {
+    for (const v of fullVals.values()) {
       posCheck.register(valToTerm(v), false);
     }
     posCheck.flushCongruence();
   }
   const repOf = (v: Val) => s.cong.find(s.cong.register(valToTerm(v)));
-  const classes = new Map<string, Map<string, Val>>();
-  for (const [vk, v] of activeVals) {
-    const rep = repOf(v);
-    const bucket = classes.get(rep) ?? new Map<string, Val>();
-    classes.set(rep, bucket);
-    bucket.set(vk, v);
-  }
+  const indexByRep = (src: ReadonlyMap<string, Val>) => {
+    const out = new Map<string, Map<string, Val>>();
+    for (const [vk, v] of src) {
+      const rep = repOf(v);
+      const b = out.get(rep) ?? new Map<string, Val>();
+      out.set(rep, b.set(vk, v));
+    }
+    return out;
+  };
+  const groundClasses = indexByRep(groundVals);
+  const fullClasses =
+    intensionalVals.size > 0 ? indexByRep(fullVals) : groundClasses;
   const initTainted = new Set(s.negTainted);
   let tOrig: Map<string, string> | undefined;
   let [changed, promoted] = [false, false];
   let schemaErr: string | undefined;
   for (const [ak, a] of allowed) {
     const cols = schemas?.get(a.rel);
+    const classes = intensionalRels.has(a.rel) ? fullClasses : groundClasses;
     for (let i = 0; i < a.args.length; i++) {
       const curVal = a.args[i] as Val;
       const peers = classes.get(repOf(curVal));
-      if (!peers || peers.size <= 1) {
+      if (!peers || peers.size === 0) {
         continue;
       }
       for (const [altKey, altVal] of peers) {
@@ -242,7 +260,7 @@ export const runWfsAlternation = (
     groundedByKey: Map<string, GroundRuleInstance>,
     negOracle: NegOracle,
     ruleFilter?: (r: DatalogRule) => boolean,
-    hiKeepFromLo?: HiKeepFromLo
+    loSkolems?: readonly FTerm[]
   ) => PositiveStepResult
 ): WfsSnapshot => {
   const emptyCong = new CongruenceEngine();
@@ -251,10 +269,12 @@ export const runWfsAlternation = (
   const runPass = (
     mode: RunPassMode
   ): WfsSnapshot & { readonly retry?: RunPassMode } => {
-    const atomsByKey = new Map(activeAtoms);
-    const groundedByKey = new Map<string, GroundRuleInstance>();
-    const negAtoms = new Map<string, GroundAtom>();
-    const rounds: WfsRoundSnapshot[] = [];
+    const [atomsByKey, groundedByKey, negAtoms, rounds] = [
+      new Map(activeAtoms),
+      new Map<string, GroundRuleInstance>(),
+      new Map<string, GroundAtom>(),
+      [] as WfsRoundSnapshot[],
+    ];
     let [lo, hi] = [new Set<string>(), new Set<string>()];
     let [lastLoAtoms, lastHiAtoms] = [
       new Map(activeAtoms),
@@ -262,18 +282,27 @@ export const runWfsAlternation = (
     ];
     let lastLoStep: PositiveStepResult | undefined;
     let lastHiStep: PositiveStepResult | undefined;
-    const ctx = {
-      atomsByKey,
-      baseKeys,
-      emptyCong,
-      groundedByKey,
-      negAtoms,
-      rounds,
-      ruleUids,
-    };
     const snap = (
       o: Partial<Parameters<typeof buildWfsSnapshot<RunPassMode>>[1]>
-    ) => buildWfsSnapshot(ctx, { ...o, hi: o.hi ?? hi, lo: o.lo ?? lo });
+    ) =>
+      buildWfsSnapshot(
+        {
+          atomsByKey,
+          baseKeys,
+          emptyCong,
+          groundedByKey,
+          negAtoms,
+          rounds,
+          ruleUids,
+        },
+        { ...o, hi: o.hi ?? hi, lo: o.lo ?? lo }
+      );
+    const pushRd = (
+      dst: WfsRoundSnapshot[],
+      hs: PositiveStepResult,
+      ls: PositiveStepResult,
+      l: ReadonlySet<string> = ls.derived
+    ) => dst.push(mkWfsRound(hs.derived, l, ls, hs, emptyCong));
     const conflictSnap = (
       step: PositiveStepResult,
       atoms: Map<string, GroundAtom>
@@ -294,7 +323,7 @@ export const runWfsAlternation = (
       oCong?: CongruenceEngine,
       ruleFilter?: (r: DatalogRule) => boolean,
       safePreNeg?: SafePreNeg,
-      hiKeepFromLo?: HiKeepFromLo
+      loSkolems?: readonly FTerm[]
     ) => {
       const atoms = new Map(activeAtoms);
       const oracle: NegOracle = {
@@ -302,14 +331,7 @@ export const runWfsAlternation = (
         ...(safePreNeg ? { safePreNeg } : {}),
       };
       return [
-        runStep(
-          blocked,
-          atoms,
-          groundedByKey,
-          oracle,
-          ruleFilter,
-          hiKeepFromLo
-        ),
+        runStep(blocked, atoms, groundedByKey, oracle, ruleFilter, loSkolems),
         atoms,
       ] as const;
     };
@@ -353,15 +375,7 @@ export const runWfsAlternation = (
           }
           copyMissing(nextPLoAtoms, atomsByKey);
           copyMissing(pHiAtoms, atomsByKey);
-          pRounds.push(
-            mkWfsRound(
-              pHiStep.derived,
-              pLoStep.derived,
-              pLoStep,
-              pHiStep,
-              emptyCong
-            )
-          );
+          pushRd(pRounds, pHiStep, pLoStep);
           const done =
             sameSet(pLoStep.derived, pLo) && sameSet(pHiStep.derived, pHi);
           [pLo, pHi, pLoAtoms, preLoStep] = [
@@ -459,19 +473,18 @@ export const runWfsAlternation = (
         lastLoStep?.cong,
         undefined,
         undefined,
-        {
-          cong: lastLoStep?.cong ?? emptyCong,
-          skolems: collectLoSkolems(lo, lastLoAtoms, valToTerm),
-          vals: lastLoStep?.egdVals ?? [],
-        }
+        collectLoSkolems(lo, lastLoAtoms, valToTerm)
       );
-      if (hiStep.hasCycle) {
+      if (
+        hiStep.hasCycle ||
+        (mode !== "plain" && hiStep.egdConflict === "conflict") ||
+        ((hiStep.steering !== undefined || !hiStep.converged) &&
+          hiStep.egdConflict === "budget" &&
+          nextMode !== undefined)
+      ) {
         return retryOrStop();
       }
       if (hiStep.steering !== undefined || !hiStep.converged) {
-        if (hiStep.egdConflict === "budget" && nextMode !== undefined) {
-          return retryOrStop();
-        }
         steering = hiStep.steering;
         break;
       }
@@ -490,15 +503,7 @@ export const runWfsAlternation = (
         pendingPreRounds = [];
       }
       if (pendingSeed !== undefined) {
-        rounds.push(
-          mkWfsRound(
-            hiStep.derived,
-            pendingSeed.derived,
-            pendingSeed,
-            hiStep,
-            emptyCong
-          )
-        );
+        pushRd(rounds, hiStep, pendingSeed);
         pendingSeed = undefined;
       }
       const [loStep, loAtoms] = runWith(hiStep.derived, hiAtoms, hiStep.cong);
@@ -509,16 +514,15 @@ export const runWfsAlternation = (
         copyMissing(loAtoms, atomsByKey);
         copyMissing(hiAtoms, atomsByKey);
         const nextLo = new Set([...lo, ...loStep.derived]);
-        rounds.push(
-          mkWfsRound(hiStep.derived, nextLo, loStep, hiStep, emptyCong)
-        );
-        [lastLoStep, lastHiStep, lo, hi] = [
+        pushRd(rounds, hiStep, loStep, nextLo);
+        [lastLoStep, lastHiStep, lo, hi, converged, inconsistent] = [
           loStep,
           hiStep,
           nextLo,
           hiStep.derived,
+          true,
+          true,
         ];
-        [converged, inconsistent] = [true, true];
         break;
       }
       if (loStep.steering !== undefined || !loStep.converged) {
@@ -550,9 +554,7 @@ export const runWfsAlternation = (
       }
       copyMissing(loAtoms, atomsByKey);
       copyMissing(hiAtoms, atomsByKey);
-      rounds.push(
-        mkWfsRound(hiStep.derived, loStep.derived, loStep, hiStep, emptyCong)
-      );
+      pushRd(rounds, hiStep, loStep);
       const done =
         sameCong(loStep.cong, lastLoStep?.cong ?? emptyCong) &&
         sameCong(hiStep.cong, lastHiStep?.cong ?? emptyCong) &&
@@ -567,12 +569,6 @@ export const runWfsAlternation = (
         hiStep.derived,
       ];
       if (done) {
-        if (
-          nextMode !== undefined &&
-          hasStaleHiCongRule(groundedByKey, loStep.derived, hiStep.derived)
-        ) {
-          return retryOrStop();
-        }
         steering = loStep.deferredSchemaErr ?? hiStep.deferredSchemaErr;
         converged = steering === undefined;
         break;

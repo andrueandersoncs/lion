@@ -1,7 +1,7 @@
-// StratifiedEgdWfs (Option A) Lean 4.21.0 replay and adversarial mutation harness.
+// StratifiedEgdWfs (Option A + Two-Mode Normalization) Lean 4.21.0 replay and adversarial mutation harness.
 // Compiles StratifiedEgdWfs.lean against its kernel-v2 dependency spine, verifies
-// zero sorryAx / Classical.choice / ofReduceBool / trustCompiler across all 17
-// theorems, and rejects 6 targeted adversarial Lean mutations proving every
+// zero sorryAx / Classical.choice / ofReduceBool / trustCompiler across all 33
+// theorems, and rejects 10 targeted adversarial Lean mutations proving every
 // soundness guard is load-bearing.
 import { deepStrictEqual as equal, ok } from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -77,6 +77,22 @@ try {
     "Controls.naive_cyclic_suppression_unsound",
     "Controls.optionA_repro1_detects_cycle_and_fails_closed",
     "Controls.repro2_safe_seed_derives_ok_and_blocks_cycle",
+    "groundExpand_monotone",
+    "groundExpand_isGround",
+    "groundExpand_sound",
+    "groundExpand_unique_of_consistent",
+    "partialExpand_self",
+    "partialExpand_sound",
+    "groundExpand_sub_partialExpand",
+    "partialExpand_ground_iff_groundExpand",
+    "hi_step_bounds_model_twoMode",
+    "alternation_bounds_sound_twoMode",
+    "safe_seed_sound_twoMode",
+    "optionA_sound_twoMode",
+    "TwoModeControls.repro2GModel_consistent",
+    "TwoModeControls.repro2G_keepSelf_false_unsound",
+    "TwoModeControls.twoMode_repro2G_sound",
+    "TwoModeControls.twoMode_extensional_groundExpand_unique",
   ];
   for (const sym of expectedTheorems) {
     ok(
@@ -137,6 +153,26 @@ try {
       "    (hNoBase : ∀ a, a < P.bound → P.atomRel a = rel → P.base a = false)",
       "    (hNoBase : True)",
       "deadRel_drops_base_free_guard"
+    ),
+    rejectMutation(
+      "  | .skolem r args => .skolem r args :: norm r",
+      "  | .skolem r args => match norm r with | [] => [.skolem r args] | ns => ns",
+      "partialExpand_drops_keepSelf"
+    ),
+    rejectMutation(
+      "  | .skolem r _ => gnorm r",
+      "  | .skolem r args => .skolem r args :: gnorm r",
+      "groundExpand_allows_skolem_output"
+    ),
+    rejectMutation(
+      "  opaque_reads_intensional : ∀ o, o ∈ opaqueRules →\n    ∀ p, p ∈ o.posBody → p < baseProg.bound ∧ isIntensional (baseProg.atomRel p) = true",
+      "  opaque_reads_intensional : ∀ o, o ∈ opaqueRules →\n    ∀ p, p ∈ o.posBody → p < baseProg.bound ∧ True",
+      "twoMode_drops_opaque_intensional_guard"
+    ),
+    rejectMutation(
+      "  | .failClosed _ => Bel.U",
+      "  | .failClosed .budgetOverflow => Bel.T\n  | .failClosed _ => Bel.U",
+      "twoMode_failClosed_budget_claims_true"
     ),
   ];
 

@@ -205,6 +205,32 @@ const evalRuleSafeExpr = (
   return expectData(res.value, "rule-expr");
 };
 
+/** True iff `expr` only applies free constructors (`list`, `adt`, plain `{}`), `quote`, literals, and `?vars`. */
+const isCongruenceSafeExpr = (expr: JsonExpr, env: Env): boolean => {
+  if (expr === null || typeof expr === "number" || typeof expr === "boolean") {
+    return true;
+  }
+  if (typeof expr === "string") {
+    return expr.startsWith("?");
+  }
+  if (!Array.isArray(expr)) {
+    return Object.values(expr).every((v) => isCongruenceSafeExpr(v, env));
+  }
+  const head = expr[0];
+  const lf = head === "list" ? env.get("list") : undefined;
+  return (
+    expr.length === 0 ||
+    (head === "quote" && expr.length === 2 && !env.has("quote")) ||
+    (head === "adt" &&
+      typeof expr[1] === "string" &&
+      !env.has("adt") &&
+      expr.slice(2).every((v) => isCongruenceSafeExpr(v as JsonExpr, env))) ||
+    (lf?.tag === "prim" &&
+      lf.name === "list" &&
+      expr.slice(1).every((v) => isCongruenceSafeExpr(v as JsonExpr, env)))
+  );
+};
+
 const parseBodyGoal = (
   spec: JsonExpr,
   env: Env,
@@ -276,6 +302,7 @@ const parseBodyGoal = (
       tag: "compute",
       targetVar,
       freeVars: [...vars],
+      ...(isCongruenceSafeExpr(rhs, env) ? { congruenceSafe: true } : {}),
       sourceExpr: ["bind", targetVar, inlineLexicalRefs(rhs, env)],
       evalFn: (bindings) => evalRuleSafeExpr(rhs, env, bindings, state, cb),
     });
@@ -471,16 +498,10 @@ export const evalLogicForm = (
         }
         goals.push(bg.value);
       }
-      const posAtoms: {
-        readonly rel: string;
-        readonly args: readonly Val[];
-      }[] = [];
-      for (const k of snap.loKeys) {
+      const posAtoms = [...snap.loKeys].flatMap((k) => {
         const atom = snap.atomsByKey.get(k);
-        if (atom !== undefined) {
-          posAtoms.push(atom);
-        }
-      }
+        return atom ? [atom] : [];
+      });
       const matches = matchBody(
         goals,
         posAtoms,
