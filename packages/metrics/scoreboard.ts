@@ -161,8 +161,8 @@ const coreFilesOk =
 const coreLocOk = coreBudget !== undefined && coreLoc <= coreBudget.maxCoreLoc;
 const bundleGzipOk =
   coreBudget !== undefined &&
-  (bundleGzipBytes === undefined ||
-    bundleGzipBytes <= coreBudget.maxBundleGzipBytes);
+  bundleGzipBytes !== undefined &&
+  bundleGzipBytes <= coreBudget.maxBundleGzipBytes;
 
 const apiSpec = await checkApiSpecCoverage();
 const leanV2 = checkLeanKernelV2();

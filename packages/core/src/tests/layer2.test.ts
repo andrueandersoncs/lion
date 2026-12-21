@@ -11774,6 +11774,359 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         expect(snap.inconsistent).toBe(true);
         expect(k.state.db.truthOf("seed", [vn], snap)).toEqual(BEL_C);
       }
+      // 6. Blocker 1 regressions: 0-ary `compute`/`bind` capturing a Skolem, `head+egdEq` rules, and
+      //    consistent programs MUST NOT leak into `preRels` (no false BEL_T/BEL_F/BEL_C or forged certs).
+      {
+        const k1f = createKernel();
+        const r1f = k1f.eval([
+          "begin",
+          ["fact", "go"],
+          ["rule", "r_src", ["exists", ["?u"], ["src", "?u"]], ["go"]],
+          [
+            "let",
+            [
+              [
+                "u",
+                ["get", ["nth", ["query", ["src", "?u"]], 0], ["quote", "?u"]],
+              ],
+            ],
+            [
+              "begin",
+              ["rule", "r_p", ["p", "?x"], ["go"], ["bind", "?x", "u"]],
+              ["rule", "r_eq", ["=", "?x", n], ["src", "?x"], ["not", ["bad"]]],
+              ["rule", "r_bad", ["bad"], ["not", ["p", n]]],
+              ["rule", "r_a", ["exists", ["?s"], ["a", "?s"]], ["go"]],
+              ["rule", "r_u1", ["u1"], ["not", ["u2"]]],
+              ["rule", "r_u2", ["u2"], ["not", ["u1"]]],
+              [
+                "rule",
+                "r_cyc",
+                ["=", "?s", "?arr"],
+                ["a", "?s"],
+                ["bind", "?arr", ["list", "?s"]],
+                ["not", ["bad"]],
+                ["not", ["u1"]],
+              ],
+              [
+                "list",
+                ["truth", ["bad"]],
+                ["truth", ["p", n]],
+                ["prove", ["quote", { args: [], kind: "wfs", rel: "bad" }]],
+              ],
+            ],
+          ],
+        ]);
+        expect(r1f.tag).toBe("ok");
+        if (r1f.tag === "ok" && r1f.value.tag === "arr") {
+          expect(r1f.value.items[0]).toEqual({ tag: "bel", value: BEL_U });
+          expect(r1f.value.items[1]).toEqual({ tag: "bel", value: BEL_U });
+          const pr = r1f.value.items[2];
+          expect(
+            pr?.tag === "obj" && pr.fields.find(([fk]) => fk === "status")?.[1]
+          ).toEqual(vStr("unproved"));
+        }
+
+        const r1g = createKernel().eval([
+          "begin",
+          ["fact", "go"],
+          ["rule", "r_src", ["exists", ["?u"], ["src", "?u"]], ["go"]],
+          [
+            "let",
+            [
+              [
+                "u",
+                ["get", ["nth", ["query", ["src", "?u"]], 0], ["quote", "?u"]],
+              ],
+            ],
+            [
+              "begin",
+              ["rule", "r_p", ["p", "?x"], ["go"], ["bind", "?x", "u"]],
+              ["rule", "r_eq", ["=", "?x", n], ["src", "?x"]],
+              ["rule", "r_a", ["exists", ["?s"], ["a", "?s"]], ["go"]],
+              [
+                "rule",
+                "r_cyc",
+                ["=", "?s", "?arr"],
+                ["a", "?s"],
+                ["bind", "?arr", ["list", "?s"]],
+                ["not", ["p", n]],
+              ],
+              ["list", ["truth", ["p", n]], ["truth", ["go"]]],
+            ],
+          ],
+        ]);
+        expect(r1g).toEqual({
+          tag: "ok",
+          value: vArr([
+            { tag: "bel", value: BEL_T },
+            { tag: "bel", value: BEL_T },
+          ]),
+        });
+
+        // head + egdEq rule must NOT be omitted from preHi
+        const dbHe = new DatalogEngine();
+        dbHe.assertFact("go", []);
+        dbHe.addRule({
+          body: [{ goal: { args: [], rel: "go" }, tag: "pos" }],
+          egdEq: [
+            { tag: "val", value: vn },
+            { tag: "val", value: vn },
+          ],
+          head: { args: [], rel: "p" },
+          id: "r_he",
+        });
+        dbHe.addRule({
+          body: [{ goal: { args: [], rel: "go" }, tag: "pos" }],
+          existsVars: ["?s"],
+          head: { args: [{ name: "?s", tag: "var" }], rel: "a" },
+          id: "r_s",
+        });
+        dbHe.addRule({
+          body: [
+            {
+              goal: { args: [{ name: "?s", tag: "var" }], rel: "a" },
+              tag: "pos",
+            },
+            { goal: { args: [], rel: "p" }, tag: "neg" },
+          ],
+          egdEq: [
+            { name: "?s", tag: "var" },
+            { tag: "val", value: vRat(rat(BigInt(n + 1))) },
+          ],
+          id: "r_cyc",
+        });
+        const sHe = dbHe.evaluateWFS();
+        expect(sHe.converged).toBe(true);
+        expect(sHe.inconsistent).toBe(false);
+        expect(dbHe.truthOf("p", [], sHe)).toEqual(BEL_T);
+      }
+      // 7. Blocker 2 regressions: hi_0 MUST keep un-normalized self-unknowns even when lo.cong is empty
+      //    (plain mode, seed mode, and antitonicity variant: zero false BEL_T, zero monotonicity error).
+      for (const variant of ["plain", "seed", "anti"] as const) {
+        const r2g = createKernel().eval([
+          "begin",
+          ["fact", "go"],
+          ["rule", "r_s1", ["exists", ["?u"], ["s1", "?u"]], ["go"]],
+          ["rule", "r_s2", ["exists", ["?u"], ["s2", "?u"]], ["go"]],
+          [
+            "let",
+            [
+              [
+                "u1",
+                ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+              ],
+              [
+                "u2",
+                ["get", ["nth", ["query", ["s2", "?u"]], 0], ["quote", "?u"]],
+              ],
+            ],
+            [
+              "begin",
+              ["rule", "r_c1", ["c1"], ["not", ["c2"]]],
+              ["rule", "r_c2", ["c2"], ["not", ["c1"]]],
+              [
+                "rule",
+                "r_p",
+                ["p", ["list", "u1", "u2"]],
+                ["go"],
+                ["not", ["c2"]],
+              ],
+              ...(variant === "seed"
+                ? ([
+                    ["rule", "r_v", ["v"], ["p", "?x"], ["not", ["go"]]],
+                    ["rule", "r_eq1", ["=", "u1", n], ["go"], ["not", ["v"]]],
+                    ["rule", "r_a", ["exists", ["?s"], ["a", "?s"]], ["go"]],
+                    ["rule", "r_d", ["d"], ["a", "?s"]],
+                    [
+                      "rule",
+                      "r_cyc",
+                      ["=", "?s", "?arr"],
+                      ["a", "?s"],
+                      ["bind", "?arr", ["list", "?s"]],
+                      ["not", ["d"]],
+                    ],
+                  ] as JsonExpr[])
+                : ([["rule", "r_eq1", ["=", "u1", n], ["go"]]] as JsonExpr[])),
+              ["rule", "r_eq2", ["=", "u2", n + 1], ["go"], ["not", ["c1"]]],
+              [
+                "rule",
+                "r_bad",
+                ["bad"],
+                ["p", "?arr"],
+                [
+                  "when",
+                  [
+                    "and",
+                    ["=", ["nth", "?arr", 0], n],
+                    ["not", ["=", ["nth", "?arr", 1], n + 1]],
+                  ],
+                ],
+                ["not", [variant === "anti" ? "c2" : "ok"]],
+              ],
+              ["rule", "r_ok", ["ok"], ["not", ["bad"]]],
+              ["list", ["truth", ["ok"]], ["truth", ["bad"]]],
+            ],
+          ],
+        ]);
+        expect(r2g).toEqual({
+          tag: "ok",
+          value: vArr([
+            { tag: "bel", value: BEL_U },
+            { tag: "bel", value: BEL_U },
+          ]),
+        });
+      }
+      // 8. Restored non-cyclic Round-35 regressions: #cong neg-bridge schema check, disjoint negative EGD
+      //    & `= 1 2` symmetry, 8-hop minimal-depth inventSkolem rule-order invariance, and dead-EGD fail-fast schema.
+      {
+        const kB3 = createKernel();
+        kB3.eval([
+          "begin",
+          ["rel", "out", ["quote", [["not", "int"]]]],
+          ["fact", "p", n],
+          ["fact", "seed", n],
+          ["rule", "r_sk", ["exists", ["?s"], ["out", "?s"]], ["p", "?x"]],
+          [
+            "rule",
+            "r_dead",
+            ["=", "?s", n + 41],
+            ["out", "?s"],
+            ["not", ["block", n]],
+          ],
+          ["rule", "r_blk", ["block", n], ["seed", n]],
+          ["rule", "r_win", ["win", n], ["seed", n], ["not", ["out", n + 41]]],
+        ]);
+        const sB3 = kB3.state.db.evaluateWFS();
+        expect(kB3.state.db.truthOf("win", [vn], sB3)).toEqual(BEL_T);
+        const cB3 = kB3.state.db.emitWfsCert("win", [vn], sB3);
+        expect(
+          cB3 !== undefined &&
+            checkWfsCert(cB3, cB3, atomKey("win", [vn])) &&
+            verifyWfsWorld(
+              kB3.state.db.rules,
+              kB3.state.db.schemas,
+              sB3.baseKeys,
+              kB3.state.db.valToTerm,
+              cB3,
+              sB3,
+              { args: [vn], rel: "win" }
+            )
+        ).toBe(true);
+
+        const disjoint: JsonExpr[] = [
+          ["fact", "other", n + 900],
+          [
+            "rule",
+            "u_egd",
+            ["=", ["quote", { $unknown: n + 700 }], n + 800],
+            ["other", n + 900],
+            ["not", ["never", n + 900]],
+          ],
+        ];
+        expect(
+          createKernel().eval([
+            "begin",
+            ["fact", "seed", n],
+            ["rule", "r0", ["exists", ["?s0"], ["r", "?s0"]], ["seed", n]],
+            [
+              "rule",
+              "step",
+              ["exists", ["?y"], ["next", "?x", "?y"]],
+              ["r", "?x"],
+            ],
+            ["rule", "prop", ["r", "?y"], ["next", "?x", "?y"]],
+            ["rule", "collapse", ["=", "?x", "?y"], ["next", "?x", "?y"]],
+            ["rule", "done", ["ok", n], ["r", "?x"]],
+            ...disjoint,
+            ["truth", ["ok", n]],
+          ])
+        ).toEqual({ tag: "ok", value: { tag: "bel", value: BEL_T } });
+        for (const [posEq, negEq] of [
+          [
+            ["=", 2, 1],
+            ["=", 1, 2],
+          ],
+          [
+            ["=", 1, 2],
+            ["=", 2, 1],
+          ],
+        ] as const) {
+          expect(
+            createKernel().eval([
+              "begin",
+              ["fact", "seed", n],
+              ["rule", "rn", negEq, ["seed", n], ["not", ["never", n]]],
+              ["rule", "rp", posEq, ["seed", n]],
+              ["rule", "r0", ["exists", ["?s"], ["loop", "?s"]], ["seed", n]],
+              [
+                "rule",
+                "r1",
+                ["exists", ["?t"], ["loop", "?t"]],
+                ["loop", "?s"],
+              ],
+              ["truth", ["seed", n]],
+            ])
+          ).toEqual({ tag: "ok", value: { tag: "bel", value: BEL_C } });
+        }
+        for (const rev of [false, true]) {
+          const rDeep: JsonExpr = [
+            "rule",
+            "rDeep",
+            ["exists", ["?s"], ["p", "?s"]],
+            ["seed", n],
+          ];
+          const rConst: JsonExpr = [
+            "rule",
+            "rConst",
+            ["p", n + 40],
+            ["seed", n],
+          ];
+          expect(
+            createKernel().eval([
+              "begin",
+              ["fact", "seed", n],
+              ...(rev ? [rDeep, rConst] : [rConst, rDeep]),
+              ["rule", "eq", ["=", "?x", n + 40], ["p", "?x"]],
+              ["rule", "h0", ["exists", ["?z"], ["c0", "?z"]], ["p", "?x"]],
+              ["rule", "h1", ["exists", ["?z"], ["c1", "?z"]], ["c0", "?x"]],
+              ["rule", "h2", ["exists", ["?z"], ["c2", "?z"]], ["c1", "?x"]],
+              ["rule", "h3", ["exists", ["?z"], ["c3", "?z"]], ["c2", "?x"]],
+              ["rule", "h4", ["exists", ["?z"], ["c4", "?z"]], ["c3", "?x"]],
+              ["rule", "h5", ["exists", ["?z"], ["c5", "?z"]], ["c4", "?x"]],
+              ["rule", "h6", ["exists", ["?z"], ["c6", "?z"]], ["c5", "?x"]],
+              ["rule", "h7", ["exists", ["?z"], ["c7", "?z"]], ["c6", "?x"]],
+              ["rule", "done", ["done", n], ["c7", "?x"]],
+              ["truth", ["done", n]],
+            ])
+          ).toEqual({ tag: "ok", value: { tag: "bel", value: BEL_T } });
+        }
+        for (const extra of [
+          undefined,
+          ["rule", "dead_egd", ["=", 1, 2], ["never_rel", n]],
+          [
+            "rule",
+            "u_neg",
+            ["u_out", n],
+            ["seed", n],
+            ["not", ["never_rel", n]],
+          ],
+        ] as const) {
+          const rFail = createKernel().eval([
+            "begin",
+            ["rel", "out", ["quote", ["int"]]],
+            ["fact", "seed", n],
+            ["rule", "bad_row", ["out", ["quote", "not_int"]], ["seed", n]],
+            ["rule", "r0", ["exists", ["?s"], ["loop", "?s"]], ["seed", n]],
+            ["rule", "r1", ["exists", ["?t"], ["loop", "?t"]], ["loop", "?s"]],
+            ...(extra ? [extra] : []),
+            ["truth", ["seed", n]],
+          ]);
+          expect(rFail.tag).toBe("err");
+          if (rFail.tag === "err") {
+            expect(rFail.error).toContain("does not fit schema");
+          }
+        }
+      }
     },
     { arbitrary: { runs: 4 } }
   );

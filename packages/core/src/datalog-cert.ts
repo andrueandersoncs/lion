@@ -14,14 +14,17 @@ import {
   type GroundAtom,
   type GroundRuleInstance,
   matchBody,
+  type PositiveStepResult,
   type RelGoal,
   type StepScratch,
   type WfsCert,
   type WfsProofRecord,
+  type WfsRoundSnapshot,
   type WfsSnapshot,
 } from "./datalog-ir.ts";
 import { concreteCompoundPeers } from "./datalog-peers.ts";
 import { computeNegBridges, congAtomKey } from "./datalog-verify.ts";
+import type { Outcome } from "./effect.ts";
 import type { CongruenceEngine, FTerm } from "./euf-chase.ts";
 import {
   BEL_C,
@@ -549,3 +552,46 @@ export const recordDerivedAtom = (
   }
   return "none";
 };
+
+/** Constructs a `WfsSnapshot` from shared pass containers and per-return overrides. */
+export const buildWfsSnapshot = <R extends string>(
+  ctx: {
+    readonly atomsByKey: Map<string, GroundAtom>;
+    readonly baseKeys: ReadonlySet<string>;
+    readonly emptyCong: CongruenceEngine;
+    readonly groundedByKey: Map<string, GroundRuleInstance>;
+    readonly negAtoms: Map<string, GroundAtom>;
+    readonly rounds: WfsRoundSnapshot[];
+    readonly ruleUids: readonly number[];
+  },
+  o: {
+    readonly converged?: boolean;
+    readonly hi: ReadonlySet<string>;
+    readonly inconsistent?: boolean;
+    readonly lastHi?: PositiveStepResult | undefined;
+    readonly lastLo?: PositiveStepResult | undefined;
+    readonly lo: ReadonlySet<string>;
+    readonly retry?: R | undefined;
+    readonly steering?: Outcome<never, string> | undefined;
+  }
+): WfsSnapshot & { readonly retry?: R } => ({
+  atomsByKey: ctx.atomsByKey,
+  baseKeys: ctx.baseKeys,
+  cong: o.lastLo?.cong ?? ctx.emptyCong,
+  converged: o.converged ?? false,
+  egdNeg: o.lastLo?.egdNeg ?? [],
+  egdPos: o.lastLo?.egdPos ?? [],
+  groundedByKey: ctx.groundedByKey,
+  hiCong: o.lastHi?.cong ?? ctx.emptyCong,
+  hiEgdNeg: o.lastHi?.egdNeg ?? [],
+  hiEgdPos: o.lastHi?.egdPos ?? [],
+  hiKeys: o.hi,
+  inconsistent: o.inconsistent ?? false,
+  loKeys: o.lo,
+  negAtoms: ctx.negAtoms,
+  proofs: o.lastLo?.proofs ?? new Map(),
+  rounds: ctx.rounds,
+  ruleUids: ctx.ruleUids,
+  ...(o.steering === undefined ? {} : { steering: o.steering }),
+  ...(o.retry ? { retry: o.retry } : {}),
+});

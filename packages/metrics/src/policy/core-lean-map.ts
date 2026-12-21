@@ -5,8 +5,36 @@
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import type { PolicyExtensionSpec } from "./types.ts";
+
+/** Recursively collects non-test `.ts` relative POSIX paths in `packages/core/src/` (excluding `tests/`). */
+export const walkCoreTsFiles = (repoRoot: string): readonly string[] => {
+  const root = join(repoRoot, "packages", "core", "src");
+  if (!existsSync(root)) {
+    return [];
+  }
+  const out: string[] = [];
+  const visit = (absDir: string, relPrefix: string): void => {
+    for (const entry of readdirSync(absDir, { withFileTypes: true })) {
+      const rel = relPrefix ? posix.join(relPrefix, entry.name) : entry.name;
+      if (entry.isDirectory()) {
+        if (entry.name !== "tests") {
+          visit(join(absDir, entry.name), rel);
+        }
+      } else if (
+        entry.isFile() &&
+        entry.name.endsWith(".ts") &&
+        !entry.name.endsWith(".d.ts") &&
+        !entry.name.endsWith(".test.ts")
+      ) {
+        out.push(rel);
+      }
+    }
+  };
+  visit(root, "");
+  return out.sort();
+};
 
 export type CoreLeanModuleEntry =
   | {
@@ -38,7 +66,7 @@ export interface CoreLeanViolation {
 const escapeRe = (s: string): string =>
   s.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
-/** Strips Lean 4 nested `/- ... -/` block comments and `-- ...` line comments. */
+/** Strips Lean 4 nested `/- ... -/` block comments and `-- ...` line comments without entering comments inside string/char literals. */
 export const stripLeanComments = (src: string): string => {
   let out = "";
   let i = 0;
@@ -46,6 +74,36 @@ export const stripLeanComments = (src: string): string => {
   while (i < src.length) {
     const cur = src[i];
     const next = src[i + 1];
+    if (depth === 0 && cur === '"') {
+      out += cur;
+      i += 1;
+      while (i < src.length) {
+        const ch = src[i];
+        out += ch;
+        i += 1;
+        if (ch === "\\" && i < src.length) {
+          out += src[i];
+          i += 1;
+          continue;
+        }
+        if (ch === '"') {
+          break;
+        }
+      }
+      continue;
+    }
+    if (depth === 0 && cur === "'") {
+      if (next === "\\" && i + 3 < src.length && src[i + 3] === "'") {
+        out += src.slice(i, i + 4);
+        i += 4;
+        continue;
+      }
+      if (next !== "'" && i + 2 < src.length && src[i + 2] === "'") {
+        out += src.slice(i, i + 3);
+        i += 3;
+        continue;
+      }
+    }
     if (depth === 0 && cur === "-" && next === "-") {
       while (i < src.length && src[i] !== "\n") {
         i += 1;
@@ -72,18 +130,25 @@ export const stripLeanComments = (src: string): string => {
   return out;
 };
 
-/** Checks whether stripped Lean source contains an unproved escape hatch (`sorry`, `admit`, or `axiom`). */
+/** Checks whether stripped Lean source contains an unproved escape hatch (`sorry`, `sorryAx`, `admit`, `axiom`, or `@[extern|implemented_by]`). */
 export const findLeanProofEscape = (
   strippedSrc: string
 ): string | undefined => {
-  if (/\bsorry\b/u.test(strippedSrc)) {
-    return "contains `sorry`";
+  if (/\bsorry(?:Ax)?\b/u.test(strippedSrc)) {
+    return "contains `sorry`/`sorryAx`";
   }
   if (/\badmit\b/u.test(strippedSrc)) {
     return "contains `admit`";
   }
-  if (/^\s*axiom\s+/mu.test(strippedSrc)) {
+  if (
+    /^\s*(?:(?:private|protected|local|scoped|noncomputable|unsafe)\s+)*axiom\s+/mu.test(
+      strippedSrc
+    )
+  ) {
     return "declares custom `axiom`";
+  }
+  if (/@\[[^\]]*\b(?:extern|implemented_by)\b/u.test(strippedSrc)) {
+    return "declares `@[extern]`/`@[implemented_by]` escape";
   }
   return undefined;
 };
@@ -102,9 +167,10 @@ export const auditCoreLeanMap = (input: {
   readonly coreFiles: readonly string[];
   readonly leanFileText: ReadonlyMap<string, string>;
   readonly leanMap: CoreLeanMap;
+  readonly replayedLeanFiles?: ReadonlySet<string>;
 }): readonly CoreLeanViolation[] => {
   const violations: CoreLeanViolation[] = [];
-  const { coreFiles, leanFileText, leanMap } = input;
+  const { coreFiles, leanFileText, leanMap, replayedLeanFiles } = input;
   const actualSet = new Set(coreFiles);
   const strippedCache = new Map<string, string>();
   const getStripped = (file: string): string | undefined => {
@@ -170,6 +236,13 @@ export const auditCoreLeanMap = (input: {
           subject: `packages/core/src/${file}`,
         });
       }
+      if (replayedLeanFiles !== undefined && !replayedLeanFiles.has(lf)) {
+        violations.push({
+          detail: `Lean file "${lf}" is not compiled by any .lion/proofs/kernel-v2/*.mjs replay harness`,
+          kind: "core-lean-missing-proof",
+          subject: `packages/core/src/${file}`,
+        });
+      }
       strippedFiles.push(stripped);
     }
     for (const thm of entry.theorems) {
@@ -224,32 +297,36 @@ export const collectCoreLeanMapAtoms = (
       ],
     ];
   }
-  const coreDir = join(repoRoot, "packages", "core", "src");
-  const coreFiles = existsSync(coreDir)
-    ? readdirSync(coreDir, { withFileTypes: true })
-        .filter(
-          (e) =>
-            e.isFile() &&
-            e.name.endsWith(".ts") &&
-            !e.name.endsWith(".d.ts") &&
-            !e.name.endsWith(".test.ts")
-        )
-        .map((e) => e.name)
-        .sort()
-    : [];
+  const coreFiles = walkCoreTsFiles(repoRoot);
   const leanDir = join(repoRoot, ".lion", "proofs", "kernel-v2");
   const leanFileText = new Map<string, string>();
+  const replayedLeanFiles = new Set<string>();
   if (existsSync(leanDir)) {
     for (const entry of readdirSync(leanDir, { withFileTypes: true })) {
-      if (entry.isFile() && entry.name.endsWith(".lean")) {
+      if (!entry.isFile()) {
+        continue;
+      }
+      if (entry.name.endsWith(".lean")) {
         leanFileText.set(
           entry.name,
           readFileSync(join(leanDir, entry.name), "utf8")
         );
+      } else if (entry.name.endsWith(".mjs")) {
+        const harness = readFileSync(join(leanDir, entry.name), "utf8");
+        for (const match of harness.matchAll(/([A-Za-z0-9_.-]+\.lean)\b/gu)) {
+          if (match[1] !== undefined) {
+            replayedLeanFiles.add(match[1]);
+          }
+        }
       }
     }
   }
-  return auditCoreLeanMap({ coreFiles, leanFileText, leanMap }).map((v) => [
+  return auditCoreLeanMap({
+    coreFiles,
+    leanFileText,
+    leanMap,
+    replayedLeanFiles,
+  }).map((v) => [
     "core_lean_violation",
     ["quote", v.kind],
     ["quote", v.subject],

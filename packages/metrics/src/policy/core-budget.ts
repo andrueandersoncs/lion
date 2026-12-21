@@ -7,11 +7,15 @@
  * `featureBasis` record in `factory/project.json`.
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { indexLionDatabaseFacts } from "../decision-research.ts";
-import { type CoreLeanMap, loadCoreLeanMap } from "./core-lean-map.ts";
+import {
+  type CoreLeanMap,
+  loadCoreLeanMap,
+  walkCoreTsFiles,
+} from "./core-lean-map.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface CoreSubsystemBudget {
@@ -60,23 +64,13 @@ export const loadCoreBudget = (
   return JSON.parse(readFileSync(abs, "utf8")) as CoreBudgetConfig;
 };
 
-/** Collects non-test `.ts` filenames and line counts in `packages/core/src/`. */
+/** Collects non-test `.ts` relative paths and line counts in `packages/core/src/`. */
 export const collectCoreFileLocs = (repoRoot: string): Map<string, number> => {
   const dir = join(repoRoot, "packages", "core", "src");
   const locs = new Map<string, number>();
-  if (!existsSync(dir)) {
-    return locs;
-  }
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (
-      entry.isFile() &&
-      entry.name.endsWith(".ts") &&
-      !entry.name.endsWith(".d.ts") &&
-      !entry.name.endsWith(".test.ts")
-    ) {
-      const text = readFileSync(join(dir, entry.name), "utf8");
-      locs.set(entry.name, text.split(/\r?\n/).length);
-    }
+  for (const rel of walkCoreTsFiles(repoRoot)) {
+    const text = readFileSync(join(dir, rel), "utf8");
+    locs.set(rel, text.split(/\r?\n/).length);
   }
   return locs;
 };
@@ -110,6 +104,23 @@ export const auditCoreBudget = (
   const { budget, fileLocByName, bundleGzipBytes, leanMap, projectBasisIds } =
     input;
   const assigned = new Map<string, string>();
+  if (!Number.isFinite(budget.shrinkStep) || budget.shrinkStep <= 0) {
+    violations.push({
+      detail: `shrinkStep (${String(budget.shrinkStep)}) must be a positive number`,
+      kind: "core-budget-exceeded",
+      subject: "@lionlang/core:shrink-step",
+    });
+  }
+  if (
+    !Number.isFinite(budget.maxBundleGzipBytes) ||
+    budget.maxBundleGzipBytes <= 0
+  ) {
+    violations.push({
+      detail: `maxBundleGzipBytes (${String(budget.maxBundleGzipBytes)}) must be positive`,
+      kind: "core-budget-exceeded",
+      subject: "@lionlang/core:bundle-gzip",
+    });
+  }
   const actualFiles = fileLocByName.size;
   let actualLoc = 0;
   for (const loc of fileLocByName.values()) {

@@ -3,6 +3,7 @@
  * materialization (Option A — verified in `.lion/proofs/kernel-v2/StratifiedEgdWfs.lean`).
  */
 import {
+  buildWfsSnapshot,
   collectTaintedValOrigins,
   collectUntaintedValKeys,
 } from "./datalog-cert.ts";
@@ -31,7 +32,9 @@ import type {
 import {
   computeEgdStratification,
   concreteCompoundPeers,
+  findDeadHeadRels,
   hasBadVal,
+  hasStaleHiCongRule,
   mkWfsRound,
   probeDeadRelConflict,
 } from "./datalog-peers.ts";
@@ -101,9 +104,7 @@ export const materializeCongruenceBridges = (
   s.egdVals.forEach(trackVal);
   s.cong.flushCongruence();
   const keepSelfUnknown =
-    hiKeepFromLo !== undefined &&
-    hiKeepFromLo.cong.eqs.length > 0 &&
-    egdNegTainted
+    hiKeepFromLo !== undefined && egdNegTainted
       ? buildKeepSelfUnknown(hiKeepFromLo.cong, hiKeepFromLo.vals, valToTerm)
       : undefined;
   const cp = concreteCompoundPeers(
@@ -187,15 +188,14 @@ export const materializeCongruenceBridges = (
         }
         const usePosPrem =
           bridgeUntainted && posOnlyEq && s.posState !== undefined;
-        let taintedWit: string | undefined;
         if (!altUntainted) {
           tOrig ??= collectTaintedValOrigins(
             initTainted,
             s.atoms,
             cp.peersBySrc
           );
-          taintedWit = tOrig.get(altKey);
         }
+        const taintedWit = altUntainted ? undefined : tOrig?.get(altKey);
         const posKeys = [
           ...new Set([
             ak,
@@ -206,17 +206,16 @@ export const materializeCongruenceBridges = (
         const negKeys = usePosPrem ? [] : [...s.egdNeg];
         const ruleId = "$egd_cong";
         const gKey = JSON.stringify([ruleId, hk, posKeys, negKeys]);
-        if (!s.atoms.has(hk)) {
-          s.atoms.set(hk, { rel: a.rel, args: nextArgs });
-        }
-        if (!s.grounded.has(gKey)) {
-          s.grounded.set(gKey, {
+        s.atoms.set(hk, s.atoms.get(hk) ?? { rel: a.rel, args: nextArgs });
+        s.grounded.set(
+          gKey,
+          s.grounded.get(gKey) ?? {
             head: hk,
             negBody: negKeys,
             posBody: posKeys,
             ruleId,
-          });
-        }
+          }
+        );
         s.derived.add(hk);
         s.proofs.set(hk, { groundKey: gKey, negKeys, posKeys, ruleId });
         changed = true;
@@ -263,36 +262,18 @@ export const runWfsAlternation = (
     ];
     let lastLoStep: PositiveStepResult | undefined;
     let lastHiStep: PositiveStepResult | undefined;
-    const snap = (o: {
-      converged?: boolean;
-      hi?: ReadonlySet<string>;
-      inconsistent?: boolean;
-      lastHi?: PositiveStepResult | undefined;
-      lastLo?: PositiveStepResult | undefined;
-      lo?: ReadonlySet<string>;
-      retry?: RunPassMode | undefined;
-      steering?: Outcome<never, string> | undefined;
-    }): WfsSnapshot & { readonly retry?: RunPassMode } => ({
+    const ctx = {
       atomsByKey,
       baseKeys,
-      cong: o.lastLo?.cong ?? emptyCong,
-      converged: o.converged ?? false,
-      egdNeg: o.lastLo?.egdNeg ?? [],
-      egdPos: o.lastLo?.egdPos ?? [],
+      emptyCong,
       groundedByKey,
-      hiCong: o.lastHi?.cong ?? emptyCong,
-      hiEgdNeg: o.lastHi?.egdNeg ?? [],
-      hiEgdPos: o.lastHi?.egdPos ?? [],
-      hiKeys: o.hi ?? hi,
-      inconsistent: o.inconsistent ?? false,
-      loKeys: o.lo ?? lo,
       negAtoms,
-      proofs: o.lastLo?.proofs ?? new Map(),
       rounds,
       ruleUids,
-      ...(o.steering === undefined ? {} : { steering: o.steering }),
-      ...(o.retry ? { retry: o.retry } : {}),
-    });
+    };
+    const snap = (
+      o: Partial<Parameters<typeof buildWfsSnapshot<RunPassMode>>[1]>
+    ) => buildWfsSnapshot(ctx, { ...o, hi: o.hi ?? hi, lo: o.lo ?? lo });
     const conflictSnap = (
       step: PositiveStepResult,
       atoms: Map<string, GroundAtom>
@@ -402,8 +383,22 @@ export const runWfsAlternation = (
         if (!pConv) {
           return snap({});
         }
-        pendingPreRounds = pRounds.slice(0, -1);
-        [preHi, preLo, preLoAtoms] = [pHi, pLo, pLoAtoms];
+        if ([...pHi].some((k) => atomsByKey.get(k)?.args.some(hasBadVal))) {
+          stratPreRels = new Set();
+        } else {
+          const deadPre = findDeadHeadRels(
+            rules,
+            baseKeys,
+            activeAtoms,
+            pLo,
+            stratPreRels
+          );
+          if (deadPre.length > 0) {
+            stratPreRels = new Set([...stratPreRels, ...deadPre]);
+          }
+          pendingPreRounds = pRounds.slice(0, -1);
+          [preHi, preLo, preLoAtoms] = [pHi, pLo, pLoAtoms];
+        }
       }
       if (mode === "pre") {
         if (preLo.size > 0) {
@@ -415,7 +410,7 @@ export const runWfsAlternation = (
           new Map(activeAtoms),
           undefined,
           undefined,
-          { hiPre: preHi, preRels }
+          { hiPre: preHi, preRels: stratPreRels }
         );
         if (seedStep.hasCycle || seedStep.egdConflict === "conflict") {
           return conflictSnap(seedStep, seedAtoms);
@@ -429,7 +424,7 @@ export const runWfsAlternation = (
           activeAtoms,
           seedStep,
           preHi,
-          preRels,
+          stratPreRels,
           emptyCong,
           runStep
         );
@@ -543,14 +538,12 @@ export const runWfsAlternation = (
         pa: ReadonlyMap<string, GroundAtom>,
         pc: CongruenceEngine
       ) => isSubsetModuloCong(sk, sa, pk, pa, pc, valToTerm);
-      if (
-        !(
-          sub(loStep.derived, loAtoms, hiStep.derived, hiAtoms, hiStep.cong) &&
-          sub(lo, lastLoAtoms, loStep.derived, loAtoms, loStep.cong) &&
-          (lastHiStep === undefined ||
-            sub(hiStep.derived, hiAtoms, hi, lastHiAtoms, lastHiStep.cong))
-        )
-      ) {
+      const monoOk =
+        sub(loStep.derived, loAtoms, hiStep.derived, hiAtoms, hiStep.cong) &&
+        sub(lo, lastLoAtoms, loStep.derived, loAtoms, loStep.cong) &&
+        (lastHiStep === undefined ||
+          sub(hiStep.derived, hiAtoms, hi, lastHiAtoms, lastHiStep.cong));
+      if (!monoOk) {
         return retryOrStop(
           err("WFS monotonicity violated under EGD congruence")
         );
@@ -574,6 +567,12 @@ export const runWfsAlternation = (
         hiStep.derived,
       ];
       if (done) {
+        if (
+          nextMode !== undefined &&
+          hasStaleHiCongRule(groundedByKey, loStep.derived, hiStep.derived)
+        ) {
+          return retryOrStop();
+        }
         steering = loStep.deferredSchemaErr ?? hiStep.deferredSchemaErr;
         converged = steering === undefined;
         break;

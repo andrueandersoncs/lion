@@ -91,9 +91,10 @@ export const computeEgdStratification = (
     const head = r.head;
     if (head !== undefined) {
       allRels.add(head.rel);
-      const hasOpaqueNonZero =
-        r.body.some((g) => g.tag === "filter" || g.tag === "compute") &&
-        r.body.some((g) => g.tag === "pos" && g.goal.args.length > 0);
+      const hasOpaqueComputeOrFilter =
+        r.body.some((g) => g.tag === "compute") ||
+        (r.body.some((g) => g.tag === "filter") &&
+          r.body.some((g) => g.tag === "pos" && g.goal.args.length > 0));
       const hasUnknownLit =
         head.args.some(argHasBad) ||
         r.body.some(
@@ -103,8 +104,9 @@ export const computeEgdStratification = (
             (g.tag === "eq" && (argHasBad(g.left) || argHasBad(g.right)))
         );
       if (
+        r.egdEq !== undefined ||
         (r.existsVars?.length ?? 0) > 0 ||
-        hasOpaqueNonZero ||
+        hasOpaqueComputeOrFilter ||
         hasUnknownLit
       ) {
         egdCoupled.add(head.rel);
@@ -459,7 +461,7 @@ export const concreteCompoundPeers = (
 };
 
 /** Returns base-fact-free head relations whose every rule is blocked by a ground negation in `derived`. */
-const findDeadHeadRels = (
+export const findDeadHeadRels = (
   rules: readonly DatalogRule[],
   baseKeys: ReadonlySet<string>,
   activeAtoms: ReadonlyMap<string, GroundAtom>,
@@ -567,3 +569,17 @@ export const probeDeadRelConflict = (
     cur = pStep;
   }
 };
+
+/** Checks whether `grounded` holds a stale `hi_0` `$egd_cong` rule violating `checkHiClosed(lo, hi)`. */
+export const hasStaleHiCongRule = (
+  grounded: ReadonlyMap<string, GroundRuleInstance>,
+  lo: ReadonlySet<string>,
+  hi: ReadonlySet<string>
+): boolean =>
+  [...grounded.values()].some(
+    (gr) =>
+      gr.ruleId === "$egd_cong" &&
+      !hi.has(gr.head) &&
+      gr.posBody.every((pk) => hi.has(pk)) &&
+      gr.negBody.every((nk) => !lo.has(nk))
+  );

@@ -553,12 +553,15 @@ export const isSubsetModuloCong = (
     );
   });
 
-/** Builds a predicate identifying Skolems not yet rewritten in `lo` so `PartialExpand` preserves `lo ⊆ hi`. */
+/** Builds a predicate identifying Skolems not yet normalized in `lo` so `PartialExpand` preserves `lo ⊆ hi` and `hi_{k+1} ⊆ hi_k`. */
 export const buildKeepSelfUnknown = (
   loCongSrc: CongruenceEngine,
   loVals: readonly Val[],
   valToTerm: (v: Val) => FTerm
 ): ((u: Val) => boolean) => {
+  if (loCongSrc.eqs.length === 0) {
+    return () => true;
+  }
   const loCong = loCongSrc.clone();
   const loRewrittenReps = new Set<string>();
   for (const v of loVals) {
@@ -571,20 +574,21 @@ export const buildKeepSelfUnknown = (
     !loRewrittenReps.has(loCong.find(loCong.register(valToTerm(u))));
 };
 
-/** Collects Skolem `FTerm` witnesses already committed in `lo` so `hi` reuses congruent Skolems. */
+/** Collects Skolem `FTerm` witnesses already committed in `lo` (including nested compound args) so `hi` reuses congruent Skolems. */
 export const collectLoSkolems = (
   lo: ReadonlySet<string>,
   atoms: ReadonlyMap<string, GroundAtom>,
   valToTerm: (v: Val) => FTerm
 ): readonly FTerm[] => {
   const out: FTerm[] = [];
-  for (const k of lo) {
-    for (const v of atoms.get(k)?.args ?? []) {
-      const t = valToTerm(v);
-      if (t.tag === "skolem") {
+  walkUniqueSubVals(
+    [...lo].flatMap((k) => atoms.get(k)?.args ?? []),
+    (sub) => {
+      const t = sub.tag === "unknown" ? valToTerm(sub) : undefined;
+      if (t?.tag === "skolem") {
         out.push(t);
       }
     }
-  }
+  );
   return out;
 };

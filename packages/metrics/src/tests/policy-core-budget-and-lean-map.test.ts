@@ -1,9 +1,13 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
   auditCoreBudget,
   type CoreBudgetConfig,
   collectCoreBudgetAtoms,
+  collectCoreFileLocs,
 } from "../policy/core-budget.ts";
 import {
   auditCoreLeanMap,
@@ -276,18 +280,63 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
         }).some((v) => v.kind === "core-lean-missing-proof")
       ).toBe(true);
 
-      // sorry, admit, and custom axiom rejected
+      // sorry, sorryAx, admit, modifier-prefixed axioms, @[extern|implemented_by], and string/char-literal comment smuggling ALL rejected
       for (const badBody of [
         `theorem ${thmName} : True := by sorry\n`,
+        `theorem ${thmName} : False := sorryAx False false\n`,
         `theorem ${thmName} : True := by admit\n`,
         `axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
+        `private axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
+        `protected axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
+        `noncomputable axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
+        `unsafe axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
+        `@[extern "c_bogus"] opaque bogus : Nat\ntheorem ${thmName} : True := trivial\n`,
+        `@[implemented_by bogusImpl] def f : Nat := 0\ntheorem ${thmName} : True := trivial\n`,
+        `theorem ${thmName} : False := let _ := "/-"; sorry -- -/\n`,
+        `theorem ${thmName} : False := let _ := '"'; let _ := "/-"; sorry -- -/\n`,
       ]) {
         expect(
           auditCoreLeanMap({
             coreFiles: [f],
             leanFileText: new Map([["Good.lean", badBody]]),
             leanMap: validMap,
+            replayedLeanFiles: new Set(["Good.lean"]),
           }).some((v) => v.kind === "core-lean-missing-proof")
+        ).toBe(true);
+      }
+
+      // Unreplayed Lean file rejected
+      expect(
+        auditCoreLeanMap({
+          coreFiles: [f],
+          leanFileText: new Map([["Good.lean", goodLean]]),
+          leanMap: validMap,
+          replayedLeanFiles: new Set(),
+        }).some((v) => v.kind === "core-lean-missing-proof")
+      ).toBe(true);
+
+      // Non-positive shrinkStep / maxBundleGzipBytes rejected by auditCoreBudget
+      for (const badBudget of [
+        {
+          maxBundleGzipBytes: 50_000,
+          maxCoreFiles: 1,
+          maxCoreLoc: 200,
+          shrinkStep: 0,
+          subsystems: { core: { files: [f], maxFiles: 1, maxLoc: 200 } },
+        },
+        {
+          maxBundleGzipBytes: 0,
+          maxCoreFiles: 1,
+          maxCoreLoc: 200,
+          shrinkStep: 50,
+          subsystems: { core: { files: [f], maxFiles: 1, maxLoc: 200 } },
+        },
+      ]) {
+        expect(
+          auditCoreBudget({
+            budget: badBudget,
+            fileLocByName: new Map([[f, 180]]),
+          }).some((v) => v.kind === "core-budget-exceeded")
         ).toBe(true);
       }
 
@@ -344,5 +393,32 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
 
     expect(collectCoreBudgetAtoms(REPOSITORY)).toEqual([]);
     expect(collectCoreLeanMapAtoms(REPOSITORY)).toEqual([]);
+
+    // Recursive packages/core/src/<subdir>/<file>.ts detection prevents nested-subdir bypass
+    const tmpRoot = mkdtempSync(join(tmpdir(), "lion-nested-core-"));
+    try {
+      mkdirSync(join(tmpRoot, "packages", "core", "src", "sub"), {
+        recursive: true,
+      });
+      mkdirSync(join(tmpRoot, "packages", "core", "src", "tests"), {
+        recursive: true,
+      });
+      writeFileSync(
+        join(tmpRoot, "packages", "core", "src", "a.ts"),
+        "export const a = 1;\n"
+      );
+      writeFileSync(
+        join(tmpRoot, "packages", "core", "src", "sub", "sneaky.ts"),
+        "export const b = 2;\n"
+      );
+      writeFileSync(
+        join(tmpRoot, "packages", "core", "src", "tests", "ignored.test.ts"),
+        "export const c = 3;\n"
+      );
+      const found = [...collectCoreFileLocs(tmpRoot).keys()].sort();
+      expect(found).toEqual(["a.ts", "sub/sneaky.ts"]);
+    } finally {
+      rmSync(tmpRoot, { force: true, recursive: true });
+    }
   });
 });
