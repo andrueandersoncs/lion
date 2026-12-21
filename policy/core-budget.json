@@ -1,0 +1,106 @@
+{
+  "description": "Total, bundle, and per-subsystem complexity budget for @lionlang/core. Existing subsystems follow a shrink-only ratchet (stale headroom >= shrinkStep or extra file slots must tighten). Adding or expanding a subsystem for a genuinely new or missing feature is permitted ONLY when every file in that subsystem has kind=\"lean\" in policy/core-lean-map.json and declares a valid featureBasis ID present in factory/project.json.",
+  "maxBundleGzipBytes": 114688,
+  "maxCoreFiles": 45,
+  "maxCoreLoc": 20850,
+  "shrinkStep": 200,
+  "subsystems": {
+    "analyze": {
+      "files": ["analyze-walk.ts", "analyze.ts"],
+      "maxFiles": 2,
+      "maxLoc": 900
+    },
+    "data": {
+      "files": ["rational.ts", "schema.ts", "value.ts", "zset.ts"],
+      "maxFiles": 4,
+      "maxLoc": 1400
+    },
+    "datalog": {
+      "files": [
+        "datalog-bridge.ts",
+        "datalog-cert.ts",
+        "datalog-egd.ts",
+        "datalog-ir.ts",
+        "datalog-peers.ts",
+        "datalog-replay.ts",
+        "datalog-schema.ts",
+        "datalog-verify.ts",
+        "datalog.ts"
+      ],
+      "maxFiles": 9,
+      "maxLoc": 5500
+    },
+    "disambiguate": {
+      "files": ["disambiguate.ts"],
+      "maxFiles": 1,
+      "maxLoc": 550
+    },
+    "effect": {
+      "files": ["effect.ts"],
+      "maxFiles": 1,
+      "maxLoc": 400
+    },
+    "effect-wp": {
+      "featureBasis": "KERNEL.P5",
+      "files": [
+        "effect-wp-ir.ts",
+        "effect-wp-runtime.ts",
+        "effect-wp-scope.ts",
+        "effect-wp.ts"
+      ],
+      "maxFiles": 4,
+      "maxLoc": 2300
+    },
+    "euf-chase": {
+      "files": ["euf-chase.ts"],
+      "maxFiles": 1,
+      "maxLoc": 600
+    },
+    "eval": {
+      "files": [
+        "eval-context.ts",
+        "eval-logic.ts",
+        "eval-match.ts",
+        "eval-pattern.ts",
+        "eval-primitives-extra.ts",
+        "eval-primitives.ts",
+        "eval-prove-smt.ts",
+        "eval-prove.ts",
+        "eval-verify.ts",
+        "eval.ts"
+      ],
+      "maxFiles": 10,
+      "maxLoc": 5450
+    },
+    "proof-kernel": {
+      "files": ["proof-checkers.ts", "proof-kernel.ts", "proof-temporal.ts"],
+      "maxFiles": 3,
+      "maxLoc": 1250
+    },
+    "solvers": {
+      "files": [
+        "solvers-arith.ts",
+        "solvers-sat.ts",
+        "solvers-sos.ts",
+        "solvers.ts"
+      ],
+      "maxFiles": 4,
+      "maxLoc": 1300
+    },
+    "storage": {
+      "files": ["storage.ts"],
+      "maxFiles": 1,
+      "maxLoc": 500
+    },
+    "temporal": {
+      "files": ["temporal-refinement.ts", "temporal.ts"],
+      "maxFiles": 2,
+      "maxLoc": 950
+    },
+    "wiring": {
+      "files": ["format.ts", "index.ts", "snapshot.ts"],
+      "maxFiles": 3,
+      "maxLoc": 780
+    }
+  }
+}

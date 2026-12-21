@@ -1,0 +1,255 @@
+{
+  "description": "1:1 mapping from every non-test packages/core/src/*.ts module to either verified zero-sorry Lean 4.21.0 theorems in .lion/proofs/kernel-v2/ or the bounded plumbing allowlist.",
+  "maxPlumbingFiles": 6,
+  "modules": {
+    "analyze-walk.ts": {
+      "kind": "plumbing",
+      "reason": "Static AST binder and hole walker over JSON S-expressions"
+    },
+    "analyze.ts": {
+      "kind": "plumbing",
+      "reason": "Static AST schema and hole analysis entrypoint"
+    },
+    "datalog-bridge.ts": {
+      "kind": "lean",
+      "leanFiles": ["ChaseEUF.lean", "DeBruijnKernel.lean"],
+      "theorems": ["checkCong_semantic_sound", "checkWFSRounds_sound"]
+    },
+    "datalog-cert.ts": {
+      "kind": "lean",
+      "leanFiles": ["DeBruijnKernel.lean"],
+      "theorems": ["checkWFSRounds_sound", "checkDerivUnderHi_sound"]
+    },
+    "datalog-egd.ts": {
+      "kind": "lean",
+      "leanFiles": ["ChaseEUF.lean"],
+      "theorems": ["cong_sound", "checkCong_sound", "checkCongConflict_unsat"]
+    },
+    "datalog-ir.ts": {
+      "kind": "lean",
+      "leanFiles": ["DeBruijnKernel.lean", "CanonicalData.lean"],
+      "theorems": ["checkDerivUnderHi_sound", "evalLogic_order_independent"]
+    },
+    "datalog-peers.ts": {
+      "kind": "lean",
+      "leanFiles": ["ChaseEUF.lean"],
+      "theorems": ["cong_sound", "skolem_step_depth_bound"]
+    },
+    "datalog-replay.ts": {
+      "kind": "lean",
+      "leanFiles": ["ChaseEUF.lean", "DeBruijnKernel.lean"],
+      "theorems": ["cong_sound", "checkHiClosed_sound"]
+    },
+    "datalog-schema.ts": {
+      "kind": "lean",
+      "leanFiles": ["CanonicalData.lean", "ChaseEUF.lean"],
+      "theorems": ["schema_consistent_everywhere", "checkCong_semantic_sound"]
+    },
+    "datalog-verify.ts": {
+      "kind": "lean",
+      "leanFiles": ["DeBruijnKernel.lean", "ChaseEUF.lean"],
+      "theorems": ["checkWFSRounds_sound", "checkCongConflict_unsat"]
+    },
+    "datalog.ts": {
+      "kind": "lean",
+      "leanFiles": ["DeBruijnKernel.lean", "ChaseEUF.lean"],
+      "theorems": ["checkWFSRounds_sound", "checkCong_semantic_sound"]
+    },
+    "disambiguate.ts": {
+      "kind": "lean",
+      "leanFiles": ["BridgeStorage.lean", "BridgeRemaining.lean"],
+      "theorems": ["bridge3_teach_active_disambig", "bridge2_dialogue_comp_equiv"]
+    },
+    "effect-wp-ir.ts": {
+      "kind": "lean",
+      "leanFiles": ["EffectWP.lean", "CheckerSoundnessV2.lean"],
+      "theorems": ["wpComp_mono", "checkFarkasRat_sound"]
+    },
+    "effect-wp-runtime.ts": {
+      "kind": "lean",
+      "leanFiles": ["EffectWP.lean"],
+      "theorems": ["wpStateRel_sound", "wpThunk_sound", "wpAssuming_sound"]
+    },
+    "effect-wp-scope.ts": {
+      "kind": "lean",
+      "leanFiles": ["EffectWP.lean"],
+      "theorems": ["wpComp_bind", "wpMix_bind", "rec_petrol_sound"]
+    },
+    "effect-wp.ts": {
+      "kind": "lean",
+      "leanFiles": ["EffectWP.lean"],
+      "theorems": [
+        "wpComp_bind",
+        "wpComp_catch",
+        "state_law_get_put",
+        "rec_total_correct"
+      ]
+    },
+    "effect.ts": {
+      "kind": "lean",
+      "leanFiles": ["Effect.lean"],
+      "theorems": ["pure_bind", "bind_assoc", "bind_wait", "bind_fuel", "bind_blocked"]
+    },
+    "euf-chase.ts": {
+      "kind": "lean",
+      "leanFiles": ["ChaseEUF.lean"],
+      "theorems": [
+        "cong_sound",
+        "checkCong_sound",
+        "checkCongConflict_unsat",
+        "skolem_step_depth_bound"
+      ]
+    },
+    "eval-context.ts": {
+      "kind": "plumbing",
+      "reason": "Evaluator runtime state container, environment types, and primitive table"
+    },
+    "eval-logic.ts": {
+      "kind": "lean",
+      "leanFiles": ["ReferenceCore.lean", "CanonicalData.lean"],
+      "theorems": ["evalCore_assuming_isolated", "evalLogic_order_independent"]
+    },
+    "eval-match.ts": {
+      "kind": "lean",
+      "leanFiles": ["ExtendedCore.lean", "Effect.lean"],
+      "theorems": ["evalExt_handle_preserves_steering", "evalExt_catch_preserves_steering"]
+    },
+    "eval-pattern.ts": {
+      "kind": "lean",
+      "leanFiles": ["ExtendedCore.lean"],
+      "theorems": ["evalExt_deterministic", "evalValEq_obj_key_order_invariant"]
+    },
+    "eval-primitives-extra.ts": {
+      "kind": "lean",
+      "leanFiles": ["CanonicalData.lean", "ExtendedCore.lean"],
+      "theorems": ["fits_range_sound", "evalValEq_obj_key_order_invariant"]
+    },
+    "eval-primitives.ts": {
+      "kind": "lean",
+      "leanFiles": ["ReferenceCore.lean", "ExtendedCore.lean"],
+      "theorems": ["evalCore_deterministic", "evalExt_deterministic"]
+    },
+    "eval-prove-smt.ts": {
+      "kind": "lean",
+      "leanFiles": ["CheckerSoundnessV2.lean", "ChaseEUF.lean"],
+      "theorems": ["checkDpllT_sound", "checkCongConflict_unsat"]
+    },
+    "eval-prove.ts": {
+      "kind": "lean",
+      "leanFiles": ["ReferenceCore.lean", "DeBruijnKernel.lean"],
+      "theorems": ["evalCore_cert_sound", "checkUnified_sound"]
+    },
+    "eval-verify.ts": {
+      "kind": "lean",
+      "leanFiles": ["CheckerSoundnessV2.lean", "DeBruijnKernel.lean"],
+      "theorems": ["checkFinKInduction_sound", "checkFinInvariant_sound"]
+    },
+    "eval.ts": {
+      "kind": "lean",
+      "leanFiles": ["ReferenceCore.lean", "ExtendedCore.lean"],
+      "theorems": [
+        "evalCore_zero_fuel",
+        "evalCore_catch_never_swallows_fuel",
+        "evalExt_zero_fuel"
+      ]
+    },
+    "format.ts": {
+      "kind": "plumbing",
+      "reason": "Canonical JSON wire codec and S-expression formatter"
+    },
+    "index.ts": {
+      "kind": "plumbing",
+      "reason": "Public @lionlang/core barrel and createKernel/evaluate facade"
+    },
+    "proof-checkers.ts": {
+      "kind": "lean",
+      "leanFiles": ["DeBruijnKernel.lean", "CheckerSoundnessV2.lean"],
+      "theorems": [
+        "checkRUP_sound",
+        "checkFarkasRat_sound",
+        "checkFarkasSplitRat_sound",
+        "checkSosMultiRat_sound"
+      ]
+    },
+    "proof-kernel.ts": {
+      "kind": "lean",
+      "leanFiles": ["DeBruijnKernel.lean", "Evidence.lean"],
+      "theorems": ["checkUnified_sound", "checkCert_sound", "certifiedNonVacuous"]
+    },
+    "proof-temporal.ts": {
+      "kind": "lean",
+      "leanFiles": ["DeBruijnKernel.lean", "CheckerSoundnessV2.lean"],
+      "theorems": [
+        "checkFinInvariant_sound",
+        "checkFinRanking_sound",
+        "checkFinRefinement_sound",
+        "checkFinKInduction_sound"
+      ]
+    },
+    "rational.ts": {
+      "kind": "lean",
+      "leanFiles": ["CanonicalData.lean"],
+      "theorems": ["eqB_iff", "leB_iff", "add_comm"]
+    },
+    "schema.ts": {
+      "kind": "lean",
+      "leanFiles": ["CanonicalData.lean"],
+      "theorems": ["schema_consistent_everywhere", "fits_range_sound"]
+    },
+    "snapshot.ts": {
+      "kind": "plumbing",
+      "reason": "Deterministic JSON snapshot serialization and restore"
+    },
+    "solvers-arith.ts": {
+      "kind": "lean",
+      "leanFiles": ["CheckerSoundnessV2.lean"],
+      "theorems": ["checkFarkasRat_sound", "checkFarkasSplitRat_sound"]
+    },
+    "solvers-sat.ts": {
+      "kind": "lean",
+      "leanFiles": ["DeBruijnKernel.lean"],
+      "theorems": ["checkRUP_sound"]
+    },
+    "solvers-sos.ts": {
+      "kind": "lean",
+      "leanFiles": ["CheckerSoundnessV2.lean"],
+      "theorems": ["checkSosMultiRat_sound", "sos_multivariate_rat_sound"]
+    },
+    "solvers.ts": {
+      "kind": "lean",
+      "leanFiles": ["CheckerSoundnessV2.lean", "DeBruijnKernel.lean"],
+      "theorems": ["checkDpllT_sound", "checkRUP_sound"]
+    },
+    "storage.ts": {
+      "kind": "lean",
+      "leanFiles": ["BitemporalStorage.lean", "ProllyMerge.lean"],
+      "theorems": [
+        "bitemporal_slice_commute",
+        "excise_erases_all_views",
+        "prolly_history_independent_swap",
+        "merkle_tamper_detection",
+        "zMerge3_comm"
+      ]
+    },
+    "temporal-refinement.ts": {
+      "kind": "lean",
+      "leanFiles": ["Refinement.lean"],
+      "theorems": ["preserves_safety", "preserves_leadsTo", "symmetry_preserves_safety"]
+    },
+    "temporal.ts": {
+      "kind": "lean",
+      "leanFiles": ["Temporal.lean", "Fairness.lean"],
+      "theorems": ["lfp_fixed", "gfp_fixed", "SF_implies_WF", "symbolic_ranking_liveness"]
+    },
+    "value.ts": {
+      "kind": "lean",
+      "leanFiles": ["Bilattice.lean", "CanonicalData.lean"],
+      "theorems": ["consistent_T", "not_consistent_C", "fits_obj_key_order_invariant"]
+    },
+    "zset.ts": {
+      "kind": "lean",
+      "leanFiles": ["CalmZSet.lean"],
+      "theorems": ["zAdd_comm", "zAdd_assoc", "zSub_add_cancel"]
+    }
+  }
+}

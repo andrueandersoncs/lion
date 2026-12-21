@@ -1,0 +1,55 @@
+[
+  "begin",
+  ["rel", "core_budget_violation", ["quote", ["str", "str", "str"]]],
+  [
+    "fact",
+    "policy_hint",
+    ["quote", "core-budget-exceeded"],
+    [
+      "quote",
+      "shrink `{subject}` ({detail}) below `policy/core-budget.json`, or for a genuinely new Lean-backed feature add a `featureBasis` ID from `factory/project.json` and prove its theorems in `.lion/proofs/kernel-v2/` first"
+    ]
+  ],
+  [
+    "fact",
+    "policy_hint",
+    ["quote", "core-budget-unassigned"],
+    [
+      "quote",
+      "assign `{subject}` ({detail}) to exactly one subsystem in `policy/core-budget.json` (and map it in `policy/core-lean-map.json`)"
+    ]
+  ],
+  [
+    "fact",
+    "policy_hint",
+    ["quote", "core-budget-stale-file"],
+    [
+      "quote",
+      "remove deleted file `{subject}` ({detail}) from `policy/core-budget.json` and tighten the subsystem/total caps"
+    ]
+  ],
+  [
+    "fact",
+    "policy_hint",
+    ["quote", "core-budget-stale-ratchet"],
+    [
+      "quote",
+      "tighten `{subject}` ({detail}) in `policy/core-budget.json` to lock in the core reduction"
+    ]
+  ],
+  [
+    "fact",
+    "policy_hint",
+    ["quote", "core-budget-invalid-feature-basis"],
+    [
+      "quote",
+      "ensure subsystem `{subject}` ({detail}) cites a real goal/research_choice/specification/decision ID in `factory/project.json` and maps every module to `kind: \"lean\"` in `policy/core-lean-map.json`"
+    ]
+  ],
+  [
+    "rule",
+    "pv_core_budget_violation",
+    ["policy_violation", "?kind", "?subject", "?detail"],
+    ["core_budget_violation", "?kind", "?subject", "?detail"]
+  ]
+]

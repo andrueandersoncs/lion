@@ -34,11 +34,12 @@ bun run knowledge --check
 
 ## What the Scoreboard Tracks
 
-- **Structural footprint (`packages/core/src/`):** Non-test `.ts` file count, total non-test LOC, and maximum single-file LOC (hard ceiling: **600 LOC**; enforced by `bun run policy` and `bun run scoreboard`).
-- **Distribution footprint (`packages/core/dist/index.mjs`):** Raw and gzip bundle bytes and runtime dependency count (must remain **0**).
+- **Structural footprint (`packages/core/src/`):** Non-test `.ts` file count, total non-test LOC, maximum single-file LOC (`<= 600`), and per-subsystem file/LOC caps enforced mechanically by `policy/core-budget.json`, `bun run policy`, and `bun run scoreboard` (no hardcoded `PASS`).
+- **1:1 Lean 4 specification coverage:** Every non-test `packages/core/src/*.ts` module maps in `policy/core-lean-map.json` to either verified zero-sorry Lean 4.21.0 theorems in `.lion/proofs/kernel-v2/` or the bounded `plumbing` allowlist (enforced by `bun run policy`).
+- **Distribution footprint (`packages/core/dist/index.mjs`):** Raw and gzip bundle bytes (enforced against `maxBundleGzipBytes` in `policy/core-budget.json`) and runtime dependency count (must remain **0**).
 - **API surface integrity:** Exact runtime export parity between `packages/core/dist/index.mjs`, `packages/core/src/index.ts`, and `api_spec/v2/modules/*.json` (no accidental leaks of internal helpers, no undocumented exports, no dead handwritten exports).
 - **Machine-checked soundness:** All six Lean 4.21.0 `kernel-v2` phases (`leanZeroSorry: true`, 46 modules unified) and their mutation suites (`missed: {}`).
-- **Shrink-only baselines:** `policy/file-size-baseline.json` and `policy/dead-handwritten-exports-baseline.json` may only shrink—never add entries or raise counts.
+- **Shrink-only ratchets & feature budgets:** `policy/file-size-baseline.json` and `policy/dead-handwritten-exports-baseline.json` are strictly shrink-only. `policy/core-budget.json` ratchets down on existing subsystems and permits expanding or adding a subsystem ONLY for a genuinely new/missing Lean-backed feature (`kind: "lean"` in `policy/core-lean-map.json`) citing a real `featureBasis` ID in `factory/project.json`.
 
 ## How to Use the Numbers
 

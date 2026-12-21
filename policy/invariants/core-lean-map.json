@@ -1,0 +1,46 @@
+[
+  "begin",
+  ["rel", "core_lean_violation", ["quote", ["str", "str", "str"]]],
+  [
+    "fact",
+    "policy_hint",
+    ["quote", "core-lean-unmapped"],
+    [
+      "quote",
+      "map `{subject}` ({detail}) to its verified Lean 4.21.0 theorems in `policy/core-lean-map.json` (prove the spec in `.lion/proofs/kernel-v2/` first)"
+    ]
+  ],
+  [
+    "fact",
+    "policy_hint",
+    ["quote", "core-lean-stale-entry"],
+    [
+      "quote",
+      "remove deleted module `{subject}` ({detail}) from `policy/core-lean-map.json`"
+    ]
+  ],
+  [
+    "fact",
+    "policy_hint",
+    ["quote", "core-lean-missing-proof"],
+    [
+      "quote",
+      "fix Lean proof mapping for `{subject}` ({detail}) in `policy/core-lean-map.json` so every cited `.lean` file exists under `.lion/proofs/kernel-v2/`, has zero `sorry`/`admit`/`axiom`, and proves every listed theorem"
+    ]
+  ],
+  [
+    "fact",
+    "policy_hint",
+    ["quote", "core-lean-plumbing-exceeded"],
+    [
+      "quote",
+      "prove `{subject}` in Lean 4 instead of expanding the `plumbing` allowlist ({detail}) in `policy/core-lean-map.json`"
+    ]
+  ],
+  [
+    "rule",
+    "pv_core_lean_violation",
+    ["policy_violation", "?kind", "?subject", "?detail"],
+    ["core_lean_violation", "?kind", "?subject", "?detail"]
+  ]
+]

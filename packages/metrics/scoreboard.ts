@@ -9,6 +9,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { cleanGitEnv } from "./src/git-env.ts";
+import { loadCoreBudget } from "./src/policy/core-budget.ts";
 import { count, runMetricsCli, table } from "./src/report.ts";
 import { CORE, inWorkingTree, REPOSITORY } from "./src/sources.ts";
 
@@ -153,11 +154,23 @@ const checkCoreTests = () => {
   };
 };
 
+const coreBudget = loadCoreBudget(REPOSITORY);
+const coreFilesOk =
+  coreBudget !== undefined && coreFiles.length <= coreBudget.maxCoreFiles;
+const coreLocOk = coreBudget !== undefined && coreLoc <= coreBudget.maxCoreLoc;
+const bundleGzipOk =
+  coreBudget !== undefined &&
+  (bundleGzipBytes === undefined ||
+    bundleGzipBytes <= coreBudget.maxBundleGzipBytes);
+
 const apiSpec = await checkApiSpecCoverage();
 const leanV2 = checkLeanKernelV2();
 const coreTests = checkCoreTests();
 
 const ok =
+  coreFilesOk &&
+  coreLocOk &&
+  bundleGzipOk &&
   runtimeDepCount === 0 &&
   maxCoreFileLoc <= 600 &&
   apiSpec.ok &&
@@ -168,6 +181,13 @@ const report = {
   apiSpec,
   bundleBytes: bundleBytes ?? null,
   bundleGzipBytes: bundleGzipBytes ?? null,
+  coreBudget: coreBudget
+    ? {
+        maxBundleGzipBytes: coreBudget.maxBundleGzipBytes,
+        maxCoreFiles: coreBudget.maxCoreFiles,
+        maxCoreLoc: coreBudget.maxCoreLoc,
+      }
+    : null,
   coreFiles: coreFiles.length,
   coreLoc,
   coreTests,
@@ -186,18 +206,32 @@ if (asJson) {
   console.log(
     table([
       ["Metric", "Value", "Status"],
-      ["Core non-test files", count(coreFiles.length), "PASS"],
-      ["Core non-test LOC", count(coreLoc), "PASS"],
+      [
+        "Core non-test files",
+        coreBudget
+          ? `${count(coreFiles.length)} / ${count(coreBudget.maxCoreFiles)}`
+          : count(coreFiles.length),
+        coreFilesOk ? "PASS" : "FAIL",
+      ],
+      [
+        "Core non-test LOC",
+        coreBudget
+          ? `${count(coreLoc)} / ${count(coreBudget.maxCoreLoc)}`
+          : count(coreLoc),
+        coreLocOk ? "PASS" : "FAIL",
+      ],
       [
         "Max core file LOC",
         `${count(maxCoreFileLoc)} / 600`,
         maxCoreFileLoc <= 600 ? "PASS" : "FAIL",
       ],
-      ["Bundle size (raw)", fmtKb(bundleBytes), bundleBytes ? "PASS" : "INFO"],
+      ["Bundle size (raw)", fmtKb(bundleBytes), "INFO"],
       [
         "Bundle size (gzip)",
-        fmtKb(bundleGzipBytes),
-        bundleGzipBytes ? "PASS" : "INFO",
+        coreBudget && bundleGzipBytes !== undefined
+          ? `${fmtKb(bundleGzipBytes)} / ${fmtKb(coreBudget.maxBundleGzipBytes)}`
+          : fmtKb(bundleGzipBytes),
+        bundleGzipBytes === undefined ? "INFO" : bundleGzipOk ? "PASS" : "FAIL",
       ],
       [
         "Runtime dependencies",

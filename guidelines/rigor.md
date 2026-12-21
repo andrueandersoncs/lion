@@ -14,6 +14,7 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 ## While Investigating & Implementing
 
 - **Falsify, don't rationalize:** When debugging, state a concrete hypothesis and run the check that distinguishes rival causes. Confirm root cause before patching instead of silencing a symptom.
+- **Break review loops autonomously (`process-review`):** Never patch heuristics across 3+ review rounds on the same subsystem (or 5 rounds total on a branch). Immediately spawn a clean-context Independent Process Reviewer (`.agents/skills/process-review/SKILL.md`) to diagnose the missing formal spec or wrong abstraction and execute its binding redesign directive.
 - **Never game checks or hide failures:** Do not weaken assertions, loosen types or schemas, relax baselines, or add silent fallbacks just to turn a check green.
 - **Keep state clean and durable:** Make minimal, reproducible changes without leaving dead parallel paths or stray artifacts. On long or multi-turn tasks, externalize critical findings, constraints, and open questions so context compaction does not turn verified observations into fuzzy recall.
 
