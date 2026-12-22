@@ -97,6 +97,7 @@ const checkLeanKernelV2 = () => {
     ".lion/proofs/kernel-v2/effect-wp.mjs",
     ".lion/proofs/kernel-v2/phase6.mjs",
     ".lion/proofs/kernel-v2/stratified-egd.mjs",
+    ".lion/proofs/kernel-v2/verify-core-lean-map.mjs",
   ];
   const transcripts = [
     ".lion/proofs/kernel-v2/transcript.jsonl",
@@ -105,6 +106,7 @@ const checkLeanKernelV2 = () => {
     ".lion/proofs/kernel-v2/phase4-transcript.jsonl",
     ".lion/proofs/kernel-v2/effect-wp-transcript.jsonl",
     ".lion/proofs/kernel-v2/phase6-transcript.jsonl",
+    ".lion/proofs/kernel-v2/core-lean-map-receipt.json",
   ];
   const present = phases.every((p) => existsSync(join(REPOSITORY, p)));
   const transcriptsPresent = transcripts.every((t) =>

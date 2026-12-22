@@ -1,8 +1,8 @@
-// StratifiedEgdWfs (Option A + Two-Mode Normalization) Lean 4.21.0 replay and adversarial mutation harness.
-// Compiles StratifiedEgdWfs.lean against its kernel-v2 dependency spine, verifies
-// zero sorryAx / Classical.choice / ofReduceBool / trustCompiler across all 34
-// theorems, and rejects 10 targeted adversarial Lean mutations proving every
-// soundness guard is load-bearing.
+// StratifiedEgdWfs (Option A + Mode-1 / 3-Valued Opaque WFS+EGD) Lean 4.21.0 replay and adversarial mutation harness.
+// Compiles StratifiedEgdWfs.lean against its kernel-v2 dependency spine, enforces a
+// strict axiom allowlist ({propext, Quot.sound} only — zero sorryAx, Classical.choice,
+// ofReduceBool, ofReduceNat, trustCompiler, or custom axioms) across all 57 theorems,
+// and rejects 20 targeted adversarial Lean mutations proving every soundness guard is load-bearing.
 import { deepStrictEqual as equal, ok } from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -46,18 +46,25 @@ try {
     ["-o", join(directory, "StratifiedEgdWfs.olean"), targetFile],
     leanEnv
   ).trim();
-  const lines = out ? out.split("\n") : [];
+  const normalizedOut = out.replaceAll(/\n\s+/gu, " ");
+  const lines = normalizedOut ? normalizedOut.split("\n") : [];
+  const allowedAxioms = new Set(["propext", "Quot.sound"]);
   for (const line of lines) {
-    ok(!line.includes("sorryAx"), `Unexpected sorryAx: ${line}`);
-    ok(
-      !line.includes("Classical.choice"),
-      `Unexpected Classical.choice: ${line}`
-    );
-    ok(!line.includes("Lean.ofReduceBool"), `Unexpected ofReduceBool: ${line}`);
-    ok(
-      !line.includes("Lean.trustCompiler"),
-      `Unexpected trustCompiler: ${line}`
-    );
+    if (line.includes("does not depend on any axioms")) {
+      continue;
+    }
+    const m = /depends on axioms:\s*\[([^\]]*)\]/u.exec(line);
+    ok(m !== null, `Unexpected Lean output line: ${line}`);
+    const axioms = m[1]
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+    for (const ax of axioms) {
+      ok(
+        allowedAxioms.has(ax),
+        `Forbidden axiom '${ax}' (allowlist: propext, Quot.sound): ${line}`
+      );
+    }
   }
   const expectedTheorems = [
     "occurs_check_unsat",
@@ -68,7 +75,6 @@ try {
     "dead_rel_empty_in_models",
     "hi_step_bounds_model",
     "alternation_bounds_sound",
-    "partialExpand_monotone",
     "wfs_cert_egd_sound",
     "optionA_sound",
     "hasCycle_perm_taut_invariant",
@@ -81,19 +87,43 @@ try {
     "groundExpand_isGround",
     "groundExpand_sound",
     "groundExpand_unique_of_consistent",
-    "partialExpand_self",
-    "partialExpand_sound",
-    "groundExpand_sub_partialExpand",
-    "partialExpand_ground_iff_groundExpand",
-    "hi_step_bounds_model_twoMode",
-    "alternation_bounds_sound_twoMode",
-    "safe_seed_sound_twoMode",
-    "optionA_sound_twoMode",
-    "TwoModeControls.repro2GModel_consistent",
-    "TwoModeControls.repro2G_keepSelf_false_unsound",
-    "TwoModeControls.twoMode_repro2G_sound",
-    "TwoModeControls.twoMode_extensional_groundExpand_unique",
-    "TwoModeControls.twoMode_skolemEq_partialExpand_sound",
+    "skolem_reuse_sound_of_pos_subset",
+    "groundNormalizeEnv_sound",
+    "groundNormalizeEnv_isGround",
+    "groundNormalizeEnv_unique_of_consistent",
+    "groundNormalizeEnv_monotone",
+    "groundNormalizeEnv_functional_consistency",
+    "opaqueWhenLo_monotone",
+    "opaqueWhenHi_antitone",
+    "opaqueWhenLo_sound",
+    "opaqueWhenHi_sound",
+    "opaqueBindLo_sound",
+    "hi_step_bounds_model_opaque",
+    "alternation_bounds_sound_opaque",
+    "safe_seed_sound_opaque",
+    "optionA_opaque_sound",
+    "OpaqueControls.cartesian_functional_consistency_broken_vs_groundNormalizeEnv",
+    "OpaqueControls.blocker1_capEnv_stratification_control",
+    "OpaqueControls.t8_antimonotone_when_control",
+    "OpaqueControls.blocker1_ground_capEnv_control",
+    "OpaqueControls.unresolved_bind_bomb_and_repro2G_control",
+    "opaqueBelModel_wfsModel",
+    "wfs_cert_opaque_sound",
+    "OpaqueControls.t8_opaque_world_blocks_forged_bad_cert",
+    "schema_optionA_sound",
+    "never_drop_hi_preserves_schema_soundness",
+    "deferred_hi_opaque_world_sound",
+    "hiNoOA_subset_hiFull_sound",
+    "SchemaControls.schema_drop_hi_unsound_vs_never_drop",
+    "SchemaControls.oa_schema_collision_vs_non_oa_schema_error",
+    "evalNorm_catch_preserves_abort",
+    "evalNorm_ground_result",
+    "evalNorm_monotone",
+    "runtimeWhen_monotone_antitone",
+    "evalNorm_sound_in_models",
+    "all_when_above_egd_stratified",
+    "RuntimeNormControls.vhole_bypass_unsound_vs_normVal",
+    "RuntimeNormControls.dynSynth_catch_and_strat_control",
   ];
   for (const sym of expectedTheorems) {
     ok(
@@ -156,24 +186,74 @@ try {
       "deadRel_drops_base_free_guard"
     ),
     rejectMutation(
-      "  | .skolem r args => .skolem r args :: norm r",
-      "  | .skolem r args => match norm r with | [] => [.skolem r args] | ns => ns",
-      "partialExpand_drops_keepSelf"
-    ),
-    rejectMutation(
-      "  | .skolem r _ => gnorm r",
-      "  | .skolem r args => .skolem r args :: gnorm r",
+      "  | .skolem r args => gnorm r args",
+      "  | .skolem r args => .skolem r args :: gnorm r args",
       "groundExpand_allows_skolem_output"
     ),
     rejectMutation(
-      "  opaque_reads_intensional : ∀ o, o ∈ opaqueRules →\n    ∀ p, p ∈ o.posBody → p < baseProg.bound ∧ isIntensional (baseProg.atomRel p) = true",
-      "  opaque_reads_intensional : ∀ o, o ∈ opaqueRules →\n    ∀ p, p ∈ o.posBody → p < baseProg.bound ∧ True",
-      "twoMode_drops_opaque_intensional_guard"
+      "    (hSub : ∀ eq, eq ∈ E_pos → eq ∈ firedEgds P M)",
+      "    (hSub : True)",
+      "skolemReuse_drops_pos_subset_guard"
+    ),
+    rejectMutation(
+      "def opaqueWhenLo (pred : List FTerm → Bool)\n    (gnorm : Nat → List FTerm → List FTerm) (env : List FTerm) : Bool :=\n  match groundNormalizeEnv gnorm env with\n  | some g => pred g\n  | none => false",
+      "def opaqueWhenLo (pred : List FTerm → Bool)\n    (gnorm : Nat → List FTerm → List FTerm) (env : List FTerm) : Bool :=\n  match groundNormalizeEnv gnorm env with\n  | some g => pred g\n  | none => true",
+      "opaqueWhenLo_claims_true_when_unresolved"
+    ),
+    rejectMutation(
+      "def opaqueWhenHi (pred : List FTerm → Bool)\n    (gnormLo : Nat → List FTerm → List FTerm) (env : List FTerm) : Bool :=\n  match groundNormalizeEnv gnormLo env with\n  | some g => pred g\n  | none => true",
+      "def opaqueWhenHi (pred : List FTerm → Bool)\n    (gnormLo : Nat → List FTerm → List FTerm) (env : List FTerm) : Bool :=\n  match groundNormalizeEnv gnormLo env with\n  | some g => pred g\n  | none => false",
+      "opaqueWhenHi_claims_false_when_unresolved"
+    ),
+    rejectMutation(
+      "  when_above_egd : ∀ w, w ∈ P.whenRules → w.env ≠ [] →\n    egdStratum ≤ relStratum (P.baseProg.atomRel w.head)",
+      "  when_above_egd : ∀ w, w ∈ P.whenRules → w.env ≠ [] → True",
+      "opaqueStratified_drops_when_above_egd_guard"
     ),
     rejectMutation(
       "  | .failClosed _ => Bel.U",
-      "  | .failClosed .budgetOverflow => Bel.T\n  | .failClosed _ => Bel.U",
-      "twoMode_failClosed_budget_claims_true"
+      "  | .failClosed .unresolvedOpaqueBind => Bel.T\n  | .failClosed _ => Bel.U",
+      "opaqueTruth_unresolvedBind_claims_true"
+    ),
+    rejectMutation(
+      "  liar_mem : GroundRule.mk u [] [u] ∈ w.rules",
+      "  liar_mem : True",
+      "opaqueWorldEmbed_drops_liar_sentinel"
+    ),
+    rejectMutation(
+      "    ⟨3, [0], [2]⟩,\n    ⟨2, [0], [4]⟩,\n    ⟨1, [0], [2]⟩,\n    ⟨4, [], [4]⟩",
+      "    ⟨3, [0], [2]⟩,\n    ⟨1, [0], [2]⟩,\n    ⟨4, [], [4]⟩",
+      "t8OpaqueWorld_drops_overApprox_obs_rule"
+    ),
+    rejectMutation(
+      "  | .schemaError => false",
+      "  | .schemaError => true",
+      "schemaCanCert_allows_schemaError"
+    ),
+    rejectMutation(
+      "    (hU : u ∈ rd.negBody) :",
+      "    (hU : True) :",
+      "deferred_hi_drops_u_guard"
+    ),
+    rejectMutation(
+      "      opaqueWhenLo w.pred (no.gnormOf Elo) w.env = true →\n      HiNoOAAtom P no lo Elo w.head",
+      "      opaqueWhenHi w.pred (no.gnormOf Elo) w.env = true →\n      HiNoOAAtom P no lo Elo w.head",
+      "hiNoOA_claims_unresolved_when_true"
+    ),
+    rejectMutation(
+      "  if hasHoleTerm isHole t then .abort .unresolved\n  else\n    match groundNormalizeTerm gnorm t with",
+      "  if false then .abort .unresolved\n  else\n    match groundNormalizeTerm gnorm t with",
+      "normVal_skips_hole_check"
+    ),
+    rejectMutation(
+      "  | .catchErr body handler =>\n    match evalNorm isHole gnorm env body with\n    | .ok v => .ok v\n    | .err => evalNorm isHole gnorm env handler\n    | .abort a => .abort a",
+      "  | .catchErr body handler =>\n    match evalNorm isHole gnorm env body with\n    | .ok v => .ok v\n    | .err => evalNorm isHole gnorm env handler\n    | .abort _ => evalNorm isHole gnorm env handler",
+      "evalNorm_catch_swallows_abort"
+    ),
+    rejectMutation(
+      "      | .ground pg =>\n        if ftermEqB sv pg then evalNorm isHole gnorm env onMatch\n        else evalNorm isHole gnorm env onMiss\n      | .abort a => .abort a",
+      "      | .ground pg =>\n        if ftermEqB sv pg then evalNorm isHole gnorm env onMatch\n        else evalNorm isHole gnorm env onMiss\n      | .abort _ => evalNorm isHole gnorm env onMiss",
+      "evalNorm_matchQuote_falls_through_on_abort"
     ),
   ];
 

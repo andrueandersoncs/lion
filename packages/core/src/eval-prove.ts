@@ -4,8 +4,7 @@
  * failed-cert non-registration, and stale-DB detection for WFS certificates.
  */
 import { atomKey } from "./datalog.ts";
-import { verifyWfsWorld } from "./datalog-cert.ts";
-import { congAtomKey } from "./datalog-verify.ts";
+import { congAtomKey, verifyWfsWorld } from "./datalog-verify.ts";
 import { err, type Outcome, ok } from "./effect.ts";
 import { checkEffectRefinement, verifyEffectWp } from "./effect-wp.ts";
 import {

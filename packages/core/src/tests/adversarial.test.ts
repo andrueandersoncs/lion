@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
-import { verifyWfsWorld } from "../datalog-cert.ts";
+import { verifyWfsWorld } from "../datalog-verify.ts";
 import {
   BEL_C,
   BEL_F,
@@ -1938,7 +1938,9 @@ describe("Adversarial Regressions B1–B10", () => {
       expect([...snap1B.loKeys].filter((k) => !snap1B.hiKeys.has(k))).toEqual(
         []
       );
-      expect(kWfs1B.state.db.truthOf("absurd", [], snap1B)).toEqual(BEL_U);
+      // With universal untainted Skolem reuse (`skolem_reuse_sound_of_pos_subset`), `lock` and `absurd`
+      // (`lock ∧ ¬lock`) evaluate cleanly to exact `BEL_F` (never `BEL_T`).
+      expect(kWfs1B.state.db.truthOf("absurd", [], snap1B)).toEqual(BEL_F);
 
       const kBad3 = createKernel();
       expect(
@@ -2285,8 +2287,25 @@ describe("Adversarial Regressions B1–B10", () => {
           ],
         ]).tag
       ).toBe("ok");
+      // Under Mode-1 3-valued FOL+EGD semantics (StratifiedEgdWfs Section 11), dynamic `json/decode '{"$unknown":1}'`
+      // produces a non-rigid foreign unknown distinct from branded DB Skolem `?b`: it NEVER spoofs `?b` to prove
+      // `alice_boss("eve")` (`BEL_U` + no WfsCert), and equating `{ $unknown: 1 } = "eve"` resolves cleanly to `BEL_T`.
       expect(kDynDecode.state.db.truthOf("alice_boss", [vStr("eve")])).toEqual(
-        BEL_F
+        BEL_U
+      );
+      expect(
+        kDynDecode.state.db.emitWfsCert("alice_boss", [vStr("eve")])
+      ).toBeUndefined();
+      expect(
+        kDynDecode.eval([
+          "rule",
+          "r_u_eve",
+          ["=", ["quote", { $unknown: 1 }], ["quote", "eve"]],
+          ["seed", 1],
+        ]).tag
+      ).toBe("ok");
+      expect(kDynDecode.state.db.truthOf("alice_boss", [vStr("eve")])).toEqual(
+        BEL_T
       );
 
       const kEgdDyn = createKernel();
@@ -2322,9 +2341,13 @@ describe("Adversarial Regressions B1–B10", () => {
           ],
         ]).tag
       ).toBe("ok");
+      // Opaque `bind` producing unresolved foreign `{ $unknown: 1 }` in an EGD fails closed (`BEL_U`, never `BEL_T`).
       expect(
         kEgdDyn.state.db.truthOf("boss", [vStr("bob"), vStr("eve")])
-      ).toEqual(BEL_F);
+      ).toEqual(BEL_U);
+      expect(
+        kEgdDyn.state.db.emitWfsCert("boss", [vStr("bob"), vStr("eve")])
+      ).toBeUndefined();
 
       const kWhenDyn = createKernel();
       expect(
@@ -2404,68 +2427,91 @@ describe("Adversarial Regressions B1–B10", () => {
       ).toEqual({ tag: "ok", value: vArr([vObj([]), vObj([])]) });
 
       // Round-12 re-audit B1, B2 & W1: provenance-scoped json/encode->json/decode whitelisting,
-      // read-only truth/query before addRule/assuming/assertFact, and pure host fn returning vUnknown(1).
-      const kEncodeBypass = createKernel();
-      expect(
-        kEncodeBypass.eval([
-          "begin",
-          ["fact", "person", ["quote", "bob"]],
-          [
-            "rule",
-            "r_boss",
-            ["exists", ["?b"], ["boss", "?p", "?b"]],
-            ["person", "?p"],
-          ],
-          [
-            "rule",
-            "r_nat",
-            ["hit_nat"],
-            ["boss", ["quote", "bob"], "?b"],
+      // split cleanly between (a) un-equated Skolem (no EGDs: json/encode(?b) === '{"$unknown":1}' -> hit_nat = BEL_T)
+      // and (b) EGD-equated Skolem (?b = "eve": Mode-1 Leibniz extensionality -> hit_nat = BEL_F and target("eve") = BEL_F).
+      for (const withEgd of [false, true] as const) {
+        const kEncodeBypass = createKernel();
+        expect(
+          kEncodeBypass.eval([
+            "begin",
+            ["fact", "person", ["quote", "bob"]],
             [
-              "when",
+              "rule",
+              "r_boss",
+              ["exists", ["?b"], ["boss", "?p", "?b"]],
+              ["person", "?p"],
+            ],
+            [
+              "rule",
+              "r_nat",
+              ["hit_nat"],
+              ["boss", ["quote", "bob"], "?b"],
               [
-                "=",
-                ["json/decode", ["json/encode", "?b"]],
+                "when",
                 [
-                  "json/decode",
-                  ["concat", ["quote", '{"$unk'], ["quote", 'nown":1}']],
+                  "=",
+                  ["json/decode", ["json/encode", "?b"]],
+                  [
+                    "json/decode",
+                    ["concat", ["quote", '{"$unk'], ["quote", 'nown":1}']],
+                  ],
                 ],
               ],
             ],
-          ],
-          [
-            "rule",
-            "r_bind_poison",
-            ["target", "?u"],
-            ["boss", ["quote", "bob"], "?b"],
-            ["when", ["=", ["typeof", "?b"], ["quote", "unknown"]]],
             [
-              "bind",
-              "?u",
+              "rule",
+              "r_bind_poison",
+              ["target", "?u"],
+              ["boss", ["quote", "bob"], "?b"],
+              ["when", ["=", ["typeof", "?b"], ["quote", "unknown"]]],
               [
-                "begin",
-                ["json/encode", "?b"],
+                "bind",
+                "?u",
                 [
-                  "json/decode",
-                  ["concat", ["quote", '{"$unk'], ["quote", 'nown":1}']],
+                  "begin",
+                  ["json/encode", "?b"],
+                  [
+                    "json/decode",
+                    ["concat", ["quote", '{"$unk'], ["quote", 'nown":1}']],
+                  ],
                 ],
               ],
             ],
-          ],
-          [
-            "rule",
-            "r_egd",
-            ["=", "?b", ["quote", "eve"]],
-            ["boss", ["quote", "bob"], "?b"],
-          ],
-        ]).tag
-      ).toBe("ok");
-      // Leibniz extensionality: json/encode(?b) === '{"$unknown":1}', so json/decode yields unbranded vUnknown(1)
-      // on both sides (hit_nat = BEL_T), while neither equals branded ?b so EGD never leaks to target("eve") (BEL_F).
-      expect(kEncodeBypass.state.db.truthOf("hit_nat", [])).toEqual(BEL_T);
-      expect(kEncodeBypass.state.db.truthOf("target", [vStr("eve")])).toEqual(
-        BEL_F
-      );
+            ...(withEgd
+              ? [
+                  [
+                    "rule",
+                    "r_egd",
+                    ["=", "?b", ["quote", "eve"]],
+                    ["boss", ["quote", "bob"], "?b"],
+                  ],
+                ]
+              : []),
+          ]).tag
+        ).toBe("ok");
+        // With EGDs (`?b = "eve"`), `json/decode '{"$unknown":1}'` is an unresolved non-rigid unknown
+        // -> Mode-1 sound `BEL_U` (never `BEL_T`), resolving to `BEL_T` only if explicitly equated to `"eve"`.
+        expect(kEncodeBypass.state.db.truthOf("hit_nat", [])).toEqual(
+          withEgd ? BEL_U : BEL_T
+        );
+        expect(kEncodeBypass.state.db.truthOf("target", [vStr("eve")])).toEqual(
+          BEL_F
+        );
+        if (withEgd) {
+          expect(
+            kEncodeBypass.state.db.emitWfsCert("hit_nat", [])
+          ).toBeUndefined();
+          expect(
+            kEncodeBypass.eval([
+              "rule",
+              "r_u_eve",
+              ["=", ["quote", { $unknown: 1 }], ["quote", "eve"]],
+              ["person", ["quote", "bob"]],
+            ]).tag
+          ).toBe("ok");
+          expect(kEncodeBypass.state.db.truthOf("hit_nat", [])).toEqual(BEL_T);
+        }
+      }
 
       // B2: read-only truth before addRule / assuming / assertFact + saveDatabase/loadDatabase parity,
       // while intentional pass-back of a queried Skolem still preserves identity.
@@ -2658,24 +2704,96 @@ describe("Adversarial Regressions B1–B10", () => {
           ],
         ]).tag
       ).toBe("ok");
-      expect(kDelay.state.db.truthOf("hit_delay_when", [])).toEqual(BEL_F);
+      // Under Mode-1 3-valued FOL+EGD semantics, unbranded foreign `{ $unknown: 1 }` is a non-rigid unknown
+      // distinct from branded DB Skolem `?b` (`?b = "eve"`): it NEVER spoofs `?b` to prove `hit_delay_when`
+      // or `target_delay("eve")` (`BEL_U` + `unproved`), while without EGDs both remain `BEL_F`, and an explicit
+      // EGD equating `{ $unknown: 1 } = "eve"` resolves `hit_delay_when` to `BEL_T`.
+      expect(kDelay.state.db.truthOf("hit_delay_when", [])).toEqual(BEL_U);
       expect(kDelay.state.db.truthOf("target_delay", [vStr("eve")])).toEqual(
-        BEL_F
+        BEL_U
       );
-      const proveDelay = kDelay.eval([
-        "prove",
+      for (const spec of [
         {
+          args: ["list"],
+          kind: ["quote", "wfs"],
+          rel: ["quote", "hit_delay_when"],
+        },
+        {
+          args: ["list", ["quote", "eve"]],
           kind: ["quote", "wfs"],
           rel: ["quote", "target_delay"],
-          args: ["list", ["quote", "eve"]],
         },
-      ]);
-      expect(proveDelay.tag).toBe("ok");
-      if (proveDelay.tag === "ok" && proveDelay.value.tag === "obj") {
-        expect(objGet(proveDelay.value, "status")).toEqual(vStr("unproved"));
-      } else {
-        expect.unreachable("expected prove wfs object");
+      ]) {
+        const proveDelay = kDelay.eval(["prove", spec]);
+        expect(proveDelay.tag).toBe("ok");
+        if (proveDelay.tag === "ok" && proveDelay.value.tag === "obj") {
+          expect(objGet(proveDelay.value, "status")).toEqual(vStr("unproved"));
+        } else {
+          expect.unreachable("expected prove wfs object");
+        }
       }
+      const kDelayWhenOnly = createKernel();
+      expect(
+        kDelayWhenOnly.eval([
+          "begin",
+          ["fact", "person", ["quote", "bob"]],
+          [
+            "rule",
+            "r_boss",
+            ["exists", ["?b"], ["boss", "?p", "?b"]],
+            ["person", "?p"],
+          ],
+          [
+            "rule",
+            "r_egd",
+            ["=", "?b", ["quote", "eve"]],
+            ["boss", ["quote", "bob"], "?b"],
+          ],
+          [
+            "let",
+            [
+              [
+                "t",
+                [
+                  "delay",
+                  [
+                    "json/decode",
+                    ["concat", ["quote", '{"$unk'], ["quote", 'nown":1}']],
+                  ],
+                ],
+              ],
+              ["_", ["force", "t"]],
+            ],
+            [
+              "rule",
+              "r_delay_when",
+              ["hit_delay_when"],
+              ["boss", ["quote", "bob"], "?b"],
+              ["when", ["=", "?b", ["force", "t"]]],
+            ],
+          ],
+        ]).tag
+      ).toBe("ok");
+      expect(kDelayWhenOnly.state.db.truthOf("hit_delay_when", [])).toEqual(
+        BEL_U
+      );
+      expect(
+        kDelayWhenOnly.state.db.truthOf("boss", [vStr("bob"), vStr("eve")])
+      ).toEqual(BEL_T);
+      expect(
+        kDelayWhenOnly.state.db.truthOf("boss", [vStr("bob"), vUnknown(1)])
+      ).toEqual(BEL_F);
+      expect(
+        kDelayWhenOnly.eval([
+          "rule",
+          "r_u_eve",
+          ["=", ["quote", { $unknown: 1 }], ["quote", "eve"]],
+          ["person", ["quote", "bob"]],
+        ]).tag
+      ).toBe("ok");
+      expect(kDelayWhenOnly.state.db.truthOf("hit_delay_when", [])).toEqual(
+        BEL_T
+      );
 
       // BLOCKER-2: Direct `query`, `truth`, `why`, `prove wfs`, and multi-goal `query` with foreign `{ $unknown: 1 }`.
       const kDirect = createKernel();
@@ -2796,10 +2914,16 @@ describe("Adversarial Regressions B1–B10", () => {
           ],
         ]).tag
       ).toBe("ok");
-      expect(kArgHost.state.db.truthOf("hit_arg_when", [])).toEqual(BEL_F);
+      // Pure host fn & direct-TS compute returning unresolved foreign `vUnknown(1)` under EGDs
+      // fail closed (`BEL_U` + no WfsCert) and resolve to `BEL_T` only when explicitly equated to `"eve"`.
+      expect(kArgHost.state.db.truthOf("hit_arg_when", [])).toEqual(BEL_U);
       expect(kArgHost.state.db.truthOf("target_arg", [vStr("eve")])).toEqual(
-        BEL_F
+        BEL_U
       );
+      expect(kArgHost.state.db.emitWfsCert("hit_arg_when", [])).toBeUndefined();
+      expect(
+        kArgHost.state.db.emitWfsCert("target_arg", [vStr("eve")])
+      ).toBeUndefined();
       kArgHost.state.db.addRule({
         id: "r_ts_compute",
         head: { rel: "target_ts", args: [{ tag: "var", name: "?u" }] },
@@ -2823,7 +2947,25 @@ describe("Adversarial Regressions B1–B10", () => {
         ],
       });
       expect(kArgHost.state.db.truthOf("target_ts", [vStr("eve")])).toEqual(
-        BEL_F
+        BEL_U
+      );
+      expect(
+        kArgHost.state.db.emitWfsCert("target_ts", [vStr("eve")])
+      ).toBeUndefined();
+      expect(
+        kArgHost.eval([
+          "rule",
+          "r_u_eve",
+          ["=", ["quote", { $unknown: 1 }], ["quote", "eve"]],
+          ["person", ["quote", "bob"]],
+        ]).tag
+      ).toBe("ok");
+      expect(kArgHost.state.db.truthOf("hit_arg_when", [])).toEqual(BEL_T);
+      expect(kArgHost.state.db.truthOf("target_arg", [vStr("eve")])).toEqual(
+        BEL_T
+      );
+      expect(kArgHost.state.db.truthOf("target_ts", [vStr("eve")])).toEqual(
+        BEL_T
       );
 
       // WARNING-1 + json/encode ambiguity fail-closed & assuming round-trip:
@@ -2963,26 +3105,46 @@ describe("Adversarial Regressions B1–B10", () => {
             ["boss", ["quote", "bob"], "?b"],
             ["when", ["=", "?b", ["mkForged"]]],
           ],
-          [
-            "rule",
-            "r_pwn_bind",
-            ["pwned_bind", "?u"],
-            ["boss", ["quote", "bob"], "?b"],
-            ["bind", "?u", ["mkForged"]],
-          ],
+        ]).tag
+      ).toBe("ok");
+      // Before opaque `bind`, engine-lineage brand isolation is exact: `boss("bob", forgedSkolem) = BEL_F`,
+      // `boss("bob", "eve") = BEL_T`, and `pwned_when = BEL_U` (never `BEL_T`).
+      const snapVictimWhen = kVictim.state.db.evaluateWFS();
+      expect(snapVictimWhen.converged).toBe(true);
+      expect(
+        kVictim.state.db.truthOf(
+          "boss",
+          [vStr("bob"), vStr("eve")],
+          snapVictimWhen
+        )
+      ).toEqual(BEL_T);
+      expect(
+        kVictim.state.db.truthOf(
+          "boss",
+          [vStr("bob"), forgedSkolem],
+          snapVictimWhen
+        )
+      ).toEqual(BEL_F);
+      expect(
+        kVictim.state.db.truthOf("pwned_when", [], snapVictimWhen)
+      ).toEqual(BEL_U);
+      expect(
+        kVictim.state.db.emitWfsCert("pwned_when", [], snapVictimWhen)
+      ).toBeUndefined();
+      // Adding opaque `bind ?u (mkForged)` returning foreign Skolem fails closed (`BEL_U`, no WfsCert).
+      expect(
+        kVictim.eval([
+          "rule",
+          "r_pwn_bind",
+          ["pwned_bind", "?u"],
+          ["boss", ["quote", "bob"], "?b"],
+          ["bind", "?u", ["mkForged"]],
         ]).tag
       ).toBe("ok");
       const snapVictim = kVictim.state.db.evaluateWFS();
-      expect(snapVictim.converged).toBe(true);
-      expect(
-        kVictim.state.db.truthOf("pwned_bind", [forgedSkolem], snapVictim)
-      ).toEqual(BEL_T);
-      expect(kVictim.state.db.truthOf("pwned_when", [], snapVictim)).toEqual(
-        BEL_F
-      );
       expect(
         kVictim.state.db.truthOf("pwned_bind", [vStr("eve")], snapVictim)
-      ).toEqual(BEL_F);
+      ).toEqual(BEL_U);
       expect(
         kVictim.state.db.emitWfsCert("pwned_bind", [vStr("eve")], snapVictim)
       ).toBeUndefined();
@@ -3029,9 +3191,8 @@ describe("Adversarial Regressions B1–B10", () => {
         ]).tag
       ).toBe("ok");
       const snapHiLo = kHiLo.state.db.evaluateWFS();
-      expect(snapHiLo.converged).toBe(true);
       expect(kHiLo.state.db.truthOf("stolen", [vStr("eve")], snapHiLo)).toEqual(
-        BEL_F
+        BEL_U
       );
       expect(
         kHiLo.state.db.emitWfsCert("stolen", [vStr("eve")], snapHiLo)

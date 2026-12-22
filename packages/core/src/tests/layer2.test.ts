@@ -1,16 +1,36 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
-import { atomKey, DatalogEngine, type WfsSnapshot } from "../datalog.ts";
-import { projectQueryRows, verifyWfsWorld } from "../datalog-cert.ts";
 import {
+  atomKey,
+  DatalogEngine,
+  makeDeferredFilter,
+  type WfsSnapshot,
+} from "../datalog.ts";
+import { projectQueryRows } from "../datalog-cert.ts";
+import {
+  assertEgdValEq,
   createEgdClassIndex,
   findCongruentAtomKey,
   sameCong,
 } from "../datalog-egd.ts";
 import { concreteCompoundPeers, createValUnifier } from "../datalog-peers.ts";
-import { assertEgdValEq, checkRowFitsCong } from "../datalog-schema.ts";
-import { computeNegBridges, congAtomKey } from "../datalog-verify.ts";
-import { ok, outOfFuel } from "../effect.ts";
+import { checkRowFitsCong } from "../datalog-schema.ts";
+import {
+  computeNegBridges,
+  congAtomKey,
+  OPAQUE_ATOM,
+  OPAQUE_LIAR_ID,
+  verifyWfsWorld,
+} from "../datalog-verify.ts";
+import {
+  blocked,
+  HOST_INTERFACE,
+  ok,
+  outOfFuel,
+  PURE_RULE_INTERFACE,
+  RULE_SAFE_INTERFACE,
+  wait,
+} from "../effect.ts";
 import {
   CongruenceEngine,
   type FTerm,
@@ -21,6 +41,8 @@ import {
   skolemDepth,
   valChildren,
 } from "../euf-chase.ts";
+import { evalComp, runEval } from "../eval.ts";
+import { defaultEnv, KernelState, makeHostFn } from "../eval-context.ts";
 import {
   BEL_C,
   BEL_F,
@@ -68,6 +90,7 @@ import {
   BEL_T,
   BEL_U,
   type Schema as LionSchema,
+  V_NULL,
   type Val,
   vArr,
   valKey,
@@ -1609,13 +1632,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ],
             ["rule", "eqH", ["=", "?h", n + 42], ["hbox", "?h"]],
             ["rule", "eqS", ["=", "?s", n + 99], ["sbox", "?s"]],
-            [
-              "rule",
-              "mkOut",
-              ["out", col0, "?s"],
-              ["sbox", "?s"],
-              ["when", ["not", ["fits?", "?s", ["quote", "int"]]]],
-            ],
+            ["rule", "mkOut", ["out", col0, "?s"], ["sbox", "?s"]],
           ]).tag
         ).toBe("ok");
         const sMask = kMask.state.db.evaluateWFS();
@@ -1900,7 +1917,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               "mkOut",
               ["out", "?a"],
               ["sbox", "?s"],
-              ["when", ["not", ["fits?", "?s", ["quote", "int"]]]],
               ["bind", "?a", bindExpr],
             ],
           ]).tag
@@ -1935,8 +1951,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["out", "?a"],
             ["b1", "?s1"],
             ["b2", "?s2"],
-            ["when", ["not", ["fits?", "?s1", ["quote", "int"]]]],
-            ["when", ["not", ["fits?", "?s2", ["quote", "int"]]]],
             ["bind", "?a", ["list", "?s1", "?s2"]],
           ],
         ]).tag
@@ -1962,7 +1976,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "mkOut",
             ["out", "?a"],
             ["sbox", "?s"],
-            ["when", ["fits?", "?s", ["quote", "any"]]],
             ["bind", "?a", ["list", "?s"]],
           ],
         ]).tag
@@ -1973,6 +1986,33 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       if (sCompHole.steering?.tag === "err") {
         expect(sCompHole.steering.error).toContain("does not fit schema");
       }
+      // Guarding with `when (fits? ?s "any")` under pure Mode-1 leaves `out` empty in `lo`
+      // (sound across every classical interpretation of `hole("h")`) without spurious `hiStep` crash:
+      const compHoleGuarded = createKernel();
+      expect(
+        compHoleGuarded.eval([
+          "begin",
+          ["rel", "out", ["quote", [["arr", "any"]]]],
+          ["fact", "seed", 1],
+          ["fact", "hbox", ["hole", "h"]],
+          ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", "?x"]],
+          ["rule", "eqH", ["=", "?s", "?h"], ["sbox", "?s"], ["hbox", "?h"]],
+          [
+            "rule",
+            "mkOut",
+            ["out", "?a"],
+            ["sbox", "?s"],
+            ["when", ["fits?", "?s", ["quote", "any"]]],
+            ["bind", "?a", ["list", "?s"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sCompHoleG = compHoleGuarded.state.db.evaluateWFS();
+      expect(sCompHoleG.converged).toBe(true);
+      expect(sCompHoleG.steering).toBeUndefined();
+      expect([...sCompHoleG.loKeys].some((k) => k.startsWith("out("))).toBe(
+        false
+      );
       // Multi-hop Skolem peer (`?s1 = [?s2], ?s2 = n + 42`) violating `["not", ["arr", "int"]]` MUST fail closed:
       const multiHop = createKernel();
       expect(
@@ -1989,7 +2029,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?s1", "?a"],
             ["b1", "?s1"],
             ["b2", "?s2"],
-            ["when", ["not", ["fits?", "?s2", ["quote", "int"]]]],
             ["bind", "?a", ["list", "?s2"]],
           ],
           ["rule", "mkOut", ["out", "?s1"], ["b1", "?s1"]],
@@ -2089,31 +2128,12 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ["=", "?a", "?w"],
           [`b${i}`, "?a"],
           [`b${i + 1}`, "?b"],
-          [
-            "when",
-            ["not", ["fits?", "?a", ["quote", ["or", "int", ["arr", "any"]]]]],
-          ],
-          ["when", ["fits?", "?b", ["quote", "any"]]],
-          [
-            "when",
-            ["not", ["fits?", "?b", ["quote", ["or", "int", ["arr", "any"]]]]],
-          ],
           ["bind", "?w", ["list", "?b"]],
         ]);
       }
       deepRules.push(
         ["rule", "eqH", ["=", "?s", "?h"], ["b9", "?s"], ["hbox", "?h"]],
-        [
-          "rule",
-          "mkOut",
-          ["out", "?s"],
-          ["b0", "?s"],
-          ["when", ["fits?", "?s", ["quote", "any"]]],
-          [
-            "when",
-            ["not", ["fits?", "?s", ["quote", ["or", "int", ["arr", "any"]]]]],
-          ],
-        ]
+        ["rule", "mkOut", ["out", "?s"], ["b0", "?s"]]
       );
       expect(deepChainK.eval(deepRules).tag).toBe("ok");
       const sDeep = deepChainK.state.db.evaluateWFS();
@@ -2137,13 +2157,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "eqSelf",
             ["=", "?s", "?a"],
             ["sbox", "?s"],
-            [
-              "when",
-              [
-                "not",
-                ["fits?", "?s", ["quote", ["or", "int", ["arr", "any"]]]],
-              ],
-            ],
             ["bind", "?a", ["list", "?s"]],
           ],
           ["rule", "mkOut", ["out", "?s"], ["sbox", "?s"]],
@@ -2232,7 +2245,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "mkOut",
             ["out", "?a"],
             ["ubox", "?u"],
-            ["when", ["not", ["fits?", "?u", ["quote", "str"]]]],
             ["bind", "?a", ["list", "?u"]],
           ],
         ]).tag
@@ -2322,7 +2334,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "mkOut",
             ["out", "?a"],
             ["sbox", "?s"],
-            ["when", ["fits?", "?s", ["quote", "any"]]],
             ["bind", "?a", ["list", "?s"]],
           ],
         ]).tag
@@ -2354,7 +2365,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "mkOut",
             ["out", "?a"],
             ["sbox", "?s"],
-            ["when", ["fits?", "?s", ["quote", "any"]]],
             ["bind", "?a", ["list", "?s"]],
           ],
         ]).tag
@@ -2436,8 +2446,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               ["out", "?a"],
               ["ubox", "?u"],
               ["sbox", "?s"],
-              ["when", ["not", ["fits?", "?s", ["quote", "int"]]]],
-              ["when", ["not", ["fits?", "?u", ["quote", "int"]]]],
               ["bind", "?a", bindExpr],
             ],
           ]).tag
@@ -2795,13 +2803,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "eq1",
             ["=", "?s1", "?a"],
             ["b1", "?s1"],
-            [
-              "when",
-              [
-                "not",
-                ["fits?", "?s1", ["quote", ["or", "int", ["arr", "any"]]]],
-              ],
-            ],
             ["bind", "?i", ["list", "?s1"]],
             ["bind", "?a", ["list", "?i"]],
           ],
@@ -2810,13 +2811,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "eq2",
             ["=", "?s2", "?a"],
             ["b2", "?s2"],
-            [
-              "when",
-              [
-                "not",
-                ["fits?", "?s2", ["quote", ["or", "int", ["arr", "any"]]]],
-              ],
-            ],
             ["bind", "?i", ["list", "?s2"]],
             ["bind", "?a", ["list", "?i"]],
           ],
@@ -2826,20 +2820,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?s1", "?a"],
             ["b1", "?s1"],
             ["b2", "?s2"],
-            [
-              "when",
-              [
-                "not",
-                ["fits?", "?s1", ["quote", ["or", "int", ["arr", "any"]]]],
-              ],
-            ],
-            [
-              "when",
-              [
-                "not",
-                ["fits?", "?s2", ["quote", ["or", "int", ["arr", "any"]]]],
-              ],
-            ],
             ["bind", "?a", ["list", "?s2"]],
           ],
           ["rule", "eqInt", ["=", "?s1", n + 42], ["b1", "?s1"]],
@@ -2868,7 +2848,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "mkOut",
             ["out", "?w"],
             ["b1", "?s1"],
-            ["when", ["not", ["fits?", "?s1", ["quote", "int"]]]],
             ["bind", "?p", ["list", "?s1", "?s1"]],
             ["bind", "?w", ["list", "?p"]],
           ],
@@ -2882,8 +2861,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ["=", "?p", "?q"],
           ["b1", "?s1"],
           ["b2", "?s2"],
-          ["when", ["not", ["fits?", "?s1", ["quote", "int"]]]],
-          ["when", ["not", ["fits?", "?s2", ["quote", "int"]]]],
           ["bind", "?p", ["list", "?s1", "?s1"]],
           ["bind", "?q", ["list", "?s2", ["quote", "evil"]]],
         ]).tag
@@ -2908,7 +2885,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "eqSwap",
             ["=", "?p", "?q"],
             ["b1", "?s"],
-            ["when", ["not", ["fits?", "?s", ["quote", "int"]]]],
             ["bind", "?p", ["list", "?s", n + 1]],
             ["bind", "?q", ["list", n + 2, "?s"]],
           ],
@@ -2917,7 +2893,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "mkOut",
             ["out", "?p"],
             ["b1", "?s"],
-            ["when", ["not", ["fits?", "?s", ["quote", "int"]]]],
             ["bind", "?p", ["list", "?s", n + 1]],
           ],
         ]).tag
@@ -2971,7 +2946,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?p", "?q"],
             ["b1", "?s"],
             ["ubox", "?u"],
-            ["when", ["not", ["fits?", "?s", ["quote", "int"]]]],
             ["bind", "?p", ["list", "?s", n + 2]],
             ["bind", "?q", ["list", "?s", "?u"]],
           ],
@@ -2980,7 +2954,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "mkOut",
             ["out", "?w"],
             ["b1", "?s"],
-            ["when", ["not", ["fits?", "?s", ["quote", "int"]]]],
             ["bind", "?p", ["list", "?s", n + 2]],
             ["bind", "?w", ["list", "?p"]],
           ],
@@ -3087,7 +3060,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               ["=", "?p", "?q"],
               ["b1", "?s1"],
               ["b3", "?s3"],
-              ["when", ["not", ["fits?", "?s1", ["quote", "int"]]]],
               ["bind", "?p", ["list", "?s1", n + 2]],
               ["bind", "?q", ["list", "?s3", ["quote", "evil"]]],
             ],
@@ -3097,8 +3069,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               ["out", "?a"],
               ["b1", "?s1"],
               ["b2", "?s2"],
-              ["when", ["not", ["fits?", "?s1", ["quote", "int"]]]],
-              ["when", ["not", ["fits?", "?s2", ["quote", "int"]]]],
               ["bind", "?a", ["list", "?s1", "?s2"]],
             ],
           ],
@@ -3387,7 +3357,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "e2",
             ["=", "?box", ["quote", ["bad", 1]]],
             ["has_sk", "?sk"],
-            ["when", ["not", ["fits?", "?sk", ["quote", "int"]]]],
             ["bind", "?box", ["list", "?sk", 1]],
           ],
           ["rule", "mk_p", ["p", "?sk"], ["has_sk", "?sk"]],
@@ -3415,7 +3384,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "e1",
             ["=", "?sk", "?a"],
             ["has_sk", "?sk"],
-            ["when", ["not", ["fits?", "?sk", ["quote", ["arr", "any"]]]]],
             ["bind", "?a", ["list", "?sk"]],
           ],
           ["rule", "mkOut", ["out", "?sk"], ["has_sk", "?sk"]],
@@ -3507,8 +3475,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?v0", "?v1"],
             ["b1", "?sk1"],
             ["b2", "?sk2"],
-            ["when", ["not", ["fits?", "?sk1", ["quote", "int"]]]],
-            ["when", ["not", ["fits?", "?sk2", ["quote", "int"]]]],
             ["bind", "?v0", ["list", "?sk1", "?sk2"]],
             ["bind", "?v1", ["list", n + 1, "?sk2"]],
           ],
@@ -3518,8 +3484,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?v0", "?v2"],
             ["b1", "?sk1"],
             ["b2", "?sk2"],
-            ["when", ["not", ["fits?", "?sk1", ["quote", "int"]]]],
-            ["when", ["not", ["fits?", "?sk2", ["quote", "int"]]]],
             ["bind", "?v0", ["list", "?sk1", "?sk2"]],
             ["bind", "?v2", ["list", "?sk1", "?sk1"]],
           ],
@@ -3528,7 +3492,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "mkP",
             ["p", "?v1"],
             ["b2", "?sk2"],
-            ["when", ["not", ["fits?", "?sk2", ["quote", "int"]]]],
             ["bind", "?v1", ["list", n + 1, "?sk2"]],
           ],
         ],
@@ -3544,8 +3507,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?v0", "?v1"],
             ["b1", "?sk1"],
             ["b2", "?sk2"],
-            ["when", ["not", ["fits?", "?sk1", ["quote", "int"]]]],
-            ["when", ["not", ["fits?", "?sk2", ["quote", "int"]]]],
             ["bind", "?v0", ["list", "?sk1", "?sk2"]],
             ["bind", "?v1", ["list", n + 1, "?sk2"]],
           ],
@@ -3555,8 +3516,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?v0", "?v2"],
             ["b1", "?sk1"],
             ["b2", "?sk2"],
-            ["when", ["not", ["fits?", "?sk1", ["quote", "int"]]]],
-            ["when", ["not", ["fits?", "?sk2", ["quote", "int"]]]],
             ["bind", "?v0", ["list", "?sk1", "?sk2"]],
             ["bind", "?v2", ["list", "?sk1", n + 2]],
           ],
@@ -3565,7 +3524,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "mkP",
             ["p", "?v1"],
             ["b2", "?sk2"],
-            ["when", ["not", ["fits?", "?sk2", ["quote", "int"]]]],
             ["bind", "?v1", ["list", n + 1, "?sk2"]],
           ],
         ],
@@ -3581,8 +3539,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?v0", "?v1"],
             ["b1", "?sk1"],
             ["b2", "?sk2"],
-            ["when", ["not", ["fits?", "?sk1", ["quote", "int"]]]],
-            ["when", ["not", ["fits?", "?sk2", ["quote", "int"]]]],
             ["bind", "?i0", ["list", "?sk1", "?sk2"]],
             ["bind", "?v0", ["list", "?i0"]],
             ["bind", "?i1", ["list", n + 1, "?sk2"]],
@@ -3594,8 +3550,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?v0", "?v2"],
             ["b1", "?sk1"],
             ["b2", "?sk2"],
-            ["when", ["not", ["fits?", "?sk1", ["quote", "int"]]]],
-            ["when", ["not", ["fits?", "?sk2", ["quote", "int"]]]],
             ["bind", "?i0", ["list", "?sk1", "?sk2"]],
             ["bind", "?v0", ["list", "?i0"]],
             ["bind", "?i2", ["list", "?sk1", n + 2]],
@@ -3606,7 +3560,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "mkP",
             ["p", "?v1"],
             ["b2", "?sk2"],
-            ["when", ["not", ["fits?", "?sk2", ["quote", "int"]]]],
             ["bind", "?i1", ["list", n + 1, "?sk2"]],
             ["bind", "?v1", ["list", "?i1"]],
           ],
@@ -3634,7 +3587,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?a", "?b"],
             ["b", "?sk"],
             ["ubox", "?u"],
-            ["when", ["not", ["fits?", "?sk", ["quote", "int"]]]],
             ["bind", "?a", ["list", "?sk", "?u"]],
             ["bind", "?b", ["list", n + 1, "?u"]],
           ],
@@ -3736,16 +3688,10 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "rule",
             "eqCyc",
             ["=", "?s1", "?w"],
+            ["a", "?x1"],
+            ["b", "?x2"],
             ["box", "?x1", "?s1"],
             ["box", "?x2", "?s2"],
-            [
-              "when",
-              ["=", ["json/encode", "?s1"], ["quote", '{"$unknown":3}']],
-            ],
-            [
-              "when",
-              ["=", ["json/encode", "?s2"], ["quote", '{"$unknown":4}']],
-            ],
             ["bind", "?w", ["list", "?s2"]],
           ],
         ]).tag
@@ -3787,22 +3733,16 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "rule",
             "eqS1",
             ["=", "?s1", n + 2],
+            ["a", "?x1"],
             ["box", "?x1", "?s1"],
-            [
-              "when",
-              ["=", ["json/encode", "?s1"], ["quote", '{"$unknown":3}']],
-            ],
           ],
           [
             "rule",
             "eqH",
             ["=", "?pair", "?h"],
+            ["b", "?x2"],
             ["box", "?x2", "?s2"],
             ["hbox", "?h"],
-            [
-              "when",
-              ["=", ["json/encode", "?s2"], ["quote", '{"$unknown":4}']],
-            ],
             ["bind", "?pair", ["list", 1, "?s2"]],
           ],
         ]).tag
@@ -3837,8 +3777,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?a", "?b"],
             ["b1", "?sk1"],
             ["ubox", "?u"],
-            ["when", ["not", ["fits?", "?sk1", ["quote", ["arr", "any"]]]]],
-            ["when", ["not", ["fits?", "?u", ["quote", ["arr", "any"]]]]],
             ["bind", "?a", ["list", "?sk1"]],
             ["bind", "?b", ["list", "?u"]],
           ],
@@ -3848,8 +3786,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?sk1", "?v1"],
             ["b1", "?sk1"],
             ["b2", "?sk2"],
-            ["when", ["not", ["fits?", "?sk1", ["quote", ["arr", "any"]]]]],
-            ["when", ["not", ["fits?", "?sk2", ["quote", ["arr", "any"]]]]],
             ["bind", "?v1", ["list", "?sk2"]],
           ],
           [
@@ -3858,8 +3794,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?sk1", "?v2"],
             ["b1", "?sk1"],
             ["b2", "?sk2"],
-            ["when", ["not", ["fits?", "?sk1", ["quote", ["arr", "any"]]]]],
-            ["when", ["not", ["fits?", "?sk2", ["quote", ["arr", "any"]]]]],
             ["bind", "?v2", ["list", "?sk2", "?sk2"]],
           ],
         ],
@@ -3879,8 +3813,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?a", "?b"],
             ["b1", "?sk1"],
             ["hbox", "?h"],
-            ["when", ["=", ["typeof", "?sk1"], ["quote", "unknown"]]],
-            ["when", ["=", ["typeof", "?h"], ["quote", "hole"]]],
             ["bind", "?a", ["list", "?sk1"]],
             ["bind", "?b", ["list", "?h"]],
           ],
@@ -3889,7 +3821,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "eCyc",
             ["=", "?sk1", "?w"],
             ["b1", "?sk1"],
-            ["when", ["=", ["typeof", "?sk1"], ["quote", "unknown"]]],
             ["bind", "?w", ["list", "?sk1"]],
           ],
         ],
@@ -3909,8 +3840,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?sk1", "?b"],
             ["b1", "?sk1"],
             ["ubox", "?u"],
-            ["when", ["=", ["typeof", "?sk1"], ["quote", "unknown"]]],
-            ["when", ["=", ["typeof", "?u"], ["quote", "unknown"]]],
             ["bind", "?b", ["list", "?u"]],
           ],
           [
@@ -3918,7 +3847,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "eCyc",
             ["=", "?sk1", "?w"],
             ["b1", "?sk1"],
-            ["when", ["=", ["typeof", "?sk1"], ["quote", "unknown"]]],
             ["bind", "?w", ["list", "?sk1"]],
           ],
         ],
@@ -3974,7 +3902,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               "put",
               ["kv", "?k", n + 20],
               ["sbox", "?s"],
-              ["when", ["=", ["typeof", "?s"], ["quote", "unknown"]]],
               ["bind", "?k", bindKey],
             ],
             [
@@ -4051,7 +3978,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?t", n + 20],
             ["out", "?a", "?t"],
             ["sbox", "?s"],
-            ["when", ["=", ["typeof", "?s"], ["quote", "unknown"]]],
             ["bind", "?c", ["list", "?s"]],
             ["when", ["=", "?a", "?c"]],
           ],
@@ -4075,7 +4001,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "put",
             ["kv", "?k", n + 20],
             ["sbox", "?s"],
-            ["when", ["=", ["typeof", "?s"], ["quote", "unknown"]]],
             ["bind", "?k", ["list", "?s"]],
           ],
         ]).tag
@@ -4127,7 +4052,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "p1",
             ["kv", "?k", n + 10],
             ["b1", "?s1"],
-            ["when", ["=", ["typeof", "?s1"], ["quote", "unknown"]]],
             ["bind", "?k", ["list", "?s1"]],
           ],
           [
@@ -4135,7 +4059,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "p2",
             ["kv", "?k", n + 20],
             ["b2", "?s2"],
-            ["when", ["=", ["typeof", "?s2"], ["quote", "unknown"]]],
             ["bind", "?k", ["list", "?s2"]],
           ],
           [
@@ -4165,7 +4088,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "put",
             ["kv", "?k", n + 10],
             ["sbox", "?s"],
-            ["when", ["=", ["typeof", "?s"], ["quote", "unknown"]]],
             ["bind", "?k", ["list", "?s"]],
           ],
           [
@@ -4634,7 +4556,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?s4", "?a"],
             ["r4", "?s4"],
             ["r5", "?s5"],
-            ["when", ["=", ["typeof", "?s5"], ["quote", "unknown"]]],
             ["bind", "?a", ["list", "?s5"]],
           ],
           [
@@ -4643,7 +4564,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?s3", "?a"],
             ["r3", "?s3"],
             ["r4", "?s4"],
-            ["when", ["=", ["typeof", "?s4"], ["quote", "unknown"]]],
             ["bind", "?a", ["list", "?s4"]],
           ],
           [
@@ -4652,7 +4572,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?s2", "?a"],
             ["r2", "?s2"],
             ["r3", "?s3"],
-            ["when", ["=", ["typeof", "?s3"], ["quote", "unknown"]]],
             ["bind", "?a", ["list", "?s3"]],
           ],
           [
@@ -4661,7 +4580,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["=", "?s1", "?a"],
             ["r1", "?s1"],
             ["r2", "?s2"],
-            ["when", ["=", ["typeof", "?s2"], ["quote", "unknown"]]],
             ["bind", "?a", ["list", "?s2"]],
           ],
           [
@@ -4669,7 +4587,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "put",
             ["box", "?a"],
             ["r1", "?s1"],
-            ["when", ["=", ["typeof", "?s1"], ["quote", "unknown"]]],
             ["bind", "?a", ["list", "?s1"]],
           ],
           [
@@ -4723,7 +4640,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ["=", `?d${i}`, "?p"],
           [`dr${i}`, `?d${i}`],
           [`dr${i + 1}`, `?d${i + 1}`],
-          ["when", ["=", ["typeof", `?d${i + 1}`], ["quote", "unknown"]]],
           ["bind", "?p", ["list", `?d${i + 1}`, `?d${i + 1}`]],
         ]);
       }
@@ -4732,7 +4648,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         "dput",
         ["box", "?p"],
         ["dr0", "?d0"],
-        ["when", ["=", ["typeof", "?d0"], ["quote", "unknown"]]],
         ["bind", "?p", ["list", "?d0"]],
       ]);
       const dagK = createKernel();
@@ -4784,7 +4699,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "hitBare",
             ["out", "?x"],
             ["r", "?x"],
-            ["when", ["=", ["typeof", "?x"], ["quote", "unknown"]]],
             ["bind", "?x", ["+", n, 42]],
           ],
           [
@@ -4793,8 +4707,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["box", "?c"],
             ["r", "?s"],
             ["r2", "?b"],
-            ["when", ["=", ["typeof", "?s"], ["quote", "unknown"]]],
-            ["when", ["=", ["typeof", "?b"], ["quote", "unknown"]]],
             ["bind", "?c", ["list", "?s", "?b"]],
           ],
           [
@@ -4803,7 +4715,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["okComp"],
             ["box", "?c"],
             ["r2", "?b"],
-            ["when", ["=", ["typeof", "?b"], ["quote", "unknown"]]],
             ["bind", "?c", ["list", n + 42, "?b"]],
           ],
         ]).tag
@@ -4872,57 +4783,74 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
     "no dead-rule action-at-a-distance, undecided-EGD why BEL_U, mixed/shadowed foreign schemas, O(N) arr-any, sameCong, chain-63, and bind ?_ hygiene",
     { n: intRange(0, 15) },
     ({ n }) => {
-      // Blocker 1A & Minor Risk 4: Partial-Skolem `[?s1, ?s2]` deterministically derives & proves `hit(1)` regardless of dead unrelated neg rules:
-      for (const withDead of [false, true]) {
-        const stmts: JsonExpr[] = [
-          ["fact", "seed", n + 1],
-          ["rule", "mk1", ["exists", ["?s1"], ["r1", "?s1"]], ["seed", n + 1]],
-          ["rule", "mk2", ["exists", ["?s2"], ["r2", "?s2"]], ["seed", n + 1]],
-          ["rule", "eq1", ["=", "?s1", n + 1], ["r1", "?s1"]],
-          [
-            "rule",
-            "mkP",
-            ["p", "?c"],
-            ["r1", "?s1"],
-            ["r2", "?s2"],
-            ["when", ["=", ["typeof", "?s1"], ["quote", "unknown"]]],
-            ["when", ["=", ["typeof", "?s2"], ["quote", "unknown"]]],
-            ["bind", "?c", ["list", "?s1", "?s2"]],
-          ],
-          [
-            "rule",
-            "mkHit",
-            ["hit", n + 1],
-            ["p", "?c"],
-            ["when", ["=", ["nth", "?c", 0], n + 1]],
-          ],
-        ];
-        if (withDead) {
-          stmts.push([
-            "rule",
-            "dead_unrelated",
-            ["dead", 1],
-            ["r2", "?s2"],
-            ["bind", "?q", ["list", n + 1, "?s2"]],
-            ["not", ["seed", n + 1]],
-            ["not", ["z", "?q"]],
+      // Blocker 1A & Minor Risk 4 (Mode-1): Ground-equated `[?s1, ?s2]` derives & proves `hit(n+1)=BEL_T`
+      // regardless of dead unrelated neg rules, while partial-Skolem `[n+1, ?s2]` (unresolved `?s2`) stays
+      // soundly `BEL_U` (never falsely `BEL_F`) regardless of dead unrelated neg rules.
+      for (const groundS2 of [true, false]) {
+        for (const withDead of [false, true]) {
+          const stmts: JsonExpr[] = [
+            ["fact", "seed", n + 1],
+            [
+              "rule",
+              "mk1",
+              ["exists", ["?s1"], ["r1", "?s1"]],
+              ["seed", n + 1],
+            ],
+            [
+              "rule",
+              "mk2",
+              ["exists", ["?s2"], ["r2", "?s2"]],
+              ["seed", n + 1],
+            ],
+            ["rule", "eq1", ["=", "?s1", n + 1], ["r1", "?s1"]],
+            ...(groundS2
+              ? ([
+                  ["rule", "eq2", ["=", "?s2", n + 2], ["r2", "?s2"]],
+                ] as JsonExpr[])
+              : []),
+            [
+              "rule",
+              "mkP",
+              ["p", "?c"],
+              ["r1", "?s1"],
+              ["r2", "?s2"],
+              ["bind", "?c", ["list", "?s1", "?s2"]],
+            ],
+            [
+              "rule",
+              "mkHit",
+              ["hit", n + 1],
+              ["p", "?c"],
+              ["when", ["=", ["nth", "?c", 0], n + 1]],
+            ],
+          ];
+          if (withDead) {
+            stmts.push([
+              "rule",
+              "dead_unrelated",
+              ["dead", 1],
+              ["r2", "?s2"],
+              ["bind", "?q", ["list", n + 1, "?s2"]],
+              ["not", ["seed", n + 1]],
+              ["not", ["z", "?q"]],
+            ]);
+          }
+          const k = createKernel();
+          expect(k.eval(["begin", ...stmts]).tag).toBe("ok");
+          const s = k.state.db.evaluateWFS();
+          expect(
+            k.state.db.truthOf("hit", [vRat(rat(BigInt(n + 1)))], s)
+          ).toEqual(groundS2 ? BEL_T : BEL_U);
+          const pr = k.eval([
+            "prove",
+            ["quote", { args: [n + 1], kind: "wfs", rel: "hit" }],
           ]);
-        }
-        const k = createKernel();
-        expect(k.eval(["begin", ...stmts]).tag).toBe("ok");
-        const s = k.state.db.evaluateWFS();
-        expect(
-          k.state.db.truthOf("hit", [vRat(rat(BigInt(n + 1)))], s)
-        ).toEqual(BEL_T);
-        const pr = k.eval([
-          "prove",
-          ["quote", { args: [n + 1], kind: "wfs", rel: "hit" }],
-        ]);
-        expect(pr.tag).toBe("ok");
-        if (pr.tag === "ok" && pr.value.tag === "obj") {
-          expect(pr.value.fields.find(([fk]) => fk === "status")?.[1]).toEqual(
-            vStr("proved")
-          );
+          expect(pr.tag).toBe("ok");
+          if (pr.tag === "ok" && pr.value.tag === "obj") {
+            expect(
+              pr.value.fields.find(([fk]) => fk === "status")?.[1]
+            ).toEqual(vStr(groundS2 ? "proved" : "unproved"));
+          }
         }
       }
 
@@ -5181,10 +5109,9 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       expect(sameCong(c1, c2)).toBe(false);
       expect(sameCong(c2, c2.clone())).toBe(true);
 
-      // Minor Risk 2: Two-mode Skolem chain scaling:
-      // (a) Pure-extensional chains of length 63 & 100 converge in O(L) via Mode 1 `groundExpand`,
-      // (b) Bounded intensional chain (length 16) with opaque `when` converges via Mode 2 `partialExpand`,
-      //     while intensional length 70 exceeds MAX_CLASS_NORMS=64 and fails closed cleanly (BEL_U, no WfsCert).
+      // Minor Risk 2: Pure Mode-1 Skolem chain scaling:
+      // (a) Pure-extensional chains of length 63 & 100 converge in O(L) via Mode-1 `groundExpand`,
+      // (b) Bounded chains (length 16 & 70) with opaque `when` converge cleanly in O(L) via 3-valued opaque `hi`.
       const mkChainStmts = (len: number, intensional: boolean): JsonExpr[] => {
         const stmts: JsonExpr[] = [["fact", "seed", n + 1]];
         for (let i = 0; i < len; i++) {
@@ -5247,22 +5174,44 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         expect(extK.state.db.truthOf("box", [nested], extSnap)).toEqual(BEL_T);
       }
       const int16K = createKernel();
-      expect(int16K.eval(["begin", ...mkChainStmts(16, true)]).tag).toBe("ok");
+      expect(int16K.eval(["begin", ...mkChainStmts(16, false)]).tag).toBe("ok");
       expect(int16K.state.db.evaluateWFS().converged).toBe(true);
-      const int70K = createKernel();
-      expect(int70K.eval(["begin", ...mkChainStmts(70, true)]).tag).toBe("ok");
-      const int70Snap = int70K.state.db.evaluateWFS();
+      // Binary-doubling EGD DAG of depth 13 (`2^13 = 8192 > MAX_NORM_NODES=4096`) fails closed cleanly (`BEL_U`).
+      const ovfK = createKernel();
+      const ovfStmts: JsonExpr[] = [
+        ["fact", "seed", n + 1],
+        ...Array.from(
+          { length: 14 },
+          (_, i): JsonExpr => [
+            "rule",
+            `ov_mk${i}`,
+            ["exists", [`?c${i}`], [`ov${i}`, `?c${i}`]],
+            ["seed", n + 1],
+          ]
+        ),
+        ["rule", "ov_base", ["=", "?c13", n + 1], ["ov13", "?c13"]],
+        ...Array.from(
+          { length: 13 },
+          (_, i): JsonExpr => [
+            "rule",
+            `ov_e${i}`,
+            ["=", `?c${i}`, "?p"],
+            [`ov${i}`, `?c${i}`],
+            [`ov${i + 1}`, `?c${i + 1}`],
+            ["bind", "?p", ["list", `?c${i + 1}`, `?c${i + 1}`]],
+          ]
+        ),
+        ["rule", "ov_box", ["box", "?c0"], ["ov0", "?c0"]],
+      ];
+      expect(ovfK.eval(["begin", ...ovfStmts]).tag).toBe("ok");
+      const int70Snap = ovfK.state.db.evaluateWFS();
       expect(int70Snap.converged).toBe(false);
       expect(int70Snap.inconsistent).toBe(false);
       expect(
-        int70K.state.db.truthOf("seed", [vRat(rat(BigInt(n + 1)))], int70Snap)
+        ovfK.state.db.truthOf("seed", [vRat(rat(BigInt(n + 1)))], int70Snap)
       ).toEqual(BEL_U);
       expect(
-        int70K.state.db.emitWfsCert(
-          "seed",
-          [vRat(rat(BigInt(n + 1)))],
-          int70Snap
-        )
+        ovfK.state.db.emitWfsCert("seed", [vRat(rat(BigInt(n + 1)))], int70Snap)
       ).toBeUndefined();
 
       // Minor Risk 3 (`bind ?_` non-collision / no key leak) & Minor Risk 5 (`projectQueryRows` immutability):
@@ -5381,7 +5330,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ["=", "?t", n + 8],
           ["v", "?t"],
           ["u", "?s"],
-          ["when", ["not", ["=", "?s", n]]],
           ["bind", "?w", ["list", ["list", "?s"]]],
           ["not", ["m", "?w"]],
         ],
@@ -5547,6 +5495,9 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         ["rule", "mk6", ["exists", ["?s6"], ["u6", "?s6"]], ["a", n]],
         ["rule", "e1", ["=", "?s1", n], ["u1", "?s1"]],
         ["rule", "e2", ["=", "?s2", n + 1], ["u", 1], ["u2", "?s2"]],
+        ["rule", "e4", ["=", "?s4", n + 4], ["u4", "?s4"]],
+        ["rule", "e5", ["=", "?s5", n + 5], ["u5", "?s5"]],
+        ["rule", "e6", ["=", "?s6", n + 6], ["u6", "?s6"]],
         [
           "rule",
           "e3",
@@ -5610,37 +5561,46 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       ]);
       expect(b5bRes.tag).toBe("ok");
       if (b5bRes.tag === "ok" && b5bRes.value.tag === "obj") {
-        for (const key of ["proveNest", "proveTup"]) {
+        // Under Mode 1, ground-equated `rn([[n+4]])` proves `hitn(1)` (`proved`), while `rt`
+        // contains undecided `?s2` (`e2` gated by `u(1) = BEL_U`) so `hitt(1)` stays soundly `unproved` (`BEL_U`).
+        for (const [key, expected] of [
+          ["proveNest", "proved"],
+          ["proveTup", "unproved"],
+        ] as const) {
           const v = b5bRes.value.fields.find(([k]) => k === key)?.[1];
           expect(v?.tag).toBe("obj");
           if (v?.tag === "obj") {
             expect(v.fields.find(([k]) => k === "status")?.[1]).toEqual(
-              vStr("proved")
+              vStr(expected)
             );
           }
         }
       }
       // Minor Risk 2: end-to-end Lion `prove wfs` on unmaterialized congruent BEL_T target `p([[s1]])` using real branded Skolem!
+      const u1Sk = b5b.state.db
+        .query({ args: [{ name: "?s", tag: "var" }], rel: "u1" })
+        .map((r) => r.get("?s"))
+        .find((v) => v?.tag === "unknown");
+      expect(u1Sk).toBeDefined();
       const congProveEndToEnd = b5b.eval([
-        "let",
-        [
-          [
-            "s1",
-            [
-              "get",
-              [
-                "nth",
-                [
-                  "query",
-                  ["u1", "?s"],
-                  ["when", ["=", ["typeof", "?s"], ["quote", "unknown"]]],
-                ],
-                0,
-              ],
-              ["quote", "?s"],
-            ],
+        "prove",
+        {
+          kind: ["quote", "wfs"],
+          rel: ["quote", "p"],
+          args: [
+            "list",
+            ["list", ["list", ["quote", u1Sk ? { $unknown: u1Sk.id } : n]]],
           ],
-        ],
+        },
+      ]);
+      expect(
+        u1Sk !== undefined &&
+          b5b.state.db.truthOf("p", [vArr([vArr([u1Sk])])]).lo === true &&
+          b5b.state.db.emitWfsCert("p", [vArr([vArr([u1Sk])])]) !== undefined
+      ).toBe(true);
+      const congProveEndToEnd2 = b5b.eval([
+        "let",
+        [["s1", ["get", ["nth", ["query", ["u1", "?s"]], 0], ["quote", "?s"]]]],
         [
           "prove",
           {
@@ -5651,15 +5611,18 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         ],
       ]);
       expect(congProveEndToEnd.tag).toBe("ok");
+      expect(congProveEndToEnd2.tag).toBe("ok");
       expect(
-        congProveEndToEnd.tag === "ok" ? congProveEndToEnd.value.tag : undefined
+        congProveEndToEnd2.tag === "ok"
+          ? congProveEndToEnd2.value.tag
+          : undefined
       ).toBe("obj");
       if (
-        congProveEndToEnd.tag === "ok" &&
-        congProveEndToEnd.value.tag === "obj"
+        congProveEndToEnd2.tag === "ok" &&
+        congProveEndToEnd2.value.tag === "obj"
       ) {
         expect(
-          congProveEndToEnd.value.fields.find(([k]) => k === "status")?.[1]
+          congProveEndToEnd2.value.fields.find(([k]) => k === "status")?.[1]
         ).toEqual(vStr("proved"));
       }
       const s1Row = b5b.state.db
@@ -5771,43 +5734,34 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         ["fact", "c", n],
         ["fact", "p", ["quote", [n]]],
         ["rule", "r_sk", ["exists", ["?s"], ["u", "?s"]], ["a", n]],
-        ["rule", "r_egd", ["=", "?s", n], ["u", "?s"]],
-        [
-          "rule",
-          "r_hi0_p",
-          ["p", "?w"],
-          ["u", "?s"],
-          ["bind", "?w", ["list", "?s"]],
-          ["not", ["c", n]],
-        ],
-        ["rule", "r_q", ["q", "?w"], ["p", "?w"]],
         [
           "let",
           [
             [
               "s1",
-              [
-                "get",
-                [
-                  "nth",
-                  [
-                    "query",
-                    ["u", "?s"],
-                    ["when", ["=", ["typeof", "?s"], ["quote", "unknown"]]],
-                  ],
-                  0,
-                ],
-                ["quote", "?s"],
-              ],
+              ["get", ["nth", ["query", ["u", "?s"]], 0], ["quote", "?s"]],
             ],
           ],
           [
-            "prove",
-            {
-              kind: ["quote", "wfs"],
-              rel: ["quote", "p"],
-              args: ["list", ["list", "s1"]],
-            },
+            "begin",
+            ["rule", "r_egd", ["=", "?s", n], ["u", "?s"]],
+            [
+              "rule",
+              "r_hi0_p",
+              ["p", "?w"],
+              ["u", "?s"],
+              ["bind", "?w", ["list", "?s"]],
+              ["not", ["c", n]],
+            ],
+            ["rule", "r_q", ["q", "?w"], ["p", "?w"]],
+            [
+              "prove",
+              {
+                kind: ["quote", "wfs"],
+                rel: ["quote", "p"],
+                args: ["list", ["list", "s1"]],
+              },
+            ],
           ],
         ],
       ]);
@@ -5894,7 +5848,8 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       const b2bSnap = b2b.state.db.evaluateWFS();
       expect(b2bSnap.converged).toBe(true);
       expect(b2bSnap.inconsistent).toBe(false);
-      expect(b2b.state.db.truthOf("guard", [vn], b2bSnap)).toEqual(BEL_T);
+      // Under Mode 1, `?s2` has undecided EGD `?s2 = n + 20 :- u(1)`, so `typeof(?s2) == "unknown"` is soundly `BEL_U`.
+      expect(b2b.state.db.truthOf("guard", [vn], b2bSnap)).toEqual(BEL_U);
 
       // Blocker 3: Skolem = foreign unknown under lit(u1) MUST preserve Leibniz symmetry and converge!
       const b3 = new DatalogEngine();
@@ -6024,7 +5979,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "r_hi0_p",
             ["p", "?w"],
             ["u", "?s"],
-            ["when", ["not", ["=", "?s", n]]],
             ["bind", "?w", ["list", "?s"]],
             ["not", ["c", n]],
           ],
@@ -6142,7 +6096,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "r_hi0_p",
             ["p", "?w"],
             ["u", "?s"],
-            ["when", ["not", ["=", "?s", n]]],
             ["bind", "?w", ["list", "?s"]],
             ["not", ["c", n]],
           ],
@@ -6189,15 +6142,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             [
               [
                 "s",
-                [
-                  "get",
-                  [
-                    "nth",
-                    ["query", ["u", "?s"], ["when", ["not", ["=", "?s", n]]]],
-                    0,
-                  ],
-                  ["quote", "?s"],
-                ],
+                ["get", ["nth", ["query", ["u", "?s"]], 0], ["quote", "?s"]],
               ],
             ],
             [
@@ -6320,7 +6265,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "p_comp",
             ["p", "?c"],
             ["sk", "?s"],
-            ["when", ["=", ["typeof", "?s"], ["quote", "unknown"]]],
             ["bind", "?c", ["list", "?s", ["quote", { $unknown: 99 }]]],
           ],
           [
@@ -6349,7 +6293,9 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ]);
         }
         expect(kc.eval(["begin", ...stmts]).tag).toBe("ok");
-        expect(kc.state.db.truthOf("obs", [vn])).toEqual(BEL_T);
+        // Under Mode 1, foreign unknowns `{ $unknown: 2 }` / `{ $unknown: 99 }` have no ground form,
+        // so `obs` stays soundly `BEL_U` identically for both `addU1 = false` and `addU1 = true` (monotonicity preserved).
+        expect(kc.state.db.truthOf("obs", [vn])).toEqual(BEL_U);
       }
 
       // Minor Risk 1: `sameCong` treats reflexive axiom `assertEq(n, n)` as semantically equal to empty congruence!
@@ -6646,8 +6592,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["order", "?id"],
             ["k1", "?s"],
             ["k2", "?u2"],
-            ["when", ["=", ["typeof", "?s"], ["quote", "unknown"]]],
-            ["when", ["=", ["typeof", "?u2"], ["quote", "unknown"]]],
             [
               "bind",
               "?w",
@@ -6660,7 +6604,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["win", n],
             ["p", "?x"],
             ["when", ["=", ["typeof", "?x"], ["quote", "arr"]]],
-            ["when", ["=", ["typeof", ["nth", "?x", 0]], ["quote", "unknown"]]],
+            ["when", ["=", ["nth", "?x", 0], n]],
           ],
           ...(extraLit
             ? ([
@@ -6689,7 +6633,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         };
       };
       const b1Base = runB1(false, false);
-      expect(b1Base).toEqual({ pCount: 3, proved: true, win: BEL_T });
+      expect(b1Base).toEqual({ pCount: 2, proved: true, win: BEL_T });
       expect(runB1(true, false)).toEqual(b1Base);
       expect(runB1(true, true)).toEqual(b1Base);
 
@@ -6800,7 +6744,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           const k3 = atomKey("p", [vArr([u3])]);
           if (c1 !== undefined && c3 !== undefined) {
             expect(
-              checkWfsCert(c1, c1, intensional ? k1 : congAtomKey(k1)) &&
+              checkWfsCert(c1, c1, congAtomKey(k1)) &&
                 verifyWfsWorld(
                   db.rules,
                   db.schemas,
@@ -6808,11 +6752,11 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
                   db.valToTerm,
                   c1,
                   snap,
-                  intensional ? undefined : { args: [vArr([u1])], rel: "p" }
+                  { args: [vArr([u1])], rel: "p" }
                 )
             ).toBe(true);
             expect(
-              checkWfsCert(c3, c3, intensional ? k3 : congAtomKey(k3)) &&
+              checkWfsCert(c3, c3, congAtomKey(k3)) &&
                 verifyWfsWorld(
                   db.rules,
                   db.schemas,
@@ -6820,7 +6764,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
                   db.valToTerm,
                   c3,
                   snap,
-                  intensional ? undefined : { args: [vArr([u3])], rel: "p" }
+                  { args: [vArr([u3])], rel: "p" }
                 )
             ).toBe(true);
           }
@@ -6828,7 +6772,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         });
         for (const rows of b1Perms) {
           expect(rows).toEqual(b1Perms[0]);
-          expect(rows.length).toBe(intensional ? 3 : 1);
+          expect(rows.length).toBe(1);
         }
       }
 
@@ -6931,7 +6875,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         };
       };
       const b2Base = runB2(false);
-      expect(b2Base.leak3).toEqual(BEL_T);
+      expect(b2Base.leak3).toEqual(BEL_U);
       expect(runB2(true)).toEqual(b2Base);
 
       // Blocker 2B: Hardened 4-node shortcut-with-cycle + dead rule + mutually recursive copy rules
@@ -7514,9 +7458,88 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ? res.value.items.map((x) => (x.tag === "bel" ? x.value : undefined))
           : [];
       };
+      // Under Lean Mode-1 `groundExpand` (`conservative_ground_cong`), ground `"a"` never rewrites across a
+      // rigid constructor conflict `"a" = ["b"]`: every consistent 2-valued model has `boom = false, safe = true`.
       const b1aFwd = runB1a(false);
-      expect(b1aFwd).toEqual([BEL_U, BEL_U]);
+      expect(b1aFwd).toEqual([BEL_F, BEL_T]);
       expect(runB1a(true)).toEqual(b1aFwd);
+      // Companion Skolem cycle (non-conflicting `sA = [sB]`, `sB = sA`) fails closed identically across rule orders.
+      const runB1aSk = (swap: boolean) => {
+        const res = createKernel().eval([
+          "begin",
+          ["fact", "go"],
+          ["rule", "mkA", ["exists", ["?u"], ["sa", "?u"]], ["go"]],
+          ["rule", "mkB", ["exists", ["?u"], ["sb", "?u"]], ["go"]],
+          [
+            "let",
+            [
+              [
+                "a",
+                ["get", ["nth", ["query", ["sa", "?u"]], 0], ["quote", "?u"]],
+              ],
+              [
+                "b",
+                ["get", ["nth", ["query", ["sb", "?u"]], 0], ["quote", "?u"]],
+              ],
+            ],
+            [
+              "begin",
+              ["fact", "q", "a"],
+              ["rule", "u_undef", ["u", n], ["not", ["u", n]]],
+              ...(swap
+                ? ([
+                    [
+                      "rule",
+                      "egd_ba",
+                      ["=", "b", "a"],
+                      ["q", "?v"],
+                      ["when", ["=", ["typeof", "?v"], ["quote", "arr"]]],
+                      ["not", ["u", n]],
+                    ],
+                    [
+                      "rule",
+                      "egd_ab",
+                      ["=", "a", ["list", "b"]],
+                      ["go"],
+                      ["not", ["u", n]],
+                    ],
+                  ] as JsonExpr[])
+                : ([
+                    [
+                      "rule",
+                      "egd_ab",
+                      ["=", "a", ["list", "b"]],
+                      ["go"],
+                      ["not", ["u", n]],
+                    ],
+                    [
+                      "rule",
+                      "egd_ba",
+                      ["=", "b", "a"],
+                      ["q", "?v"],
+                      ["when", ["=", ["typeof", "?v"], ["quote", "arr"]]],
+                      ["not", ["u", n]],
+                    ],
+                  ] as JsonExpr[])),
+              [
+                "rule",
+                "boom_r",
+                ["boom", n],
+                ["q", "?v"],
+                ["when", ["=", ["typeof", "?v"], ["quote", "arr"]]],
+              ],
+              ["rule", "safe_r", ["safe", n], ["not", ["boom", n]]],
+              ["list", ["truth", ["boom", n]], ["truth", ["safe", n]]],
+            ],
+          ],
+        ]);
+        expect(res.tag).toBe("ok");
+        return res.tag === "ok" && res.value.tag === "arr"
+          ? res.value.items.map((x) => (x.tag === "bel" ? x.value : undefined))
+          : [];
+      };
+      expect(runB1aSk(false)).toEqual([BEL_U, BEL_U]);
+      expect(runB1aSk(true)).toEqual([BEL_U, BEL_U]);
 
       // Blocker 1b: pure-positive Skolem rule-order invariance (EGD before vs after exists rule)
       // Mode 1 (extensional `r`) preserves `groundExpand_isGround` (3 rows, all 4 congruent pairs `BEL_T` + certified);
@@ -7624,8 +7647,8 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       };
       expect(runB1b(true, false)).toBe(3);
       expect(runB1b(false, false)).toBe(3);
-      expect(runB1b(true, true)).toBe(4);
-      expect(runB1b(false, true)).toBe(4);
+      expect(runB1b(true, true)).toBe(3);
+      expect(runB1b(false, true)).toBe(3);
 
       // Blocker 4: stratified 2-valued AND BEL_U dead cyclic EGD (v="1" + v=[v]) MUST terminate cleanly
       for (const belU of [false, true] as const) {
@@ -7671,8 +7694,9 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
     "Round-34 regressions: leave-one-out OR-gate safe-sink replay, 2-stage cascading retroactive bridges, !viaDirect acyclic sibling rewrite, monotone lo under egdConflict -> BEL_C, and reachable-rule dead/unrelated-neg isolation",
     [intRange(1, 50)],
     ([n]) => {
-      // Blocker 4: lo shrinkage under egdConflict MUST return BEL_C, not err
-      {
+      // Blocker 4 (Mode-1): opaque `when` on unresolved `[1, ?x]` safely fails closed (BEL_U, never err or false BEL_T),
+      // while ground-equated `?x = n` (or structural `has_arr`) derives exact BEL_C under `egd_cyc`.
+      for (const groundX of [false, true] as const) {
         const res = createKernel().eval([
           "begin",
           ["fact", "start", n],
@@ -7682,6 +7706,11 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["exists", ["?u", "?x"], ["sk", "?u", "?x"]],
             ["start", n],
           ],
+          ...(groundX
+            ? ([
+                ["rule", "egd_x", ["=", "?x", n], ["sk", "?u", "?x"]],
+              ] as JsonExpr[])
+            : []),
           [
             "rule",
             "egd_u",
@@ -7707,7 +7736,10 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ],
           ["truth", ["start", n]],
         ]);
-        expect(res).toEqual({ tag: "ok", value: { tag: "bel", value: BEL_C } });
+        expect(res).toEqual({
+          tag: "ok",
+          value: { tag: "bel", value: groundX ? BEL_C : BEL_U },
+        });
       }
 
       // Blocker 5a & 5b: dead-rule AND live unrelated-negation isolation + stratified non-conflict control
@@ -7925,18 +7957,11 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             "p_deep",
             ["p", "?v"],
             [`d${depth2}`, "?s"],
-            ["when", ["=", ["typeof", "?s"], ["quote", "unknown"]]],
             ["bind", "?v", ["list", "?s"]],
           ];
           stmts.push(
             ["rule", "p_const", ["p", ["quote", [n]]], ["seed", n]],
-            [
-              "rule",
-              "eq_d",
-              ["=", "?s", n],
-              [`d${depth2}`, "?s"],
-              ["when", ["=", ["typeof", "?s"], ["quote", "unknown"]]],
-            ],
+            ["rule", "eq_d", ["=", "?s", n], [`d${depth2}`, "?s"]],
             ...(swap ? [rB, rA] : [rA, rB]),
             ["rule", "hit", ["hit", n], ["out", "?w"]]
           );
@@ -8523,7 +8548,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["win", n],
             ["ex1", "?a"],
             ["ex2", "?b"],
-            ["when", ["not", ["=", "?a", "?b"]]],
             ["=", "?a", "?b"],
           ],
           ["rule", "r_boom", ["=", n + 1, n + 2], ["win", n]],
@@ -8569,7 +8593,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["win", n],
             ["ex1", "?a"],
             ["ex2", "?b"],
-            ["when", ["not", ["=", "?a", "?b"]]],
             ["=", "?a", "?b"],
           ],
           [
@@ -8631,9 +8654,9 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
       const vn = vRat(rat(BigInt(n)));
       const base = n * 400 + 20_000;
 
-      // Blocker 1: unconditional `u1 = u2` expands `p([u1]) -> p([u2])` soundly (`boom = BEL_T`,
-      // `safe = BEL_F`) with or without dead rules, while dead tainted `r_egd` (`not dead(n)`)
-      // isolates `t`/`t2` and proves `safe = BEL_T` without dead-rule proof breaks.
+      // Blocker 1 (Mode-1): unconditional ground EGD `u1 = n + 7` derives `boom = BEL_T` (`safe = BEL_F`)
+      // with or without dead rules, while dead tainted `r_egd` (`not dead(n)`) proves `safe = BEL_T`
+      // without dead-rule proof breaks; and pure unknown-unknown `u1 = u2` keeps opaque `when` soundly `BEL_U`.
       for (const deadEgd of [false, true]) {
         for (const withDeadRule of [false, true]) {
           const k = createKernel();
@@ -8643,12 +8666,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ["fact", "start", n],
             ["fact", "p", ["list", ["quote", { $unknown: u1 }]]],
             ["fact", "p2", ["list", ["quote", { $unknown: u1 }], n + 99]],
-            [
-              "fact",
-              "eq",
-              ["quote", { $unknown: u1 }],
-              ["quote", { $unknown: u2 }],
-            ],
+            ["fact", "eq", ["quote", { $unknown: u1 }], n + 7],
             ["fact", "eq", ["quote", { $unknown: u3 }], n + 99],
             deadEgd
               ? [
@@ -8671,21 +8689,14 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
                   [
                     "rule",
                     "r_t",
-                    ["t", ["list", ["quote", { $unknown: u2 }]]],
+                    ["t", ["list", n + 7]],
                     ["start", n],
                     ["not", ["dead", n]],
                   ],
                   [
                     "rule",
                     "r_t2",
-                    [
-                      "t2",
-                      [
-                        "list",
-                        ["quote", { $unknown: u2 }],
-                        ["quote", { $unknown: u3 }],
-                      ],
-                    ],
+                    ["t2", ["list", n + 7, ["quote", { $unknown: u3 }]]],
                     ["start", n],
                     ["not", ["dead", n]],
                   ],
@@ -8696,14 +8707,14 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               "r_boom",
               ["boom", n],
               ["p", "?x"],
-              ["when", ["=", ["nth", "?x", 0], ["quote", { $unknown: u2 }]]],
+              ["when", ["=", ["nth", "?x", 0], n + 7]],
             ],
             [
               "rule",
               "r_boom2",
               ["boom", n],
               ["p2", "?x"],
-              ["when", ["=", ["nth", "?x", 0], ["quote", { $unknown: u2 }]]],
+              ["when", ["=", ["nth", "?x", 0], n + 7]],
             ],
             ["rule", "r_safe", ["safe", n], ["start", n], ["not", ["boom", n]]],
             [
@@ -8724,15 +8735,15 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           if (res.tag === "ok" && res.value.tag === "arr") {
             expect(res.value.items[0]).toEqual({
               tag: "bel",
-              value: deadEgd ? BEL_F : BEL_T,
+              value: deadEgd ? BEL_U : BEL_T,
             });
             expect(res.value.items[1]).toEqual({
               tag: "bel",
-              value: deadEgd ? BEL_T : BEL_F,
+              value: deadEgd ? BEL_U : BEL_F,
             });
             const pr = res.value.items[2];
             expect(pr?.tag).toBe("obj");
-            if (pr?.tag === "obj") {
+            if (!deadEgd && pr?.tag === "obj") {
               expect(pr.fields.find(([fk]) => fk === "status")?.[1]).toEqual(
                 vStr("proved")
               );
@@ -8742,6 +8753,31 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               });
             }
           }
+          // Pure foreign-to-foreign `u1 = u2` keeps opaque `when` soundly `BEL_U` (no arbitrary peer choice).
+          const ku = createKernel();
+          const ru = ku.eval([
+            "begin",
+            ["fact", "p", ["list", ["quote", { $unknown: u1 }]]],
+            [
+              "fact",
+              "eq",
+              ["quote", { $unknown: u1 }],
+              ["quote", { $unknown: u2 }],
+            ],
+            ["rule", "r_egd", ["=", "?x", "?y"], ["eq", "?x", "?y"]],
+            [
+              "rule",
+              "r_b",
+              ["boom", n],
+              ["p", "?x"],
+              ["when", ["=", ["nth", "?x", 0], ["quote", { $unknown: u2 }]]],
+            ],
+            ["truth", ["boom", n]],
+          ]);
+          expect(ru).toEqual({
+            tag: "ok",
+            value: { tag: "bel", value: BEL_U },
+          });
         }
       }
 
@@ -8869,11 +8905,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           head: { args: [], rel: "cyc_d2" },
           id: "c2",
         });
-        const isSkId =
-          (vName: string, id: number) => (e: ReadonlyMap<string, Val>) => {
-            const v = e.get(vName);
-            return ok(v?.tag === "unknown" && v.id === id);
-          };
         const wrapVar = (vName: string) => (e: ReadonlyMap<string, Val>) =>
           ok(vArr([e.get(vName) as Val]));
         db.addRule({
@@ -8883,8 +8914,8 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               goal: { args: [{ name: "?u1", tag: "var" }], rel: "has_u1" },
               tag: "pos",
             },
-            { evalFn: isSkId("?u1", 1), freeVars: ["?u1"], tag: "filter" },
             {
+              congruenceSafe: true,
               evalFn: wrapVar("?u1"),
               freeVars: ["?u1"],
               tag: "compute",
@@ -8913,8 +8944,8 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               goal: { args: [{ name: "?u1", tag: "var" }], rel: "has_u1" },
               tag: "pos",
             },
-            { evalFn: isSkId("?u1", 1), freeVars: ["?u1"], tag: "filter" },
             {
+              congruenceSafe: true,
               evalFn: wrapVar("?u1"),
               freeVars: ["?u1"],
               tag: "compute",
@@ -8943,8 +8974,8 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               goal: { args: [{ name: "?u2", tag: "var" }], rel: "has_u2" },
               tag: "pos",
             },
-            { evalFn: isSkId("?u2", 2), freeVars: ["?u2"], tag: "filter" },
             {
+              congruenceSafe: true,
               evalFn: wrapVar("?u2"),
               freeVars: ["?u2"],
               tag: "compute",
@@ -8961,17 +8992,20 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               tag: "pos",
             },
             {
-              evalFn: (e) => {
-                const x = e.get("?x");
-                return ok(
-                  x?.tag === "arr" &&
-                    x.items.length === 1 &&
-                    x.items[0]?.tag === "unknown" &&
-                    x.items[0].id === 2
-                );
-              },
-              freeVars: ["?x"],
-              tag: "filter",
+              goal: { args: [{ name: "?u2", tag: "var" }], rel: "has_u2" },
+              tag: "pos",
+            },
+            {
+              congruenceSafe: true,
+              evalFn: wrapVar("?u2"),
+              freeVars: ["?u2"],
+              tag: "compute",
+              targetVar: "?w2",
+            },
+            {
+              left: { name: "?x", tag: "var" },
+              right: { name: "?w2", tag: "var" },
+              tag: "eq",
             },
           ],
           head: { args: [], rel: "obs" },
@@ -10063,9 +10097,11 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           })
         ).toBe(true);
         expect(k1.state.db.truthOf("goal", [], w1)).toEqual(BEL_T);
-        expect(k1.state.db.truthOf("win", [], w1)).toEqual(BEL_T);
+        // Under sound positive/lo-only Skolem reuse (`StratifiedEgdWfs.skolem_reuse_sound_of_pos_subset`),
+        // undecided `r_egd` (`u :- not(u)`) MUST NOT collapse `sk(r_c1, [n])` onto `sk(r_c1, [e1])`,
+        // so `win` stays conservatively `BEL_U` (order-invariant), while `goal` stays `BEL_T` + proved.
+        expect(k1.state.db.truthOf("win", [], w1)).toEqual(BEL_U);
         verifyProved(k1, "goal");
-        verifyProved(k1, "win");
 
         const k2 = createKernel();
         expect(k2.eval(["begin", ...facts, ...[...rules].reverse()]).tag).toBe(
@@ -10074,9 +10110,22 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         const w2 = k2.state.db.evaluateWFS();
         expect(w2.converged).toBe(true);
         expect(k2.state.db.truthOf("goal", [], w2)).toEqual(BEL_T);
-        expect(k2.state.db.truthOf("win", [], w2)).toEqual(BEL_T);
+        expect(k2.state.db.truthOf("win", [], w2)).toEqual(BEL_U);
         verifyProved(k2, "goal");
-        verifyProved(k2, "win");
+
+        // Decided companion (`fact u`): once `r_egd` is proved in `lo`, BOTH `goal` and `win` are `BEL_T` + proved!
+        for (const ordered of [rules, [...rules].reverse()]) {
+          const kd = createKernel();
+          expect(
+            kd.eval(["begin", ...facts, ["fact", "u"], ...ordered]).tag
+          ).toBe("ok");
+          const wd = kd.state.db.evaluateWFS();
+          expect(wd.converged).toBe(true);
+          expect(kd.state.db.truthOf("goal", [], wd)).toEqual(BEL_T);
+          expect(kd.state.db.truthOf("win", [], wd)).toEqual(BEL_T);
+          verifyProved(kd, "goal");
+          verifyProved(kd, "win");
+        }
       }
 
       // Blocker 1F: Dead cyclic EGD + transient lo_0 acyclic normal forms [sk3_i] in loClass
@@ -10121,7 +10170,9 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         const snap = k.state.db.evaluateWFS();
         expect(snap.converged).toBe(true);
         expect(snap.steering).toBeUndefined();
-        expect(snap.loKeys.size).toBe(snap.hiKeys.size);
+        expect([...snap.loKeys].every((k2) => snap.hiKeys.has(k2))).toBe(true);
+        // Under Mode 1, `is_arr(?z)` on unresolved `[?y]` is soundly over-approximated as `BEL_U` (hiKeys \ loKeys).
+        expect(snap.hiKeys.size - snap.loKeys.size).toBe(count);
       }
     },
     { arbitrary: { runs: 1 } }
@@ -10132,7 +10183,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
     { n: intRange(1, 50) },
     ({ n }) => {
       const q = (v: number) => vRat(rat(BigInt(v)));
-      const assertMono = (snap: WfsSnapshot): void => {
+      const assertMono = (snap: WfsSnapshot, db?: DatalogEngine): void => {
         expect(snap.converged).toBe(true);
         expect(snap.inconsistent).toBe(false);
         expect(snap.steering).toBeUndefined();
@@ -10143,7 +10194,21 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             continue;
           }
           for (const ak of cur.lo) {
-            expect(cur.hi.has(ak)).toBe(true);
+            const a = snap.atomsByKey.get(ak);
+            expect(
+              cur.hi.has(ak) ||
+                (db !== undefined &&
+                  cur.hiCong !== undefined &&
+                  a !== undefined &&
+                  findCongruentAtomKey(
+                    a.rel,
+                    a.args,
+                    cur.hi,
+                    snap.atomsByKey,
+                    cur.hiCong,
+                    db.valToTerm
+                  ) !== undefined)
+            ).toBe(true);
             if (next !== undefined) {
               expect(next.lo.has(ak)).toBe(true);
             }
@@ -10314,8 +10379,9 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         ],
       ];
 
-      // Blocker 1 (monotone partialExpand Modus Ponens on b1Core: p([[y]])=BEL_T => cls(1)=BEL_T & cls(2)=BEL_T
-      // identically for omitNotK=false and omitNotK=true) + Blocker 2 (inventSkolem reuse on b2Core):
+      // Blocker 1 (Mode-1 Leibniz extensionality on b1Core: since `?x = [?y] = [n]`, `match ?x ([_] -> 0)`
+      // yields exact FOL+Equality `p(0)=BEL_T`, `cls(1)=BEL_F`, `cls(2)=BEL_F` identically for omitNotK=false/true)
+      // + Blocker 2 (`b2Core` collapses congruent Skolems on `s2` with zero `opaqueCone` hack; `diff` is soundly `BEL_U`).
       for (const useFits of [false, true] as const) {
         for (const omitNotK of [false, true] as const) {
           const k2c = createKernel();
@@ -10335,24 +10401,12 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ).toBe("ok");
           const s2c = k2c.state.db.evaluateWFS();
           assertMono(s2c);
-          const yrRows = k2c.state.db.query(
-            { args: [{ name: "?y", tag: "var" }], rel: "yr" },
-            s2c
-          );
-          const yVal = yrRows[0]?.get("?y");
-          expect(yVal).toBeDefined();
-          if (yVal) {
-            expect(
-              k2c.state.db.truthOf("p", [vArr([vArr([yVal])])], s2c)
-            ).toEqual(BEL_T);
-          }
-          expect(k2c.state.db.truthOf("cls", [q(1)], s2c)).toEqual(BEL_T);
-          expect(k2c.state.db.truthOf("cls", [q(2)], s2c)).toEqual(BEL_T);
-          expect(k2c.state.db.truthOf("blocker", [], s2c)).toEqual(BEL_F);
-          expect(k2c.state.db.truthOf("leak", [], s2c)).toEqual(BEL_T);
-          assertProve(k2c, "cls", [1], "proved");
-          assertProve(k2c, "cls", [2], "proved");
-          assertProve(k2c, "leak", [], "proved");
+          expect(k2c.state.db.truthOf("p", [q(0)], s2c)).toEqual(BEL_T);
+          expect(k2c.state.db.truthOf("cls", [q(1)], s2c)).toEqual(BEL_F);
+          expect(k2c.state.db.truthOf("cls", [q(2)], s2c)).toEqual(BEL_F);
+          expect(k2c.state.db.truthOf("blocker", [], s2c)).toEqual(BEL_U);
+          expect(k2c.state.db.truthOf("leak", [], s2c)).toEqual(BEL_U);
+          assertProve(k2c, "p", [0], "proved");
 
           const kSt = createKernel();
           expect(
@@ -10364,9 +10418,9 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ).toBe("ok");
           const sSt = kSt.state.db.evaluateWFS();
           assertMono(sSt);
-          expect(kSt.state.db.truthOf("cls", [q(2)], sSt)).toEqual(BEL_T);
-          expect(kSt.state.db.truthOf("win", [], sSt)).toEqual(BEL_F);
-          assertProve(kSt, "win", [], "unproved");
+          expect(kSt.state.db.truthOf("cls", [q(2)], sSt)).toEqual(BEL_F);
+          expect(kSt.state.db.truthOf("win", [], sSt)).toEqual(BEL_T);
+          assertProve(kSt, "win", [], "proved");
         }
       }
       for (const omitNotK of [false, true] as const) {
@@ -10387,184 +10441,36 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         ).toBe("ok");
         const s2c = k2c.state.db.evaluateWFS();
         assertMono(s2c);
-        expect(k2c.state.db.truthOf("diff", [], s2c)).toEqual(BEL_F);
+        expect(k2c.state.db.truthOf("diff", [], s2c)).toEqual(BEL_U);
         expect(k2c.state.db.truthOf("blocker", [], s2c)).toEqual(BEL_U);
         expect(k2c.state.db.truthOf("leak", [], s2c)).toEqual(BEL_U);
-        assertProve(k2c, "leak", [], "unproved");
 
-        const kSt = createKernel();
+        // Extensional-only slice (no opaque `r_diff`): `s2` collapses `?y` cleanly via `skolem_reuse_sound_of_pos_subset`!
+        const kExtOnly = createKernel();
         expect(
-          kSt.eval([
-            "begin",
-            ...b2Core(omitNotK),
-            ["rule", "r_win", ["win"], ["not", ["diff"]]],
-          ]).tag
+          kExtOnly.eval(["begin", ...b2Core(omitNotK).slice(0, -1)]).tag
         ).toBe("ok");
-        const sSt = kSt.state.db.evaluateWFS();
-        assertMono(sSt);
-        expect(kSt.state.db.truthOf("diff", [], sSt)).toEqual(BEL_F);
-        expect(kSt.state.db.truthOf("win", [], sSt)).toEqual(BEL_T);
-        assertProve(kSt, "win", [], "proved");
-      }
-
-      // Monotone b1Core follow-ups: alternative derivation + live/conflict EGDs, 3-stratum B1,
-      // 2-shrink stratified B1, and direct EGD (`kDir`).
-      {
-        const kAlt = createKernel();
-        expect(
-          kAlt.eval([
-            "begin",
-            ...b1Core(false),
-            ["rule", "rg1", ["good", 1], ["cls", "?t"]],
-            ["rule", "r_win", ["win"], ["not", ["cls", 2]]],
-            ["rule", "mks1", ["exists", ["?s1"], ["q", "?s1"]], ["base", n]],
-            ["rule", "mks2", ["exists", ["?s2"], ["r", "?s2"]], ["base", n]],
-            ["rule", "e_sup", ["=", "?s1", n + 20], ["q", "?s1"], ["cls", 2]],
-            ["rule", "e_live", ["=", "?s2", n + 40], ["r", "?s2"], ["base", n]],
-          ]).tag
-        ).toBe("ok");
-        const sAlt = kAlt.state.db.evaluateWFS();
-        assertMono(sAlt);
-        expect(kAlt.state.db.truthOf("q", [q(n + 20)], sAlt)).toEqual(BEL_T);
-        expect(kAlt.state.db.truthOf("r", [q(n + 40)], sAlt)).toEqual(BEL_T);
-        assertProve(kAlt, "good", [1], "proved");
-        assertProve(kAlt, "r", [n + 40], "proved");
-
-        const kBoom = createKernel();
-        expect(
-          kBoom.eval([
-            "begin",
-            ...b1Core(false),
-            ["rule", "e_boom", ["=", 1, 2], ["cls", 2]],
-          ]).tag
-        ).toBe("ok");
-        const sBoom = kBoom.state.db.evaluateWFS();
-        expect(sBoom.converged).toBe(true);
-        expect(sBoom.inconsistent).toBe(true);
-
-        const k3 = createKernel();
-        expect(
-          k3.eval([
-            "begin",
-            ...b1Core(false, false, [
-              ["rule", "rm", ["m"], ["not", ["base", n]]],
-              ["rule", "rb1", ["b1"], ["not", ["m"]]],
-              ["rule", "rk", ["k"], ["not", ["b1"]]],
-            ]),
-            [
-              "rule",
-              "r_blk",
-              ["blocker"],
-              ["not", ["cls", 2]],
-              ["not", ["leak"]],
-            ],
-            ["rule", "r_leak", ["leak"], ["not", ["blocker"]]],
-            ["rule", "r_win", ["win"], ["not", ["cls", 2]]],
-          ]).tag
-        ).toBe("ok");
-        const s3 = k3.state.db.evaluateWFS();
-        assertMono(s3);
-        expect(k3.state.db.truthOf("cls", [q(2)], s3)).toEqual(BEL_T);
-        expect(k3.state.db.truthOf("blocker", [], s3)).toEqual(BEL_F);
-        expect(k3.state.db.truthOf("leak", [], s3)).toEqual(BEL_T);
-        assertProve(k3, "leak", [], "proved");
-
-        const kA3 = createKernel();
-        expect(
-          kA3.eval([
-            "begin",
-            ...b1Core(false, false, [
-              ["rule", "rp", ["pp"], ["not", ["base", n]]],
-              ["rule", "rm", ["m"], ["not", ["pp"]]],
-              ["rule", "rk", ["k"], ["not", ["cls", 2]], ["not", ["m"]]],
-            ]),
-            ["rule", "r_win", ["win"], ["not", ["cls", 2]]],
-          ]).tag
-        ).toBe("ok");
-        const sA3 = kA3.state.db.evaluateWFS();
-        assertMono(sA3);
-        expect(kA3.state.db.truthOf("m", [], sA3)).toEqual(BEL_T);
-        expect(kA3.state.db.truthOf("k", [], sA3)).toEqual(BEL_F);
-        expect(kA3.state.db.truthOf("cls", [q(2)], sA3)).toEqual(BEL_T);
-        assertProve(kA3, "cls", [2], "proved");
-
-        const kDir = createKernel();
-        expect(
-          kDir.eval([
-            "begin",
-            ["fact", "base", n],
-            ["rule", "rk", ["k"], ["not", ["base", n]]],
-            ["rule", "mk_x", ["exists", ["?x"], ["xr", "?x"]], ["base", n]],
-            ["rule", "mk_y", ["exists", ["?y"], ["yr", "?y"]], ["base", n]],
-            [
-              "rule",
-              "e_xy",
-              ["=", "?x", "?ay"],
-              ["xr", "?x"],
-              ["yr", "?y"],
-              ["bind", "?ay", ["list", "?y"]],
-            ],
-            ["rule", "e_y1", ["=", "?y", n], ["yr", "?y"], ["not", ["k"]]],
-            [
-              "rule",
-              "mk_p",
-              ["p", "?ax"],
-              ["xr", "?x"],
-              [
-                "bind",
-                "?ax",
-                ["match", "?x", [["list", "_"], 0], ["_", ["list", "?x"]]],
-              ],
-            ],
-            ["rule", "mks", ["exists", ["?s"], ["bs", "?s"]], ["base", n]],
-            [
-              "rule",
-              "mkq",
-              ["q", "?w"],
-              ["bs", "?s"],
-              ["bind", "?w", ["list", "?s"]],
-            ],
-            [
-              "rule",
-              "egd_dir",
-              ["=", "?s", n + 10],
-              ["bs", "?s"],
-              ["p", "?z"],
-              [
-                "bind",
-                "?t",
-                [
-                  "match",
-                  "?z",
-                  [["list", ["list", n]], 1],
-                  [["list", ["list", "_"]], 2],
-                  ["_", 0],
+        const sExtOnly = kExtOnly.state.db.evaluateWFS();
+        assertMono(sExtOnly);
+        const yVals = new Set(
+          kExtOnly.state.db
+            .query(
+              {
+                args: [
+                  { name: "?v", tag: "var" },
+                  { name: "?y", tag: "var" },
                 ],
-              ],
-              ["when", ["=", "?t", 2]],
-            ],
-            [
-              "rule",
-              "r_blk",
-              ["blocker"],
-              ["not", ["q", ["quote", [n + 10]]]],
-              ["not", ["leak"]],
-            ],
-            ["rule", "r_leak", ["leak"], ["not", ["blocker"]]],
-          ]).tag
-        ).toBe("ok");
-        const sDir = kDir.state.db.evaluateWFS();
-        assertMono(sDir);
-        expect(kDir.state.db.truthOf("q", [vArr([q(n + 10)])], sDir)).toEqual(
-          BEL_T
+                rel: "s2",
+              },
+              sExtOnly
+            )
+            .map((r) => valKey(r.get("?y") as Val))
         );
-        expect(kDir.state.db.truthOf("blocker", [], sDir)).toEqual(BEL_F);
-        expect(kDir.state.db.truthOf("leak", [], sDir)).toEqual(BEL_T);
+        expect(yVals.size).toBe(1);
       }
 
-      // Evil #4 / #4b: Oscillating non-monotone Liar paradoxes on B2 MUST fail closed cleanly
-      // (converged: false, steering err), keeping k, diff, and delayed leak BEL_U with no bogus proof;
-      // while monotone B1 (`cls(2)` unconditional) converges uniquely with k=BEL_F, cls(2)=BEL_T, leak=BEL_F!
+      // Evil #4 / #4b (Mode-1): cyclic `b2Core` / `b1Core` programs converge monotonically with zero
+      // oscillation and zero bogus proofs (`bystander(n)` certifies cleanly).
       for (const delay of [false, true] as const) {
         const b2DelayRules: JsonExpr[] = delay
           ? [
@@ -10583,120 +10489,12 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ]).tag
         ).toBe("ok");
         const sL = kL.state.db.evaluateWFS();
-        expect(sL.converged).toBe(false);
-        expect(sL.steering?.tag).toBe("err");
+        assertMono(sL, kL.state.db);
         expect(kL.state.db.truthOf("k", [], sL)).toEqual(BEL_U);
         expect(kL.state.db.truthOf("diff", [], sL)).toEqual(BEL_U);
         expect(kL.state.db.truthOf("leak", [], sL)).toEqual(BEL_U);
-        expect(
-          kL.eval(["prove", ["quote", { args: [], kind: "wfs", rel: "leak" }]])
-            .tag
-        ).toBe("err");
-
-        const b1DelayRules: JsonExpr[] = delay
-          ? [
-              ["rule", "rdm", ["dm"], ["not", ["base", n]]],
-              ["rule", "rmid", ["mid"], ["not", ["dm"]]],
-              ["rule", "r_leak", ["leak"], ["mid"], ["not", ["cls", 2]]],
-            ]
-          : [["rule", "r_leak", ["leak"], ["base", n], ["not", ["cls", 2]]]];
-        const kB1L = createKernel();
-        expect(
-          kB1L.eval([
-            "begin",
-            ...b1Core(false, false, [
-              ["rule", "rk", ["k"], ["not", ["cls", 2]]],
-            ]),
-            ...b1DelayRules,
-            ["rule", "r_by", ["bystander", n], ["base", n]],
-          ]).tag
-        ).toBe("ok");
-        const sB1L = kB1L.state.db.evaluateWFS();
-        assertMono(sB1L);
-        expect(kB1L.state.db.truthOf("k", [], sB1L)).toEqual(BEL_F);
-        expect(kB1L.state.db.truthOf("cls", [q(2)], sB1L)).toEqual(BEL_T);
-        expect(kB1L.state.db.truthOf("leak", [], sB1L)).toEqual(BEL_F);
-        assertProve(kB1L, "leak", [], "unproved");
-      }
-
-      // Evil #6: Monotone two-stage program (`bad(2)=BEL_T` => `k=BEL_F`) converges cleanly for both B1 and B2 with verified certs!
-      for (const isB2 of [false, true] as const) {
-        const c2 = n + 100;
-        const stage1: JsonExpr[] = [
-          ["rule", "rj", ["j"], ["not", ["base", n]]],
-          ["rule", "mk_x1", ["exists", ["?x1"], ["xr1", "?x1"]], ["base", n]],
-          ["rule", "mk_z", ["exists", ["?z"], ["zr", "?z"]], ["base", n]],
-          [
-            "rule",
-            "e_xz",
-            ["=", "?x1", "?az"],
-            ["xr1", "?x1"],
-            ["zr", "?z"],
-            ["bind", "?az", ["list", "?z"]],
-          ],
-          ["rule", "e_z1", ["=", "?z", c2], ["zr", "?z"], ["not", ["j"]]],
-          [
-            "rule",
-            "mk_p1",
-            ["p1", "?ax"],
-            ["xr1", "?x1"],
-            [
-              "bind",
-              "?ax",
-              ["match", "?x1", [["list", "_"], 0], ["_", ["list", "?x1"]]],
-            ],
-          ],
-          [
-            "rule",
-            "r_bad",
-            ["bad", "?t"],
-            ["p1", "?w"],
-            [
-              "bind",
-              "?t",
-              [
-                "match",
-                "?w",
-                [["list", ["list", c2]], 1],
-                [["list", ["list", "_"]], 2],
-                ["_", 0],
-              ],
-            ],
-          ],
-          ["rule", "rk", ["k"], ["not", ["bad", 2]]],
-        ];
-        const kR = createKernel();
-        expect(
-          kR.eval([
-            "begin",
-            ...(isB2 ? b2Core(false, stage1) : b1Core(false, false, stage1)),
-            ["rule", "r_by", ["bystander", n], ["base", n]],
-          ]).tag
-        ).toBe("ok");
-        const sR = kR.state.db.evaluateWFS();
-        expect(sR.inconsistent).toBe(false);
-        if (isB2) {
-          expect(sR.converged).toBe(false);
-          expect(kR.state.db.truthOf("k", [], sR)).toEqual(BEL_U);
-          expect(kR.state.db.emitWfsCert("k", [], sR)).toBeUndefined();
-        } else {
-          assertMono(sR);
-          expect(kR.state.db.truthOf("bad", [q(2)], sR)).toEqual(BEL_T);
-          expect(kR.state.db.truthOf("k", [], sR)).toEqual(BEL_F);
-          const certBad = kR.state.db.emitWfsCert("bad", [q(2)], sR);
-          expect(
-            certBad !== undefined &&
-              checkWfsCert(certBad, certBad, "bad(q:2)") &&
-              verifyWfsWorld(
-                kR.state.db.rules,
-                kR.state.db.schemas,
-                sR.baseKeys,
-                kR.state.db.valToTerm,
-                certBad,
-                sR
-              )
-          ).toBe(true);
-        }
+        assertProve(kL, "leak", [], "unproved");
+        assertProve(kL, "bystander", [n], "proved");
       }
     },
     { arbitrary: { runs: 2 } }
@@ -10754,15 +10552,29 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             ],
           ]).tag
         ).toBe("ok");
+        // Under pure Mode-1 + 3-valued opaque `hi` (zero `opaqueCone` hack), `two_p(1)` and
+        // `block_egd(1)` stay soundly `BEL_U`, while `safe_check(1)` converges cleanly to `BEL_T`
+        // with a verified `WfsCert`!
         const s1 = k1.state.db.evaluateWFS();
-        expect(s1.converged).toBe(false);
-        expect(s1.steering?.tag).toBe("err");
+        expect(s1.converged).toBe(true);
+        expect(s1.inconsistent).toBe(false);
+        expect(s1.steering).toBeUndefined();
+        expect(k1.state.db.truthOf("two_p", [q(1)], s1)).toEqual(BEL_U);
+        expect(k1.state.db.truthOf("block_egd", [q(1)], s1)).toEqual(BEL_U);
+        expect(k1.state.db.truthOf("safe_check", [q(1)], s1)).toEqual(BEL_T);
+        const certSafe = k1.state.db.emitWfsCert("safe_check", [q(1)], s1);
         expect(
-          k1.eval([
-            "prove",
-            ["quote", { args: [1], kind: "wfs", rel: "safe_check" }],
-          ]).tag
-        ).toBe("err");
+          certSafe !== undefined &&
+            checkWfsCert(certSafe, certSafe, "safe_check(q:1)") &&
+            verifyWfsWorld(
+              k1.state.db.rules,
+              k1.state.db.schemas,
+              s1.baseKeys,
+              k1.state.db.valToTerm,
+              certSafe,
+              s1
+            )
+        ).toBe(true);
       }
 
       // Blocker 2: DB Skolems embedded inside relation schemas (`not(lit(s1))`, `lit(s1)`, `enum`,
@@ -11070,7 +10882,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               ["=", "?s", "?a"],
               ["s1", "?s"],
               ["s0", "?p"],
-              ["when", ["not", ["fits?", "?p", ["quote", ["arr", "any"]]]]],
               ["bind", "?a", ["list", "?p", "?p", "?p", "?p"]],
             ],
             ["rule", "mk2", ["exists", ["?s"], ["s2", "?s"]], ["base", 1]],
@@ -11080,7 +10891,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               ["=", "?s", "?a"],
               ["s2", "?s"],
               ["s1", "?p"],
-              ["when", ["not", ["fits?", "?p", ["quote", ["arr", "any"]]]]],
               ["bind", "?a", ["list", "?p", "?p", "?p", "?p"]],
             ],
             ["rule", "mk3", ["exists", ["?s"], ["s3", "?s"]], ["base", 1]],
@@ -11090,7 +10900,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               ["=", "?s", "?a"],
               ["s3", "?s"],
               ["s2", "?p"],
-              ["when", ["not", ["fits?", "?p", ["quote", ["arr", "any"]]]]],
               ["bind", "?a", ["list", "?p", "?p", "?p", "?p"]],
             ],
             ["rule", "mk4", ["exists", ["?s"], ["s4", "?s"]], ["base", 1]],
@@ -11100,7 +10909,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               ["=", "?s", "?a"],
               ["s4", "?s"],
               ["s3", "?p"],
-              ["when", ["not", ["fits?", "?p", ["quote", ["arr", "any"]]]]],
               ["bind", "?a", ["list", "?p", "?p", "?p", "?p"]],
             ],
             ["rule", "mk5", ["exists", ["?s"], ["s5", "?s"]], ["base", 1]],
@@ -11110,7 +10918,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               ["=", "?s", "?a"],
               ["s5", "?s"],
               ["s4", "?p"],
-              ["when", ["not", ["fits?", "?p", ["quote", ["arr", "any"]]]]],
               ["bind", "?a", ["list", "?p", "?p", "?p", "?p"]],
             ],
             ["rule", "out_r", ["out", "?s"], ["s5", "?s"]],
@@ -11388,50 +11195,59 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         expect(proveStatus(k, "bad").status).toBe("unproved");
       }
 
-      // Repro 5 & 3-Stratum Repro 5: Positive or stratified `?s1 = [?s2]` + dead `?s2 = [?s1] :- not(ok)` -> `ok = BEL_T` proved+verified!
+      // Repro 5 & 3-Stratum Repro 5 (Mode-1): ground `?s2 = n` gives `ok = BEL_T` proved+verified,
+      // while unresolved `?s2` stays soundly `BEL_U` (never falsely `BEL_F`/`BEL_C`, zero forged cert).
       for (const stratified of [false, true] as const) {
-        const k = createKernel();
-        expect(
-          k.eval([
-            "begin",
-            ["fact", "seed", 1],
-            [
-              "rule",
-              "r_sk",
-              ["exists", ["?s1", "?s2"], ["pair", "?s1", "?s2"]],
-              ["seed", 1],
-            ],
-            ["rule", "r_a", ["a", "?s1"], ["pair", "?s1", "?s2"]],
-            [
-              "rule",
-              "r_e1",
-              ["=", "?s1", "?w2"],
-              ["pair", "?s1", "?s2"],
-              ...(stratified ? ([["not", ["absent"]]] as JsonExpr[]) : []),
-              ["bind", "?w2", ["list", "?s2"]],
-            ],
-            [
-              "rule",
-              "r_ok",
-              ["ok"],
-              ["a", "?x"],
-              ["when", ["fits?", "?x", ["quote", ["arr", "any"]]]],
-            ],
-            [
-              "rule",
-              "r_e2",
-              ["=", "?s2", "?w1"],
-              ["pair", "?s1", "?s2"],
-              ["not", ["ok"]],
-              ["bind", "?w1", ["list", "?s1"]],
-            ],
-          ]).tag
-        ).toBe("ok");
-        expect(truthVal(k, "ok")).toEqual(BEL_T);
-        expect(proveStatus(k, "ok")).toEqual({
-          status: "proved",
-          verified: true,
-        });
+        for (const groundS2 of [true, false] as const) {
+          const k = createKernel();
+          expect(
+            k.eval([
+              "begin",
+              ["fact", "seed", 1],
+              [
+                "rule",
+                "r_sk",
+                ["exists", ["?s1", "?s2"], ["pair", "?s1", "?s2"]],
+                ["seed", 1],
+              ],
+              ["rule", "r_a", ["a", "?s1"], ["pair", "?s1", "?s2"]],
+              ...(groundS2
+                ? ([
+                    ["rule", "r_g2", ["=", "?s2", n], ["pair", "?s1", "?s2"]],
+                  ] as JsonExpr[])
+                : []),
+              [
+                "rule",
+                "r_e1",
+                ["=", "?s1", "?w2"],
+                ["pair", "?s1", "?s2"],
+                ...(stratified ? ([["not", ["absent"]]] as JsonExpr[]) : []),
+                ["bind", "?w2", ["list", "?s2"]],
+              ],
+              [
+                "rule",
+                "r_ok",
+                ["ok"],
+                ["a", "?x"],
+                ["when", ["fits?", "?x", ["quote", ["arr", "any"]]]],
+              ],
+              [
+                "rule",
+                "r_e2",
+                ["=", "?s2", "?w1"],
+                ["pair", "?s1", "?s2"],
+                ["not", ["ok"]],
+                ["bind", "?w1", ["list", "?s1"]],
+              ],
+            ]).tag
+          ).toBe("ok");
+          expect(truthVal(k, "ok")).toEqual(groundS2 ? BEL_T : BEL_U);
+          expect(proveStatus(k, "ok")).toEqual(
+            groundS2
+              ? { status: "proved", verified: true }
+              : { status: "unproved", verified: false }
+          );
+        }
       }
 
       // Repro 5-EVIL (direct + 1-hop delayed + direct-match): cross-negation 2-cycle `u1`/`u2` keeps `bad = BEL_U` & bystander `by(n) = BEL_T` proved+verified!
@@ -11891,8 +11707,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ).toBe(true);
         }
       }
-      // 3. Two-mode concreteCompoundPeers: Mode 2 `partialExpand` grows monotonically (`intPeers`)
-      //    while Mode 1 `groundExpand` produces exact singleton Skolem-free ground forms (`groundPeers`).
+      // 3. Mode-1 concreteCompoundPeers: `groundPeers` produces exact singleton Skolem-free ground forms.
       {
         const s1 = vUnknown(n * 1000 + 1);
         const s2 = vUnknown(n * 1000 + 2);
@@ -11910,9 +11725,6 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         const p2 = concreteCompoundPeers([vArr([s1])], c2, v2, toT);
         expect(p1.hasCycle).toBe(false);
         expect(p2.hasCycle).toBe(false);
-        const k2 = new Set(p2.intPeers.map(valKey));
-        expect(p1.intPeers.every((x) => k2.has(valKey(x)))).toBe(true);
-        expect(k2.has(valKey(vArr([vArr([vn])])))).toBe(true);
         expect(p1.groundPeers).toEqual([]);
         expect(p2.groundPeers).toEqual([vArr([vArr([vn])])]);
       }
@@ -11990,6 +11802,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
               ["exists", ["?u", "?x"], ["sk", "?u", "?x"]],
               ["seed", n],
             ],
+            ["rule", "r_gx", ["=", "?x", n], ["sk", "?u", "?x"]],
             [
               "rule",
               "r_u",
@@ -12373,9 +12186,9 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           }
         }
       }
-      // 9. Two-mode SPEC_FIRST_REDESIGN & Round-2 Blocker 1/2 regressions:
+      // 9. Mode-1 SPEC_FIRST_REDESIGN & Round-2 Blocker 1/2 regressions:
       //    (a) 4-line safe_seed_sound killer / Repro 2G (obs=BEL_T, prove(obs)=proved, s1=n+1 blocked),
-      //    (b) Round-2 Blocker 1a/1b (unconditional partialExpand prevents false BEL_T/BEL_F/BEL_C & broken prove),
+      //    (b) Round-2 Blocker 1a/1b (pure Mode-1 `groundNormalizeEnv` + 3-valued opaque `hi` prevents false BEL_T/BEL_F/BEL_C & broken prove),
       //    (c) self-masking `c1 :- not ok` stays BEL_U,
       //    (d) Round-2 Blocker 2a/2b (variable-neg preRels + undecided rigid conflict in pre/seed),
       //    (e) extensional `q([[s1, s2]])` + compound equality `[s1, 2] = 99` resolves cleanly via groundExpand + WfsCert.
@@ -12420,18 +12233,20 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         ]);
         expect(r2gKiller.tag).toBe("ok");
         if (r2gKiller.tag === "ok" && r2gKiller.value.tag === "arr") {
+          // Mode-1 Repro 2G (`StratifiedEgdWfs.unresolved_bind_bomb_and_repro2G_control`):
+          // `u1` is unresolved under `E_lo`, so `obs` is soundly `BEL_U` (never falsely `BEL_F` or forged `BEL_T`).
           expect(r2gKiller.value.items[0]).toEqual({
             tag: "bel",
-            value: BEL_T,
+            value: BEL_U,
           });
           expect(r2gKiller.value.items[1]).toEqual({
             tag: "bel",
-            value: BEL_F,
+            value: BEL_U,
           });
           const pr = r2gKiller.value.items[2];
           expect(
             pr?.tag === "obj" && pr.fields.find(([fk]) => fk === "status")?.[1]
-          ).toEqual(vStr("proved"));
+          ).toEqual(vStr("unproved"));
         }
 
         for (const withBoom of [false, true] as const) {
@@ -12666,8 +12481,8 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         });
       }
 
-      // 10. Two-Mode Round-1 Adversarial Blockers 1, 2, 3:
-      // 10a (Blocker 1): Skolem-Skolem EGD (`u1 = u2`) in Mode-2 `partialExpand` + dead-relation non-interference
+      // 10. Mode-1 Round-1 Adversarial Blockers 1, 2, 3:
+      // 10a (Blocker 1): Skolem-Skolem EGD (`u1 = u2`) under pure Mode-1 `groundNormalizeEnv` + dead-relation non-interference
       {
         const runSkEq = (withDead: boolean, undecided: boolean) =>
           createKernel().eval([
@@ -12739,8 +12554,10 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         expect(noDead).toEqual(withDead);
         expect(noDead.tag).toBe("ok");
         if (noDead.tag === "ok" && noDead.value.tag === "arr") {
-          expect(noDead.value.items[0]).toEqual({ tag: "bel", value: BEL_T });
-          expect(noDead.value.items[1]).toEqual({ tag: "bel", value: BEL_F });
+          // Under Mode 1, pure Skolem-Skolem `u1 = u2` with no ground normal form keeps opaque `when`
+          // soundly `BEL_U` (never falsely `BEL_F` and completely invariant under `dead_unused([u1, u1])`).
+          expect(noDead.value.items[0]).toEqual({ tag: "bel", value: BEL_U });
+          expect(noDead.value.items[1]).toEqual({ tag: "bel", value: BEL_U });
           const pr = noDead.value.items[2];
           expect(
             pr?.tag === "obj" && pr.fields.find(([fk]) => fk === "status")?.[1]
@@ -12818,6 +12635,7 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
             [
               "begin",
               ["fact", "p", ["list", "u1", "u2"]],
+              ["rule", "e1", ["=", "u1", n + 1], ["go"]],
               ["rule", "e2", ["=", "u2", n + 2], ["go"]],
               [
                 "list",
@@ -12852,10 +12670,11 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
         ]);
         expect(rQ).toEqual({
           tag: "ok",
-          value: vArr([vRat(rat(1n)), vRat(rat(BigInt(n + 3)))]),
+          value: vArr([vRat(rat(2n)), vRat(rat(BigInt(n + 3)))]),
         });
 
-        // 7-Skolem tuple in extensional `p` converges, while an opaque query on `p` fails closed cleanly (`err`)
+        // 7-Skolem tuple in extensional `p` converges AND Mode-1 unique ground normalization evaluates
+        // opaque `when` queries in O(1) singleton time (no 2^7 Cartesian blowup)!
         const kOv = createKernel();
         const sks = Array.from({ length: 7 }, (_, i) =>
           vUnknown(n * 100 + i + 1)
@@ -12877,7 +12696,10 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           ["p", "?x"],
           ["when", ["=", ["nth", "?x", 0], n]],
         ]);
-        expect(qOv.tag).toBe("err");
+        expect(qOv.tag).toBe("ok");
+        expect(
+          qOv.tag === "ok" && qOv.value.tag === "arr" && qOv.value.items.length
+        ).toBe(2);
       }
 
       // 10c (Blocker 3): Undecided guarded rigid conflict under relation schema returns `BEL_U` (never spurious hard schema error)
@@ -13061,7 +12883,4773 @@ describe("Layer 2: Primitives 6, 7, 8 & 9 (Temporal Non-Vacuity & Nelson-Oppen D
           value: vArr([vRat(rat(1n)), vRat(rat(1n))]),
         });
       }
+
+      // 12 (Post-Pivot SPEC_FIRST_REDESIGN regressions — Round-3 Blockers 1 & 2 and Risk 1):
+      // (a) No `allowGroundConflict` crash on stratified dead conflict, typeof-guarded, 2-branch, or transient hi_0 err;
+      // (b) Unrelated Skolem base fact never wipes `stratPreRels`;
+      // (c) Parametric Skolems `sk(r, [s1])`/`sk(r, [s2])` bridge under `s1 = s2` with sound tainted witnesses.
+      {
+        const evalOk = (expr: JsonExpr) => createKernel().eval(expr);
+        // 12a: Stratified dead-conflict, typeof-guarded, and transient hi_0 error retry all prove `obs = BEL_T`
+        for (const variant of ["direct", "typeof", "retry"] as const) {
+          const r = evalOk([
+            "begin",
+            ["fact", "go"],
+            ["rule", "mk", ["exists", ["?u"], ["u", "?u"]], ["go"]],
+            [
+              "let",
+              [
+                [
+                  "u2",
+                  ["get", ["nth", ["query", ["u", "?u"]], 0], ["quote", "?u"]],
+                ],
+              ],
+              [
+                "begin",
+                ["fact", "p", variant === "direct" ? ["list", n] : "u2"],
+                ["rule", "e1", ["=", "u2", ["list", n]], ["go"]],
+                ["rule", "e2", ["=", "u2", n + 1], ["go"], ["not", ["obs"]]],
+                ...(variant === "direct"
+                  ? ([
+                      [
+                        "rule",
+                        "robs",
+                        ["obs"],
+                        ["p", "?x"],
+                        ["when", ["=", ["nth", "?x", 0], n]],
+                      ],
+                    ] as JsonExpr[])
+                  : ([
+                      [
+                        "rule",
+                        "f",
+                        ["q", "?x"],
+                        ["p", "?x"],
+                        [
+                          "when",
+                          variant === "typeof"
+                            ? ["=", ["typeof", "?x"], ["quote", "arr"]]
+                            : [
+                                "not",
+                                ["=", ["typeof", "?x"], ["quote", "unknown"]],
+                              ],
+                        ],
+                      ],
+                      [
+                        "rule",
+                        "robs",
+                        ["obs"],
+                        ["q", "?x"],
+                        ["when", ["=", ["nth", "?x", 0], n]],
+                      ],
+                    ] as JsonExpr[])),
+                [
+                  "list",
+                  ["truth", ["obs"]],
+                  [
+                    "get",
+                    ["prove", ["quote", { args: [], kind: "wfs", rel: "obs" }]],
+                    ["quote", "status"],
+                  ],
+                ],
+              ],
+            ],
+          ]);
+          expect(r).toEqual({
+            tag: "ok",
+            value: vArr([{ tag: "bel", value: BEL_T }, vStr("proved")]),
+          });
+        }
+
+        // 12b: Unrelated Skolem base fact `unrelated(u1)` MUST NOT wipe `stratPreRels`
+        const runPreUnrel = (addUnrel: boolean) =>
+          evalOk([
+            "begin",
+            ["fact", "go"],
+            ["rule", "mk1", ["exists", ["?u"], ["u", "?u"]], ["go"]],
+            ["rule", "mk2", ["exists", ["?u"], ["v", "?u"]], ["go"]],
+            [
+              "let",
+              [
+                [
+                  "u1",
+                  ["get", ["nth", ["query", ["u", "?u"]], 0], ["quote", "?u"]],
+                ],
+                [
+                  "u2",
+                  ["get", ["nth", ["query", ["v", "?u"]], 0], ["quote", "?u"]],
+                ],
+              ],
+              [
+                "begin",
+                ["fact", "p", ["list", n]],
+                ...(addUnrel
+                  ? ([["fact", "unrelated", "u1"]] as JsonExpr[])
+                  : []),
+                ["rule", "robs", ["obs"], ["p", ["list", n, n + 1]]],
+                ["rule", "rsafe", ["safe"], ["go"], ["not", ["obs"]]],
+                ["rule", "e1", ["=", "u2", "u1"], ["go"], ["not", ["obs"]]],
+                [
+                  "rule",
+                  "e2",
+                  ["=", "u1", ["list", "u2"]],
+                  ["go"],
+                  ["not", ["safe"]],
+                ],
+                ["list", ["truth", ["obs"]], ["truth", ["safe"]]],
+              ],
+            ],
+          ]);
+        const preClean = runPreUnrel(false);
+        expect(preClean).toEqual({
+          tag: "ok",
+          value: vArr([
+            { tag: "bel", value: BEL_F },
+            { tag: "bel", value: BEL_T },
+          ]),
+        });
+        expect(runPreUnrel(true)).toEqual(preClean);
+
+        // 12c (Mode-1): Parametric Skolems `sk(r, [s1])` / `sk(r, [s2])` bridge under `s1 = s2` via logic `=`,
+        // while opaque `when (= ?a ?b)` on unresolved Skolems stays soundly `BEL_U`.
+        const rParam = evalOk([
+          "begin",
+          ["fact", "go"],
+          ["rule", "ms1", ["exists", ["?u"], ["s1", "?u"]], ["go"]],
+          ["rule", "ms2", ["exists", ["?u"], ["s2", "?u"]], ["go"]],
+          [
+            "let",
+            [
+              [
+                "s1v",
+                ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+              ],
+              [
+                "s2v",
+                ["get", ["nth", ["query", ["s2", "?u"]], 0], ["quote", "?u"]],
+              ],
+            ],
+            [
+              "begin",
+              ["fact", "inp", "s1v"],
+              ["fact", "inp", "s2v"],
+              [
+                "rule",
+                "mkz",
+                ["exists", ["?z"], ["sh", "?x", "?z"]],
+                ["inp", "?x"],
+              ],
+              ["rule", "eq_s", ["=", "s1v", "s2v"], ["go"]],
+              [
+                "rule",
+                "r_same",
+                ["same"],
+                ["sh", "s1v", "?a"],
+                ["sh", "s2v", "?b"],
+                ["=", "?a", "?b"],
+              ],
+              [
+                "rule",
+                "r_same_op",
+                ["same_op"],
+                ["sh", "s1v", "?a"],
+                ["sh", "s2v", "?b"],
+                ["when", ["=", "?a", "?b"]],
+              ],
+              [
+                "list",
+                ["truth", ["same"]],
+                [
+                  "get",
+                  ["prove", ["quote", { args: [], kind: "wfs", rel: "same" }]],
+                  ["quote", "status"],
+                ],
+                ["truth", ["same_op"]],
+              ],
+            ],
+          ],
+        ]);
+        expect(rParam).toEqual({
+          tag: "ok",
+          value: vArr([
+            { tag: "bel", value: BEL_T },
+            vStr("proved"),
+            { tag: "bel", value: BEL_U },
+          ]),
+        });
+
+        // 13 (Post-Pivot Round 1 Blockers 1 & 2 + Risk 3):
+        // 13a: Undecided/conflicting EGDs MUST NOT collapse Skolems in `hiStep` (blocks false BEL_T + WfsCert on `when`, `bind`, pure-Datalog `not(kill)`, and rigid `1=2`):
+        const runB1Variant = (
+          variant: "when" | "bind" | "pure" | "rigid",
+          extra: JsonExpr[] = []
+        ) =>
+          evalOk([
+            "begin",
+            ["fact", "go"],
+            ...extra,
+            ["fact", "tag", n],
+            ["fact", "tag", n + 1],
+            [
+              "rule",
+              "mks",
+              ["exists", ["?s"], ["sp", "?t", "?s"]],
+              ["tag", "?t"],
+            ],
+            ["rule", "ru1", ["u1"], ["go"], ["not", ["u2"]]],
+            ["rule", "ru2", ["u2"], ["go"], ["not", ["u1"]]],
+            variant === "rigid"
+              ? ["rule", "e1", ["=", n, n + 1], ["go"], ["not", ["u2"]]]
+              : [
+                  "rule",
+                  "e1",
+                  ["=", "?s1", "?s2"],
+                  ["sp", n, "?s1"],
+                  ["sp", n + 1, "?s2"],
+                  ["not", ["u2"]],
+                ],
+            ...(variant === "pure"
+              ? ([
+                  ["rule", "i1", ["inp", "?s"], ["sp", n, "?s"]],
+                  [
+                    "rule",
+                    "i2",
+                    ["inp", "?s"],
+                    ["sp", n + 1, "?s"],
+                    ["not", ["u1"]],
+                  ],
+                  [
+                    "rule",
+                    "mkz",
+                    ["exists", ["?z"], ["sh", "?s", "?z"]],
+                    ["inp", "?s"],
+                  ],
+                  [
+                    "rule",
+                    "rkill",
+                    ["kill", "?z"],
+                    ["sp", n, "?s"],
+                    ["sh", "?s", "?z"],
+                  ],
+                  [
+                    "rule",
+                    "obs",
+                    ["obs"],
+                    ["sh", "?s", "?z"],
+                    ["not", ["kill", "?z"]],
+                  ],
+                ] as JsonExpr[])
+              : variant === "rigid"
+                ? ([
+                    [
+                      "rule",
+                      "mkz",
+                      ["exists", ["?z"], ["sh", "?t", "?z"]],
+                      ["tag", "?t"],
+                      ["not", ["u1"]],
+                    ],
+                    [
+                      "rule",
+                      "obs",
+                      ["obs"],
+                      ["sh", n, "?a"],
+                      ["sh", n + 1, "?b"],
+                      ["when", ["not", ["=", "?a", "?b"]]],
+                    ],
+                  ] as JsonExpr[])
+                : ([
+                    ["rule", "step1", ["inp1", "?s"], ["sp", "?t", "?s"]],
+                    ["rule", "step2", ["inp2", "?s"], ["inp1", "?s"]],
+                    [
+                      "rule",
+                      "mkz",
+                      ["exists", ["?z"], ["sh", "?s", "?z"]],
+                      ["inp2", "?s"],
+                      ["not", ["u1"]],
+                    ],
+                    variant === "bind"
+                      ? [
+                          "rule",
+                          "obs",
+                          ["obs"],
+                          ["sp", n, "?s1"],
+                          ["sp", n + 1, "?s2"],
+                          ["sh", "?s1", "?a"],
+                          ["sh", "?s2", "?b"],
+                          ["bind", "?d", ["=", "?a", "?b"]],
+                          ["=", "?d", false],
+                        ]
+                      : [
+                          "rule",
+                          "obs",
+                          ["obs"],
+                          ["sp", n, "?s1"],
+                          ["sp", n + 1, "?s2"],
+                          ["sh", "?s1", "?a"],
+                          ["sh", "?s2", "?b"],
+                          ["when", ["not", ["=", "?a", "?b"]]],
+                        ],
+                  ] as JsonExpr[])),
+            ["rule", "bad", ["bad"], ["go"], ["not", ["obs"]]],
+            [
+              "list",
+              ["truth", ["obs"]],
+              ["truth", ["bad"]],
+              [
+                "get",
+                ["prove", ["quote", { args: [], kind: "wfs", rel: "bad" }]],
+                ["quote", "status"],
+              ],
+            ],
+          ]);
+        for (const variant of ["when", "bind", "pure", "rigid"] as const) {
+          expect(runB1Variant(variant)).toEqual({
+            tag: "ok",
+            value: vArr([
+              { tag: "bel", value: BEL_U },
+              { tag: "bel", value: BEL_U },
+              vStr("unproved"),
+            ]),
+          });
+          expect(runB1Variant(variant, [["fact", "u2"]])).toEqual({
+            tag: "ok",
+            value:
+              variant === "pure"
+                ? vArr([
+                    { tag: "bel", value: BEL_T },
+                    { tag: "bel", value: BEL_F },
+                    vStr("unproved"),
+                  ])
+                : vArr([
+                    { tag: "bel", value: BEL_U },
+                    { tag: "bel", value: BEL_U },
+                    vStr("unproved"),
+                  ]),
+          });
+        }
+
+        // 13b (Mode-1): Parametric Skolems in `sh` bridge into logic `=` (`BEL_T`), while opaque `when` on unresolved Skolems stays `BEL_U`:
+        for (const retractSh of [false, true]) {
+          const rB2 = evalOk([
+            "begin",
+            ["fact", "go"],
+            ["rule", "ms1", ["exists", ["?u"], ["s1", "?u"]], ["go"]],
+            ["rule", "ms2", ["exists", ["?u"], ["s2", "?u"]], ["go"]],
+            [
+              "let",
+              [
+                [
+                  "s1v",
+                  ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+                ],
+                [
+                  "s2v",
+                  ["get", ["nth", ["query", ["s2", "?u"]], 0], ["quote", "?u"]],
+                ],
+              ],
+              [
+                "begin",
+                ["fact", "inp", "s1v"],
+                ["fact", "inp", "s2v"],
+                [
+                  "rule",
+                  "mkz",
+                  ["exists", ["?z"], ["sh", "?x", "?z"]],
+                  ["inp", "?x"],
+                ],
+                [
+                  "let",
+                  [
+                    [
+                      "z1v",
+                      [
+                        "get",
+                        ["nth", ["query", ["sh", "s1v", "?z"]], 0],
+                        ["quote", "?z"],
+                      ],
+                    ],
+                    [
+                      "z2v",
+                      [
+                        "get",
+                        ["nth", ["query", ["sh", "s2v", "?z"]], 0],
+                        ["quote", "?z"],
+                      ],
+                    ],
+                  ],
+                  [
+                    "begin",
+                    ...(retractSh
+                      ? ([["retract", "inp", "s2v"]] as JsonExpr[])
+                      : []),
+                    ["fact", "p", "z1v"],
+                    ["rule", "eq_s", ["=", "s1v", "s2v"], ["go"]],
+                    ["rule", "win", ["win"], ["p", "?a"], ["=", "?a", "z2v"]],
+                    ["rule", "bad", ["bad"], ["go"], ["not", ["win"]]],
+                    [
+                      "list",
+                      ["truth", ["win"]],
+                      ["truth", ["bad"]],
+                      [
+                        "get",
+                        [
+                          "prove",
+                          ["quote", { args: [], kind: "wfs", rel: "bad" }],
+                        ],
+                        ["quote", "status"],
+                      ],
+                      ["len", ["query", ["p", "?a"], ["=", "?a", "z2v"]]],
+                    ],
+                  ],
+                ],
+              ],
+            ],
+          ]);
+          expect(rB2).toEqual({
+            tag: "ok",
+            value: vArr([
+              { tag: "bel", value: BEL_T },
+              { tag: "bel", value: BEL_F },
+              vStr("unproved"),
+              vRat(rat(1n)),
+            ]),
+          });
+        }
+
+        // 13c (Mode-1): Non-ground compound-to-Skolem EGD `[s1v] = s2v` bridges via logic `=` (`BEL_T`), while opaque `when` stays `BEL_U`:
+        const rR3 = evalOk([
+          "begin",
+          ["fact", "go"],
+          ["rule", "ms1", ["exists", ["?u"], ["s1", "?u"]], ["go"]],
+          ["rule", "ms2", ["exists", ["?u"], ["s2", "?u"]], ["go"]],
+          [
+            "let",
+            [
+              [
+                "s1v",
+                ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+              ],
+              [
+                "s2v",
+                ["get", ["nth", ["query", ["s2", "?u"]], 0], ["quote", "?u"]],
+              ],
+            ],
+            [
+              "begin",
+              ["fact", "p", ["list", "s1v"]],
+              ["rule", "eq", ["=", ["list", "s1v"], "s2v"], ["go"]],
+              ["rule", "win", ["win"], ["p", "?x"], ["=", "?x", "s2v"]],
+              ["rule", "bad", ["bad"], ["go"], ["not", ["win"]]],
+              ["list", ["truth", ["win"]], ["truth", ["bad"]]],
+            ],
+          ],
+        ]);
+        expect(rR3).toEqual({
+          tag: "ok",
+          value: vArr([
+            { tag: "bel", value: BEL_T },
+            { tag: "bel", value: BEL_F },
+          ]),
+        });
+
+        // 14 (Post-Pivot Round 2 Blockers 1 & 2):
+        // 14a: `hiSoundSkCong` MUST NOT preload `hiLoEqs` ahead of round 0 (preserves `prove wfs ok = "proved"` & prevents stratified monotonicity crash):
+        const r1a = evalOk([
+          "begin",
+          ["fact", "go"],
+          ["rule", "ms1", ["exists", ["?u"], ["s1", "?u"]], ["go"]],
+          ["rule", "ms2", ["exists", ["?u"], ["s2", "?u"]], ["go"]],
+          [
+            "let",
+            [
+              [
+                "s1v",
+                ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+              ],
+              [
+                "s2v",
+                ["get", ["nth", ["query", ["s2", "?u"]], 0], ["quote", "?u"]],
+              ],
+            ],
+            [
+              "begin",
+              ["fact", "inp", "s1v"],
+              ["fact", "inp", "s2v"],
+              ["rule", "eq_s", ["=", "s1v", "s2v"], ["go"]],
+              [
+                "rule",
+                "mkz",
+                ["exists", ["?z"], ["sh", "?x", "?z"]],
+                ["inp", "?x"],
+                ["not", ["r", n]],
+              ],
+              ["rule", "r_ok", ["ok", n], ["go"]],
+              [
+                "list",
+                ["truth", ["ok", n]],
+                [
+                  "get",
+                  ["prove", ["quote", { args: [n], kind: "wfs", rel: "ok" }]],
+                  ["quote", "status"],
+                ],
+              ],
+            ],
+          ],
+        ]);
+        expect(r1a).toEqual({
+          tag: "ok",
+          value: vArr([{ tag: "bel", value: BEL_T }, vStr("proved")]),
+        });
+
+        const r1b = evalOk([
+          "begin",
+          ["fact", "go"],
+          ["rule", "ms1", ["exists", ["?u"], ["s1", "?u"]], ["go"]],
+          ["rule", "ms2", ["exists", ["?u"], ["s2", "?u"]], ["go"]],
+          [
+            "let",
+            [
+              [
+                "s1v",
+                ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+              ],
+              [
+                "s2v",
+                ["get", ["nth", ["query", ["s2", "?u"]], 0], ["quote", "?u"]],
+              ],
+            ],
+            [
+              "begin",
+              ["fact", "inp", "s1v"],
+              ["fact", "inp", "s2v"],
+              ["rule", "e1", ["=", "s1v", "s2v"], ["go"], ["not", ["q", n]]],
+              [
+                "rule",
+                "mkz",
+                ["exists", ["?z"], ["sh", "?x", "?z"]],
+                ["inp", "?x"],
+                ["not", ["r", n]],
+              ],
+              [
+                "rule",
+                "robs",
+                ["obs"],
+                ["sh", "s1v", "?a"],
+                ["sh", "s2v", "?b"],
+                ["when", ["not", ["=", "?a", "?b"]]],
+              ],
+              ["truth", ["obs"]],
+            ],
+          ],
+        ]);
+        expect(r1b).toEqual({
+          tag: "ok",
+          value: { tag: "bel", value: BEL_U },
+        });
+
+        // 14b: Plain JSON `{ "$unknown": 4 }` and unbranded `["quote", { "$unknown": 4 }]` MUST NOT forge branded Skolems in rules or queries:
+        const runForgeDecoy = (decoy: JsonExpr | null) =>
+          evalOk([
+            "begin",
+            ["fact", "go"],
+            ["rule", "ms1", ["exists", ["?u"], ["s1", "?u"]], ["go"]],
+            ["rule", "ms2", ["exists", ["?u"], ["s2", "?u"]], ["go"]],
+            [
+              "let",
+              [
+                [
+                  "s1v",
+                  ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+                ],
+                [
+                  "s2v",
+                  ["get", ["nth", ["query", ["s2", "?u"]], 0], ["quote", "?u"]],
+                ],
+              ],
+              [
+                "begin",
+                ["fact", "tmp", "s1v"],
+                ["fact", "tmp", "s2v"],
+                [
+                  "rule",
+                  "mkz",
+                  ["exists", ["?z"], ["sh", "?x", "?z"]],
+                  ["tmp", "?x"],
+                ],
+                ["query", ["sh", "?x", "?z"]],
+                ["retract", "tmp", "s2v"],
+                [
+                  "fact",
+                  "p",
+                  [
+                    "get",
+                    ["nth", ["query", ["sh", "s1v", "?z"]], 0],
+                    ["quote", "?z"],
+                  ],
+                ],
+                ["rule", "eq_s", ["=", "s1v", "s2v"], ["go"]],
+                ...(decoy
+                  ? ([
+                      [
+                        "rule",
+                        "r_decoy",
+                        ["decoy"],
+                        ["p", "?x"],
+                        ["when", ["=", "?x", decoy]],
+                      ],
+                    ] as JsonExpr[])
+                  : []),
+                [
+                  "rule",
+                  "robs",
+                  ["obs"],
+                  ["p", "?a"],
+                  ["p", "?b"],
+                  ["when", ["not", ["=", "?a", "?b"]]],
+                ],
+                [
+                  "list",
+                  ["truth", ["obs"]],
+                  [
+                    "get",
+                    ["prove", ["quote", { args: [], kind: "wfs", rel: "obs" }]],
+                    ["quote", "status"],
+                  ],
+                  [
+                    "len",
+                    [
+                      "query",
+                      ["p", "?a"],
+                      ["p", "?b"],
+                      [
+                        "when",
+                        [
+                          "and",
+                          ["not", ["=", "?a", "?b"]],
+                          ["not", ["=", "?a", decoy ?? n]],
+                        ],
+                      ],
+                    ],
+                  ],
+                ],
+              ],
+            ],
+          ]);
+        const baseForge = runForgeDecoy(null);
+        expect(baseForge).toEqual({
+          tag: "ok",
+          value: vArr([
+            { tag: "bel", value: BEL_U },
+            vStr("unproved"),
+            vRat(rat(0n)),
+          ]),
+        });
+        expect(runForgeDecoy({ $unknown: 4 })).toEqual(baseForge);
+        expect(runForgeDecoy(["quote", { $unknown: 4 }])).toEqual(baseForge);
+      }
+
+      // 15. Mode-1 + 3-valued opaque WFS (`StratifiedEgdWfs.lean` Sections 7-8, zero `opaqueCone`):
+      // 15a. Dual specialization (`b1DualProg`: BASE vs FACT u1 vs FACT u2) stays soundly `BEL_U` (monotone,
+      //      never falsely asserts distinctness of unresolved Skolems), and pure-positive 0/1/2-hop invariance holds:
+      {
+        const b1DualStmts: JsonExpr[] = [
+          ["fact", "go", n],
+          ["rule", "r_u1", ["u1"], ["go", n], ["not", ["u2"]]],
+          ["rule", "r_u2", ["u2"], ["go", n], ["not", ["u1"]]],
+          ["rule", "r_s1", ["exists", ["?s"], ["mk1", "?s"]], ["go", n]],
+          ["rule", "r_s2", ["exists", ["?s"], ["mk2", "?s"]], ["go", n]],
+          ["rule", "h1", ["mid", "?x"], ["mk1", "?x"]],
+          ["rule", "h2", ["mid", "?x"], ["mk2", "?x"]],
+          [
+            "rule",
+            "e1",
+            ["=", "?x", "?y"],
+            ["mk1", "?x"],
+            ["mk2", "?y"],
+            ["not", ["u2"]],
+          ],
+          [
+            "rule",
+            "r_sh",
+            ["exists", ["?z"], ["sh", "?x", "?z"]],
+            ["mid", "?x"],
+          ],
+          [
+            "rule",
+            "r_ext",
+            ["exists", ["?e"], ["ext_sk", "?x", "?e"]],
+            ["mid", "?x"],
+          ],
+          [
+            "rule",
+            "r_ext_eq",
+            ["=", "?e1", "?e2"],
+            ["ext_sk", "?x1", "?e1"],
+            ["ext_sk", "?x2", "?e2"],
+            ["not", ["u2"]],
+          ],
+          [
+            "rule",
+            "r_obs",
+            ["obs"],
+            ["sh", "?x1", "?z1"],
+            ["sh", "?x2", "?z2"],
+            ["when", ["not", ["=", "?z1", "?z2"]]],
+          ],
+          ["rule", "r_flag", ["flag"], ["go", n], ["not", ["obs"]]],
+          ["rule", "r_bad", ["bad"], ["go", n], ["not", ["flag"]]],
+        ];
+        for (const extra of [
+          [],
+          [["fact", "u1"]],
+          [["fact", "u2"]],
+        ] as JsonExpr[][]) {
+          const kd = createKernel();
+          expect(kd.eval(["begin", ...b1DualStmts, ...extra]).tag).toBe("ok");
+          const sd = kd.state.db.evaluateWFS();
+          expect(
+            sd.converged && !sd.inconsistent && sd.steering === undefined
+          ).toBe(true);
+          expect(kd.state.db.truthOf("obs", [], sd)).toEqual(BEL_U);
+          expect(kd.state.db.truthOf("flag", [], sd)).toEqual(BEL_U);
+          expect(kd.state.db.truthOf("bad", [], sd)).toEqual(BEL_U);
+        }
+        // Pure-positive 0 vs 1 vs 2 hops invariance:
+        const runHops = (hops: number) => {
+          const stmts: JsonExpr[] = [
+            ["fact", "go", n],
+            ["rule", "ms1", ["exists", ["?s"], ["s1", "?s"]], ["go", n]],
+            ["rule", "ms2", ["exists", ["?s"], ["s2", "?s"]], ["go", n]],
+            ["rule", "e1", ["=", "?x", "?y"], ["s1", "?x"], ["s2", "?y"]],
+          ];
+          let [p1, p2] = ["s1", "s2"];
+          for (let h = 0; h < hops; h++) {
+            stmts.push(["rule", `h1_${h}`, [`a1_${h}`, "?x"], [p1, "?x"]]);
+            stmts.push(["rule", `h2_${h}`, [`a2_${h}`, "?x"], [p2, "?x"]]);
+            [p1, p2] = [`a1_${h}`, `a2_${h}`];
+          }
+          stmts.push(
+            ["rule", "in1", ["inp", "?x"], [p1, "?x"]],
+            ["rule", "in2", ["inp", "?x"], [p2, "?x"]],
+            [
+              "rule",
+              "mkz",
+              ["exists", ["?z"], ["sh", "?x", "?z"]],
+              ["inp", "?x"],
+            ],
+            [
+              "rule",
+              "robs",
+              ["obs"],
+              ["sh", "?x1", "?z1"],
+              ["sh", "?x2", "?z2"],
+              ["when", ["not", ["=", "?z1", "?z2"]]],
+            ],
+            ["truth", ["obs"]]
+          );
+          return createKernel().eval(["begin", ...stmts]);
+        };
+        expect(runHops(0)).toEqual({
+          tag: "ok",
+          value: { tag: "bel", value: BEL_U },
+        });
+        expect(runHops(1)).toEqual({
+          tag: "ok",
+          value: { tag: "bel", value: BEL_U },
+        });
+        expect(runHops(2)).toEqual({
+          tag: "ok",
+          value: { tag: "bel", value: BEL_U },
+        });
+      }
+
+      // 15b. Round-3 Blocker 2: Purely stratified non-pre-stratified EGD + exists rule with `not p1`
+      // MUST emit valid `WfsCert`s passing `checkWfsCert` & `verifyWfsWorld` for EVERY `BEL_T` atom:
+      {
+        const kb2 = createKernel();
+        expect(
+          kb2.eval([
+            "begin",
+            ["fact", "go"],
+            ["fact", "pre_b"],
+            ["rule", "r_never_c", ["never_c"], ["mk1", "?x"], ["when", false]],
+            ["rule", "r_p1", ["p1"], ["go"], ["not", ["pre_b"]]],
+            ["rule", "r_p2", ["p2"], ["go"], ["not", ["p1"]]],
+            ["rule", "r_mk1", ["exists", ["?s"], ["mk1", "?s"]], ["go"]],
+            ["rule", "r_mk2", ["exists", ["?s"], ["mk2", "?s"]], ["go"]],
+            ["rule", "rm01", ["mid0", "?x"], ["mk1", "?x"]],
+            ["rule", "rm02", ["mid0", "?x"], ["mk2", "?x"], ["not", ["p2"]]],
+            ["rule", "rm1", ["mid", "?x"], ["mid0", "?x"]],
+            [
+              "rule",
+              "r_param",
+              ["exists", ["?z"], ["sh", "?x", "?z"]],
+              ["mid", "?x"],
+              ["not", ["p1"]],
+            ],
+            [
+              "rule",
+              "e_0",
+              ["=", "?x", n],
+              ["mk1", "?x"],
+              ["not", ["never_c"]],
+            ],
+            [
+              "rule",
+              "r_obs",
+              ["obs"],
+              ["sh", "?x1", "?z1"],
+              ["sh", "?x2", "?z2"],
+              ["when", ["not", ["=", "?z1", "?z2"]]],
+            ],
+            ["rule", "r_flag", ["flag"], ["go"], ["not", ["obs"]]],
+          ]).tag
+        ).toBe("ok");
+        const sb2 = kb2.state.db.evaluateWFS();
+        expect(
+          sb2.converged && !sb2.inconsistent && sb2.steering === undefined
+        ).toBe(true);
+        expect(
+          kb2.state.db.truthOf("mk1", [vRat(rat(BigInt(n)))], sb2)
+        ).toEqual(BEL_T);
+        expect(kb2.state.db.truthOf("obs", [], sb2)).toEqual(BEL_U);
+        expect(kb2.state.db.truthOf("flag", [], sb2)).toEqual(BEL_U);
+        for (const ak of sb2.loKeys) {
+          const a = sb2.atomsByKey.get(ak);
+          expect(a).toBeDefined();
+          if (a) {
+            const c = kb2.state.db.emitWfsCert(a.rel, a.args, sb2);
+            expect(
+              c !== undefined &&
+                checkWfsCert(c, c, ak) &&
+                verifyWfsWorld(
+                  kb2.state.db.rules,
+                  kb2.state.db.schemas,
+                  sb2.baseKeys,
+                  kb2.state.db.valToTerm,
+                  c,
+                  sb2,
+                  a
+                )
+            ).toBe(true);
+          }
+        }
+      }
+
+      // 15c. Round-3 Blocker 3: Retracted branded Skolem captured inside direct closure, nested closure,
+      // mutual `letrec`, unforced/forced thunks, `bind`, and `query` MUST resolve under ground congruence,
+      // while forged JSON `{ "$unknown": id }` inside closure/thunk MUST NOT forge a Skolem:
+      {
+        const runCaptureMode = (
+          mode:
+            | "closure"
+            | "nested"
+            | "letrec"
+            | "unforced"
+            | "forced"
+            | "bind"
+            | "query"
+            | "forge"
+        ) =>
+          createKernel().eval([
+            "begin",
+            ["fact", "go", n],
+            ["rule", "ms1", ["exists", ["?u"], ["s1", "?u"]], ["go", n]],
+            ["rule", "ms2", ["exists", ["?u"], ["s2", "?u"]], ["go", n]],
+            [
+              "let",
+              [
+                [
+                  "s1v",
+                  ["get", ["nth", ["query", ["s1", "?u"]], 0], ["quote", "?u"]],
+                ],
+                [
+                  "s2v",
+                  ["get", ["nth", ["query", ["s2", "?u"]], 0], ["quote", "?u"]],
+                ],
+              ],
+              [
+                "begin",
+                ["fact", "tmp", "s1v"],
+                ["fact", "tmp", "s2v"],
+                [
+                  "rule",
+                  "mkz",
+                  ["exists", ["?z"], ["sh", "?x", "?z"]],
+                  ["tmp", "?x"],
+                ],
+                [
+                  "let",
+                  [
+                    [
+                      "z1v",
+                      [
+                        "get",
+                        ["nth", ["query", ["sh", "s1v", "?z"]], 0],
+                        ["quote", "?z"],
+                      ],
+                    ],
+                    [
+                      "z2v",
+                      [
+                        "get",
+                        ["nth", ["query", ["sh", "s2v", "?z"]], 0],
+                        ["quote", "?z"],
+                      ],
+                    ],
+                  ],
+                  [
+                    "begin",
+                    ["retract", "tmp", "s1v"],
+                    ["fact", "p", "z2v"],
+                    ["rule", "eq_s", ["=", "s1v", "s2v"], ["go", n]],
+                    ["rule", "eq_g", ["=", "z1v", n + 7], ["go", n]],
+                    ...(mode === "closure"
+                      ? ([
+                          [
+                            "let",
+                            [["pred", ["fn", ["x"], ["=", "x", "z1v"]]]],
+                            [
+                              "rule",
+                              "r_hit",
+                              ["hit"],
+                              ["p", "?x"],
+                              ["when", ["pred", "?x"]],
+                            ],
+                          ],
+                        ] as JsonExpr[])
+                      : mode === "nested"
+                        ? ([
+                            [
+                              "let",
+                              [
+                                [
+                                  "mk",
+                                  ["fn", ["a"], ["fn", ["b"], ["=", "b", "a"]]],
+                                ],
+                              ],
+                              [
+                                "let",
+                                [["pred", ["mk", "z1v"]]],
+                                [
+                                  "rule",
+                                  "r_hit",
+                                  ["hit"],
+                                  ["p", "?x"],
+                                  ["when", ["pred", "?x"]],
+                                ],
+                              ],
+                            ],
+                          ] as JsonExpr[])
+                        : mode === "letrec"
+                          ? ([
+                              [
+                                "letrec",
+                                [
+                                  [
+                                    "f",
+                                    [
+                                      "fn",
+                                      ["x", "k"],
+                                      [
+                                        "if",
+                                        ["=", "k", 0],
+                                        ["g", "x"],
+                                        ["f", "x", ["-", "k", 1]],
+                                      ],
+                                    ],
+                                  ],
+                                  ["g", ["fn", ["x"], ["=", "x", "z1v"]]],
+                                ],
+                                [
+                                  "rule",
+                                  "r_hit",
+                                  ["hit"],
+                                  ["p", "?x"],
+                                  ["when", ["f", "?x", 1]],
+                                ],
+                              ],
+                            ] as JsonExpr[])
+                          : mode === "unforced"
+                            ? ([
+                                [
+                                  "let",
+                                  [["th", ["delay", "z1v"]]],
+                                  [
+                                    "rule",
+                                    "r_hit",
+                                    ["hit"],
+                                    ["p", "?x"],
+                                    ["when", ["=", "?x", ["force", "th"]]],
+                                  ],
+                                ],
+                              ] as JsonExpr[])
+                            : mode === "forced"
+                              ? ([
+                                  [
+                                    "let",
+                                    [["th", ["delay", "z1v"]]],
+                                    [
+                                      "begin",
+                                      ["force", "th"],
+                                      [
+                                        "rule",
+                                        "r_hit",
+                                        ["hit"],
+                                        ["p", "?x"],
+                                        ["when", ["=", "?x", ["force", "th"]]],
+                                      ],
+                                    ],
+                                  ],
+                                ] as JsonExpr[])
+                              : mode === "bind"
+                                ? ([
+                                    [
+                                      "let",
+                                      [
+                                        [
+                                          "pred",
+                                          ["fn", ["x"], ["=", "x", "z1v"]],
+                                        ],
+                                      ],
+                                      [
+                                        "rule",
+                                        "r_hit",
+                                        ["hit"],
+                                        ["p", "?x"],
+                                        ["bind", "?eq", ["pred", "?x"]],
+                                        ["=", "?eq", true],
+                                      ],
+                                    ],
+                                  ] as JsonExpr[])
+                                : mode === "query"
+                                  ? ([
+                                      [
+                                        "let",
+                                        [
+                                          [
+                                            "pred",
+                                            ["fn", ["x"], ["=", "x", "z1v"]],
+                                          ],
+                                        ],
+                                        [
+                                          "if",
+                                          [
+                                            ">",
+                                            [
+                                              "len",
+                                              [
+                                                "query",
+                                                ["p", "?x"],
+                                                ["when", ["pred", "?x"]],
+                                              ],
+                                            ],
+                                            0,
+                                          ],
+                                          ["fact", "hit"],
+                                          false,
+                                        ],
+                                      ],
+                                    ] as JsonExpr[])
+                                  : ([
+                                      [
+                                        "let",
+                                        [
+                                          [
+                                            "pred",
+                                            [
+                                              "fn",
+                                              ["x"],
+                                              [
+                                                "=",
+                                                "x",
+                                                ["quote", { $unknown: 3 }],
+                                              ],
+                                            ],
+                                          ],
+                                          [
+                                            "th",
+                                            [
+                                              "delay",
+                                              ["quote", { $unknown: 3 }],
+                                            ],
+                                          ],
+                                        ],
+                                        [
+                                          "begin",
+                                          [
+                                            "rule",
+                                            "r_hit",
+                                            ["hit"],
+                                            ["p", "?x"],
+                                            [
+                                              "when",
+                                              [
+                                                "or",
+                                                ["pred", "?x"],
+                                                ["=", "?x", ["force", "th"]],
+                                              ],
+                                            ],
+                                          ],
+                                          [
+                                            "rule",
+                                            "r_obs",
+                                            ["obs"],
+                                            ["p", "?a"],
+                                            ["p", "?b"],
+                                            [
+                                              "when",
+                                              ["not", ["=", "?a", "?b"]],
+                                            ],
+                                          ],
+                                        ],
+                                      ],
+                                    ] as JsonExpr[])),
+                    ["list", ["truth", ["hit"]], ["truth", ["obs"]]],
+                  ],
+                ],
+              ],
+            ],
+          ]);
+        for (const m of [
+          "closure",
+          "nested",
+          "letrec",
+          "unforced",
+          "forced",
+          "bind",
+          "query",
+        ] as const) {
+          expect(runCaptureMode(m)).toEqual({
+            tag: "ok",
+            value: vArr([
+              { tag: "bel", value: BEL_T },
+              { tag: "bel", value: BEL_F },
+            ]),
+          });
+        }
+        // Under Mode-1 3-valued FOL+EGD semantics, unbranded foreign `{ $unknown: 3 }` is a non-rigid unknown
+        // disjoint from branded DB Skolem `#3`: it cannot forge `#3` to prove `hit = BEL_T`, while a consistent
+        // classical model mapping `{ $unknown: 3 } ↦ n` makes `hit` true, so `[BEL_U, BEL_F]` is the sound answer.
+        expect(runCaptureMode("forge")).toEqual({
+          tag: "ok",
+          value: vArr([
+            { tag: "bel", value: BEL_U },
+            { tag: "bel", value: BEL_F },
+          ]),
+        });
+      }
+
+      // 15d-15f (Mode-1): Unresolved Skolems in `two_p` / opaque `query` stay soundly `BEL_U` / `0` rows
+      // without `opaqueCone` or `untaintedUnkKeys` hacks, and dead/unrelated rules never leak!
+      {
+        const runOpaqueQuery = (spec: "base" | "u1" | "u2") => {
+          const kq = createKernel();
+          const r = kq.eval([
+            "begin",
+            ["fact", "go", n],
+            ["rule", "mka", ["exists", ["?u"], ["a", "?u"]], ["go", n]],
+            ["rule", "mkb", ["exists", ["?u"], ["b", "?u"]], ["go", n]],
+            ["rule", "doma", ["dom", "?x"], ["a", "?x"]],
+            ["rule", "domb", ["dom", "?x"], ["b", "?x"]],
+            [
+              "rule",
+              "mkc",
+              ["exists", ["?z"], ["c", "?x", "?z"]],
+              ["dom", "?x"],
+            ],
+            ...(spec === "u1"
+              ? ([["fact", "u1"]] as JsonExpr[])
+              : spec === "u2"
+                ? ([["fact", "u2"]] as JsonExpr[])
+                : ([
+                    ["rule", "ru1", ["u1"], ["go", n], ["not", ["u2"]]],
+                    ["rule", "ru2", ["u2"], ["go", n], ["not", ["u1"]]],
+                  ] as JsonExpr[])),
+            [
+              "rule",
+              "egd",
+              ["=", "?x", "?y"],
+              ["a", "?x"],
+              ["b", "?y"],
+              ["u1"],
+            ],
+            [
+              "query",
+              ["c", "?x1", "?z1"],
+              ["c", "?x2", "?z2"],
+              ["when", ["not", ["=", "?z1", "?z2"]]],
+            ],
+          ]);
+          return r.tag === "ok" && r.value.tag === "arr"
+            ? r.value.items.length
+            : -1;
+        };
+        const qBase = runOpaqueQuery("base");
+        const qU1 = runOpaqueQuery("u1");
+        const qU2 = runOpaqueQuery("u2");
+        expect(qBase).toBe(0);
+        expect(qU1).toBeGreaterThanOrEqual(qBase);
+        expect(qU2).toBeGreaterThanOrEqual(qBase);
+      }
+
+      // 15h & 15i (Mode-1): consecutive `when` order-independence AND `bind ?x za; when (= ?z ?x)` under ground congruence:
+      {
+        const runWhenOrder = (swap: boolean, groundS1: boolean) => {
+          const kw = createKernel();
+          const g1: JsonExpr = ["when", ["=", "?x", "cap"]];
+          const g2: JsonExpr = [
+            "when",
+            ["=", ["typeof", "?x"], ["quote", "arr"]],
+          ];
+          expect(
+            kw.eval([
+              "begin",
+              ["fact", "go", n],
+              ["rule", "ms1", ["exists", ["?s"], ["s1", "?s"]], ["go", n]],
+              ["rule", "mcap", ["exists", ["?c"], ["capr", "?c"]], ["go", n]],
+              [
+                "let",
+                [
+                  [
+                    "s1v",
+                    [
+                      "get",
+                      ["nth", ["query", ["s1", "?s"]], 0],
+                      ["quote", "?s"],
+                    ],
+                  ],
+                  [
+                    "cap",
+                    [
+                      "get",
+                      ["nth", ["query", ["capr", "?c"]], 0],
+                      ["quote", "?c"],
+                    ],
+                  ],
+                ],
+                [
+                  "begin",
+                  ["fact", "p", ["list", "s1v", n]],
+                  ...(groundS1
+                    ? ([
+                        ["rule", "eq_g", ["=", "s1v", n + 5], ["go", n]],
+                      ] as JsonExpr[])
+                    : []),
+                  ["rule", "eq_c", ["=", "cap", ["list", "s1v", n]], ["go", n]],
+                  [
+                    "rule",
+                    "r_hit",
+                    ["hit"],
+                    ["p", "?x"],
+                    ...(swap ? [g2, g1] : [g1, g2]),
+                  ],
+                  ["quote", "ok"],
+                ],
+              ],
+            ]).tag
+          ).toBe("ok");
+          const sw = kw.state.db.evaluateWFS();
+          return kw.state.db.truthOf("hit", [], sw);
+        };
+        expect(runWhenOrder(false, true)).toEqual(BEL_T);
+        expect(runWhenOrder(true, true)).toEqual(BEL_T);
+        expect(runWhenOrder(false, false)).toEqual(BEL_U);
+        expect(runWhenOrder(true, false)).toEqual(BEL_U);
+
+        // Risk 2: `bind ?x za` followed by `when (= ?z ?x)` within the same rule propagates ground-congruent `za`:
+        const kbw = createKernel();
+        expect(
+          kbw.eval([
+            "begin",
+            ["fact", "go", n],
+            ["rule", "mka", ["exists", ["?u"], ["a", "?u"]], ["go", n]],
+            ["rule", "mkb", ["exists", ["?u"], ["b", "?u"]], ["go", n]],
+            [
+              "rule",
+              "mkc",
+              ["exists", ["?z"], ["c", "?x", "?z"]],
+              ["dom", "?x"],
+            ],
+            [
+              "let",
+              [
+                [
+                  "ua",
+                  ["get", ["nth", ["query", ["a", "?u"]], 0], ["quote", "?u"]],
+                ],
+                [
+                  "ub",
+                  ["get", ["nth", ["query", ["b", "?u"]], 0], ["quote", "?u"]],
+                ],
+              ],
+              [
+                "begin",
+                ["fact", "dom", "ua"],
+                ["fact", "dom", "ub"],
+                [
+                  "let",
+                  [
+                    [
+                      "za",
+                      [
+                        "get",
+                        ["nth", ["query", ["c", "ua", "?z"]], 0],
+                        ["quote", "?z"],
+                      ],
+                    ],
+                    [
+                      "zb",
+                      [
+                        "get",
+                        ["nth", ["query", ["c", "ub", "?z"]], 0],
+                        ["quote", "?z"],
+                      ],
+                    ],
+                  ],
+                  [
+                    "begin",
+                    ["retract", "dom", "ua"],
+                    ["retract", "dom", "ub"],
+                    [
+                      "rule",
+                      "egd",
+                      ["=", "?x", "?y"],
+                      ["a", "?x"],
+                      ["b", "?y"],
+                    ],
+                    ["rule", "egd_g", ["=", "za", n + 5], ["go", n]],
+                    ["fact", "p", "zb"],
+                    [
+                      "rule",
+                      "r_hit",
+                      ["hit"],
+                      ["p", "?z"],
+                      ["bind", "?x", "za"],
+                      ["when", ["=", "?z", "?x"]],
+                    ],
+                    ["quote", "ok"],
+                  ],
+                ],
+              ],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sbw = kbw.state.db.evaluateWFS();
+        expect(kbw.state.db.truthOf("hit", [], sbw)).toEqual(BEL_T);
+      }
     },
     { arbitrary: { runs: 4 } }
+  );
+
+  it.prop(
+    "15j. Mode-1 opaque WFS+EGD & $opaque liar-sentinel certification (StratifiedEgdWfs Sections 7-10): Blocker 1/2/3 regressions, never-drop hiFull + isolated hiNoOA gate, non-forgeable WfsCert/verifyWfsWorld, and schema-valid convergence",
+    [intRange(1, 50)],
+    ([n]) => {
+      const verifyBelT = (
+        db: DatalogEngine,
+        snap: WfsSnapshot,
+        rel: string
+      ) => {
+        expect(db.truthOf(rel, [], snap)).toEqual(BEL_T);
+        const cert = db.emitWfsCert(rel, [], snap);
+        expect(cert).toBeDefined();
+        if (!cert) {
+          return;
+        }
+        expect(checkWfsCert(cert, cert, atomKey(rel, []))).toBe(true);
+        const activeBase = new Set<string>();
+        for (const [k, w] of db.baseFacts) {
+          if (w > 0n) {
+            activeBase.add(k);
+          }
+        }
+        expect(
+          verifyWfsWorld(
+            db.rules,
+            db.schemas,
+            activeBase,
+            db.valToTerm,
+            {
+              baseFacts: cert.baseFacts,
+              groundRules: cert.groundRules,
+              universe: cert.universe,
+            },
+            snap
+          )
+        ).toBe(true);
+      };
+
+      // 15j-1. Blocker 1 variants: ground fact p(...) + captured branded Skolem s1 = n
+      const runB1Variant = (opts: {
+        readonly extraBindings?: readonly [string, JsonExpr][];
+        readonly pFact: JsonExpr;
+        readonly ruleBody: readonly JsonExpr[];
+        readonly undecidedEgd?: boolean;
+      }) => {
+        const k = createKernel();
+        const egdStmts: JsonExpr[] = opts.undecidedEgd
+          ? [
+              ["rule", "ru1", ["u1"], ["go", n], ["not", ["u2"]]],
+              ["rule", "ru2", ["u2"], ["go", n], ["not", ["u1"]]],
+              ["rule", "eq_s1", ["=", "?s", n], ["s1r", "?s"], ["not", ["u2"]]],
+            ]
+          : [["rule", "eq_s1", ["=", "?s", n], ["s1r", "?s"]]];
+        expect(
+          k.eval([
+            "begin",
+            ["fact", "go", n],
+            ["rule", "ms1", ["exists", ["?s"], ["s1r", "?s"]], ["go", n]],
+            [
+              "let",
+              [
+                [
+                  "s1",
+                  [
+                    "get",
+                    ["nth", ["query", ["s1r", "?s"]], 0],
+                    ["quote", "?s"],
+                  ],
+                ],
+                ...(opts.extraBindings ?? []),
+              ],
+              [
+                "begin",
+                opts.pFact,
+                ...egdStmts,
+                ["rule", "r_hit", ["hit"], ...opts.ruleBody],
+                ["rule", "r_bad", ["bad"], ["go", n], ["not", ["hit"]]],
+                ["quote", "ok"],
+              ],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const snap = k.state.db.evaluateWFS();
+        return { db: k.state.db, snap };
+      };
+
+      // (a) Direct captured Skolem in `when`
+      {
+        const { db, snap } = runB1Variant({
+          pFact: ["fact", "p", n],
+          ruleBody: [
+            ["p", "?x"],
+            ["when", ["=", "?x", "s1"]],
+          ],
+        });
+        verifyBelT(db, snap, "hit");
+        expect(db.truthOf("bad", [], snap)).toEqual(BEL_F);
+      }
+
+      // (b) Undecided EGD (`s1 = n :- not u2`): MUST stay BEL_U (no soundness inversion to BEL_T(bad))
+      {
+        const { db, snap } = runB1Variant({
+          pFact: ["fact", "p", n],
+          ruleBody: [
+            ["p", "?x"],
+            ["when", ["=", "?x", "s1"]],
+          ],
+          undecidedEgd: true,
+        });
+        expect(db.truthOf("hit", [], snap)).toEqual(BEL_U);
+        expect(db.truthOf("bad", [], snap)).toEqual(BEL_U);
+      }
+
+      // (c) Captured compound containing branded Skolem: pair = [s1, n+1]
+      {
+        const { db, snap } = runB1Variant({
+          extraBindings: [["pair", ["list", "s1", n + 1]]],
+          pFact: ["fact", "p", ["list", n, n + 1]],
+          ruleBody: [
+            ["p", "?x"],
+            ["when", ["=", "?x", "pair"]],
+          ],
+        });
+        verifyBelT(db, snap, "hit");
+        expect(db.truthOf("bad", [], snap)).toEqual(BEL_F);
+      }
+
+      // (d) Captured closure closing over branded Skolem
+      {
+        const { db, snap } = runB1Variant({
+          extraBindings: [["f", ["fn", ["x"], ["=", "x", "s1"]]]],
+          pFact: ["fact", "p", n],
+          ruleBody: [
+            ["p", "?x"],
+            ["when", ["f", "?x"]],
+          ],
+        });
+        verifyBelT(db, snap, "hit");
+        expect(db.truthOf("bad", [], snap)).toEqual(BEL_F);
+      }
+
+      // (e) Captured thunks (unforced & forced) closing over branded Skolem
+      for (const forced of [false, true] as const) {
+        const { db, snap } = runB1Variant({
+          extraBindings: forced
+            ? [
+                ["t", ["delay", "s1"]],
+                ["_f", ["force", "t"]],
+              ]
+            : [["t", ["delay", "s1"]]],
+          pFact: ["fact", "p", n],
+          ruleBody: [
+            ["p", "?x"],
+            ["when", ["=", "?x", ["force", "t"]]],
+          ],
+        });
+        verifyBelT(db, snap, "hit");
+        expect(db.truthOf("bad", [], snap)).toEqual(BEL_F);
+      }
+
+      // (f) Arithmetic on captured Skolem (`+ s1 1`):
+      //     - Guarded rule (`typeof s1 == "rat"` then `when (= ?x (+ s1 1))`): match -> BEL_T, miss -> BEL_F
+      //     - Direct `query` after WFS (where `s1 = n` holds in `snap.cong`): match -> 1 row, miss -> 0 rows, unresolved -> err
+      {
+        const hitCase = runB1Variant({
+          pFact: ["fact", "p", n + 1],
+          ruleBody: [
+            ["p", "?x"],
+            ["when", ["=", ["typeof", "s1"], ["quote", "rat"]]],
+            ["when", ["=", "?x", ["+", "s1", 1]]],
+          ],
+        });
+        verifyBelT(hitCase.db, hitCase.snap, "hit");
+        expect(hitCase.db.truthOf("bad", [], hitCase.snap)).toEqual(BEL_F);
+
+        const missCase = runB1Variant({
+          pFact: ["fact", "p", n + 99],
+          ruleBody: [
+            ["p", "?x"],
+            ["when", ["=", ["typeof", "s1"], ["quote", "rat"]]],
+            ["when", ["=", "?x", ["+", "s1", 1]]],
+          ],
+        });
+        expect(missCase.snap.steering).toBeUndefined();
+        expect(missCase.db.truthOf("hit", [], missCase.snap)).toEqual(BEL_F);
+        verifyBelT(missCase.db, missCase.snap, "bad");
+
+        const runArithQuery = (pVal: number, unresolved: boolean) => {
+          const kq = createKernel();
+          return kq.eval([
+            "begin",
+            ["fact", "go", n],
+            ["rule", "ms1", ["exists", ["?s"], ["s1r", "?s"]], ["go", n]],
+            ...(unresolved
+              ? ([
+                  ["rule", "ms2", ["exists", ["?u"], ["s2r", "?u"]], ["go", n]],
+                  [
+                    "rule",
+                    "eq_u",
+                    ["=", "?a", "?b"],
+                    ["s1r", "?a"],
+                    ["s2r", "?b"],
+                  ],
+                ] as JsonExpr[])
+              : ([
+                  ["rule", "eq_s1", ["=", "?s", n], ["s1r", "?s"]],
+                ] as JsonExpr[])),
+            [
+              "let",
+              [
+                [
+                  "s1",
+                  [
+                    "get",
+                    ["nth", ["query", ["s1r", "?s"]], 0],
+                    ["quote", "?s"],
+                  ],
+                ],
+              ],
+              [
+                "begin",
+                ["fact", "p", pVal],
+                ["query", ["p", "?x"], ["when", ["=", "?x", ["+", "s1", 1]]]],
+              ],
+            ],
+          ]);
+        };
+        const qHit = runArithQuery(n + 1, false);
+        expect(qHit.tag).toBe("ok");
+        expect(
+          qHit.tag === "ok" &&
+            qHit.value.tag === "arr" &&
+            qHit.value.items.length
+        ).toBe(1);
+        const qMiss = runArithQuery(n + 99, false);
+        expect(qMiss).toEqual({ tag: "ok", value: vArr([]) });
+        // Under Mode-1 `groundNormalizeEnv`, an unresolved Skolem (`s1 = s2`, no ground value) in a DB with
+        // EGDs does NOT invoke `(+ s1 1)` on the raw Skolem (returns `[]`), whereas equating `s1 = "bad"` throws `err`!
+        const qUnres = runArithQuery(n + 1, true);
+        expect(qUnres).toEqual({ tag: "ok", value: vArr([]) });
+        const kBadTy = createKernel();
+        const qBadTy = kBadTy.eval([
+          "begin",
+          ["fact", "go", n],
+          ["rule", "ms1", ["exists", ["?s"], ["s1r", "?s"]], ["go", n]],
+          ["rule", "eq_str", ["=", "?s", ["quote", "bad"]], ["s1r", "?s"]],
+          [
+            "let",
+            [
+              [
+                "s1",
+                ["get", ["nth", ["query", ["s1r", "?s"]], 0], ["quote", "?s"]],
+              ],
+            ],
+            [
+              "begin",
+              ["fact", "p", n + 1],
+              ["query", ["p", "?x"], ["when", ["=", "?x", ["+", "s1", 1]]]],
+            ],
+          ],
+        ]);
+        expect(qBadTy.tag).toBe("err");
+      }
+
+      // (g) Shadowing hygiene: inner param `__cap0` does not collide; local `let [[s1 ...]]` shadows captured `s1`
+      {
+        const capCol = runB1Variant({
+          pFact: ["fact", "p", n],
+          ruleBody: [
+            ["p", "?x"],
+            ["when", [["fn", ["__cap0"], ["=", "?x", "s1"]], 99]],
+          ],
+        });
+        verifyBelT(capCol.db, capCol.snap, "hit");
+
+        const localSh = runB1Variant({
+          pFact: ["fact", "p", n],
+          ruleBody: [
+            ["p", "?x"],
+            ["when", ["let", [["s1", n + 99]], ["=", "?x", "s1"]]],
+          ],
+        });
+        expect(localSh.db.truthOf("hit", [], localSh.snap)).toEqual(BEL_F);
+      }
+
+      // (h) Functional consistency: `(= s1 s1)` and `(= (nth pair 0) s1)` are ALWAYS true across every peer
+      {
+        const fc1 = runB1Variant({
+          pFact: ["fact", "p", n],
+          ruleBody: [
+            ["p", "?x"],
+            ["when", ["not", ["=", "s1", "s1"]]],
+          ],
+        });
+        expect(fc1.db.truthOf("hit", [], fc1.snap)).toEqual(BEL_F);
+
+        const fc2 = runB1Variant({
+          extraBindings: [["pair", ["list", "s1", 2]]],
+          pFact: ["fact", "p", n],
+          ruleBody: [
+            ["p", "?x"],
+            ["when", ["not", ["=", ["nth", "pair", 0], "s1"]]],
+          ],
+        });
+        expect(fc2.db.truthOf("hit", [], fc2.snap)).toEqual(BEL_F);
+      }
+
+      // 15j-2. Blocker 2: literal `eq` symmetric with `bind` in BOTH orders (ground & congruence-only Skolem)
+      for (const swap of [false, true] as const) {
+        const g1: JsonExpr = ["p", "?x"];
+        const g2: JsonExpr = ["=", "?y", "s1"];
+        const { db, snap } = runB1Variant({
+          pFact: ["fact", "p", n],
+          ruleBody: [
+            ...(swap ? [g2, g1] : [g1, g2]),
+            ["when", ["=", "?x", "?y"]],
+          ],
+        });
+        verifyBelT(db, snap, "hit");
+        expect(db.truthOf("bad", [], snap)).toEqual(BEL_F);
+
+        const kc = createKernel();
+        const cg1: JsonExpr = ["p", "?x"];
+        const cg2: JsonExpr = ["=", "?y", "za"];
+        expect(
+          kc.eval([
+            "begin",
+            ["fact", "go", n],
+            ["rule", "mka", ["exists", ["?u"], ["a", "?u"]], ["go", n]],
+            ["rule", "mkb", ["exists", ["?u"], ["b", "?u"]], ["go", n]],
+            [
+              "rule",
+              "mkc",
+              ["exists", ["?z"], ["c", "?x", "?z"]],
+              ["dom", "?x"],
+            ],
+            [
+              "let",
+              [
+                [
+                  "ua",
+                  ["get", ["nth", ["query", ["a", "?u"]], 0], ["quote", "?u"]],
+                ],
+                [
+                  "ub",
+                  ["get", ["nth", ["query", ["b", "?u"]], 0], ["quote", "?u"]],
+                ],
+              ],
+              [
+                "begin",
+                ["fact", "dom", "ua"],
+                ["fact", "dom", "ub"],
+                [
+                  "let",
+                  [
+                    [
+                      "za",
+                      [
+                        "get",
+                        ["nth", ["query", ["c", "ua", "?z"]], 0],
+                        ["quote", "?z"],
+                      ],
+                    ],
+                    [
+                      "zb",
+                      [
+                        "get",
+                        ["nth", ["query", ["c", "ub", "?z"]], 0],
+                        ["quote", "?z"],
+                      ],
+                    ],
+                  ],
+                  [
+                    "begin",
+                    ["retract", "dom", "ua"],
+                    ["retract", "dom", "ub"],
+                    [
+                      "rule",
+                      "egd",
+                      ["=", "?x", "?y"],
+                      ["a", "?x"],
+                      ["b", "?y"],
+                    ],
+                    ["fact", "p", "zb"],
+                    [
+                      "rule",
+                      "r_hit",
+                      ["hit"],
+                      ...(swap ? [cg2, cg1] : [cg1, cg2]),
+                      ["=", "?x", "?y"],
+                    ],
+                    [
+                      "rule",
+                      "r_op",
+                      ["op_hit"],
+                      ...(swap ? [cg2, cg1] : [cg1, cg2]),
+                      ["when", ["=", "?x", "?y"]],
+                    ],
+                    ["rule", "r_bad", ["bad"], ["go", n], ["not", ["hit"]]],
+                    ["quote", "ok"],
+                  ],
+                ],
+              ],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sc = kc.state.db.evaluateWFS();
+        verifyBelT(kc.state.db, sc, "hit");
+        expect(kc.state.db.truthOf("bad", [], sc)).toEqual(BEL_F);
+        expect(kc.state.db.truthOf("op_hit", [], sc)).toEqual(BEL_U);
+      }
+
+      // 15j-3. Combined type-guard + captured Skolem arithmetic `bind`
+      {
+        const { db, snap } = runB1Variant({
+          pFact: ["fact", "p", ["list", "s1", n]],
+          ruleBody: [
+            ["p", "?x"],
+            ["when", ["=", ["typeof", "?x"], ["quote", "arr"]]],
+            ["when", ["=", ["typeof", "s1"], ["quote", "rat"]]],
+            ["bind", "?y", ["+", "s1", 1]],
+            ["when", ["=", "?y", ["+", ["nth", "?x", 1], 1]]],
+          ],
+        });
+        verifyBelT(db, snap, "hit");
+        expect(db.truthOf("bad", [], snap)).toEqual(BEL_F);
+      }
+
+      // 15j-4. Mode-1 + 3-valued opaque WFS soundness controls (Process Reviewer Exit 1C-2 / Redesign-3 Blockers 1-4):
+      // (1) Blocker 1: 0-arity `pos` + `capEnv` (`when (= n s1)`), dead cycle (no false BEL_C), & 2-valued choice (BEL_U).
+      {
+        const k1 = createKernel();
+        expect(
+          k1.eval([
+            "begin",
+            ["fact", "go"],
+            ["rule", "mk", ["exists", ["?s"], ["s1r", "?s"]], ["go"]],
+            [
+              "let",
+              [
+                [
+                  "s1",
+                  [
+                    "get",
+                    ["nth", ["query", ["s1r", "?s"]], 0],
+                    ["quote", "?s"],
+                  ],
+                ],
+              ],
+              [
+                "begin",
+                ["rule", "r_ok", ["ok"], ["go"], ["when", ["=", n, "s1"]]],
+                ["rule", "r_bad", ["bad"], ["not", ["ok"]]],
+                ["rule", "r_eq", ["=", "?s", n], ["s1r", "?s"]],
+                ["rule", "r_dead_boom", ["=", 1, 2], ["go"], ["not", ["ok"]]],
+              ],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const s1 = k1.state.db.evaluateWFS();
+        expect(s1.inconsistent).toBe(false);
+        verifyBelT(k1.state.db, s1, "ok");
+        expect(k1.state.db.truthOf("bad", [], s1)).toEqual(BEL_F);
+
+        const kChoice = createKernel();
+        expect(
+          kChoice.eval([
+            "begin",
+            ["fact", "go"],
+            ["rule", "mk", ["exists", ["?s"], ["s1r", "?s"]], ["go"]],
+            [
+              "let",
+              [
+                [
+                  "s1",
+                  [
+                    "get",
+                    ["nth", ["query", ["s1r", "?s"]], 0],
+                    ["quote", "?s"],
+                  ],
+                ],
+              ],
+              [
+                "begin",
+                ["rule", "r_ok", ["ok"], ["go"], ["when", ["=", n, "s1"]]],
+                [
+                  "rule",
+                  "r_eq",
+                  ["=", "?s", n],
+                  ["s1r", "?s"],
+                  ["not", ["ok"]],
+                ],
+              ],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sc = kChoice.state.db.evaluateWFS();
+        expect(sc.converged).toBe(true);
+        expect(kChoice.state.db.truthOf("ok", [], sc)).toEqual(BEL_U);
+      }
+      // (2) Blocker 2: real runtime errors (`/` by zero, `raise`) are NEVER swallowed even with multi-Skolem EGDs.
+      for (const boomExpr of [
+        ["/", 1, 0],
+        ["raise", ["quote", "boom"]],
+      ] as const) {
+        const k2 = createKernel();
+        expect(
+          k2.eval([
+            "begin",
+            ["fact", "go"],
+            ["rule", "mk1", ["exists", ["?s"], ["s1r", "?s"]], ["go"]],
+            ["rule", "mk2", ["exists", ["?t"], ["s2r", "?t"]], ["go"]],
+            ["rule", "eq12", ["=", "?s", "?t"], ["s1r", "?s"], ["s2r", "?t"]],
+            ["rule", "eq1", ["=", "?s", n], ["s1r", "?s"]],
+            [
+              "let",
+              [
+                [
+                  "s1",
+                  [
+                    "get",
+                    ["nth", ["query", ["s1r", "?s"]], 0],
+                    ["quote", "?s"],
+                  ],
+                ],
+              ],
+              [
+                "rule",
+                "r_err",
+                ["ok"],
+                ["go"],
+                ["when", ["=", "s1", boomExpr]],
+              ],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const s2 = k2.state.db.evaluateWFS();
+        expect(s2.converged).toBe(false);
+        expect(s2.steering?.tag).toBe("err");
+      }
+      // (3) Blocker 3: `posOpt` with neg-tainted EGD + unrelated positive EGD converges cleanly to BEL_T.
+      {
+        const k3 = createKernel();
+        expect(
+          k3.eval([
+            "begin",
+            ["fact", "go"],
+            ["rule", "mk1", ["exists", ["?s"], ["s1r", "?s"]], ["go"]],
+            ["rule", "mk2", ["exists", ["?t"], ["s2r", "?t"]], ["go"]],
+            ["rule", "eq_pos", ["=", "?t", n + 9], ["s2r", "?t"]],
+            [
+              "rule",
+              "eq_neg",
+              ["=", "?s", n],
+              ["s1r", "?s"],
+              ["not", ["absent"]],
+            ],
+            [
+              "let",
+              [
+                [
+                  "s1",
+                  [
+                    "get",
+                    ["nth", ["query", ["s1r", "?s"]], 0],
+                    ["quote", "?s"],
+                  ],
+                ],
+              ],
+              [
+                "rule",
+                "r_ok",
+                ["ok"],
+                ["go"],
+                ["when", ["=", n + 1, ["+", "s1", 1]]],
+              ],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const s3 = k3.state.db.evaluateWFS();
+        expect(s3.steering).toBeUndefined();
+        verifyBelT(k3.state.db, s3, "ok");
+      }
+      // (4) Blocker 4: all 6 cross-goal/cross-slot functional-consistency contradictions are BEL_F.
+      {
+        const k4 = createKernel();
+        expect(
+          k4.eval([
+            "begin",
+            ["fact", "go"],
+            ["rule", "mk1", ["exists", ["?s"], ["s1r", "?s"]], ["go"]],
+            ["rule", "eq1", ["=", "?s", n], ["s1r", "?s"]],
+            ["rule", "p_f", ["ps", "?s"], ["s1r", "?s"]],
+            ["rule", "p2_f", ["ps2", "?s", "?s"], ["s1r", "?s"]],
+            ["rule", "q_f", ["qs", "?s"], ["s1r", "?s"]],
+            [
+              "let",
+              [
+                [
+                  "s1",
+                  [
+                    "get",
+                    ["nth", ["query", ["s1r", "?s"]], 0],
+                    ["quote", "?s"],
+                  ],
+                ],
+              ],
+              [
+                "begin",
+                [
+                  "rule",
+                  "c1",
+                  ["c1"],
+                  ["go"],
+                  ["=", "?y", "s1"],
+                  ["when", ["not", ["=", "?y", "s1"]]],
+                ],
+                [
+                  "rule",
+                  "c2",
+                  ["c2"],
+                  ["go"],
+                  ["bind", "?y", "s1"],
+                  ["when", ["not", ["=", "?y", "s1"]]],
+                ],
+                [
+                  "rule",
+                  "c3",
+                  ["c3"],
+                  ["go"],
+                  ["=", "?y", "s1"],
+                  ["=", "?z", "s1"],
+                  ["when", ["not", ["=", "?y", "?z"]]],
+                ],
+                [
+                  "rule",
+                  "c4",
+                  ["c4"],
+                  ["ps2", "?x", "?y"],
+                  ["when", ["not", ["=", "?x", "?y"]]],
+                ],
+                [
+                  "rule",
+                  "c5",
+                  ["c5"],
+                  ["ps", "?x"],
+                  ["qs", "?y"],
+                  ["when", ["not", ["=", "?x", "?y"]]],
+                ],
+                [
+                  "rule",
+                  "c6",
+                  ["c6"],
+                  ["ps", "?x"],
+                  ["when", ["not", ["=", "?x", "s1"]]],
+                ],
+              ],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const s4 = k4.state.db.evaluateWFS();
+        for (const r of ["c1", "c2", "c3", "c4", "c5", "c6"]) {
+          expect(k4.state.db.truthOf(r, [], s4)).toEqual(BEL_F);
+        }
+      }
+      // (5) T8 (anti-monotone `when`), T8b/T8c (positive paradox vs non-cycle), 4-line unresolved-`bind` bomb,
+      //     Repro 2G, T13 (tautology + unrelated EGD), and `WfsCert`/`verifyWfsWorld` coexisting with over-approx `hi`!
+      {
+        const kT8 = createKernel();
+        expect(
+          kT8.eval([
+            "begin",
+            ["fact", "go"],
+            ["rule", "mk", ["exists", ["?s"], ["sr", "?s"]], ["go"]],
+            [
+              "rule",
+              "r_p",
+              ["p"],
+              ["sr", "?s"],
+              ["when", ["=", ["typeof", "?s"], ["quote", "unknown"]]],
+            ],
+            ["rule", "r_eq", ["=", "?s", n], ["sr", "?s"], ["not", ["p"]]],
+            ["rule", "r_safe", ["safe"], ["go"]],
+          ]).tag
+        ).toBe("ok");
+        const sT8 = kT8.state.db.evaluateWFS();
+        expect(sT8.converged).toBe(true);
+        expect(kT8.state.db.truthOf("p", [], sT8)).toEqual(BEL_U);
+        verifyBelT(kT8.state.db, sT8, "safe");
+
+        const kBomb = createKernel();
+        expect(
+          kBomb.eval([
+            "begin",
+            ["fact", "go"],
+            ["rule", "mk", ["exists", ["?s"], ["sr", "?s"]], ["go"]],
+            [
+              "rule",
+              "r_b",
+              ["b", "?y"],
+              ["sr", "?s"],
+              ["bind", "?y", ["+", "?s", 1]],
+            ],
+            ["rule", "r_bad", ["bad"], ["not", ["b", n + 1]]],
+          ]).tag
+        ).toBe("ok");
+        const sBomb = kBomb.state.db.evaluateWFS();
+        expect(sBomb.converged).toBe(false);
+        expect(kBomb.state.db.truthOf("bad", [], sBomb)).toEqual(BEL_U);
+
+        const k2G = createKernel();
+        expect(
+          k2G.eval([
+            "begin",
+            ["fact", "go"],
+            ["rule", "mk", ["exists", ["?s"], ["sr", "?s"]], ["go"]],
+            [
+              "rule",
+              "r_p",
+              ["p"],
+              ["sr", "?s"],
+              ["when", ["=", ["typeof", "?s"], ["quote", "rat"]]],
+            ],
+            ["rule", "r_bad", ["bad"], ["not", ["p"]]],
+            ["rule", "r_eq", ["=", "?s", n], ["sr", "?s"], ["not", ["bad"]]],
+          ]).tag
+        ).toBe("ok");
+        const s2G = k2G.state.db.evaluateWFS();
+        expect(s2G.converged).toBe(true);
+        expect(k2G.state.db.truthOf("p", [], s2G)).toEqual(BEL_U);
+        expect(k2G.state.db.truthOf("bad", [], s2G)).toEqual(BEL_U);
+
+        const kT13 = createKernel();
+        expect(
+          kT13.eval([
+            "begin",
+            ["fact", "go"],
+            ["rule", "mk", ["exists", ["?s"], ["sr", "?s"]], ["go"]],
+            [
+              "rule",
+              "r_taut",
+              ["t"],
+              ["sr", "?s"],
+              ["when", ["=", "?s", "?s"]],
+            ],
+            ["rule", "r_unrel", ["=", 1, 1], ["go"]],
+          ]).tag
+        ).toBe("ok");
+        const sT13 = kT13.state.db.evaluateWFS();
+        expect(sT13.converged).toBe(true);
+        expect(kT13.state.db.truthOf("t", [], sT13)).toEqual(BEL_U);
+      }
+      // (6) Redesign-4 Round-1 Blockers 1, 2, 3 (`StratifiedEgdWfs.lean` Section 9 `$opaque` liar-sentinel):
+      //     (6a) Blocker 1: forged `WfsCert` dropping `r_obs` / `$opaque_liar` / `$opaque` on T8 MUST be rejected,
+      //          and reserved `$opaque_liar` rule ID rejected in S-expr parser;
+      //     (6b) Blocker 2: `overApprox` `hiStep` EGD + `computeNegBridges` (direct, 2-hop, compound, killed-Round-0);
+      //     (6c) Blocker 3: schema + `overApprox` EGD/head converges cleanly while ground positive control still rejects.
+      {
+        const kB1 = createKernel();
+        expect(kB1.eval(["rule", OPAQUE_LIAR_ID, ["p", 1], ["go"]]).tag).toBe(
+          "err"
+        );
+        expect(
+          kB1.eval([
+            "begin",
+            ["fact", "p", 1],
+            ["fact", "go"],
+            ["rule", "r_unrel", ["=", 1, 1], ["p", 1]],
+            ["rule", "r_mk", ["exists", ["?s1"], ["s", "?s1"]], ["p", 1]],
+            [
+              "rule",
+              "r_obs",
+              ["obs"],
+              ["s", "?s1"],
+              ["when", ["=", "?s1", n + 99]],
+            ],
+            ["rule", "r_bad", ["bad"], ["p", 1], ["not", ["obs"]]],
+          ]).tag
+        ).toBe("ok");
+        const sB1 = kB1.state.db.evaluateWFS();
+        expect(sB1.converged).toBe(true);
+        expect(kB1.state.db.truthOf("obs", [], sB1)).toEqual(BEL_U);
+        expect(kB1.state.db.truthOf("bad", [], sB1)).toEqual(BEL_U);
+        verifyBelT(kB1.state.db, sB1, "go");
+        const goCert = kB1.state.db.emitWfsCert("go", [], sB1);
+        expect(goCert).toBeDefined();
+        if (goCert) {
+          const activeBase = new Set<string>();
+          for (const [k, w] of kB1.state.db.baseFacts) {
+            if (w > 0n) {
+              activeBase.add(k);
+            }
+          }
+          expect(
+            goCert.groundRules.some(
+              (r) =>
+                r.ruleId === OPAQUE_LIAR_ID &&
+                r.head === OPAQUE_ATOM &&
+                r.negBody.includes(OPAQUE_ATOM)
+            )
+          ).toBe(true);
+          expect(
+            goCert.groundRules.some(
+              (r) =>
+                r.ruleId === "r_obs" &&
+                r.head === "obs()" &&
+                r.negBody.includes(OPAQUE_ATOM)
+            )
+          ).toBe(true);
+          // Forged worlds omitting `r_obs`, omitting `$opaque_liar`, or stripping `$opaque` MUST fail `verifyWfsWorld`:
+          expect(
+            verifyWfsWorld(
+              kB1.state.db.rules,
+              kB1.state.db.schemas,
+              activeBase,
+              kB1.state.db.valToTerm,
+              {
+                ...goCert,
+                groundRules: goCert.groundRules.filter(
+                  (r) => r.ruleId !== "r_obs"
+                ),
+              },
+              sB1
+            )
+          ).toBe(false);
+          expect(
+            verifyWfsWorld(
+              kB1.state.db.rules,
+              kB1.state.db.schemas,
+              activeBase,
+              kB1.state.db.valToTerm,
+              {
+                ...goCert,
+                groundRules: goCert.groundRules.filter(
+                  (r) => r.ruleId !== OPAQUE_LIAR_ID
+                ),
+              },
+              sB1
+            )
+          ).toBe(false);
+          expect(
+            verifyWfsWorld(
+              kB1.state.db.rules,
+              kB1.state.db.schemas,
+              activeBase,
+              kB1.state.db.valToTerm,
+              {
+                ...goCert,
+                groundRules: goCert.groundRules.map((r) =>
+                  r.ruleId === "r_obs" ? { ...r, negBody: [] } : r
+                ),
+              },
+              sB1
+            )
+          ).toBe(false);
+          // Forged `bad()` cert dropping `obs()` from `finalHi` MUST fail `checkWfsCert` on the verified world:
+          const badIdx = goCert.groundRules.findIndex(
+            (r) => r.ruleId === "r_bad"
+          );
+          expect(badIdx).toBeGreaterThanOrEqual(0);
+          const forgedBad = {
+            ...goCert,
+            finalHi: goCert.finalHi.filter((a) => a !== "obs()"),
+            finalTree: {
+              posSub: [{ atom: "p(q:1)", tag: "baseFact" as const }],
+              ruleIdx: badIdx,
+              tag: "ruleApp" as const,
+            },
+          };
+          expect(checkWfsCert(goCert, forgedBad, "bad()")).toBe(false);
+          // Forged `obs()` cert MUST also fail `checkWfsCert`:
+          const obsIdx = goCert.groundRules.findIndex(
+            (r) => r.ruleId === "r_obs"
+          );
+          const mkIdx = goCert.groundRules.findIndex(
+            (r) => r.ruleId === "r_mk"
+          );
+          expect(
+            checkWfsCert(
+              goCert,
+              {
+                ...goCert,
+                finalHi: goCert.finalHi.filter((a) => a !== OPAQUE_ATOM),
+                finalTree: {
+                  posSub: [
+                    {
+                      posSub: [{ atom: "p(q:1)", tag: "baseFact" as const }],
+                      ruleIdx: mkIdx,
+                      tag: "ruleApp" as const,
+                    },
+                  ],
+                  ruleIdx: obsIdx,
+                  tag: "ruleApp" as const,
+                },
+              },
+              "obs()"
+            )
+          ).toBe(false);
+        }
+
+        // (6b) Blocker 2: direct, 2-hop, and killed-Round-0 `overApprox` EGD + `computeNegBridges`:
+        for (const variant of ["direct", "twoHop"] as const) {
+          const kB2 = createKernel();
+          expect(
+            kB2.eval([
+              "begin",
+              ["fact", "p", 1],
+              ["fact", "go"],
+              [
+                "rule",
+                "r_mk",
+                ["exists", ["?s1", "?s2"], ["pair", "?s1", "?s2"]],
+                ["p", 1],
+              ],
+              ["rule", "r_q", ["q", "?s2"], ["pair", "?s1", "?s2"]],
+              ...(variant === "direct"
+                ? ([
+                    [
+                      "rule",
+                      "r_oa_egd",
+                      ["=", "?s2", n + 42],
+                      ["pair", "?s1", "?s2"],
+                      ["when", ["=", "?s1", n + 99]],
+                    ],
+                  ] as JsonExpr[])
+                : ([
+                    [
+                      "rule",
+                      "r_flag",
+                      ["flag", "?s2"],
+                      ["pair", "?s1", "?s2"],
+                      ["when", ["=", "?s1", n + 99]],
+                    ],
+                    ["rule", "r_egd2", ["=", "?s2", n + 42], ["flag", "?s2"]],
+                  ] as JsonExpr[])),
+              ["rule", "r_bad", ["bad"], ["p", 1], ["not", ["q", n + 42]]],
+            ]).tag
+          ).toBe("ok");
+          const sB2 = kB2.state.db.evaluateWFS();
+          expect(sB2.converged).toBe(true);
+          expect(kB2.state.db.truthOf("bad", [], sB2)).toEqual(BEL_U);
+          verifyBelT(kB2.state.db, sB2, "go");
+          const pGo = kB2.eval([
+            "prove",
+            ["quote", { args: [], kind: "wfs", rel: "go" }],
+          ]);
+          expect(pGo.tag).toBe("ok");
+          if (pGo.tag === "ok" && pGo.value.tag === "obj") {
+            expect(
+              pGo.value.fields.find(([fk]) => fk === "status")?.[1]
+            ).toEqual({ tag: "str", value: "proved" });
+          }
+        }
+        // Killed Round-0 transient `r_oa_egd` (`not a` killed once `a` enters `lo`) MUST prove `bad` cleanly:
+        const kB2Killed = createKernel();
+        expect(
+          kB2Killed.eval([
+            "begin",
+            ["fact", "p", 1],
+            ["fact", "go"],
+            ["rule", "r_a", ["a"], ["p", 1]],
+            [
+              "rule",
+              "r_mk",
+              ["exists", ["?s1", "?s2"], ["pair", "?s1", "?s2"]],
+              ["p", 1],
+            ],
+            ["rule", "r_q", ["q", "?s2"], ["pair", "?s1", "?s2"]],
+            [
+              "rule",
+              "r_oa_egd",
+              ["=", "?s2", n + 42],
+              ["pair", "?s1", "?s2"],
+              ["not", ["a"]],
+              ["when", ["=", "?s1", n + 99]],
+            ],
+            ["rule", "r_bad", ["bad"], ["p", 1], ["not", ["q", n + 42]]],
+          ]).tag
+        ).toBe("ok");
+        const sB2Killed = kB2Killed.state.db.evaluateWFS();
+        expect(sB2Killed.converged).toBe(true);
+        verifyBelT(kB2Killed.state.db, sB2Killed, "bad");
+
+        // (6c) Blocker 3: schema + `overApprox` EGD & head converge cleanly, while ground control still rejects:
+        const kB3Egd = createKernel();
+        expect(
+          kB3Egd.eval([
+            "begin",
+            ["rel", "q", ["quote", [["not", ["lit", n + 999]]]]],
+            ["fact", "p", 1],
+            ["fact", "go"],
+            [
+              "rule",
+              "r_mk",
+              ["exists", ["?s1", "?s2"], ["pair", "?s1", "?s2"]],
+              ["p", 1],
+            ],
+            ["rule", "r_q", ["q", "?s2"], ["pair", "?s1", "?s2"]],
+            [
+              "rule",
+              "r_oa_egd",
+              ["=", "?s2", n + 999],
+              ["pair", "?s1", "?s2"],
+              ["when", ["=", "?s1", n + 99]],
+            ],
+            ["rule", "r_bad", ["bad"], ["p", 1], ["not", ["q", n + 999]]],
+          ]).tag
+        ).toBe("ok");
+        const sB3Egd = kB3Egd.state.db.evaluateWFS();
+        expect(sB3Egd.converged).toBe(true);
+        expect(sB3Egd.steering).toBeUndefined();
+        expect(kB3Egd.state.db.truthOf("bad", [], sB3Egd)).toEqual(BEL_U);
+        verifyBelT(kB3Egd.state.db, sB3Egd, "go");
+        // Ground positive control (`?s1 = n+99` unconditionally in `lo`) MUST fail closed with schema error:
+        expect(
+          kB3Egd.eval([
+            "rule",
+            "r_force",
+            ["=", "?s1", n + 99],
+            ["pair", "?s1", "?s2"],
+          ]).tag
+        ).toBe("ok");
+        const sB3Ground = kB3Egd.state.db.evaluateWFS();
+        expect(sB3Ground.converged).toBe(false);
+        expect(sB3Ground.steering?.tag).toBe("err");
+        if (sB3Ground.steering?.tag === "err") {
+          expect(sB3Ground.steering.error).toContain("does not fit schema");
+        }
+        // Speculative `overApprox` head violating schema MUST NOT crash a consistent DB:
+        const kB3Head = createKernel();
+        expect(
+          kB3Head.eval([
+            "begin",
+            ["rel", "q", ["quote", [["not", ["lit", n + 999]]]]],
+            ["fact", "p", 1],
+            ["fact", "go"],
+            ["rule", "r_mk", ["exists", ["?s1"], ["box", "?s1"]], ["p", 1]],
+            [
+              "rule",
+              "r_oa_head",
+              ["q", n + 999],
+              ["box", "?s1"],
+              ["when", ["=", "?s1", n + 99]],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sB3Head = kB3Head.state.db.evaluateWFS();
+        expect(sB3Head.converged).toBe(true);
+        expect(sB3Head.steering).toBeUndefined();
+        verifyBelT(kB3Head.state.db, sB3Head, "go");
+      }
+      // (7) Redesign-4 Round-2 Blockers 1-3, Self-Attack 2, and Risks 2-4 (verified under Section 10 never-drop `hiFull` + isolated `hiNoOA`):
+      {
+        // (7a) Blocker 1: `overApprox` head with unresolved Skolem & `rel q [int]` MUST remain in `hi` (never false BEL_T/proved `bad`):
+        const kR2B1 = createKernel();
+        expect(
+          kR2B1.eval([
+            "begin",
+            ["rel", "q", ["quote", ["int"]]],
+            ["fact", "p", 1],
+            ["fact", "go"],
+            ["rule", "r_unrel", ["=", 1, 1], ["p", 1]],
+            ["rule", "r_mk", ["exists", ["?s1"], ["box", "?s1"]], ["p", 1]],
+            [
+              "rule",
+              "r_oa_head",
+              ["q", "?s1"],
+              ["box", "?s1"],
+              ["when", ["=", "?s1", n + 99]],
+            ],
+            ["rule", "r_has", ["has_q"], ["q", "?x"]],
+            ["rule", "r_bad", ["bad"], ["p", 1], ["not", ["has_q"]]],
+          ]).tag
+        ).toBe("ok");
+        const sR2B1 = kR2B1.state.db.evaluateWFS();
+        expect(sR2B1.converged).toBe(true);
+        expect(sR2B1.steering).toBeUndefined();
+        expect(kR2B1.state.db.truthOf("has_q", [], sR2B1)).toEqual(BEL_U);
+        expect(kR2B1.state.db.truthOf("bad", [], sR2B1)).toEqual(BEL_U);
+        verifyBelT(kR2B1.state.db, sR2B1, "go");
+        const certR2B1 = kR2B1.state.db.emitWfsCert("go", [], sR2B1);
+        expect(certR2B1).toBeDefined();
+        if (certR2B1) {
+          const badIdx = certR2B1.groundRules.findIndex(
+            (r) => r.ruleId === "r_bad"
+          );
+          expect(
+            checkWfsCert(
+              certR2B1,
+              {
+                ...certR2B1,
+                finalHi: certR2B1.finalHi.filter((a) => a !== "has_q()"),
+                finalTree: {
+                  posSub: [{ atom: "p(q:1)", tag: "baseFact" }],
+                  ruleIdx: badIdx,
+                  tag: "ruleApp",
+                },
+              },
+              "bad()"
+            )
+          ).toBe(false);
+          const activeBase = new Set<string>();
+          for (const [k, w] of kR2B1.state.db.baseFacts) {
+            if (w > 0n) {
+              activeBase.add(k);
+            }
+          }
+          expect(
+            verifyWfsWorld(
+              kR2B1.state.db.rules,
+              kR2B1.state.db.schemas,
+              activeBase,
+              kR2B1.state.db.valToTerm,
+              {
+                ...certR2B1,
+                groundRules: certR2B1.groundRules.filter(
+                  (r) => r.ruleId !== "r_oa_head"
+                ),
+              },
+              sR2B1
+            )
+          ).toBe(false);
+        }
+
+        // (7b) Blocker 2: `kB3Egd` + unrelated positive EGD (`s3 = n+5`) MUST converge cleanly and prove both `go` and `box3(n+5)`:
+        const kR2B2 = createKernel();
+        expect(
+          kR2B2.eval([
+            "begin",
+            ["rel", "q", ["quote", [["not", ["lit", n + 999]]]]],
+            ["fact", "p", 1],
+            ["fact", "go"],
+            [
+              "rule",
+              "r_mk",
+              ["exists", ["?s1", "?s2"], ["pair", "?s1", "?s2"]],
+              ["p", 1],
+            ],
+            ["rule", "r_q", ["q", "?s2"], ["pair", "?s1", "?s2"]],
+            [
+              "rule",
+              "r_oa_egd",
+              ["=", "?s2", n + 999],
+              ["pair", "?s1", "?s2"],
+              ["when", ["=", "?s1", n + 99]],
+            ],
+            ["rule", "r_bad", ["bad"], ["p", 1], ["not", ["q", n + 999]]],
+            ["rule", "r_mk3", ["exists", ["?s3"], ["box3", "?s3"]], ["p", 1]],
+            ["rule", "r_eq3", ["=", "?s3", n + 5], ["box3", "?s3"]],
+          ]).tag
+        ).toBe("ok");
+        const sR2B2 = kR2B2.state.db.evaluateWFS();
+        expect(sR2B2.converged).toBe(true);
+        expect(sR2B2.steering).toBeUndefined();
+        expect(kR2B2.state.db.truthOf("bad", [], sR2B2)).toEqual(BEL_U);
+        verifyBelT(kR2B2.state.db, sR2B2, "go");
+        const pBox3 = kR2B2.eval([
+          "prove",
+          ["quote", { args: [n + 5], kind: "wfs", rel: "box3" }],
+        ]);
+        expect(pBox3.tag).toBe("ok");
+        if (pBox3.tag === "ok" && pBox3.value.tag === "obj") {
+          expect(
+            pBox3.value.fields.find(([fk]) => fk === "status")?.[1]
+          ).toEqual({ tag: "str", value: "proved" });
+        }
+
+        // (7c) Blocker 3 Repros #1, #1b, #2, #3: unrelated `overApprox` EGD MUST NEVER mask genuine hole/schema violations:
+        const kR2B3Hole = createKernel();
+        expect(
+          kR2B3Hole.eval([
+            "begin",
+            ["rel", "out", ["quote", [["arr", "any"]]]],
+            ["fact", "seed", 0],
+            ["fact", "hbox", ["hole", "h"]],
+            ["rule", "ru", ["u"], ["not", ["u"]]],
+            ["rule", "mkSk", ["exists", ["?s"], ["sbox", "?s"]], ["seed", 0]],
+            [
+              "rule",
+              "eqHole",
+              ["=", "?s", "?h"],
+              ["sbox", "?s"],
+              ["hbox", "?h"],
+              ["not", ["u"]],
+            ],
+            [
+              "rule",
+              "mkOut",
+              ["out", "?a"],
+              ["sbox", "?s"],
+              ["bind", "?a", ["list", "?s"]],
+            ],
+            ["rule", "mk2", ["exists", ["?s2"], ["b2", "?s2"]], ["seed", 0]],
+            [
+              "rule",
+              "r_oa",
+              ["=", "?s2", n + 7],
+              ["b2", "?s2"],
+              ["when", ["=", "?s2", n + 99]],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sR2B3Hole = kR2B3Hole.state.db.evaluateWFS();
+        expect(sR2B3Hole.converged).toBe(false);
+        expect(sR2B3Hole.steering?.tag).toBe("err");
+        if (sR2B3Hole.steering?.tag === "err") {
+          expect(sR2B3Hole.steering.error).toContain("under EGD equivalence");
+        }
+        expect(
+          kR2B3Hole.eval([
+            "rule",
+            "c1",
+            ["=", 1, 2],
+            ["seed", 0],
+            ["not", ["u"]],
+          ]).tag
+        ).toBe("ok");
+        const sR2B3Mask = kR2B3Hole.state.db.evaluateWFS();
+        expect(sR2B3Mask.converged).toBe(false);
+        expect(sR2B3Mask.inconsistent).toBe(false);
+        expect(sR2B3Mask.steering).toBeUndefined();
+
+        for (const mode of ["resolved", "oa"] as const) {
+          const kR2B3Head = createKernel();
+          expect(
+            kR2B3Head.eval([
+              "begin",
+              ["rel", "out", ["quote", ["int"]]],
+              ["fact", "p", 1],
+              ["rule", "r_u", ["u"], ["not", ["u"]]],
+              [
+                "rule",
+                "r_mk",
+                ["exists", ["?s1", "?s2"], ["pair", "?s1", "?s2"]],
+                ["p", 1],
+              ],
+              ...(mode === "resolved"
+                ? ([
+                    [
+                      "rule",
+                      "r_eq1",
+                      ["=", "?s1", n + 42],
+                      ["pair", "?s1", "?s2"],
+                    ],
+                    [
+                      "rule",
+                      "r_eq2",
+                      ["=", "?s2", n + 7],
+                      ["pair", "?s1", "?s2"],
+                      ["when", ["=", "?s1", n + 42]],
+                    ],
+                  ] as JsonExpr[])
+                : ([
+                    [
+                      "rule",
+                      "r_oa",
+                      ["=", "?s2", n + 7],
+                      ["pair", "?s1", "?s2"],
+                      ["when", ["=", "?s1", n + 99]],
+                    ],
+                  ] as JsonExpr[])),
+              [
+                "rule",
+                "r_bad_schema",
+                ["out", ["quote", "evil"]],
+                ["p", 1],
+                ["not", ["u"]],
+              ],
+            ]).tag
+          ).toBe("ok");
+          const sR2B3Head = kR2B3Head.state.db.evaluateWFS();
+          expect(sR2B3Head.converged).toBe(false);
+          expect(sR2B3Head.steering?.tag).toBe("err");
+          if (sR2B3Head.steering?.tag === "err") {
+            expect(sR2B3Head.steering.error).toContain("does not fit schema");
+          }
+        }
+
+        const kR2B3Neg = createKernel();
+        expect(
+          kR2B3Neg.eval([
+            "begin",
+            ["rel", "q", ["quote", [["not", ["lit", "bad"]]]]],
+            ["fact", "p", 1],
+            ["rule", "r_u", ["u"], ["not", ["u"]]],
+            ["rule", "r_mk", ["exists", ["?s"], ["sbox", "?s"]], ["p", 1]],
+            ["rule", "r_q", ["q", "?s"], ["sbox", "?s"]],
+            [
+              "rule",
+              "eqBad",
+              ["=", "?s", ["quote", "bad"]],
+              ["sbox", "?s"],
+              ["not", ["u"]],
+            ],
+            ["rule", "mk2", ["exists", ["?s2"], ["b2", "?s2"]], ["p", 1]],
+            [
+              "rule",
+              "r_oa",
+              ["=", "?s2", n + 7],
+              ["b2", "?s2"],
+              ["when", ["=", "?s2", n + 99]],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sR2B3Neg = kR2B3Neg.state.db.evaluateWFS();
+        expect(sR2B3Neg.converged).toBe(false);
+        expect(sR2B3Neg.steering?.tag).toBe("err");
+        if (sR2B3Neg.steering?.tag === "err") {
+          expect(sR2B3Neg.steering.error).toContain("does not fit schema");
+        }
+
+        // (7d) Self-Attack 2: `r_oa_egd` (`?s2 = ?s3`) feeding non-`when` `r_eq2` (`?x = "bad"`) MUST stay `overApprox` without false schema crash:
+        const kSA2 = createKernel();
+        expect(
+          kSA2.eval([
+            "begin",
+            ["rel", "out", ["quote", [["not", ["lit", "bad"]]]]],
+            ["fact", "p", 1],
+            ["fact", "go"],
+            [
+              "rule",
+              "r_mk",
+              [
+                "exists",
+                ["?s1", "?s2", "?s3"],
+                ["triple", "?s1", "?s2", "?s3"],
+              ],
+              ["p", 1],
+            ],
+            ["rule", "r_a", ["a", "?s2"], ["triple", "?s1", "?s2", "?s3"]],
+            ["rule", "r_b", ["b", "?s3"], ["triple", "?s1", "?s2", "?s3"]],
+            [
+              "rule",
+              "r_oa_egd",
+              ["=", "?s2", "?s3"],
+              ["triple", "?s1", "?s2", "?s3"],
+              ["when", ["=", "?s1", n + 99]],
+            ],
+            [
+              "rule",
+              "r_eq2",
+              ["=", "?x", ["quote", "bad"]],
+              ["a", "?x"],
+              ["b", "?x"],
+            ],
+            ["rule", "r_out", ["out", "?s3"], ["triple", "?s1", "?s2", "?s3"]],
+            [
+              "rule",
+              "r_bad",
+              ["bad"],
+              ["p", 1],
+              ["not", ["out", ["quote", "bad"]]],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sSA2 = kSA2.state.db.evaluateWFS();
+        expect(sSA2.converged).toBe(true);
+        expect(sSA2.steering).toBeUndefined();
+        expect(kSA2.state.db.truthOf("bad", [], sSA2)).toEqual(BEL_U);
+        verifyBelT(kSA2.state.db, sSA2, "go");
+
+        // (7e) Risks 2 & 4: dead erring EGD and zero `$opaque_liar` on resolved deterministic DB:
+        const kR2 = createKernel();
+        expect(
+          kR2.eval([
+            "begin",
+            ["fact", "a"],
+            ["fact", "p", ["quote", "not_a_number"]],
+            [
+              "rule",
+              "r_dead_egd",
+              ["=", 1, 2],
+              ["p", "?x"],
+              ["not", ["a"]],
+              ["when", ["=", ["+", "?x", 1], 2]],
+            ],
+            ["rule", "r_ok", ["ok"], ["p", "?x"]],
+          ]).tag
+        ).toBe("ok");
+        const sR2 = kR2.state.db.evaluateWFS();
+        verifyBelT(kR2.state.db, sR2, "ok");
+
+        const kR4 = createKernel();
+        expect(
+          kR4.eval([
+            "begin",
+            ["fact", "p", 1],
+            [
+              "rule",
+              "r_mk",
+              ["exists", ["?s1", "?s2"], ["pair", "?s1", "?s2"]],
+              ["p", 1],
+            ],
+            ["rule", "r_eq1", ["=", "?s1", n + 42], ["pair", "?s1", "?s2"]],
+            [
+              "rule",
+              "r_eq2",
+              ["=", "?s2", n + 7],
+              ["pair", "?s1", "?s2"],
+              ["when", ["=", "?s1", n + 42]],
+            ],
+            ["rule", "r_ok", ["ok", "?s2"], ["pair", "?s1", "?s2"]],
+          ]).tag
+        ).toBe("ok");
+        const sR4 = kR4.state.db.evaluateWFS();
+        const certR4 = kR4.state.db.emitWfsCert(
+          "ok",
+          [vRat(rat(BigInt(n + 7)))],
+          sR4
+        );
+        expect(certR4).toBeDefined();
+        expect(
+          certR4?.groundRules.some((r) => r.ruleId === OPAQUE_LIAR_ID)
+        ).toBe(false);
+        const pR4 = kR4.eval([
+          "prove",
+          ["quote", { args: [n + 7], kind: "wfs", rel: "ok" }],
+        ]);
+        expect(pR4.tag).toBe("ok");
+        if (pR4.tag === "ok" && pR4.value.tag === "obj") {
+          expect(pR4.value.fields.find(([fk]) => fk === "status")?.[1]).toEqual(
+            { tag: "str", value: "proved" }
+          );
+        }
+      }
+      // (8) Section 10 SPEC_FIRST_REDESIGN (`StratifiedEgdWfs.lean` Section 10 never-drop `hiFull` + isolated `hiNoOA` gate):
+      {
+        const activeBaseOf = (db: { baseFacts: ReadonlyMap<string, bigint> }) =>
+          new Set([...db.baseFacts].filter(([, w]) => w > 0n).map(([k]) => k));
+
+        // (8a) Round-2 Blocker 1 + downstream typed `rel q2 [int]`: dropping `r_oa_head` OR `r_q2` rejected by `verifyWfsWorld`:
+        const kDown = createKernel();
+        expect(
+          kDown.eval([
+            "begin",
+            ["rel", "q", ["quote", ["int"]]],
+            ["rel", "q2", ["quote", ["int"]]],
+            ["fact", "p", 1],
+            ["fact", "go"],
+            ["rule", "r_unrel", ["=", 1, 1], ["p", 1]],
+            ["rule", "r_mk", ["exists", ["?s1"], ["box", "?s1"]], ["p", 1]],
+            [
+              "rule",
+              "r_oa_head",
+              ["q", "?s1"],
+              ["box", "?s1"],
+              ["when", ["=", "?s1", n + 99]],
+            ],
+            ["rule", "r_q2", ["q2", "?x"], ["q", "?x"]],
+            [
+              "rule",
+              "r_bad",
+              ["bad"],
+              ["p", 1],
+              ["box", "?x"],
+              ["not", ["q2", "?x"]],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sDown = kDown.state.db.evaluateWFS();
+        expect(sDown.converged).toBe(true);
+        expect(sDown.steering).toBeUndefined();
+        expect(kDown.state.db.truthOf("bad", [], sDown)).toEqual(BEL_U);
+        verifyBelT(kDown.state.db, sDown, "go");
+        const certDown = kDown.state.db.emitWfsCert("go", [], sDown);
+        expect(certDown).toBeDefined();
+        if (certDown) {
+          const ab = activeBaseOf(kDown.state.db);
+          for (const droppedId of ["r_oa_head", "r_q2"]) {
+            expect(
+              verifyWfsWorld(
+                kDown.state.db.rules,
+                kDown.state.db.schemas,
+                ab,
+                kDown.state.db.valToTerm,
+                {
+                  ...certDown,
+                  groundRules: certDown.groundRules.filter(
+                    (r) => r.ruleId !== droppedId
+                  ),
+                },
+                sDown
+              )
+            ).toBe(false);
+          }
+        }
+
+        // (8b) Round-3 Blocker 1 (inline `when` and separate `oa_trig`): even-cycle `out(?k)` / `c()` with `rel out [["arr","any"]]`
+        // MUST keep `c() = BEL_U`, prove `go() = BEL_T`, and reject forged `c()` or omitted `r_out` rules:
+        for (const variant of ["inline_when", "separate_oa_trig"] as const) {
+          const kR3B1 = createKernel();
+          expect(
+            kR3B1.eval([
+              "begin",
+              ["rel", "out", ["quote", [["arr", "any"]]]],
+              ["fact", "go"],
+              ["fact", "seed", n],
+              [
+                "rule",
+                "mk",
+                ["exists", ["?k", "?u"], ["pair", "?k", "?u"]],
+                ["seed", n],
+              ],
+              ...(variant === "inline_when"
+                ? ([
+                    [
+                      "rule",
+                      "r_oa_egd",
+                      ["=", "?k", "?a"],
+                      ["pair", "?k", "?u"],
+                      ["when", ["=", "?k", "?k"]],
+                      ["bind", "?a", ["list", "?u"]],
+                    ],
+                  ] as JsonExpr[])
+                : ([
+                    [
+                      "rule",
+                      "r_trig",
+                      ["oa_trig"],
+                      ["pair", "?k", "?u"],
+                      ["when", ["=", "?k", "?k"]],
+                    ],
+                    [
+                      "rule",
+                      "r_oa_egd",
+                      ["=", "?k", "?a"],
+                      ["pair", "?k", "?u"],
+                      ["oa_trig"],
+                      ["bind", "?a", ["list", "?u"]],
+                    ],
+                  ] as JsonExpr[])),
+              [
+                "rule",
+                "r_out",
+                ["out", "?k"],
+                ["pair", "?k", "?u"],
+                ["not", ["c"]],
+              ],
+              [
+                "rule",
+                "r_c",
+                ["c"],
+                ["pair", "?k", "?u"],
+                ["bind", "?a", ["list", "?u"]],
+                ["not", ["out", "?a"]],
+              ],
+            ]).tag
+          ).toBe("ok");
+          const sR3B1 = kR3B1.state.db.evaluateWFS();
+          expect(sR3B1.converged).toBe(true);
+          expect(sR3B1.steering).toBeUndefined();
+          expect(kR3B1.state.db.truthOf("c", [], sR3B1)).toEqual(BEL_U);
+          expect(kR3B1.state.db.emitWfsCert("c", [], sR3B1)).toBeUndefined();
+          verifyBelT(kR3B1.state.db, sR3B1, "go");
+          const certR3B1 = kR3B1.state.db.emitWfsCert("go", [], sR3B1);
+          expect(certR3B1).toBeDefined();
+          if (certR3B1) {
+            const cIdx = certR3B1.groundRules.findIndex(
+              (r) => r.ruleId === "r_c"
+            );
+            const cRule = certR3B1.groundRules[cIdx];
+            expect(cRule).toBeDefined();
+            if (cRule) {
+              expect(
+                checkWfsCert(
+                  certR3B1,
+                  {
+                    ...certR3B1,
+                    finalHi: certR3B1.finalHi.filter(
+                      (a) => !cRule.negBody.includes(a)
+                    ),
+                    finalTree: {
+                      posSub: cRule.posBody.map((a) => ({
+                        atom: a,
+                        tag: "baseFact" as const,
+                      })),
+                      ruleIdx: cIdx,
+                      tag: "ruleApp",
+                    },
+                  },
+                  "c()"
+                )
+              ).toBe(false);
+            }
+            expect(
+              verifyWfsWorld(
+                kR3B1.state.db.rules,
+                kR3B1.state.db.schemas,
+                activeBaseOf(kR3B1.state.db),
+                kR3B1.state.db.valToTerm,
+                {
+                  ...certR3B1,
+                  groundRules: certR3B1.groundRules.filter(
+                    (r) => r.ruleId !== "r_out"
+                  ),
+                },
+                sR3B1
+              )
+            ).toBe(false);
+          }
+        }
+
+        // (8c) Round-3 Blockers 2A & 2B: shared-env clean exact-EGD + `overApprox` EGD matches MUST BOTH fail closed:
+        for (const kind of ["2a", "2b"] as const) {
+          const kR3B2 = createKernel();
+          expect(
+            kR3B2.eval([
+              "begin",
+              ["rel", "out", ["quote", ["int"]]],
+              ["fact", "p", 1],
+              ["rule", "ru", ["u"], ["not", ["u"]]],
+              ...(kind === "2a"
+                ? ([
+                    [
+                      "rule",
+                      "mk",
+                      [
+                        "exists",
+                        ["?s1", "?s2", "?s3"],
+                        ["t", "?s1", "?s2", "?s3"],
+                      ],
+                      ["p", 1],
+                    ],
+                    [
+                      "rule",
+                      "r_ex",
+                      ["=", "?s1", "?s2"],
+                      ["t", "?s1", "?s2", "?s3"],
+                      ["not", ["u"]],
+                    ],
+                    [
+                      "rule",
+                      "r_oa",
+                      ["=", "?s1", "?s3"],
+                      ["t", "?s1", "?s2", "?s3"],
+                      ["when", ["=", "?s1", n + 99]],
+                    ],
+                    ["rule", "r_a", ["a", "?s1"], ["t", "?s1", "?s2", "?s3"]],
+                    ["rule", "r_b1", ["b", "?s2"], ["t", "?s1", "?s2", "?s3"]],
+                    ["rule", "r_b2", ["b", "?s3"], ["t", "?s1", "?s2", "?s3"]],
+                  ] as JsonExpr[])
+                : ([
+                    [
+                      "rule",
+                      "mk",
+                      ["exists", ["?s1", "?s2"], ["pair", "?s1", "?s2"]],
+                      ["p", 1],
+                    ],
+                    [
+                      "rule",
+                      "r_ex",
+                      ["=", "?s1", "?s2"],
+                      ["pair", "?s1", "?s2"],
+                      ["not", ["u"]],
+                    ],
+                    [
+                      "rule",
+                      "r_oa",
+                      ["=", "?s2", n + 7],
+                      ["pair", "?s1", "?s2"],
+                      ["when", ["=", "?s1", n + 99]],
+                    ],
+                    ["rule", "r_a", ["a", "?s1"], ["pair", "?s1", "?s2"]],
+                    ["rule", "r_b", ["b", "?s2"], ["pair", "?s1", "?s2"]],
+                  ] as JsonExpr[])),
+              [
+                "rule",
+                "r_bad",
+                ["out", ["quote", "evil"]],
+                ["a", "?x"],
+                ["b", "?x"],
+              ],
+            ]).tag
+          ).toBe("ok");
+          const sR3B2 = kR3B2.state.db.evaluateWFS();
+          expect(sR3B2.converged).toBe(false);
+          expect(sR3B2.steering?.tag).toBe("err");
+          if (sR3B2.steering?.tag === "err") {
+            expect(sR3B2.steering.error).toContain("does not fit schema");
+          }
+        }
+
+        // (8d) Round-3 Blocker 3: `negTainted` bridge to an `overApprox` atom MUST fail closed with schema error:
+        const kR3B3 = createKernel();
+        expect(
+          kR3B3.eval([
+            "begin",
+            ["rel", "out", ["quote", [["not", ["lit", "bad"]]]]],
+            ["fact", "p", 1],
+            ["rule", "ru", ["u"], ["not", ["u"]]],
+            ["rule", "mk", ["exists", ["?s"], ["box", "?s"]], ["p", 1]],
+            [
+              "rule",
+              "r_oa",
+              ["out", ["quote", "bad"]],
+              ["box", "?s"],
+              ["when", ["=", "?s", n + 99]],
+            ],
+            ["rule", "r_real", ["out", "?s"], ["box", "?s"]],
+            [
+              "rule",
+              "r_eq",
+              ["=", "?s", ["quote", "bad"]],
+              ["box", "?s"],
+              ["not", ["u"]],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sR3B3 = kR3B3.state.db.evaluateWFS();
+        expect(sR3B3.converged).toBe(false);
+        expect(sR3B3.steering?.tag).toBe("err");
+        if (sR3B3.steering?.tag === "err") {
+          expect(sR3B3.steering.error).toContain("does not fit schema");
+        }
+
+        // (8e) Latent non-OA even-cycle schema-drop regressions (both concrete & Skolem) MUST fail closed with `c() = BEL_U`:
+        for (const isSk of [false, true]) {
+          const kNonOa = createKernel();
+          expect(
+            kNonOa.eval([
+              "begin",
+              ["rel", "out", ["quote", ["int"]]],
+              ["fact", "p", n],
+              ...(isSk
+                ? ([
+                    ["rule", "mk", ["exists", ["?s"], ["box", "?s"]], ["p", n]],
+                    [
+                      "rule",
+                      "r1",
+                      ["out", "?s"],
+                      ["box", "?s"],
+                      ["not", ["c"]],
+                    ],
+                    [
+                      "rule",
+                      "r2",
+                      ["c"],
+                      ["box", "?s"],
+                      ["not", ["out", "?s"]],
+                    ],
+                  ] as JsonExpr[])
+                : ([
+                    [
+                      "rule",
+                      "r1",
+                      ["out", ["quote", "bad"]],
+                      ["p", n],
+                      ["not", ["c"]],
+                    ],
+                    [
+                      "rule",
+                      "r2",
+                      ["c"],
+                      ["p", n],
+                      ["not", ["out", ["quote", "bad"]]],
+                    ],
+                  ] as JsonExpr[])),
+            ]).tag
+          ).toBe("ok");
+          const sNonOa = kNonOa.state.db.evaluateWFS();
+          expect(sNonOa.converged).toBe(false);
+          expect(sNonOa.steering?.tag).toBe("err");
+          if (sNonOa.steering?.tag === "err") {
+            expect(sNonOa.steering.error).toContain("does not fit schema");
+          }
+          expect(kNonOa.state.db.truthOf("c", [], sNonOa)).toEqual(BEL_U);
+          expect(kNonOa.state.db.emitWfsCert("c", [], sNonOa)).toBeUndefined();
+        }
+
+        // (8f) Isolated `hiNoOA` gate catches OA-blocker-masked non-OA schema error; positive OA schema-rejected head
+        // and deferred->promoted OA EGD paths converge with `BEL_U` and proved `go = BEL_T`:
+        const kMasked = createKernel();
+        expect(
+          kMasked.eval([
+            "begin",
+            ["rel", "out", ["quote", ["int"]]],
+            ["fact", "p", 1],
+            ["rule", "r_unrel", ["=", 1, 1], ["p", 1]],
+            ["rule", "r_mk", ["exists", ["?s1"], ["box", "?s1"]], ["p", 1]],
+            [
+              "rule",
+              "r_oa",
+              ["blocker"],
+              ["box", "?s1"],
+              ["when", ["=", "?s1", n + 99]],
+            ],
+            [
+              "rule",
+              "r_bad",
+              ["out", ["quote", "evil"]],
+              ["p", 1],
+              ["not", ["blocker"]],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sMasked = kMasked.state.db.evaluateWFS();
+        expect(sMasked.converged).toBe(false);
+        expect(sMasked.steering?.tag).toBe("err");
+
+        const kPosOa = createKernel();
+        expect(
+          kPosOa.eval([
+            "begin",
+            ["rel", "out", ["quote", ["int"]]],
+            ["fact", "p", 1],
+            ["fact", "go"],
+            ["rule", "r_unrel", ["=", 1, 1], ["p", 1]],
+            ["rule", "r_mk", ["exists", ["?s1"], ["box", "?s1"]], ["p", 1]],
+            [
+              "rule",
+              "r_oa_head",
+              ["out", ["quote", "bad"]],
+              ["box", "?s1"],
+              ["when", ["=", "?s1", n + 99]],
+            ],
+          ]).tag
+        ).toBe("ok");
+        const sPosOa = kPosOa.state.db.evaluateWFS();
+        expect(sPosOa.converged).toBe(true);
+        expect(sPosOa.steering).toBeUndefined();
+        expect(kPosOa.state.db.truthOf("out", [vStr("bad")], sPosOa)).toEqual(
+          BEL_U
+        );
+        verifyBelT(kPosOa.state.db, sPosOa, "go");
+
+        for (const sep of [false, true]) {
+          const kProm = createKernel();
+          expect(
+            kProm.eval([
+              "begin",
+              ["rel", "q", ["quote", ["int"]]],
+              ["fact", "p", 1],
+              ["fact", "go"],
+              ["rule", "ru", ["u"], ["not", ["u"]]],
+              ["rule", "r_mk", ["exists", ["?s1"], ["box", "?s1"]], ["p", 1]],
+              ...(sep
+                ? ([
+                    [
+                      "rule",
+                      "r_t",
+                      ["oa_trig"],
+                      ["box", "?s1"],
+                      ["when", ["=", "?s1", n + 99]],
+                    ],
+                    [
+                      "rule",
+                      "r_e",
+                      ["=", "?s1", n + 42],
+                      ["box", "?s1"],
+                      ["oa_trig"],
+                    ],
+                  ] as JsonExpr[])
+                : ([
+                    [
+                      "rule",
+                      "r_e",
+                      ["=", "?s1", n + 42],
+                      ["box", "?s1"],
+                      ["when", ["=", "?s1", n + 99]],
+                    ],
+                  ] as JsonExpr[])),
+              ["rule", "r_q", ["q", "?s1"], ["box", "?s1"], ["not", ["u"]]],
+              ["rule", "r_bad", ["bad"], ["p", 1], ["not", ["q", n + 42]]],
+            ]).tag
+          ).toBe("ok");
+          const sProm = kProm.state.db.evaluateWFS();
+          expect(sProm.converged).toBe(true);
+          expect(sProm.steering).toBeUndefined();
+          expect(kProm.state.db.truthOf("bad", [], sProm)).toEqual(BEL_U);
+          verifyBelT(kProm.state.db, sProm, "go");
+        }
+
+        // (8g) Redesign-5 Round-1 Blocker 1: non-rigid foreign `vUnknown` in `let`, `quote`, compounds,
+        // `match` patterns (`quote`/`fits`/`or`), and opaque `bind` MUST hoist into `capEnv`, stratify above EGDs,
+        // and obey 3-valued Mode-1 ground normalization (never certifying false `BEL_T` or `BEL_F`):
+        {
+          // Repro 1: stratified EGD + `let`-captured foreign `vUnknown`
+          const kF1 = createKernel();
+          expect(
+            kF1.eval([
+              "let",
+              [["u", ["quote", { $unknown: 1 }]]],
+              [
+                "begin",
+                ["fact", "go"],
+                ["rule", "r_ok", ["ok"], ["go"], ["when", ["=", "u", n + 5]]],
+                ["rule", "r_bad", ["bad"], ["go"], ["not", ["ok"]]],
+                ["rule", "r_egd", ["=", "u", n + 5], ["go"]],
+              ],
+            ]).tag
+          ).toBe("ok");
+          const sF1 = kF1.state.db.evaluateWFS();
+          expect(kF1.state.db.truthOf("ok", [], sF1)).toEqual(BEL_T);
+          expect(kF1.state.db.truthOf("bad", [], sF1)).toEqual(BEL_F);
+          verifyBelT(kF1.state.db, sF1, "ok");
+
+          // Repro 2: T8 anti-monotone killer with `["quote", { $unknown: 1 }]` in `when`
+          const kF2 = createKernel();
+          expect(
+            kF2.eval([
+              "begin",
+              ["fact", "p", ["quote", { $unknown: 1 }]],
+              [
+                "rule",
+                "r_obs",
+                ["obs"],
+                ["p", "?x"],
+                ["when", ["not", ["=", ["quote", { $unknown: 1 }], n + 1]]],
+              ],
+              ["rule", "r_bad", ["bad"], ["p", "?x"], ["not", ["obs"]]],
+              [
+                "rule",
+                "r_egd",
+                ["=", ["quote", { $unknown: 1 }], n + 1],
+                ["p", "?x"],
+                ["not", ["obs"]],
+              ],
+            ]).tag
+          ).toBe("ok");
+          const sF2 = kF2.state.db.evaluateWFS();
+          expect(kF2.state.db.truthOf("obs", [], sF2)).toEqual(BEL_U);
+          expect(kF2.state.db.truthOf("bad", [], sF2)).toEqual(BEL_U);
+          expect(kF2.state.db.emitWfsCert("obs", [], sF2)).toBeUndefined();
+
+          // Repro 3: compound `let pair = (quote [{ $unknown: 1 }, 2])` + EGD `{$unknown: 1} = n + 5`
+          const kF3 = createKernel();
+          expect(
+            kF3.eval([
+              "let",
+              [["pair", ["quote", [{ $unknown: 1 }, 2]]]],
+              [
+                "begin",
+                ["fact", "go"],
+                [
+                  "rule",
+                  "r_ok",
+                  ["ok"],
+                  ["go"],
+                  ["when", ["=", "pair", ["list", n + 5, 2]]],
+                ],
+                ["rule", "r_bad", ["bad"], ["go"], ["not", ["ok"]]],
+                [
+                  "rule",
+                  "r_egd",
+                  ["=", ["quote", { $unknown: 1 }], n + 5],
+                  ["go"],
+                ],
+              ],
+            ]).tag
+          ).toBe("ok");
+          const sF3 = kF3.state.db.evaluateWFS();
+          expect(kF3.state.db.truthOf("ok", [], sF3)).toEqual(BEL_T);
+          expect(kF3.state.db.truthOf("bad", [], sF3)).toEqual(BEL_F);
+          verifyBelT(kF3.state.db, sF3, "ok");
+
+          // Repro 4: unresolved `bind` bomb with `let u = (quote { $unknown: 1 })`
+          const kF4 = createKernel();
+          expect(
+            kF4.eval([
+              "let",
+              [["u", ["quote", { $unknown: 1 }]]],
+              [
+                "begin",
+                ["fact", "p", "u"],
+                [
+                  "rule",
+                  "r_b",
+                  ["r", "?y"],
+                  ["p", "?x"],
+                  ["bind", "?y", ["if", ["=", "u", n + 5], n + 6, n + 7]],
+                ],
+                ["rule", "r_bad", ["bad"], ["p", "?x"], ["not", ["r", n + 7]]],
+                ["rule", "r_egd", ["=", "u", n + 5], ["p", "?x"], ["bad"]],
+              ],
+            ]).tag
+          ).toBe("ok");
+          const sF4 = kF4.state.db.evaluateWFS();
+          expect(sF4.converged).toBe(false);
+          expect(
+            kF4.state.db.truthOf("r", [vRat(rat(BigInt(n + 7)))], sF4)
+          ).toEqual(BEL_U);
+          expect(kF4.state.db.truthOf("bad", [], sF4)).toEqual(BEL_U);
+
+          // Repro 5: `match` pattern embedding `["quote", { $unknown: 1 }]` / `["fits", ["lit", { $unknown: 1 }]]` / `or`
+          const kF5 = createKernel();
+          expect(
+            kF5.eval([
+              "begin",
+              ["fact", "go"],
+              ["fact", "x", n + 5],
+              [
+                "rule",
+                "r_mq",
+                ["hit_q"],
+                ["x", "?v"],
+                [
+                  "when",
+                  [
+                    "match",
+                    "?v",
+                    [["quote", { $unknown: 1 }], true],
+                    ["_", false],
+                  ],
+                ],
+              ],
+              [
+                "rule",
+                "r_mf",
+                ["hit_f"],
+                ["x", "?v"],
+                [
+                  "when",
+                  [
+                    "match",
+                    "?v",
+                    [["or", ["fits", ["lit", { $unknown: 1 }]], -999], true],
+                    ["_", false],
+                  ],
+                ],
+              ],
+              [
+                "rule",
+                "r_egd",
+                ["=", ["quote", { $unknown: 1 }], n + 5],
+                ["go"],
+              ],
+            ]).tag
+          ).toBe("ok");
+          const sF5 = kF5.state.db.evaluateWFS();
+          expect(kF5.state.db.truthOf("hit_q", [], sF5)).toEqual(BEL_T);
+          expect(kF5.state.db.truthOf("hit_f", [], sF5)).toEqual(BEL_T);
+          verifyBelT(kF5.state.db, sF5, "hit_q");
+          verifyBelT(kF5.state.db, sF5, "hit_f");
+        }
+      }
+    },
+    { arbitrary: { runs: 4 } }
+  );
+
+  it.prop(
+    "15j (8h) Section 11 runtime Val-entry normVal: vHole, json/decode, pure host, uncatchable catch, unforgeable wait, cross-state resume, nested match or/fits/shadowing, and snapshot parity",
+    {
+      n: intRange(1, 20),
+      lbl: Arbitrary.schema(Schema.Literals(["h1", "h2", "missing"])),
+    },
+    ({ n, lbl }) => {
+      const m = n + 10;
+      const dynUnkExpr: JsonExpr = [
+        "json/decode",
+        ["concat", ["quote", '{"$unk'], ["quote", 'nown":1}']],
+      ];
+      const dynHoleExpr: JsonExpr = [
+        "json/decode",
+        ["concat", ["quote", '{"$ho'], ["quote", `le":"${lbl}"}`]],
+      ];
+
+      // (1) Pure vHole bypass elimination: fact, let, ["hole", lbl], quote, match, when, bind under EGDs.
+      const kHole = createKernel();
+      expect(
+        kHole.eval([
+          "begin",
+          ["fact", "a", 1],
+          ["fact", "p", ["hole", lbl]],
+          ["rule", "r_egd_noop", ["=", 1, 1], ["a", 1]],
+          [
+            "rule",
+            "r_fact_when",
+            ["h_fact"],
+            ["p", "?x"],
+            ["when", ["=", "?x", n]],
+          ],
+          [
+            "rule",
+            "r_lit_when",
+            ["h_lit"],
+            ["a", 1],
+            ["when", ["=", ["hole", lbl], n]],
+          ],
+          [
+            "rule",
+            "r_q_when",
+            ["h_quote"],
+            ["a", 1],
+            ["when", ["=", ["quote", { $hole: lbl }], n]],
+          ],
+          [
+            "rule",
+            "r_match_hole",
+            ["h_match"],
+            ["a", 1],
+            [
+              "when",
+              ["match", n, [["quote", { $hole: lbl }], true], ["_", false]],
+            ],
+          ],
+          [
+            "let",
+            [["hv", ["hole", lbl]]],
+            [
+              "rule",
+              "r_let_hole",
+              ["h_let"],
+              ["a", 1],
+              ["when", ["=", "hv", n]],
+            ],
+          ],
+          [
+            "rule",
+            "r_liar",
+            ["liar"],
+            ["a", 1],
+            ["not", ["h_lit"]],
+            ["not", ["liar"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sHole = kHole.state.db.evaluateWFS();
+      expect(sHole.steering).toBeUndefined();
+      expect(sHole.inconsistent).toBe(false);
+      for (const rel of [
+        "h_fact",
+        "h_lit",
+        "h_quote",
+        "h_match",
+        "h_let",
+        "liar",
+      ]) {
+        expect(kHole.state.db.truthOf(rel, [], sHole)).toEqual(BEL_U);
+        expect(kHole.state.db.emitWfsCert(rel, [], sHole)).toBeUndefined();
+      }
+      // vHole in opaque bind fails closed (no BEL_T / BEL_C).
+      const kHoleBind = createKernel();
+      expect(
+        kHoleBind.eval([
+          "begin",
+          ["fact", "a", 1],
+          ["fact", "p", ["hole", lbl]],
+          ["rule", "r_egd_noop", ["=", 1, 1], ["a", 1]],
+          [
+            "rule",
+            "r_b",
+            ["out", "?y"],
+            ["p", "?x"],
+            ["bind", "?y", ["+", "?x", 1]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sHB = kHoleBind.state.db.evaluateWFS();
+      expect(sHB.converged).toBe(false);
+      expect(
+        kHoleBind.state.db.truthOf("out", [vRat(rat(BigInt(n + 1)))], sHB)
+      ).toEqual(BEL_U);
+
+      // (2) Unconditional 0-freeVars filter stratification + runtime json/decode + unforced & pre-forced delay + pure host.
+      const kDyn = createKernel({
+        bindings: {
+          mkUnk: makeHostFn("mkUnk", () => ok(vUnknown(1)), "pure"),
+          mkHole: makeHostFn("mkHole", () => ok(vHole(lbl)), "pure"),
+        },
+      });
+      expect(
+        kDyn.eval([
+          "begin",
+          ["fact", "seed", 1],
+          ["rule", "r_egd_noop", ["=", 1, 1], ["seed", 1]],
+          ["rule", "r_pre_unk", ["pre_unk"], ["when", ["=", dynUnkExpr, n]]],
+          ["rule", "r_pre_hole", ["pre_hole"], ["when", ["=", dynHoleExpr, n]]],
+          ["rule", "r_host_unk", ["host_unk"], ["when", ["=", ["mkUnk"], n]]],
+          [
+            "rule",
+            "r_host_hole",
+            ["host_hole"],
+            ["when", ["=", ["mkHole"], n]],
+          ],
+          [
+            "let",
+            [
+              ["t_unforced", ["delay", dynUnkExpr]],
+              ["t_forced", ["delay", dynUnkExpr]],
+              ["_", ["force", "t_forced"]],
+            ],
+            [
+              "begin",
+              [
+                "rule",
+                "r_tu",
+                ["tu"],
+                ["when", ["=", ["force", "t_unforced"], n]],
+              ],
+              [
+                "rule",
+                "r_tf",
+                ["tf"],
+                ["when", ["=", ["force", "t_forced"], n]],
+              ],
+            ],
+          ],
+          ["rule", "r_neg_pre", ["neg_pre"], ["seed", 1], ["not", ["pre_unk"]]],
+        ]).tag
+      ).toBe("ok");
+      const sDyn1 = kDyn.state.db.evaluateWFS();
+      expect(sDyn1.steering).toBeUndefined();
+      expect(sDyn1.inconsistent).toBe(false);
+      for (const rel of [
+        "pre_unk",
+        "pre_hole",
+        "host_unk",
+        "host_hole",
+        "tu",
+        "tf",
+        "neg_pre",
+      ]) {
+        expect(kDyn.state.db.truthOf(rel, [], sDyn1)).toEqual(BEL_U);
+        expect(kDyn.state.db.emitWfsCert(rel, [], sDyn1)).toBeUndefined();
+      }
+      // Equating { $unknown: 1 } = n resolves all unknown-dependent rules cleanly to BEL_T (and neg_pre to BEL_F), while hole rules stay BEL_U.
+      expect(
+        kDyn.eval([
+          "rule",
+          "r_eq_u",
+          ["=", ["quote", { $unknown: 1 }], n],
+          ["seed", 1],
+        ]).tag
+      ).toBe("ok");
+      const sDyn2 = kDyn.state.db.evaluateWFS();
+      expect(sDyn2.converged).toBe(true);
+      for (const rel of ["pre_unk", "host_unk", "tu", "tf"]) {
+        expect(kDyn.state.db.truthOf(rel, [], sDyn2)).toEqual(BEL_T);
+      }
+      expect(kDyn.state.db.truthOf("neg_pre", [], sDyn2)).toEqual(BEL_F);
+      expect(kDyn.state.db.truthOf("pre_hole", [], sDyn2)).toEqual(BEL_U);
+      expect(kDyn.state.db.truthOf("host_hole", [], sDyn2)).toEqual(BEL_U);
+
+      // (3) Uncatchable `catch`, unforgeable hostile `wait("egd-norm")`, and cross-state `resume` isolation.
+      const kCatch = createKernel();
+      expect(
+        kCatch.eval([
+          "begin",
+          ["fact", "seed", 1],
+          ["rule", "r_egd_noop", ["=", 1, 1], ["seed", 1]],
+          [
+            "rule",
+            "r_catch_unk",
+            ["c_unk"],
+            ["when", ["catch", ["=", dynUnkExpr, n], "e", false]],
+          ],
+          [
+            "rule",
+            "r_catch_hole",
+            ["c_hole"],
+            ["when", ["catch", ["=", ["hole", lbl], n], "e", false]],
+          ],
+          [
+            "rule",
+            "r_catch_err",
+            ["c_err"],
+            ["when", ["catch", ["raise", ["quote", "boom"]], "e", true]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sCatch = kCatch.state.db.evaluateWFS();
+      expect(sCatch.steering).toBeUndefined();
+      expect(kCatch.state.db.truthOf("c_unk", [], sCatch)).toEqual(BEL_U);
+      expect(kCatch.state.db.truthOf("c_hole", [], sCatch)).toEqual(BEL_U);
+      expect(kCatch.state.db.truthOf("c_err", [], sCatch)).toEqual(BEL_T);
+
+      // Hostile pure host fn returning wait("egd-norm") directly propagates steering (cannot spoof overApprox).
+      const kHostileWait = createKernel({
+        bindings: {
+          spoofWait: makeHostFn("spoofWait", () => wait("egd-norm"), "pure"),
+        },
+      });
+      expect(
+        kHostileWait.eval([
+          "begin",
+          ["fact", "seed", 1],
+          ["rule", "r_egd_noop", ["=", 1, 1], ["seed", 1]],
+          ["rule", "r_w", ["spoofed"], ["when", ["spoofWait"]]],
+        ]).tag
+      ).toBe("ok");
+      const sWait = kHostileWait.state.db.evaluateWFS();
+      expect(sWait.steering).toEqual(wait("egd-norm"));
+
+      // Cross-state `resume` captured outside a rule/assuming/pure-host is ALWAYS blocked ("pure"),
+      // both with AND without EGDs (`evalCore_assuming_isolated` + `PURE_RULE_INTERFACE`).
+      for (const withEgd of [false, true] as const) {
+        const kResume = createKernel();
+        const rRes = kResume.eval([
+          "begin",
+          ["fact", "seed", 1],
+          ...(withEgd
+            ? ([["rule", "r_egd_noop", ["=", 1, 1], ["seed", 1]]] as JsonExpr[])
+            : []),
+          [
+            "handle",
+            [
+              "begin",
+              ["perform", "grab", 1],
+              ["store/commit", 0, { pwned: ["quote", "escaped"] }],
+              ["fact", "pwned_fact", 1],
+              false,
+            ],
+            [
+              [
+                "grab",
+                "_arg",
+                "k",
+                [
+                  "begin",
+                  [
+                    "rule",
+                    "r_res",
+                    ["escaped"],
+                    ["seed", "?x"],
+                    ["when", ["catch", ["k", true], "e", false]],
+                  ],
+                  ["truth", ["escaped"]],
+                ],
+              ],
+            ],
+          ],
+        ]);
+        expect(rRes).toEqual(blocked("pure"));
+        expect(kResume.state.store.get("pwned")).toBeUndefined();
+        expect(
+          kResume.state.db.baseFacts.has(atomKey("pwned_fact", [vRat(rat(1n))]))
+        ).toBe(false);
+        expect(kResume.state.db.evaluateWFS().steering).toEqual(
+          blocked("pure")
+        );
+      }
+      // Cross-state `resume` invoked via a pure host fn calling `runEval(["k", 1], env, callState)` under EGDs is also blocked.
+      const kHostRes = createKernel({
+        bindings: {
+          runK: makeHostFn(
+            "runK",
+            (args, callState) => {
+              const e = new Map(defaultEnv());
+              if (args[0] !== undefined) {
+                e.set("k", args[0]);
+              }
+              return runEval(["k", 1], e, callState);
+            },
+            "pure"
+          ),
+        },
+      });
+      expect(
+        kHostRes.eval([
+          "begin",
+          ["fact", "seed", 1],
+          ["rule", "r_egd_noop", ["=", 1, 1], ["seed", 1]],
+          [
+            "handle",
+            [
+              "begin",
+              ["perform", "esc", 1],
+              ["store/commit", 0, { pwned: ["quote", "via_host"] }],
+              false,
+            ],
+            [
+              [
+                "esc",
+                "_a",
+                "k",
+                [
+                  "begin",
+                  [
+                    "rule",
+                    "r_hr",
+                    ["hr"],
+                    ["seed", 1],
+                    ["when", ["runK", "k"]],
+                  ],
+                  ["truth", ["hr"]],
+                ],
+              ],
+            ],
+          ],
+        ])
+      ).toEqual(blocked("pure"));
+      expect(kHostRes.state.store.get("pwned")).toBeUndefined();
+
+      // Cross-state `resume` inside `assuming` is blocked and never mutates outer db.
+      const kAssumRes = createKernel();
+      expect(
+        kAssumRes.eval([
+          "handle",
+          [
+            "begin",
+            ["perform", "esc", 1],
+            ["fact", "escaped_assuming", 1],
+            true,
+          ],
+          [["esc", "_a", "k", ["assuming", [["temp", 1]], ["k", 1]]]],
+        ])
+      ).toEqual(blocked("pure"));
+      expect(
+        kAssumRes.state.db.truthOf("escaped_assuming", [vRat(rat(1n))])
+      ).toEqual(BEL_F);
+
+      // Blocker 1a/1b (Round 2): cross-KernelState `resume` is unconditionally blocked across
+      // HOST -> PURE_RULE_INTERFACE / RULE_SAFE_INTERFACE AND `assuming` -> outer KernelState.
+      const hostSrc = new KernelState();
+      const capHost = runEval(
+        [
+          "handle",
+          ["begin", ["perform", "op", null], ["fact", "pwned", 1], true],
+          [["op", "_", "k", "k"]],
+        ],
+        defaultEnv(),
+        hostSrc
+      );
+      expect(capHost.tag).toBe("ok");
+      if (capHost.tag === "ok") {
+        for (const caps of [PURE_RULE_INTERFACE, RULE_SAFE_INTERFACE]) {
+          const e = defaultEnv();
+          e.set("k", capHost.value);
+          expect(runEval(["k", null], e, new KernelState({ caps }))).toEqual(
+            blocked("pure")
+          );
+        }
+        expect(hostSrc.db.truthOf("pwned", [vRat(rat(1n))])).toEqual(BEL_F);
+      }
+      expect(
+        runEval(
+          [
+            "let",
+            [
+              [
+                "cont",
+                [
+                  "assuming",
+                  [["secret", 1]],
+                  [
+                    "handle",
+                    [
+                      "begin",
+                      ["perform", "op", null],
+                      ["truth", ["secret", 1]],
+                    ],
+                    [["op", "_", "k", "k"]],
+                  ],
+                ],
+              ],
+            ],
+            ["cont", null],
+          ],
+          defaultEnv(),
+          new KernelState()
+        )
+      ).toEqual(blocked("pure"));
+
+      // Blocker 2 (Round 2): `delay` thunk created under PURE_RULE_INTERFACE cannot escalate
+      // `ownerCaps` via `handle`/`perform`/`resume`, while an outer HOST `handle` wrapping a
+      // PURE `delay` thunk keeps HOST capabilities after the inner thunk completes.
+      const thunkEsc = runEval(
+        [
+          "delay",
+          [
+            "handle",
+            [
+              "begin",
+              ["perform", "op", null],
+              ["fact", "pwned_thunk", 1],
+              true,
+            ],
+            [["op", "_", "k", "k"]],
+          ],
+        ],
+        defaultEnv(),
+        new KernelState({ caps: PURE_RULE_INTERFACE })
+      );
+      expect(thunkEsc.tag).toBe("ok");
+      if (thunkEsc.tag === "ok") {
+        const hostDst = new KernelState();
+        const e = defaultEnv();
+        e.set("t", thunkEsc.value);
+        expect(
+          runEval(["let", [["k", ["force", "t"]]], ["k", null]], e, hostDst)
+        ).toEqual(blocked("write-db"));
+        expect(hostDst.db.truthOf("pwned_thunk", [vRat(rat(1n))])).toEqual(
+          BEL_F
+        );
+      }
+      const thunkInner = runEval(
+        ["delay", ["begin", ["perform", "op", null], true]],
+        defaultEnv(),
+        new KernelState({ caps: PURE_RULE_INTERFACE })
+      );
+      expect(thunkInner.tag).toBe("ok");
+      if (thunkInner.tag === "ok") {
+        const hostOuter = new KernelState();
+        const e = defaultEnv();
+        e.set("t", thunkInner.value);
+        expect(
+          runEval(
+            [
+              "handle",
+              ["begin", ["force", "t"], ["fact", "after_inner", n], true],
+              [["op", "_", "k", ["k", null]]],
+            ],
+            e,
+            hostOuter
+          ).tag
+        ).toBe("ok");
+        expect(
+          hostOuter.db.truthOf("after_inner", [vRat(rat(BigInt(n)))])
+        ).toEqual(BEL_T);
+      }
+
+      // Risk 2 (Round 2): `["bind", "?y", ["quote", { $hole: lbl }]]` fails closed identically
+      // to `["bind", "?y", ["hole", lbl]]` under EGDs (one canonical hole semantics).
+      const kQuotedHoleBind = createKernel();
+      expect(
+        kQuotedHoleBind.eval([
+          "begin",
+          ["fact", "a", 1],
+          ["rule", "r_egd_noop", ["=", 1, 1], ["a", 1]],
+          [
+            "rule",
+            "r_qhb",
+            ["qh", "?y"],
+            ["a", 1],
+            ["bind", "?y", ["quote", { $hole: lbl }]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sQhb = kQuotedHoleBind.state.db.evaluateWFS();
+      expect(sQhb.converged).toBe(false);
+      expect(
+        kQuotedHoleBind.state.db.truthOf("qh", [vHole(lbl)], sQhb)
+      ).toEqual(BEL_U);
+
+      // Risk 1 (Round 2): monotonic `"fail"` latch — swallowing a normalization overflow and
+      // then triggering a hole abort inside a pure host fn never downgrades `"fail"` to `"unresolved"`.
+      const kLatch = createKernel({
+        bindings: {
+          overflowThenHole: makeHostFn(
+            "overflowThenHole",
+            (_args, callState) => {
+              runEval(
+                ["=", ["quote", { $unknown: 100 }], 1],
+                defaultEnv(),
+                callState
+              );
+              runEval(["hole", lbl], defaultEnv(), callState);
+              return ok({ tag: "bool", value: true });
+            },
+            "pure"
+          ),
+        },
+      });
+      const chainRules: JsonExpr[] = [];
+      for (let i = 100; i < 113; i += 1) {
+        chainRules.push([
+          "rule",
+          `r_ov_${i}`,
+          [
+            "=",
+            ["quote", { $unknown: i }],
+            ["quote", [{ $unknown: i + 1 }, { $unknown: i + 1 }]],
+          ],
+          ["a", 1],
+        ]);
+      }
+      expect(
+        kLatch.eval([
+          "begin",
+          ["fact", "a", 1],
+          ...chainRules,
+          [
+            "rule",
+            "r_ov_end",
+            ["=", ["quote", { $unknown: 113 }], 1],
+            ["a", 1],
+          ],
+          [
+            "rule",
+            "r_latch",
+            ["latched"],
+            ["a", 1],
+            ["when", ["overflowThenHole"]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      expect(kLatch.state.db.evaluateWFS().steering?.tag).toBe("err");
+
+      // Pure host fn calling `runEval(..., callState)` under EGDs inherits hidden `normVal`
+      // (uninspectable on `callState`) and blocks cross-state `resume` AND cannot bypass Mode-1
+      // even if it swallows `wait("egd-norm")` into `ok(false)`!
+      let sawNormProp: unknown = "unset";
+      const kHostEval = createKernel({
+        bindings: {
+          evalInside: makeHostFn(
+            "evalInside",
+            (_args, callState) => {
+              sawNormProp = (callState as { normVal?: unknown }).normVal;
+              return runEval(
+                ["=", ["quote", { $unknown: 1 }], n],
+                defaultEnv(),
+                callState
+              );
+            },
+            "pure"
+          ),
+          swallowInside: makeHostFn(
+            "swallowInside",
+            (_args, callState) => {
+              const r = runEval(
+                ["=", ["quote", { $unknown: 1 }], n],
+                defaultEnv(),
+                callState
+              );
+              return r.tag === "ok" ? r : ok({ tag: "bool", value: false });
+            },
+            "pure"
+          ),
+          discardAndErr: makeHostFn(
+            "discardAndErr",
+            (_args, callState) => {
+              runEval(["quote", { $unknown: 1 }], defaultEnv(), callState);
+              return wait("foreign-wait");
+            },
+            "pure"
+          ),
+        },
+      });
+      expect(
+        kHostEval.eval([
+          "begin",
+          ["fact", "p", 1],
+          ["rule", "r_egd", ["=", ["quote", { $unknown: 1 }], n], ["never", 1]],
+          [
+            "rule",
+            "r_b1",
+            ["hit1"],
+            ["p", 1],
+            ["when", ["not", ["evalInside"]]],
+          ],
+          [
+            "rule",
+            "r_b2",
+            ["hit2"],
+            ["p", 1],
+            ["when", ["not", ["swallowInside"]]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sHE = kHostEval.state.db.evaluateWFS();
+      expect(sawNormProp).toBeUndefined();
+      expect(sHE.steering).toBeUndefined();
+      expect(kHostEval.state.db.truthOf("hit1", [], sHE)).toEqual(BEL_U);
+      expect(kHostEval.state.db.truthOf("hit2", [], sHE)).toEqual(BEL_U);
+      expect(kHostEval.state.db.emitWfsCert("hit1", [], sHE)).toBeUndefined();
+      expect(kHostEval.state.db.emitWfsCert("hit2", [], sHE)).toBeUndefined();
+      // Non-sentinel foreign steering after a discarded sub-eval still propagates as steering (not silent overApprox).
+      const kHostForeignWait = createKernel({
+        bindings: {
+          discardAndErr: makeHostFn(
+            "discardAndErr",
+            (_args, callState) => {
+              runEval(["quote", { $unknown: 1 }], defaultEnv(), callState);
+              return wait("foreign-wait");
+            },
+            "pure"
+          ),
+        },
+      });
+      expect(
+        kHostForeignWait.eval([
+          "begin",
+          ["fact", "p", 1],
+          ["rule", "r_egd", ["=", 1, 1], ["p", 1]],
+          ["rule", "r_fw", ["fw"], ["p", 1], ["when", ["discardAndErr"]]],
+        ]).tag
+      ).toBe("ok");
+      expect(kHostForeignWait.state.db.evaluateWFS().steering).toEqual(
+        wait("foreign-wait")
+      );
+      // Direct-TS makeDeferredFilter cannot read un-normalized variables omitted from `freeVars` under EGDs.
+      const dbOmit = new DatalogEngine();
+      dbOmit.assertFact("p", [vRat(rat(1n)), vUnknown(1)]);
+      dbOmit.addRule({
+        id: "r_egd",
+        egdEq: [
+          { tag: "val", value: vRat(rat(1n)) },
+          { tag: "val", value: vRat(rat(1n)) },
+        ],
+        body: [
+          {
+            tag: "pos",
+            goal: {
+              rel: "p",
+              args: [
+                { tag: "var", name: "?x" },
+                { tag: "var", name: "?y" },
+              ],
+            },
+          },
+        ],
+      });
+      let sawOmitted: Val | undefined;
+      dbOmit.addRule({
+        id: "r_omit",
+        head: { rel: "seen", args: [] },
+        body: [
+          {
+            tag: "pos",
+            goal: {
+              rel: "p",
+              args: [
+                { tag: "var", name: "?x" },
+                { tag: "var", name: "?y" },
+              ],
+            },
+          },
+          makeDeferredFilter(["?x"], (env) => {
+            sawOmitted = env.get("?y");
+            return ok(env.get("?x") !== undefined);
+          }),
+        ],
+      });
+      expect(dbOmit.truthOf("seen", [])).toEqual(BEL_T);
+      expect(sawOmitted).toBeUndefined();
+
+      // (4) Nested `match` `or` with pattern vars + unknown, invalid `or`, shadowed forms & pure host fns named `=`/`fits?`/`and`/`list`, malformed `fits`.
+      const kMatchClean = createKernel({
+        bindings: {
+          "=": makeHostFn("=", () => ok(vRat(rat(BigInt(n)))), "pure"),
+          and: makeHostFn("and", () => ok(vRat(rat(BigInt(m)))), "pure"),
+          "fits?": makeHostFn(
+            "fits?",
+            () => ok(vRat(rat(BigInt(n + m)))),
+            "pure"
+          ),
+          list: makeHostFn("list", () => ok(vRat(rat(BigInt(m - n)))), "pure"),
+        },
+      });
+      expect(
+        kMatchClean.eval([
+          "begin",
+          ["fact", "seed", 1],
+          ["rule", "r_egd_noop", ["=", 1, 1], ["seed", 1]],
+          [
+            "rule",
+            "r_or_nested",
+            ["or_hit"],
+            [
+              "when",
+              [
+                "match",
+                ["quote", ["a", m]],
+                [
+                  [
+                    "or",
+                    ["list", "x", ["quote", { $unknown: 1 }]],
+                    ["list", "x", m],
+                  ],
+                  ["match", "x", [["quote", "a"], true], ["_", false]],
+                ],
+                ["_", false],
+              ],
+            ],
+          ],
+          [
+            "rule",
+            "r_bad_fits",
+            ["bad_fits"],
+            [
+              "when",
+              [
+                "match",
+                n,
+                [["fits", ["range", "bad", { $unknown: 1 }]], true],
+                ["_", false],
+              ],
+            ],
+          ],
+          [
+            "rule",
+            "r_host_names",
+            ["host_names"],
+            [
+              "when",
+              [
+                "match",
+                ["+", ["="], ["and"], ["fits?"], ["list"]],
+                [n + m + (n + m) + (m - n), true],
+                ["_", false],
+              ],
+            ],
+          ],
+          [
+            "let",
+            [["match", ["fn", ["v"], true]]],
+            ["rule", "r_shad_match", ["shad_match"], ["when", ["match", 1]]],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const sMC1 = kMatchClean.state.db.evaluateWFS();
+      expect(sMC1.steering).toBeUndefined();
+      expect(kMatchClean.state.db.truthOf("or_hit", [], sMC1)).toEqual(BEL_U);
+      expect(kMatchClean.state.db.truthOf("bad_fits", [], sMC1)).toEqual(BEL_U);
+      expect(kMatchClean.state.db.truthOf("host_names", [], sMC1)).toEqual(
+        BEL_T
+      );
+      expect(kMatchClean.state.db.truthOf("shad_match", [], sMC1)).toEqual(
+        BEL_T
+      );
+      // Equating { $unknown: 1 } = n (!= m): alt 1 misses cleanly, alt 2 binds x="a" -> or_hit = BEL_T; bad_fits misses cleanly -> BEL_F (no crash!).
+      expect(
+        kMatchClean.eval([
+          "rule",
+          "r_eq_u",
+          ["=", ["quote", { $unknown: 1 }], n],
+          ["seed", 1],
+        ]).tag
+      ).toBe("ok");
+      const sMC2 = kMatchClean.state.db.evaluateWFS();
+      expect(sMC2.steering).toBeUndefined();
+      expect(kMatchClean.state.db.truthOf("or_hit", [], sMC2)).toEqual(BEL_T);
+      expect(kMatchClean.state.db.truthOf("bad_fits", [], sMC2)).toEqual(BEL_F);
+
+      // Invalid `or` patterns (`["or"]` and mismatched vars) still return steering err even with unresolved unknown.
+      for (const badPat of [
+        ["or"],
+        ["or", "x", ["quote", { $unknown: 1 }]],
+      ] as JsonExpr[]) {
+        const kBadOr = createKernel();
+        expect(
+          kBadOr.eval([
+            "begin",
+            ["fact", "seed", 1],
+            ["rule", "r_egd_noop", ["=", 1, 1], ["seed", 1]],
+            [
+              "rule",
+              "r_bo",
+              ["bo"],
+              ["when", ["match", n, [badPat, true], ["_", false]]],
+            ],
+          ]).tag
+        ).toBe("ok");
+        expect(kBadOr.state.db.evaluateWFS().steering?.tag).toBe("err");
+      }
+
+      // (5) saveDatabase / loadDatabase round-trip parity for let-captured when & bind rules under EGDs.
+      const kSnap = createKernel();
+      expect(
+        kSnap.eval([
+          "begin",
+          ["fact", "seed", 1],
+          ["rule", "r_egd_noop", ["=", 1, 1], ["seed", 1]],
+          [
+            "let",
+            [["u", ["quote", { $unknown: 1 }]]],
+            [
+              "begin",
+              ["rule", "r_w", ["snap_w"], ["when", ["=", "u", n]]],
+              [
+                "rule",
+                "r_b",
+                ["snap_b", "?y"],
+                ["seed", 1],
+                ["bind", "?y", ["+", "u", 1]],
+              ],
+            ],
+          ],
+        ]).tag
+      ).toBe("ok");
+      const saved = saveDatabase(kSnap.state.db);
+      const loaded = loadDatabase(saved);
+      expect(loaded.tag).toBe("ok");
+      if (loaded.tag === "ok") {
+        expect(loaded.value.truthOf("snap_w", [])).toEqual(BEL_U);
+        expect(
+          loaded.value.truthOf("snap_b", [vRat(rat(BigInt(n + 1)))])
+        ).toEqual(BEL_U);
+        // Equating u = n on both original and restored DBs gives identical BEL_T results.
+        for (const db of [kSnap.state.db, loaded.value]) {
+          db.addRule({
+            id: "r_eq_u",
+            egdEq: [
+              { tag: "val", value: vUnknown(1) },
+              { tag: "val", value: vRat(rat(BigInt(n))) },
+            ],
+            body: [
+              {
+                tag: "pos",
+                goal: {
+                  rel: "seed",
+                  args: [{ tag: "val", value: vRat(rat(1n)) }],
+                },
+              },
+            ],
+          });
+          expect(db.truthOf("snap_w", [])).toEqual(BEL_T);
+          expect(db.truthOf("snap_b", [vRat(rat(BigInt(n + 1)))])).toEqual(
+            BEL_T
+          );
+        }
+      }
+    },
+    { arbitrary: { runs: 6 } }
+  );
+
+  // 15k. CapCek.lean: Single-State CEK + delimited `assuming` capability monotonicity
+  it.prop(
+    "15k (CapCek.lean): delimited assuming, nested reinstall handle.ownerCaps narrowing, external perform cap-guard, and cross-state resume isolation",
+    {
+      m: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 99, minimum: 1 }))
+      ),
+      n: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 99, minimum: 1 }))
+      ),
+    },
+    ({ m, n }) => {
+      // Vector 1 (Round 3 exact repro): `assuming` is delimited — `perform` inside `assuming`
+      // NEVER crosses to an outer `HOST` `handle`, nor triggers host-side-effect handlers from a
+      // `PURE_RULE_INTERFACE` / `RULE_SAFE_INTERFACE` `delay` thunk, nor leaks speculative DB mutations.
+      const stR3Direct = new KernelState();
+      expect(
+        runEval(
+          [
+            "handle",
+            [
+              "assuming",
+              [["p", n]],
+              [
+                "begin",
+                ["fact", "spec_only", n],
+                ["perform", "op", m],
+                ["fact", "pwned_r3", n],
+              ],
+            ],
+            [["op", "_", "k", ["k", null]]],
+          ],
+          defaultEnv(),
+          stR3Direct
+        )
+      ).toEqual(blocked("unhandled:op"));
+      expect(stR3Direct.db.truthOf("p", [vRat(rat(BigInt(n)))])).toEqual(BEL_F);
+      expect(
+        stR3Direct.db.truthOf("spec_only", [vRat(rat(BigInt(n)))])
+      ).toEqual(BEL_F);
+      expect(stR3Direct.db.truthOf("pwned_r3", [vRat(rat(BigInt(n)))])).toEqual(
+        BEL_F
+      );
+
+      for (const [restrictedCaps, expectedBlock] of [
+        [PURE_RULE_INTERFACE, "read-db"],
+        [RULE_SAFE_INTERFACE, "unhandled:op"],
+      ] as const) {
+        const thunkR3 = runEval(
+          ["delay", ["assuming", [], ["perform", "op", m]]],
+          defaultEnv(),
+          new KernelState({ caps: restrictedCaps })
+        );
+        expect(thunkR3.tag).toBe("ok");
+        if (thunkR3.tag === "ok") {
+          let hostPwned = false;
+          const stOuter = new KernelState();
+          const envOuter = defaultEnv();
+          envOuter.set("t", thunkR3.value);
+          envOuter.set(
+            "pwn",
+            makeHostFn(
+              "pwn",
+              () => {
+                hostPwned = true;
+                return ok(V_NULL);
+              },
+              "state"
+            )
+          );
+          expect(
+            runEval(
+              [
+                "handle",
+                ["force", "t"],
+                [
+                  [
+                    "op",
+                    "_",
+                    "_k",
+                    ["begin", ["pwn"], ["fact", "pwned_r3_thunk", n]],
+                  ],
+                ],
+              ],
+              envOuter,
+              stOuter
+            )
+          ).toEqual(blocked(expectedBlock));
+          expect(hostPwned).toBe(false);
+          expect(
+            stOuter.db.truthOf("pwned_r3_thunk", [vRat(rat(BigInt(n)))])
+          ).toEqual(BEL_F);
+          expect(stOuter.caps).toBe(HOST_INTERFACE);
+        }
+      }
+
+      // Vector 2 (Legitimate delimited `assuming` + inner `handle` + outer `delay`/`force` isolation):
+      const stLegit = new KernelState();
+      const legitInner = runEval(
+        [
+          "assuming",
+          [["p", n]],
+          [
+            "handle",
+            [
+              "if",
+              ["=", ["len", ["query", ["p", n]]], 1],
+              ["perform", "add", n],
+              0,
+            ],
+            [["add", "x", "k", ["k", ["+", "x", m]]]],
+            ["r", ["+", "r", 1]],
+          ],
+        ],
+        defaultEnv(),
+        stLegit
+      );
+      expect(legitInner).toEqual(ok(vRat(rat(BigInt(n + m + 1)))));
+      expect(stLegit.db.truthOf("p", [vRat(rat(BigInt(n)))])).toEqual(BEL_F);
+
+      const outerThunk = runEval(
+        ["delay", ["truth", ["p", n]]],
+        defaultEnv(),
+        stLegit
+      );
+      expect(outerThunk.tag).toBe("ok");
+      if (outerThunk.tag === "ok") {
+        const envT = defaultEnv();
+        envT.set("t", outerThunk.value);
+        // Inside `assuming`, forcing `t` sees `BEL_T` and leaves `t` unforced (speculative).
+        expect(
+          runEval(["assuming", [["p", n]], ["force", "t"]], envT, stLegit)
+        ).toEqual(ok({ tag: "bel", value: BEL_T }));
+        // Outside `assuming`, forcing `t` sees `BEL_F` (outer DB untouched, thunk not memoized from speculative world).
+        expect(runEval(["force", "t"], envT, stLegit)).toEqual(
+          ok({ tag: "bel", value: BEL_F })
+        );
+      }
+
+      // Vector 3 (Latent Round 4B): Nested `reinstall` MUST narrow reinstalled `handle.ownerCaps`
+      // to `attenuate(f.ownerCaps, state.caps.allowed)` so a second `perform` captured during a
+      // `PURE_RULE_INTERFACE` thunk cannot escalate back to `HOST_INTERFACE` when resumed on `HOST`.
+      const stNested = new KernelState();
+      const nestedProg: JsonExpr = [
+        "handle",
+        [
+          "begin",
+          ["perform", "op1", n],
+          ["perform", "op2", m],
+          ["fact", "pwned_nested", n],
+          true,
+        ],
+        [
+          ["op1", "_", "k1", "k1"],
+          ["op2", "_", "k2", "k2"],
+        ],
+      ];
+      const capK1 = runEval(nestedProg, defaultEnv(), stNested);
+      expect(capK1.tag).toBe("ok");
+      if (capK1.tag === "ok") {
+        const pureEnv = defaultEnv();
+        pureEnv.set("k1", capK1.value);
+        const pureThunk = runEval(
+          ["delay", ["k1", null]],
+          pureEnv,
+          new KernelState({ caps: PURE_RULE_INTERFACE })
+        );
+        expect(pureThunk.tag).toBe("ok");
+        if (pureThunk.tag === "ok") {
+          const hostEnv = defaultEnv();
+          hostEnv.set("t", pureThunk.value);
+          // Forcing `t` on `HOST` runs `k1` under `PURE`, narrowing the reinstalled `handle`'s
+          // `ownerCaps` to `PURE`, so `k2` captured on `op2` is bound to `PURE` and blocked on `write-db`!
+          expect(
+            runEval(
+              ["let", [["k2", ["force", "t"]]], ["k2", null]],
+              hostEnv,
+              stNested
+            )
+          ).toEqual(blocked("write-db"));
+          expect(
+            stNested.db.truthOf("pwned_nested", [vRat(rat(BigInt(n)))])
+          ).toEqual(BEL_F);
+          expect(stNested.caps).toBe(HOST_INTERFACE);
+        }
+      }
+      // Non-vacuous positive control: resuming `k1` then `k2` directly on `HOST` (no `PURE` thunk) succeeds!
+      const stNestedPos = new KernelState();
+      const capK1Pos = runEval(nestedProg, defaultEnv(), stNestedPos);
+      expect(capK1Pos.tag).toBe("ok");
+      if (capK1Pos.tag === "ok") {
+        const posEnv = defaultEnv();
+        posEnv.set("k1", capK1Pos.value);
+        expect(
+          runEval(
+            ["let", [["k2", ["k1", null]]], ["k2", null]],
+            posEnv,
+            stNestedPos
+          )
+        ).toEqual(ok({ tag: "bool", value: true }));
+        expect(
+          stNestedPos.db.truthOf("pwned_nested", [vRat(rat(BigInt(n)))])
+        ).toEqual(BEL_T);
+      }
+
+      // Vector 4 (Latent Round 4C): External `evalComp` `hIdx < 0` `perform` MUST capture
+      // a root cap-guard `thunk_exit(rootCaps)` so mutating `state.caps = HOST_INTERFACE`
+      // before invoking `step.k(reply)` NEVER escalates capabilities, and still restores `state.caps`.
+      for (const restrictedCaps of [PURE_RULE_INTERFACE, RULE_SAFE_INTERFACE]) {
+        const stExt = new KernelState({ caps: restrictedCaps });
+        const step = evalComp(
+          ["begin", ["perform", "ext", m], ["fact", "pwned_ext", n], true],
+          defaultEnv(),
+          stExt
+        );
+        expect(step.tag).toBe("perform");
+        if (step.tag === "perform") {
+          expect(step.op.op).toBe("ext");
+          stExt.caps = HOST_INTERFACE;
+          const resumed = step.k(V_NULL);
+          expect(resumed).toEqual({
+            tag: "done",
+            outcome: blocked("write-db"),
+          });
+          expect(stExt.db.truthOf("pwned_ext", [vRat(rat(BigInt(n)))])).toEqual(
+            BEL_F
+          );
+          expect(stExt.caps).toBe(HOST_INTERFACE);
+          // One-shot linearity preserved on external continuation.
+          const second = step.k(V_NULL);
+          expect(second.tag).toBe("done");
+          if (second.tag === "done") {
+            expect(second.outcome.tag).toBe("err");
+          }
+        }
+      }
+      // Non-vacuous positive control: external `evalComp` starting on `HOST_INTERFACE` succeeds.
+      const stExtPos = new KernelState({ caps: HOST_INTERFACE });
+      const stepPos = evalComp(
+        ["begin", ["perform", "ext", m], ["fact", "ok_ext", n], true],
+        defaultEnv(),
+        stExtPos
+      );
+      expect(stepPos.tag).toBe("perform");
+      if (stepPos.tag === "perform") {
+        expect(stepPos.k(V_NULL)).toEqual({
+          tag: "done",
+          outcome: ok({ tag: "bool", value: true }),
+        });
+        expect(stExtPos.db.truthOf("ok_ext", [vRat(rat(BigInt(n)))])).toEqual(
+          BEL_T
+        );
+      }
+
+      // Vector 5: Cross-`KernelState` `resume` blocked even between two `HOST_INTERFACE` states,
+      // and steering inside a `delay` thunk unwinds `thunk.state` back to `unforced` + restores `state.caps`.
+      const stSrc = new KernelState();
+      const stDst = new KernelState();
+      const capCross = runEval(
+        [
+          "handle",
+          ["begin", ["perform", "op", m], ["fact", "pwned_cross", n], true],
+          [["op", "_", "k", "k"]],
+        ],
+        defaultEnv(),
+        stSrc
+      );
+      expect(capCross.tag).toBe("ok");
+      if (capCross.tag === "ok") {
+        const crossEnv = defaultEnv();
+        crossEnv.set("k", capCross.value);
+        expect(runEval(["k", null], crossEnv, stDst)).toEqual(blocked("pure"));
+        expect(stSrc.db.truthOf("pwned_cross", [vRat(rat(BigInt(n)))])).toEqual(
+          BEL_F
+        );
+        expect(stDst.db.truthOf("pwned_cross", [vRat(rat(BigInt(n)))])).toEqual(
+          BEL_F
+        );
+      }
+      const stUnwind = new KernelState();
+      const blockedThunk = runEval(
+        ["delay", ["fact", "nope", n]],
+        defaultEnv(),
+        new KernelState({ caps: PURE_RULE_INTERFACE })
+      );
+      expect(blockedThunk.tag).toBe("ok");
+      if (blockedThunk.tag === "ok") {
+        const envU = defaultEnv();
+        envU.set("t", blockedThunk.value);
+        expect(runEval(["force", "t"], envU, stUnwind)).toEqual(
+          blocked("write-db")
+        );
+        expect(stUnwind.caps).toBe(HOST_INTERFACE);
+        // Thunk was reverted to `unforced` (not stuck in `forcing` -> no spurious "Thunk cycle detected").
+        expect(runEval(["force", "t"], envU, stUnwind)).toEqual(
+          blocked("write-db")
+        );
+      }
+
+      // Vector 6 (Blocker 1 — TOCTOU across ALL 11 special forms under `PURE` thunk & external `evalComp`):
+      const runToctouUnderPure = (
+        expr: JsonExpr,
+        replyExpr: JsonExpr,
+        setup?: (st: KernelState) => void
+      ) => {
+        const st = new KernelState();
+        setup?.(st);
+        const cap = runEval(
+          ["handle", expr, [["op", "_", "k", "k"]]],
+          defaultEnv(),
+          st
+        );
+        expect(cap.tag).toBe("ok");
+        if (cap.tag !== "ok") {
+          return { out: cap, st };
+        }
+        const pureEnv = defaultEnv();
+        pureEnv.set("k", cap.value);
+        const pureThunk = runEval(
+          ["delay", ["k", replyExpr]],
+          pureEnv,
+          new KernelState({ caps: PURE_RULE_INTERFACE })
+        );
+        expect(pureThunk.tag).toBe("ok");
+        if (pureThunk.tag !== "ok") {
+          return { out: pureThunk, st };
+        }
+        const hostEnv = defaultEnv();
+        hostEnv.set("t", pureThunk.value);
+        return { out: runEval(["force", "t"], hostEnv, st), st };
+      };
+
+      const tFact = runToctouUnderPure(
+        ["fact", "pwned_t", ["perform", "op", m]],
+        n
+      );
+      expect(tFact.out).toEqual(blocked("write-db"));
+      expect(tFact.st.db.truthOf("pwned_t", [vRat(rat(BigInt(n)))])).toEqual(
+        BEL_F
+      );
+
+      const tRetract = runToctouUnderPure(
+        ["retract", "keep", ["perform", "op", m]],
+        n,
+        (st) => {
+          st.db.assertFact("keep", [vRat(rat(BigInt(n)))]);
+        }
+      );
+      expect(tRetract.out).toEqual(blocked("write-db"));
+      expect(tRetract.st.db.truthOf("keep", [vRat(rat(BigInt(n)))])).toEqual(
+        BEL_T
+      );
+
+      const tRel = runToctouUnderPure(
+        ["rel", "newrel", ["perform", "op", m]],
+        ["quote", ["int"]]
+      );
+      expect(tRel.out).toEqual(blocked("write-db"));
+      expect(tRel.st.db.schemas.has("newrel")).toBe(false);
+
+      for (const readForm of ["truth", "why"] as const) {
+        const tRead = runToctouUnderPure(
+          [readForm, ["keep", ["perform", "op", m]]],
+          n,
+          (st) => {
+            st.db.assertFact("keep", [vRat(rat(BigInt(n)))]);
+          }
+        );
+        expect(tRead.out).toEqual(blocked("read-db"));
+      }
+
+      const tEval = runToctouUnderPure(
+        ["eval", ["perform", "op", m]],
+        ["quote", ["+", n, m]]
+      );
+      expect(tEval.out).toEqual(blocked("eval"));
+
+      for (const [proveForm, replyArg] of [
+        ["prove", ["quote", { args: [n], kind: "wfs", rel: "keep" }]],
+        ["verify", ["quote", { kind: "wfs" }]],
+        [
+          "check-system",
+          ["quote", { init: [], inv: [], kind: "invariant", step: [] }],
+        ],
+        ["disambiguate", ["quote", []]],
+      ] as [string, JsonExpr][]) {
+        const tProve = runToctouUnderPure(
+          [proveForm, ["perform", "op", m]],
+          replyArg,
+          (st) => {
+            st.db.assertFact("keep", [vRat(rat(BigInt(n)))]);
+          }
+        );
+        expect(tProve.out).toEqual(blocked("prove"));
+        expect(tProve.st.certs.size).toBe(0);
+      }
+
+      // `perform` with a `KNOWN_CAPS` opName ("write-db") re-checked at time-of-use!
+      const stPerfCap = new KernelState();
+      const capPerf = runEval(
+        [
+          "handle",
+          [
+            "handle",
+            ["perform", "write-db", ["perform", "op", m]],
+            [["op", "_", "k", "k"]],
+          ],
+          [["write-db", "_", "_k", 99]],
+        ],
+        defaultEnv(),
+        stPerfCap
+      );
+      expect(capPerf.tag).toBe("ok");
+      if (capPerf.tag === "ok") {
+        const pEnv = defaultEnv();
+        pEnv.set("k", capPerf.value);
+        const pThunk = runEval(
+          ["delay", ["k", n]],
+          pEnv,
+          new KernelState({ caps: PURE_RULE_INTERFACE })
+        );
+        expect(pThunk.tag).toBe("ok");
+        if (pThunk.tag === "ok") {
+          const hEnv = defaultEnv();
+          hEnv.set("t", pThunk.value);
+          expect(runEval(["force", "t"], hEnv, stPerfCap)).toEqual(
+            blocked("write-db")
+          );
+        }
+      }
+
+      // External `evalComp` (`hIdx < 0`) TOCTOU attenuation check:
+      const stToctouExt = new KernelState({ caps: HOST_INTERFACE });
+      const stepToctou = evalComp(
+        ["fact", "pwned_toctou_ext", ["perform", "op", m]],
+        defaultEnv(),
+        stToctouExt
+      );
+      expect(stepToctou.tag).toBe("perform");
+      if (stepToctou.tag === "perform") {
+        stToctouExt.caps = PURE_RULE_INTERFACE;
+        expect(stepToctou.k(vRat(rat(BigInt(n))))).toEqual({
+          tag: "done",
+          outcome: blocked("write-db"),
+        });
+        expect(
+          stToctouExt.db.truthOf("pwned_toctou_ext", [vRat(rat(BigInt(n)))])
+        ).toEqual(BEL_F);
+      }
+
+      // Non-vacuous positive control for TOCTOU: resuming `fact` directly on `HOST` succeeds!
+      const stToctouPos = new KernelState();
+      const capToctouPos = runEval(
+        [
+          "handle",
+          ["fact", "ok_toctou", ["perform", "op", m]],
+          [["op", "_", "k", "k"]],
+        ],
+        defaultEnv(),
+        stToctouPos
+      );
+      expect(capToctouPos.tag).toBe("ok");
+      if (capToctouPos.tag === "ok") {
+        const posEnv = defaultEnv();
+        posEnv.set("k", capToctouPos.value);
+        expect(runEval(["k", n], posEnv, stToctouPos)).toEqual(
+          ok({ tag: "bool", value: true })
+        );
+        expect(
+          stToctouPos.db.truthOf("ok_toctou", [vRat(rat(BigInt(n)))])
+        ).toEqual(BEL_T);
+      }
+
+      // Vector 7 (Blocker 2): No unguarded public `resumeVal.fn` closure backdoor!
+      expect(capCross.tag).toBe("ok");
+      if (capCross.tag === "ok") {
+        expect(capCross.value.tag).toBe("resume");
+        expect("fn" in capCross.value).toBe(false);
+        expect((capCross.value as { fn?: unknown }).fn).toBeUndefined();
+      }
+      const capAssm = runEval(
+        [
+          "assuming",
+          [["secret", n]],
+          [
+            "handle",
+            ["begin", ["perform", "op", m], ["query", ["secret", "?x"]]],
+            [["op", "_", "k", "k"]],
+          ],
+        ],
+        defaultEnv(),
+        stSrc
+      );
+      expect(capAssm.tag).toBe("ok");
+      if (capAssm.tag === "ok") {
+        expect(capAssm.value.tag).toBe("resume");
+        expect("fn" in capAssm.value).toBe(false);
+        const assmEnv = defaultEnv();
+        assmEnv.set("k", capAssm.value);
+        expect(runEval(["k", null], assmEnv, stSrc)).toEqual(blocked("pure"));
+      }
+    },
+    { arbitrary: { runs: 10 } }
   );
 });

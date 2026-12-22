@@ -4,6 +4,8 @@
  */
 import {
   attenuate,
+  blocked,
+  type Capability,
   type CapInterface,
   err,
   type Outcome,
@@ -14,10 +16,13 @@ import {
   type EffOp,
   type Env,
   type EvalComp,
+  getStateNormVal,
+  isDataVal,
   type JsonExpr,
   KernelState,
   type LazyThunk,
   type RuntimeVal,
+  setStateNormVal,
 } from "./eval-context.ts";
 import { V_FALSE, V_TRUE } from "./value.ts";
 
@@ -47,15 +52,15 @@ export type MFrame =
       readonly tag: "handle";
       readonly clauses: ReadonlyMap<string, HandlerClause>;
       readonly env: Env;
+      readonly ownerCaps: CapInterface;
       readonly returnClause?: HandleReturnClause;
-      readonly state: KernelState;
     }
   | {
       readonly tag: "thunk_exit";
-      readonly activeState: KernelState;
       readonly alreadyForced?: boolean;
+      readonly ownerCaps: CapInterface;
       readonly prevCaps: CapInterface;
-      readonly thunk: LazyThunk;
+      readonly thunk?: LazyThunk;
     };
 
 export type MComp<V = RuntimeVal> =
@@ -81,12 +86,9 @@ export type MComp<V = RuntimeVal> =
       readonly clauses: ReadonlyMap<string, HandlerClause>;
       readonly env: Env;
       readonly returnClause?: HandleReturnClause;
-      readonly state: KernelState;
     }
   | {
       readonly tag: "force_thunk";
-      readonly activeState: KernelState;
-      readonly evalBody: () => MComp<RuntimeVal>;
       readonly thunk: LazyThunk;
     }
   | {
@@ -125,18 +127,41 @@ export const mBind = <A, B>(m: MComp<A>, f: (a: A) => MComp<B>): MComp<B> => {
   };
 };
 
+/** Checks `cap` before evaluating `mkComp()` and re-checks at time-of-use inside `mBind` (prevents TOCTOU). */
+export const mBindCap = <A, B>(
+  state: KernelState,
+  cap: Capability,
+  mkComp: () => MComp<A>,
+  f: (a: A) => MComp<B>
+): MComp<B> => {
+  const pre = requireCap(state.caps, cap);
+  return pre.tag === "ok"
+    ? mBind(mkComp(), (a) => {
+        const use = requireCap(state.caps, cap);
+        return use.tag === "ok" ? f(a) : mDone(use);
+      })
+    : mDone(pre);
+};
+
+const LINEARITY_ERR =
+  "Linearity violation: one-shot continuation resumed more than once";
+
 const MRESUME_SYM = Symbol("lion.mResume");
 
 type ResumeRuntimeVal = Extract<RuntimeVal, { tag: "resume" }> & {
-  readonly [MRESUME_SYM]?: (reply: RuntimeVal) => MComp<RuntimeVal>;
+  readonly [MRESUME_SYM]?: {
+    readonly fn: (reply: RuntimeVal) => MComp<RuntimeVal>;
+    readonly owner: KernelState;
+  };
 };
 
 export const applyResumeVal = (
   fnVal: Extract<RuntimeVal, { tag: "resume" }>,
-  arg: RuntimeVal
+  arg: RuntimeVal,
+  state: KernelState
 ): MComp<RuntimeVal> => {
   const tagged = (fnVal as ResumeRuntimeVal)[MRESUME_SYM];
-  return tagged === undefined ? fnVal.fn(arg) : tagged(arg);
+  return tagged?.owner === state ? tagged.fn(arg) : mDone(blocked("pure"));
 };
 
 /** Iteratively evaluates an expression list, suspending via `mBind` only on non-done steps. */
@@ -227,6 +252,9 @@ export const invokeHostVal = (
         isSpeculative: true,
       })
     : state;
+  if (callState !== state) {
+    setStateNormVal(callState, getStateNormVal(state));
+  }
   try {
     return fnVal.fn(args, callState);
   } catch (e) {
@@ -235,12 +263,15 @@ export const invokeHostVal = (
 };
 
 /** Restores capabilities and reverts forcing thunks when unwinding frames (steering or handler suspension). */
-const unwindThunkFrames = (slice: readonly MFrame[]): void => {
+const unwindThunkFrames = (
+  slice: readonly MFrame[],
+  state: KernelState
+): void => {
   for (let i = slice.length - 1; i >= 0; i -= 1) {
     const f = slice[i] as MFrame;
     if (f.tag === "thunk_exit") {
-      f.activeState.caps = f.prevCaps;
-      if (!f.alreadyForced && f.thunk.state.tag === "forcing") {
+      state.caps = f.prevCaps;
+      if (f.thunk && !f.alreadyForced && f.thunk.state.tag === "forcing") {
         f.thunk.state = { tag: "unforced" };
       }
     }
@@ -248,20 +279,14 @@ const unwindThunkFrames = (slice: readonly MFrame[]): void => {
 };
 
 /**
- * Forces a `LazyThunk` directly inside the O(1)-stack CEK trampoline:
- * - Preserves capability attenuation (`active ∩ ownerCaps`) and speculative isolation.
+ * Forces a `LazyThunk` directly inside the O(1)-stack Single-State CEK trampoline:
+ * - Preserves monotonic capability attenuation (`active ∩ ownerCaps`) and speculative isolation.
  * - Supports deep thunk chains without JS call-stack overflow.
  * - Allows delayed thunks to `perform` algebraic effects caught by outer `handle`rs.
  */
-export const forceLazyThunk = (
-  thunk: LazyThunk,
-  activeState: KernelState,
-  evalFn: (expr: JsonExpr, env: Env, state: KernelState) => MComp<RuntimeVal>
-): MComp<RuntimeVal> => ({
+export const forceLazyThunk = (thunk: LazyThunk): MComp<RuntimeVal> => ({
   tag: "force_thunk",
-  activeState,
   thunk,
-  evalBody: () => evalFn(thunk.body, thunk.env, activeState),
 });
 
 /** Evaluates `["handle", body, [[op, argVar, kVar, body], ...], [retVar, retBody]?]`. */
@@ -271,9 +296,7 @@ export const evalHandleForm = (
   state: KernelState,
   evalFn: (expr: JsonExpr, env: Env, state: KernelState) => MComp<RuntimeVal>
 ): MComp<RuntimeVal> => {
-  const bodyExpr = expr[1];
-  const clauses = expr[2];
-  const retSpec = expr[3];
+  const [bodyExpr, clauses, retSpec] = [expr[1], expr[2], expr[3]];
   if (bodyExpr === undefined || !Array.isArray(clauses) || expr.length > 4) {
     return mDone(
       err(
@@ -315,16 +338,16 @@ export const evalHandleForm = (
     clauses: clauseMap,
     env,
     ...(returnClause === undefined ? {} : { returnClause }),
-    state,
   };
 };
 
 /**
- * Explicit-frame CEK trampoline for deep one-shot linear algebraic effect handlers,
- * `catch`, and O(1)-stack capability-attenuated lazy thunks.
+ * Explicit-frame Single-State CEK trampoline for deep one-shot linear algebraic effect handlers,
+ * `catch`, and O(1)-stack capability-attenuated lazy thunks (`CapCek.lean`).
  */
 export const drainMComp = (
   initialComp: MComp<RuntimeVal>,
+  state: KernelState,
   evalFn: (expr: JsonExpr, env: Env, state: KernelState) => MComp<RuntimeVal>,
   initialFrames: MFrame[] = []
 ): EvalComp<RuntimeVal> => {
@@ -353,17 +376,19 @@ export const drainMComp = (
         tag: "handle",
         clauses: cur.clauses,
         env: cur.env,
+        ownerCaps: state.caps,
         ...(cur.returnClause === undefined
           ? {}
           : { returnClause: cur.returnClause }),
-        state: cur.state,
       });
       cur = cur.m;
       continue;
     }
     if (cur.tag === "force_thunk") {
       if (cur.thunk.state.tag === "forced") {
-        cur = mPure(cur.thunk.state.value);
+        const fv = cur.thunk.state.value;
+        const nv = getStateNormVal(state);
+        cur = nv && isDataVal(fv) ? mDone(nv(fv)) : mPure(fv);
         continue;
       }
       if (cur.thunk.state.tag === "forcing") {
@@ -371,15 +396,15 @@ export const drainMComp = (
         continue;
       }
       cur.thunk.state = { tag: "forcing" };
-      const prevCaps = cur.activeState.caps;
-      cur.activeState.caps = attenuate(prevCaps, cur.thunk.ownerCaps.allowed);
+      const prevCaps = state.caps;
+      state.caps = attenuate(prevCaps, cur.thunk.ownerCaps.allowed);
       frames.push({
         tag: "thunk_exit",
-        activeState: cur.activeState,
+        ownerCaps: cur.thunk.ownerCaps,
         prevCaps,
         thunk: cur.thunk,
       });
-      cur = cur.evalBody();
+      cur = evalFn(cur.thunk.body, cur.thunk.env, state);
       continue;
     }
     if (cur.tag === "reinstall") {
@@ -388,31 +413,36 @@ export const drainMComp = (
       const reentered: Extract<MFrame, { tag: "thunk_exit" }>[] = [];
       for (const f of cur.captured) {
         if (f.tag === "thunk_exit") {
-          if (f.thunk.state.tag === "forcing") {
+          if (f.thunk?.state.tag === "forcing") {
             cycleHit = true;
             break;
           }
-          const savedCaps = f.activeState.caps;
-          const alreadyForced = f.thunk.state.tag === "forced";
-          if (!alreadyForced) {
+          const savedCaps = state.caps;
+          const alreadyForced = f.thunk?.state.tag === "forced";
+          if (f.thunk && !alreadyForced) {
             f.thunk.state = { tag: "forcing" };
           }
-          f.activeState.caps = attenuate(savedCaps, f.thunk.ownerCaps.allowed);
+          state.caps = attenuate(savedCaps, f.ownerCaps.allowed);
           const nextFrame: Extract<MFrame, { tag: "thunk_exit" }> = {
             tag: "thunk_exit",
-            activeState: f.activeState,
-            alreadyForced,
+            ...(alreadyForced ? { alreadyForced } : {}),
+            ownerCaps: f.ownerCaps,
             prevCaps: savedCaps,
-            thunk: f.thunk,
+            ...(f.thunk ? { thunk: f.thunk } : {}),
           };
           reentered.push(nextFrame);
           frames.push(nextFrame);
+        } else if (f.tag === "handle") {
+          frames.push({
+            ...f,
+            ownerCaps: attenuate(f.ownerCaps, state.caps.allowed),
+          });
         } else {
           frames.push(f);
         }
       }
       if (cycleHit) {
-        unwindThunkFrames(reentered);
+        unwindThunkFrames(reentered, state);
         frames.length = pushedBase;
         cur = mDone(err("Thunk cycle detected"));
         continue;
@@ -434,11 +464,11 @@ export const drainMComp = (
         } else if (frame.tag === "handle" && frame.returnClause !== undefined) {
           const rEnv = new Map(frame.env);
           rEnv.set(frame.returnClause.retVar, cur.outcome.value as RuntimeVal);
-          cur = evalFn(frame.returnClause.body, rEnv, frame.state);
+          cur = evalFn(frame.returnClause.body, rEnv, state);
         } else if (frame.tag === "thunk_exit") {
-          frame.activeState.caps = frame.prevCaps;
-          if (!frame.alreadyForced) {
-            if (frame.activeState.isSpeculative) {
+          state.caps = frame.prevCaps;
+          if (frame.thunk && !frame.alreadyForced) {
+            if (state.isSpeculative) {
               frame.thunk.state = { tag: "unforced" };
             } else if (frame.thunk.state.tag === "forcing") {
               frame.thunk.state = {
@@ -452,23 +482,15 @@ export const drainMComp = (
       }
       if (cur.outcome.tag === "err") {
         if (frame.tag === "thunk_exit") {
-          frame.activeState.caps = frame.prevCaps;
-          if (!frame.alreadyForced && frame.thunk.state.tag === "forcing") {
-            frame.thunk.state = { tag: "unforced" };
-          }
+          unwindThunkFrames([frame], state);
         } else if (frame.tag === "catch") {
           cur = frame.h(cur.outcome.error);
         }
         continue;
       }
       // Steering signals (`wait`/`outOfFuel`/`blocked`) are strictly uncatchable.
-      if (frame.tag === "thunk_exit") {
-        frame.activeState.caps = frame.prevCaps;
-        if (!frame.alreadyForced && frame.thunk.state.tag === "forcing") {
-          frame.thunk.state = { tag: "unforced" };
-        }
-      }
-      unwindThunkFrames(frames);
+      unwindThunkFrames([frame], state);
+      unwindThunkFrames(frames, state);
       return {
         tag: "done",
         outcome: cur.outcome as Outcome<RuntimeVal, string>,
@@ -485,8 +507,13 @@ export const drainMComp = (
       }
     }
     if (hIdx < 0) {
-      const savedFrames = frames.slice();
-      unwindThunkFrames(savedFrames);
+      const rawSaved = frames.slice();
+      unwindThunkFrames(rawSaved, state);
+      const rootCaps = state.caps;
+      const savedFrames: readonly MFrame[] = [
+        { tag: "thunk_exit", ownerCaps: rootCaps, prevCaps: rootCaps },
+        ...rawSaved,
+      ];
       const origK = cur.k as (reply: RuntimeVal) => MComp<RuntimeVal>;
       let extResumed = false;
       return {
@@ -494,12 +521,7 @@ export const drainMComp = (
         op: cur.op,
         k: (reply) => {
           if (extResumed) {
-            return {
-              tag: "done",
-              outcome: err(
-                "Linearity violation: one-shot continuation resumed more than once"
-              ),
-            };
+            return { tag: "done", outcome: err(LINEARITY_ERR) };
           }
           extResumed = true;
           return drainMComp(
@@ -508,42 +530,42 @@ export const drainMComp = (
               captured: savedFrames,
               next: () => origK(reply),
             },
-            evalFn,
-            []
+            state,
+            evalFn
           );
         },
       };
     }
 
-    const captured = frames.slice(hIdx);
+    const rawCaptured = frames.slice(hIdx);
     frames.length = hIdx;
-    unwindThunkFrames(captured);
-    const handlerFrame = captured[0] as Extract<MFrame, { tag: "handle" }>;
+    unwindThunkFrames(rawCaptured, state);
+    const handlerFrame = rawCaptured[0] as Extract<MFrame, { tag: "handle" }>;
+    const captured: readonly MFrame[] = [
+      {
+        tag: "thunk_exit",
+        ownerCaps: handlerFrame.ownerCaps,
+        prevCaps: handlerFrame.ownerCaps,
+      },
+      ...rawCaptured,
+    ];
     const cl = handlerFrame.clauses.get(cur.op.op) as HandlerClause;
     const origK = cur.k as (reply: RuntimeVal) => MComp<RuntimeVal>;
     let resumed = false;
     const resumeM = (reply: RuntimeVal): MComp<RuntimeVal> => {
       if (resumed) {
-        return mDone(
-          err(
-            "Linearity violation: one-shot continuation resumed more than once"
-          )
-        );
+        return mDone(err(LINEARITY_ERR));
       }
       resumed = true;
       return { tag: "reinstall", captured, next: () => origK(reply) };
     };
     const resumeVal: ResumeRuntimeVal = {
       tag: "resume",
-      fn: (reply) => drainMComp(resumeM(reply), evalFn, []),
-      [MRESUME_SYM]: resumeM,
+      [MRESUME_SYM]: { fn: resumeM, owner: state },
     };
     const hEnv = new Map(handlerFrame.env);
     hEnv.set(cl.argVar, cur.op.arg);
     hEnv.set(cl.resumeVar, resumeVal);
-    cur = {
-      tag: "thunk",
-      run: () => evalFn(cl.handlerBody, hEnv, handlerFrame.state),
-    };
+    cur = { tag: "thunk", run: () => evalFn(cl.handlerBody, hEnv, state) };
   }
 };

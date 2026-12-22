@@ -16,23 +16,31 @@
       "theorems": [
         "lower_strata_unique_model",
         "safe_seed_sound",
-        "safe_seed_sound_twoMode",
+        "safe_seed_sound_opaque",
         "safe_seed_conflict_unsat",
         "dead_rel_empty_in_models",
         "hi_step_bounds_model",
-        "hi_step_bounds_model_twoMode",
+        "hi_step_bounds_model_opaque",
         "alternation_bounds_sound",
-        "alternation_bounds_sound_twoMode",
+        "alternation_bounds_sound_opaque",
         "optionA_sound",
-        "optionA_sound_twoMode",
+        "optionA_opaque_sound",
+        "never_drop_hi_preserves_schema_soundness",
+        "hiNoOA_subset_hiFull_sound",
         "checkCong_semantic_sound",
         "checkWFSRounds_sound"
       ]
     },
     "datalog-cert.ts": {
       "kind": "lean",
-      "leanFiles": ["DeBruijnKernel.lean"],
-      "theorems": ["checkWFSRounds_sound", "checkDerivUnderHi_sound"]
+      "leanFiles": ["StratifiedEgdWfs.lean", "DeBruijnKernel.lean"],
+      "theorems": [
+        "opaqueBelModel_wfsModel",
+        "wfs_cert_opaque_sound",
+        "t8_opaque_world_blocks_forged_bad_cert",
+        "checkWFSRounds_sound",
+        "checkDerivUnderHi_sound"
+      ]
     },
     "datalog-egd.ts": {
       "kind": "lean",
@@ -44,6 +52,15 @@
       "leanFiles": ["StratifiedEgdWfs.lean", "DeBruijnKernel.lean", "CanonicalData.lean"],
       "theorems": [
         "conservative_ground_cong",
+        "opaqueWhenLo_monotone",
+        "opaqueWhenHi_antitone",
+        "opaqueWhenLo_sound",
+        "opaqueWhenHi_sound",
+        "opaqueBindLo_sound",
+        "evalNorm_catch_preserves_abort",
+        "evalNorm_ground_result",
+        "runtimeWhen_monotone_antitone",
+        "evalNorm_sound_in_models",
         "checkDerivUnderHi_sound",
         "evalLogic_order_independent"
       ]
@@ -54,10 +71,19 @@
       "theorems": [
         "groundExpand_monotone",
         "groundExpand_unique_of_consistent",
-        "partialExpand_self",
-        "partialExpand_monotone",
-        "partialExpand_ground_iff_groundExpand",
-        "twoMode_skolemEq_partialExpand_sound",
+        "groundNormalizeEnv_sound",
+        "groundNormalizeEnv_isGround",
+        "groundNormalizeEnv_unique_of_consistent",
+        "groundNormalizeEnv_monotone",
+        "groundNormalizeEnv_functional_consistency",
+        "normVal_sound",
+        "normVal_monotone",
+        "all_when_above_egd_stratified",
+        "vhole_bypass_unsound_vs_normVal",
+        "dynSynth_catch_and_strat_control",
+        "cartesian_functional_consistency_broken_vs_groundNormalizeEnv",
+        "blocker1_capEnv_stratification_control",
+        "blocker1_ground_capEnv_control",
         "dead_rel_empty_in_models",
         "hasCycle_perm_taut_invariant",
         "cong_sound",
@@ -66,20 +92,40 @@
     },
     "datalog-schema.ts": {
       "kind": "lean",
-      "leanFiles": ["CanonicalData.lean", "ChaseEUF.lean"],
-      "theorems": ["schema_consistent_everywhere", "checkCong_semantic_sound"]
+      "leanFiles": ["CanonicalData.lean", "ChaseEUF.lean", "StratifiedEgdWfs.lean"],
+      "theorems": [
+        "schema_consistent_everywhere",
+        "checkCong_semantic_sound",
+        "schema_optionA_sound",
+        "never_drop_hi_preserves_schema_soundness",
+        "schema_drop_hi_unsound_vs_never_drop",
+        "oa_schema_collision_vs_non_oa_schema_error"
+      ]
     },
     "datalog-verify.ts": {
       "kind": "lean",
-      "leanFiles": ["DeBruijnKernel.lean", "ChaseEUF.lean"],
-      "theorems": ["checkWFSRounds_sound", "checkCongConflict_unsat"]
+      "leanFiles": ["StratifiedEgdWfs.lean", "DeBruijnKernel.lean", "ChaseEUF.lean"],
+      "theorems": [
+        "opaqueBelModel_wfsModel",
+        "wfs_cert_opaque_sound",
+        "deferred_hi_opaque_world_sound",
+        "t8_opaque_world_blocks_forged_bad_cert",
+        "checkWFSRounds_sound",
+        "checkCongConflict_unsat"
+      ]
     },
     "datalog.ts": {
       "kind": "lean",
       "leanFiles": ["StratifiedEgdWfs.lean", "DeBruijnKernel.lean", "ChaseEUF.lean"],
       "theorems": [
         "optionA_sound",
-        "optionA_sound_twoMode",
+        "optionA_opaque_sound",
+        "schema_optionA_sound",
+        "never_drop_hi_preserves_schema_soundness",
+        "deferred_hi_opaque_world_sound",
+        "skolem_reuse_sound_of_pos_subset",
+        "t8_antimonotone_when_control",
+        "unresolved_bind_bomb_and_repro2G_control",
         "wfs_cert_egd_sound",
         "occurs_check_unsat",
         "checkWFSRounds_sound",
@@ -137,22 +183,59 @@
     },
     "eval-logic.ts": {
       "kind": "lean",
-      "leanFiles": ["ReferenceCore.lean", "CanonicalData.lean", "StratifiedEgdWfs.lean"],
+      "leanFiles": [
+        "ReferenceCore.lean",
+        "CanonicalData.lean",
+        "StratifiedEgdWfs.lean",
+        "CapCek.lean"
+      ],
       "theorems": [
         "evalCore_assuming_isolated",
         "evalLogic_order_independent",
-        "hi_step_bounds_model_twoMode"
+        "groundNormalizeEnv_functional_consistency",
+        "hi_step_bounds_model_opaque",
+        "runtimeWhen_monotone_antitone",
+        "evalNorm_sound_in_models",
+        "cek_assuming_delimited_no_escape",
+        "cek_no_cap_escalation",
+        "round3_undelimited_assuming_escalates_vs_delimited",
+        "round4_toctou_check_before_eval_escalates_vs_check_at_use"
       ]
     },
     "eval-match.ts": {
       "kind": "lean",
-      "leanFiles": ["ExtendedCore.lean", "Effect.lean"],
-      "theorems": ["evalExt_handle_preserves_steering", "evalExt_catch_preserves_steering"]
+      "leanFiles": [
+        "ExtendedCore.lean",
+        "Effect.lean",
+        "StratifiedEgdWfs.lean",
+        "CapCek.lean"
+      ],
+      "theorems": [
+        "evalExt_handle_preserves_steering",
+        "evalExt_catch_preserves_steering",
+        "evalNorm_catch_preserves_abort",
+        "evalNorm_ground_result",
+        "cek_no_cap_escalation",
+        "cek_guarded_cont_no_escalation",
+        "cek_reinstall_narrows_handle_caps",
+        "cek_cross_state_resume_blocked",
+        "cek_unwind_restores_caps_and_thunks",
+        "cek_external_perform_cap_guarded",
+        "round1_missing_owner_check_escapes_vs_blocked",
+        "round2_unguarded_handle_escalates_vs_guarded",
+        "round4_toctou_check_before_eval_escalates_vs_check_at_use"
+      ]
     },
     "eval-pattern.ts": {
       "kind": "lean",
-      "leanFiles": ["ExtendedCore.lean"],
-      "theorems": ["evalExt_deterministic", "evalValEq_obj_key_order_invariant"]
+      "leanFiles": ["ExtendedCore.lean", "StratifiedEgdWfs.lean"],
+      "theorems": [
+        "evalExt_deterministic",
+        "evalValEq_obj_key_order_invariant",
+        "evalNorm_ground_result",
+        "evalNorm_monotone",
+        "evalNorm_sound_in_models"
+      ]
     },
     "eval-primitives-extra.ts": {
       "kind": "lean",
@@ -181,11 +264,23 @@
     },
     "eval.ts": {
       "kind": "lean",
-      "leanFiles": ["ReferenceCore.lean", "ExtendedCore.lean"],
+      "leanFiles": [
+        "ReferenceCore.lean",
+        "ExtendedCore.lean",
+        "StratifiedEgdWfs.lean",
+        "CapCek.lean"
+      ],
       "theorems": [
         "evalCore_zero_fuel",
         "evalCore_catch_never_swallows_fuel",
-        "evalExt_zero_fuel"
+        "evalExt_zero_fuel",
+        "evalNorm_catch_preserves_abort",
+        "evalNorm_ground_result",
+        "evalNorm_sound_in_models",
+        "cek_no_cap_escalation",
+        "cek_guarded_cont_no_escalation",
+        "cek_cross_state_resume_blocked",
+        "round4_toctou_check_before_eval_escalates_vs_check_at_use"
       ]
     },
     "format.ts": {

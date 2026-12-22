@@ -1,4 +1,5 @@
 /** Structural EGD closure, quotient-graph conflict detection, concrete peer synthesis, and congruence-aware atom matching. */
+import type { DatalogRule } from "./datalog-ir.ts";
 import {
   type CongruenceEngine,
   canonObjMap,
@@ -60,6 +61,18 @@ export interface PendingEgd {
 
 export const atomKey = (rel: string, args: readonly Val[]): string =>
   `${rel}(${args.map(valKey).join(",")})`;
+export const dedup = <T>(xs: Iterable<T>): T[] => [...new Set(xs)];
+export const ruleGroundNegKeys = (r: DatalogRule): string[] =>
+  r.body.flatMap((g) =>
+    g.tag === "neg" && g.goal.args.every((a) => a.tag === "val")
+      ? [
+          atomKey(
+            g.goal.rel,
+            g.goal.args.map((a) => (a as { value: Val }).value)
+          ),
+        ]
+      : []
+  );
 export const addAll = (dst: Set<string>, ks: Iterable<string>): void => {
   for (const k of ks) {
     dst.add(k);
@@ -75,10 +88,6 @@ export const copyMissing = <K, V>(
     }
   }
 };
-export const createPosIndex = (): PosIndex => ({
-  byRel: new Map(),
-  byRelArg: new Map(),
-});
 export const pushMap = <K, V>(m: Map<K, V[]>, k: K, v: V): void => {
   const list = m.get(k) ?? [];
   list.push(v);
@@ -90,8 +99,10 @@ export const addAtomToPosIndex = (idx: PosIndex, a: GroundAtom): void => {
     pushMap(idx.byRelArg, `${a.rel}#${i}=${valKey(v)}`, a);
   }
 };
-export const buildPosIndex = (posAtoms: readonly GroundAtom[]): PosIndex => {
-  const idx = createPosIndex();
+export const buildPosIndex = (
+  posAtoms: readonly GroundAtom[] = []
+): PosIndex => {
+  const idx: PosIndex = { byRel: new Map(), byRelArg: new Map() };
   for (const a of posAtoms) {
     addAtomToPosIndex(idx, a);
   }
@@ -132,17 +143,16 @@ export const expandCompoundVal = (
 export const walkUniqueSubVals = (
   roots: readonly Val[],
   fn: (sub: Val, key: string) => void,
-  seen: Set<string> = new Set()
+  seen = new Set<string>()
 ): void => {
-  const visit = (v: Val): void => {
+  for (const v of roots) {
     const k = valKey(v);
     if (!seen.has(k)) {
       seen.add(k);
       fn(v, k);
-      valChildren(v).forEach(visit);
+      walkUniqueSubVals(valChildren(v), fn, seen);
     }
-  };
-  roots.forEach(visit);
+  }
 };
 
 export const mapValChildren = (v: Val, fn: (x: Val) => Val): Val =>
@@ -222,7 +232,43 @@ export const compoundHeadArgs = (
   return [JSON.stringify(["obj", ks]), ks.map((k) => m.get(k) as Val)];
 };
 
-/** Checks in O(V+E) whether the congruence quotient graph contains any constructor cycle (self-loop or SCC size > 1). */
+export const idxEntries = (
+  cong: CongruenceEngine,
+  egdVals: readonly Val[],
+  valToTerm: (x: Val) => FTerm
+) => createEgdClassIndex(cong, egdVals, valToTerm).entries();
+
+/** Exact O(V+E) first-order EGD consistency check on the congruence quotient graph. */
+export const checkEgdStructuralConflict = (
+  cong: CongruenceEngine,
+  egdVals: readonly Val[],
+  valToTerm: (x: Val) => FTerm
+): "ok" | "conflict" => {
+  if (cong.findRigidConflict() !== undefined) {
+    return "conflict";
+  }
+  if (cong.eqs.length === 0) {
+    return "ok";
+  }
+  for (const [, bucket] of idxEntries(cong, egdVals, valToTerm)) {
+    let head: string | undefined;
+    for (const m of bucket.values()) {
+      if (isSkolemVal(m, valToTerm) || isOpaqueLeaf(m, valToTerm)) {
+        continue;
+      }
+      const hk = compoundHeadArgs(m)?.[0] ?? valKey(m);
+      if (head !== undefined && head !== hk) {
+        return "conflict";
+      }
+      head = hk;
+    }
+  }
+  return buildCycleOracle(cong, egdVals, valToTerm).hasCycles
+    ? "conflict"
+    : "ok";
+};
+
+/** Checks in O(V+E) whether the congruence quotient graph contains any constructor cycle (Kahn's peeling). */
 export const buildCycleOracle = (
   cong: CongruenceEngine,
   egdVals: readonly Val[],
@@ -231,12 +277,8 @@ export const buildCycleOracle = (
   if (cong.eqs.length === 0) {
     return { hasCycles: false };
   }
-  const adj = new Map<string, string[]>();
-  for (const [r, bucket] of createEgdClassIndex(
-    cong,
-    egdVals,
-    valToTerm
-  ).entries()) {
+  const [adj, inDeg] = [new Map<string, string[]>(), new Map<string, number>()];
+  for (const [r, bucket] of idxEntries(cong, egdVals, valToTerm)) {
     const edges = new Set<string>();
     for (const v of bucket.values()) {
       for (const arg of compoundHeadArgs(v)?.[1] ?? []) {
@@ -248,58 +290,22 @@ export const buildCycleOracle = (
       }
     }
     adj.set(r, [...edges]);
-  }
-  const [idx, low, onStack, tStack] = [
-    new Map<string, number>(),
-    new Map<string, number>(),
-    new Set<string>(),
-    [] as string[],
-  ];
-  let nextIdx = 0;
-  const enter = (v: string, dfs: [string, number][]) => {
-    idx.set(v, nextIdx);
-    low.set(v, nextIdx++);
-    tStack.push(v);
-    onStack.add(v);
-    dfs.push([v, 0]);
-  };
-  for (const start of adj.keys()) {
-    if (idx.has(start)) {
-      continue;
+    inDeg.set(r, inDeg.get(r) ?? 0);
+    for (const c of edges) {
+      inDeg.set(c, (inDeg.get(c) ?? 0) + 1);
     }
-    const dfs: [string, number][] = [];
-    enter(start, dfs);
-    while (dfs.length > 0) {
-      const top = dfs.at(-1) as [string, number];
-      const [v, ei] = top;
-      const w = adj.get(v)?.[ei];
-      if (w !== undefined) {
-        top[1] = ei + 1;
-        if (!idx.has(w)) {
-          enter(w, dfs);
-        } else if (onStack.has(w)) {
-          low.set(v, Math.min(low.get(v) as number, idx.get(w) as number));
-        }
-        continue;
-      }
-      dfs.pop();
-      const p = dfs.at(-1)?.[0];
-      if (p !== undefined) {
-        low.set(p, Math.min(low.get(p) as number, low.get(v) as number));
-      }
-      if (low.get(v) === idx.get(v)) {
-        let size = 0;
-        for (let x = ""; x !== v; size += 1) {
-          x = tStack.pop() as string;
-          onStack.delete(x);
-        }
-        if (size > 1) {
-          return { hasCycles: true };
-        }
+  }
+  const queue = [...inDeg].filter(([, d]) => d === 0).map(([n]) => n);
+  for (const u of queue) {
+    for (const w of adj.get(u) ?? []) {
+      const next = (inDeg.get(w) ?? 1) - 1;
+      inDeg.set(w, next);
+      if (next === 0) {
+        queue.push(w);
       }
     }
   }
-  return { hasCycles: false };
+  return { hasCycles: queue.length < inDeg.size };
 };
 
 /** Asserts `lv = rv` in `cong` and closes under free-constructor injectivity (upward congruence is native via `ftApp`). */
@@ -316,12 +322,10 @@ export const assertEgdValEq = (
     if (valEq(a, b)) {
       return false;
     }
-    const at = valToTerm(a);
-    const bt = valToTerm(b);
-    let diff = false;
-    if (!cong.areEqual(at, bt)) {
+    const [at, bt] = [valToTerm(a), valToTerm(b)];
+    let diff = !cong.areEqual(at, bt);
+    if (diff) {
       cong.assertEq(at, bt);
-      diff = true;
     }
     for (const [v, t] of [
       [a, at],
@@ -342,26 +346,19 @@ export const assertEgdValEq = (
   }
   for (let round = 0; round < 512; round++) {
     let changed = false;
-    for (const [, bucket] of createEgdClassIndex(
-      cong,
-      egdVals,
-      valToTerm
-    ).entries()) {
+    for (const [, bucket] of idxEntries(cong, egdVals, valToTerm)) {
       if (bucket.size <= 1) {
         continue;
       }
       const repByHead = new Map<string, readonly Val[]>();
       for (const v of bucket.values()) {
         const ha = compoundHeadArgs(v);
-        if (!ha) {
-          continue;
-        }
-        const first = repByHead.get(ha[0]);
-        if (first) {
+        const first = ha ? repByHead.get(ha[0]) : undefined;
+        if (ha && first) {
           for (let i = 0; i < ha[1].length; i++) {
             changed = linkPair(first[i] as Val, ha[1][i] as Val) || changed;
           }
-        } else {
+        } else if (ha) {
           repByHead.set(ha[0], ha[1]);
         }
       }
@@ -479,67 +476,41 @@ export const instantiateExistsVars = (
   }
   return { ok: true, usedCong };
 };
-export const checkFactLimitError = (
-  map: ReadonlyMap<string, bigint>,
-  prevW: bigint,
-  nextW: bigint,
-  lim: number | undefined
-): string | undefined => {
-  const over =
-    lim === undefined
-      ? -1
-      : prevW === 0n && nextW !== 0n && map.size >= lim
-        ? map.size
-        : prevW < 0n && nextW > 0n && map.size > lim
-          ? [...map.values()].filter((w) => w > 0n).length
-          : -1;
-  return lim !== undefined && over >= lim
-    ? `Database fact count (${over + 1}) exceeds configured maxFacts limit (${lim}).`
-    : undefined;
+
+/** Extracts fallback EGD values from `posAtoms` and `ftConst` leaves of `cong.eqs`. */
+export const collectCongVals = (
+  posAtoms: readonly GroundAtom[],
+  cong: CongruenceEngine
+): Val[] => {
+  const walk = (t: FTerm): Val[] =>
+    t.tag === "const" ? [t.value] : t.args.flatMap(walk);
+  return [
+    ...posAtoms.flatMap((a) => a.args),
+    ...cong.eqs.flatMap((p) => p.flatMap(walk)),
+  ];
 };
-export const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
-  a.size === b.size && [...a].every((k) => b.has(k));
 
-/** Checks `subKeys ⊆ supKeys` modulo `supCong` congruence. */
-export const isSubsetModuloCong = (
-  subKeys: ReadonlySet<string>,
-  subAtoms: ReadonlyMap<string, GroundAtom>,
-  supKeys: ReadonlySet<string>,
-  supAtoms: ReadonlyMap<string, GroundAtom>,
-  supCong: CongruenceEngine,
-  valToTerm: (v: Val) => FTerm
-): boolean =>
-  [...subKeys].every((k) => {
-    const a = supKeys.has(k) ? undefined : subAtoms.get(k);
-    return (
-      supKeys.has(k) ||
-      (a !== undefined &&
-        findCongruentAtomKey(
-          a.rel,
-          a.args,
-          supKeys,
-          supAtoms,
-          supCong,
-          valToTerm
-        ) !== undefined)
-    );
-  });
-
-/** Collects Skolem `FTerm` witnesses already committed in `lo` (including nested compound args) so `hi` reuses congruent Skolems. */
-export const collectLoSkolems = (
-  lo: ReadonlySet<string>,
-  atoms: ReadonlyMap<string, GroundAtom>,
-  valToTerm: (v: Val) => FTerm
-): readonly FTerm[] => {
-  const out: FTerm[] = [];
-  walkUniqueSubVals(
-    [...lo].flatMap((k) => atoms.get(k)?.args ?? []),
-    (sub) => {
-      const t = sub.tag === "unknown" ? valToTerm(sub) : undefined;
-      if (t?.tag === "skolem") {
-        out.push(t);
-      }
+/** Returns base-fact-free head relations whose every rule is blocked by a ground negation in `derived`. */
+export const findDeadHeadRels = (
+  rules: readonly DatalogRule[],
+  baseKeys: ReadonlySet<string>,
+  activeAtoms: ReadonlyMap<string, GroundAtom>,
+  derived: ReadonlySet<string>,
+  alreadyKnown: ReadonlySet<string>
+): readonly string[] => {
+  const skip = new Set([
+    ...alreadyKnown,
+    ...[...baseKeys].map((k) => activeAtoms.get(k)?.rel ?? ""),
+  ]);
+  const byHead = new Map<string, DatalogRule[]>();
+  for (const r of rules) {
+    if (r.head && !skip.has(r.head.rel)) {
+      pushMap(byHead, r.head.rel, r);
     }
-  );
-  return out;
+  }
+  return [...byHead]
+    .filter(([, rls]) =>
+      rls.every((r) => ruleGroundNegKeys(r).some((k) => derived.has(k)))
+    )
+    .map(([rel]) => rel);
 };

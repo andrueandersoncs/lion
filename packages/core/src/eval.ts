@@ -9,10 +9,10 @@ import {
   type Capability,
   err,
   type Outcome,
-  requireCap,
   runLinear,
   tickFuel,
 } from "./effect.ts";
+import { getStateNormVal } from "./eval-context.ts";
 import { evalLogicForm } from "./eval-logic.ts";
 import {
   applyResumeVal,
@@ -26,6 +26,7 @@ import {
   invokeHostVal,
   type MComp,
   mBind,
+  mBindCap,
   mDone,
   mPerform,
   mPure,
@@ -84,6 +85,11 @@ const KNOWN_CAPS = new Set<string>([
   "clock",
 ]);
 
+const normMVal = (v: RuntimeVal, state: KernelState): MComp<RuntimeVal> => {
+  const nv = getStateNormVal(state);
+  return nv && isDataVal(v) ? mDone(nv(v)) : mPure(v);
+};
+
 const applyVal = (
   fnVal: RuntimeVal,
   args: readonly RuntimeVal[],
@@ -94,14 +100,17 @@ const applyVal = (
     return mDone(fuel);
   }
   if (fnVal.tag === "prim") {
-    const ho = applyHigherOrderPrimitive(fnVal.name, args, state, applyVal);
-    return ho ?? applyPrimitive(fnVal.name, args, state);
+    const res: MComp<RuntimeVal> =
+      applyHigherOrderPrimitive(fnVal.name, args, state, applyVal) ??
+      applyPrimitive(fnVal.name, args, state);
+    return getStateNormVal(state) ? mBind(res, (v) => normMVal(v, state)) : res;
   }
   if (fnVal.tag === "host") {
-    return mDone(invokeHostVal(fnVal, args, state));
+    const out = invokeHostVal(fnVal, args, state);
+    return out.tag === "ok" ? normMVal(out.value, state) : mDone(out);
   }
   if (fnVal.tag === "resume") {
-    return applyResumeVal(fnVal, args[0] ?? V_NULL);
+    return applyResumeVal(fnVal, args[0] ?? V_NULL, state);
   }
   if (fnVal.tag === "closure") {
     const { params, body, env, name } = fnVal.closure;
@@ -150,7 +159,7 @@ const evalMComp = (
     const found = env.get(expr);
     return found === undefined
       ? mDone(err(`Unbound symbol "${expr}"`))
-      : mPure(found);
+      : normMVal(found, state);
   }
   if (!Array.isArray(expr)) {
     const entries = Object.entries(expr);
@@ -194,7 +203,7 @@ const evalMComp = (
           return mDone(err("quote: expected 1 argument"));
         }
         try {
-          return mPure(decodeWire(expr[1]));
+          return normMVal(decodeWire(expr[1]), state);
         } catch (e) {
           return mDone(err(e instanceof Error ? e.message : String(e)));
         }
@@ -206,20 +215,11 @@ const evalMComp = (
           if (typeof a === "string" && b === undefined) {
             return mPure(vRat(parseRational(a)));
           }
-          const num =
-            typeof a === "string"
-              ? BigInt(a)
-              : typeof a === "number"
-                ? BigInt(a)
-                : undefined;
-          const den =
-            b === undefined
-              ? 1n
-              : typeof b === "string"
-                ? BigInt(b)
-                : typeof b === "number"
-                  ? BigInt(b)
-                  : undefined;
+          const toBig = (v: JsonExpr | undefined): bigint | undefined =>
+            typeof v === "string" || typeof v === "number"
+              ? BigInt(v)
+              : undefined;
+          const [num, den] = [toBig(a), b === undefined ? 1n : toBig(b)];
           if (num === undefined || den === undefined) {
             return mDone(err("rat: expected integer num and optional den"));
           }
@@ -249,7 +249,7 @@ const evalMComp = (
 
       case "hole":
         return typeof expr[1] === "string"
-          ? mPure(vHole(expr[1]))
+          ? normMVal(vHole(expr[1]), state)
           : mDone(err("hole: expected label string"));
 
       case "begin": {
@@ -378,22 +378,16 @@ const evalMComp = (
           return mDone(err('perform: expected ["perform", opName, arg]'));
         }
         const opName = expr[1];
-        if (KNOWN_CAPS.has(opName)) {
-          const cap = requireCap(state.caps, opName as Capability);
-          if (cap.tag !== "ok") {
-            return mDone(cap);
-          }
-        }
-        return mBind(evalMComp(expr[2] as JsonExpr, env, state), (argVal) => {
+        const evalArg = () => evalMComp(expr[2] as JsonExpr, env, state);
+        const finish = (argVal: RuntimeVal): MComp<RuntimeVal> => {
           const d = expectData(argVal, "perform");
-          if (d.tag !== "ok") {
-            return mDone(d);
-          }
-          return mPerform({
-            op: opName,
-            arg: d.value,
-          });
-        });
+          return d.tag === "ok"
+            ? mPerform({ op: opName, arg: d.value })
+            : mDone(d);
+        };
+        return KNOWN_CAPS.has(opName)
+          ? mBindCap(state, opName as Capability, evalArg, finish)
+          : mBind(evalArg(), finish);
       }
 
       case "handle":
@@ -452,17 +446,15 @@ const evalMComp = (
           evalMComp((expr[1] ?? null) as JsonExpr, env, state),
           (v) =>
             v.tag === "thunk"
-              ? forceLazyThunk(v.thunk, state, evalMComp)
+              ? forceLazyThunk(v.thunk)
               : mDone(err(`force: expected thunk, got "${v.tag}"`))
         );
 
-      case "eval": {
-        const cap = requireCap(state.caps, "eval");
-        if (cap.tag !== "ok") {
-          return mDone(cap);
-        }
-        return mBind(
-          evalMComp((expr[1] ?? null) as JsonExpr, env, state),
+      case "eval":
+        return mBindCap(
+          state,
+          "eval",
+          () => evalMComp((expr[1] ?? null) as JsonExpr, env, state),
           (codeVal) => {
             const d = expectData(codeVal, "eval");
             return d.tag === "ok"
@@ -470,36 +462,31 @@ const evalMComp = (
               : mDone(d);
           }
         );
-      }
 
       case "prove":
       case "verify":
       case "check-system":
-      case "disambiguate": {
-        const cap = requireCap(state.caps, "prove");
-        if (cap.tag !== "ok") {
-          return mDone(cap);
-        }
-        return mBind(
-          evalMComp((expr[1] ?? null) as JsonExpr, env, state),
+      case "disambiguate":
+        return mBindCap(
+          state,
+          "prove",
+          () => evalMComp((expr[1] ?? null) as JsonExpr, env, state),
           (v) => {
             const d = expectData(v, head);
             if (d.tag !== "ok") {
               return mDone(d);
             }
-            if (head === "prove") {
-              return mDone(evalProve(d.value, state));
-            }
-            if (head === "verify") {
-              return mDone(evalVerify(d.value, state));
-            }
-            if (head === "check-system") {
-              return mDone(evalCheckSystem(d.value, state));
-            }
-            return mDone(evalDisambiguate(d.value));
+            return mDone(
+              head === "prove"
+                ? evalProve(d.value, state)
+                : head === "verify"
+                  ? evalVerify(d.value, state)
+                  : head === "check-system"
+                    ? evalCheckSystem(d.value, state)
+                    : evalDisambiguate(d.value)
+            );
           }
         );
-      }
 
       default:
         break;
@@ -517,7 +504,8 @@ export const evalComp = (
   expr: JsonExpr,
   env: Env,
   state: KernelState
-): EvalComp<RuntimeVal> => drainMComp(evalMComp(expr, env, state), evalMComp);
+): EvalComp<RuntimeVal> =>
+  drainMComp(evalMComp(expr, env, state), state, evalMComp);
 
 /** Evaluates a JSON S-expression to a 5-way `Outcome<RuntimeVal, string>`. */
 export const runEval = (

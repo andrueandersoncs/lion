@@ -1,24 +1,21 @@
 /**
- * Acyclic EGD compound-peer expansion (`PartialExpand` — proved monotone in
- * `StratifiedEgdWfs.partialExpand_monotone`) and Robinson first-order unifier (`createValUnifier`).
+ * Mode-1 acyclic EGD ground normalization (`groundExpand` & `groundNormalizeEnv` — proved in
+ * `StratifiedEgdWfs.lean` Section 7) and Robinson first-order unifier (`createValUnifier`).
  */
 import {
-  atomKey,
+  addAll,
   buildCycleOracle,
-  buildNegOracle,
   compoundHeadArgs,
-  createEgdClassIndex,
   expandCompoundVal,
   type GroundAtom,
-  type GroundRuleInstance,
   hasBadVal,
   hasUnknownVal,
+  idxEntries,
   mapValChildren,
-  type NegOracle,
   pushMap,
-  walkUniqueSubVals,
 } from "./datalog-egd.ts";
-import type { DatalogRule, PositiveStepResult } from "./datalog-ir.ts";
+import type { BodyGoal, DatalogRule } from "./datalog-ir.ts";
+import { type Outcome, ok, wait } from "./effect.ts";
 import {
   type CongruenceEngine,
   type FTerm,
@@ -27,20 +24,20 @@ import {
 } from "./euf-chase.ts";
 import { containsHole, type Schema, type Val, valEq, valKey } from "./value.ts";
 
-const schemaHasUnknown = (s: Schema): boolean =>
+export const schemaHasVal = (s: Schema, pred: (v: Val) => boolean): boolean =>
   s.tag === "lit"
-    ? hasBadVal(s.value)
+    ? pred(s.value)
     : s.tag === "enum"
-      ? s.values.some(hasBadVal)
+      ? s.values.some(pred)
       : s.tag === "arr" || s.tag === "not"
-        ? schemaHasUnknown(s.tag === "arr" ? s.elem : s.inner)
+        ? schemaHasVal(s.tag === "arr" ? s.elem : s.inner, pred)
         : s.tag === "and" || s.tag === "or"
-          ? schemaHasUnknown(s.left) || schemaHasUnknown(s.right)
+          ? schemaHasVal(s.left, pred) || schemaHasVal(s.right, pred)
           : s.tag === "adt"
-            ? s.args.some(schemaHasUnknown)
+            ? s.args.some((a) => schemaHasVal(a, pred))
             : s.tag === "obj" &&
               [...s.fields, ...(s.optionalFields ?? [])].some(([, f]) =>
-                schemaHasUnknown(f)
+                schemaHasVal(f, pred)
               );
 
 /** Computes ground, EGD-independent lower-stratum relations (`preRels`, `< egdStratum`). */
@@ -62,7 +59,8 @@ export const computeEgdStratification = (
       (a) => [a.rel, a.args.some(hasBadVal)] as const
     ),
     ...[...schemas].map(
-      ([rel, cols]) => [rel, cols.some(schemaHasUnknown)] as const
+      ([rel, cols]) =>
+        [rel, cols.some((c) => schemaHasVal(c, hasBadVal))] as const
     ),
   ]) {
     allRels.add(rel);
@@ -76,9 +74,6 @@ export const computeEgdStratification = (
     const h = r.head;
     if (h) {
       allRels.add(h.rel);
-      const hasPosArg = r.body.some(
-        (p) => p.tag === "pos" && p.goal.args.length > 0
-      );
       if (
         r.egdEq !== undefined ||
         r.existsVars?.length ||
@@ -86,7 +81,7 @@ export const computeEgdStratification = (
         r.body.some(
           (g) =>
             g.tag === "compute" ||
-            (g.tag === "filter" && hasPosArg) ||
+            g.tag === "filter" ||
             (g.tag === "neg" &&
               g.goal.args.some((a) => a.tag === "var" || bad(a))) ||
             (g.tag === "pos" && g.goal.args.some(bad)) ||
@@ -106,9 +101,7 @@ export const computeEgdStratification = (
     }
   }
   for (const rel of egdCoupled) {
-    for (const parent of revDeps.get(rel) ?? []) {
-      egdCoupled.add(parent);
-    }
+    addAll(egdCoupled, revDeps.get(rel) ?? []);
   }
   return {
     hasEgds: true,
@@ -134,10 +127,10 @@ export const createValUnifier = (
     while (isVar(cur)) {
       const k = valKey(cur);
       const next = --lim.n <= 0 ? null : subst.get(k);
+      if (next === null) {
+        return undefined;
+      }
       if (!next) {
-        if (next === null) {
-          return undefined;
-        }
         break;
       }
       trail.push(k);
@@ -227,8 +220,6 @@ const EMPTY_PEERS = {
   groundPeers: [] as readonly Val[],
   groundPeersByVal: new Map<string, readonly Val[]>(),
   hasCycle: false,
-  intPeers: [] as readonly Val[],
-  intPeersByVal: new Map<string, readonly Val[]>(),
   overflow: false,
 };
 const countValNodes = (v: Val, lim: { n: number }): number => {
@@ -243,37 +234,23 @@ const countValNodes = (v: Val, lim: { n: number }): number => {
       )
     : 1;
 };
-const dedupVals = (
-  lists: readonly (readonly Val[])[]
-): readonly Val[] | undefined => {
-  const uniq = new Map<string, Val>();
-  for (const v of lists.flat()) {
-    uniq.set(valKey(v), v);
-    if (uniq.size > MAX_CLASS_NORMS) {
-      return undefined;
-    }
-  }
-  return [...uniq.values()];
-};
 
 /**
- * Two-mode acyclic EGD compound-peer expansion (proved in `StratifiedEgdWfs.lean` Section 7):
- * Mode 1 (`groundExpand`) computes ground-only forms (`<= 1` per class on consistent EGDs);
- * Mode 2 (`partialExpand`, `keepSelf = true`) expands classes reachable from `intensionalVals`.
+ * Pure Mode-1 acyclic EGD ground normalization (`groundExpand` — proved unique & monotone
+ * in `StratifiedEgdWfs.lean` Section 7): produces Skolem-free ground forms (`<= 1` per class
+ * on consistent EGDs), failing closed on constructor cycles or node/cardinality overflow.
  */
 export const concreteCompoundPeers = (
   vals: Iterable<Val>,
   cong: CongruenceEngine,
   egdVals: readonly Val[],
-  valToTerm: (x: Val) => FTerm,
-  intensionalVals?: Iterable<Val>
+  valToTerm: (x: Val) => FTerm
 ) => {
   if (cong.eqs.length === 0) {
     return EMPTY_PEERS;
   }
   const valList = [...vals];
-  const intList = intensionalVals ? [...intensionalVals] : valList;
-  for (const v of [...valList, ...egdVals, ...intList]) {
+  for (const v of [...valList, ...egdVals]) {
     if (!containsHole(v)) {
       cong.register(valToTerm(v), false);
     }
@@ -282,312 +259,226 @@ export const concreteCompoundPeers = (
   if (buildCycleOracle(cong, egdVals, valToTerm).hasCycles) {
     return { ...EMPTY_PEERS, hasCycle: true };
   }
-  const [rawByRep, unkByRep] = [
-    new Map<string, Val[]>(),
-    new Map<string, Val[]>(),
-  ];
-  const cmpKey = ([a]: readonly [string, Val], [b]: readonly [string, Val]) =>
-    a < b ? -1 : a > b ? 1 : 0;
-  for (const [rep, b] of createEgdClassIndex(
-    cong,
-    egdVals,
-    valToTerm
-  ).entries()) {
-    const entries = [...b].filter(([, v]) => !containsHole(v));
-    const nonUnk = entries
-      .filter(([, v]) => v.tag !== "unknown")
-      .sort(
-        (x, y) =>
-          (hasUnknownVal(x[1]) ? 1 : 0) - (hasUnknownVal(y[1]) ? 1 : 0) ||
-          cmpKey(x, y)
-      )
-      .map(([, v]) => v);
+  const rawByRep = new Map<string, Val[]>();
+  for (const [rep, b] of idxEntries(cong, egdVals, valToTerm)) {
+    const nonUnk = [...b.values()].filter(
+      (v) => !containsHole(v) && v.tag !== "unknown"
+    );
     if (nonUnk.length > 0) {
       rawByRep.set(rep, nonUnk);
     }
-    const unks =
-      entries.length > 1
-        ? entries
-            .filter(([, v]) => v.tag === "unknown")
-            .sort(cmpKey)
-            .map(([, v]) => v)
-        : [];
-    if (unks.length > 0) {
-      unkByRep.set(rep, unks);
-    }
   }
-  if (rawByRep.size === 0 && unkByRep.size === 0) {
+  if (rawByRep.size === 0 || valList.length === 0) {
     return EMPTY_PEERS;
   }
   const repOf = (v: Val) => cong.find(cong.register(valToTerm(v)));
-  const [dagOut, dagRev, topoOrder] = [
-    new Map<string, number>(),
-    new Map<string, string[]>(),
-    [] as string[],
+  let [totalNodes, hitCycle] = [0, false];
+  const [seenBuilt, visiting] = [new Set<string>(), new Set<string>()];
+  const [byRep, memo] = [
+    new Map<string, readonly Val[]>(),
+    new Map<string, readonly Val[]>(),
   ];
-  for (const [rep, list] of rawByRep) {
-    const deps = new Set<string>();
-    walkUniqueSubVals(list.flatMap(valChildren), (sub) => {
-      const d = repOf(sub);
-      if (d !== rep && rawByRep.has(d)) {
-        deps.add(d);
-      }
-    });
-    dagOut.set(rep, deps.size);
-    if (deps.size === 0) {
-      topoOrder.push(rep);
-    }
-    for (const d of deps) {
-      pushMap(dagRev, d, rep);
-    }
-  }
-  for (const rep of topoOrder) {
-    for (const parent of dagRev.get(rep) ?? []) {
-      const rem = (dagOut.get(parent) ?? 0) - 1;
-      dagOut.set(parent, rem);
-      if (rem === 0) {
-        topoOrder.push(parent);
-      }
-    }
-  }
-  if (topoOrder.length < rawByRep.size) {
-    return { ...EMPTY_PEERS, hasCycle: true };
-  }
-  let totalNodes = 0;
-  const seenBuilt = new Set<string>();
-  const recordBuilt = (v: Val, uniq: Map<string, Val>): boolean => {
-    const vk = valKey(v);
-    if (!seenBuilt.has(vk)) {
-      const sz = countValNodes(v, { n: MAX_NORM_NODES + 1 });
-      if (sz > MAX_NORM_NODES || totalNodes + sz > MAX_TOTAL_NORM_NODES) {
-        return false;
-      }
-      totalNodes += sz;
-      seenBuilt.add(vk);
-    }
-    uniq.set(vk, v);
+  const addNorm = (uniq: Map<string, Val>, v: Val): boolean => {
+    uniq.set(valKey(v), v);
     return uniq.size <= MAX_CLASS_NORMS;
   };
-  const runMode = (
-    keepSelf: boolean,
-    srcVals: readonly Val[],
-    groundByRep?: ReadonlyMap<string, readonly Val[]>,
-    filter?: ReadonlySet<string>
-  ) => {
-    const [byRep, memo] = [
-      new Map<string, readonly Val[]>(),
-      new Map<string, readonly Val[]>(),
-    ];
-    const combineKids = (
-      children: readonly Val[],
-      build: (xs: readonly Val[]) => Val
-    ): readonly Val[] | undefined => {
-      let tuples: Val[][] = [[]];
-      for (const ch of children) {
-        const opts = expand(ch, true);
-        if (!opts || tuples.length * opts.length > MAX_CLASS_NORMS) {
+  const combineKids = (
+    children: readonly Val[],
+    build: (xs: readonly Val[]) => Val
+  ): readonly Val[] | undefined => {
+    let tuples: Val[][] = [[]];
+    for (const ch of children) {
+      const opts = expand(ch);
+      if (!opts || tuples.length * opts.length > MAX_CLASS_NORMS) {
+        return undefined;
+      }
+      if (opts.length === 0) {
+        return [];
+      }
+      tuples = tuples.flatMap((t) => opts.map((o) => [...t, o]));
+    }
+    const uniq = new Map<string, Val>();
+    for (const t of tuples) {
+      const v = build(t);
+      const vk = valKey(v);
+      if (!seenBuilt.has(vk)) {
+        const sz = countValNodes(v, { n: MAX_NORM_NODES + 1 });
+        totalNodes += sz;
+        if (sz > MAX_NORM_NODES || totalNodes > MAX_TOTAL_NORM_NODES) {
           return undefined;
         }
-        if (opts.length === 0) {
-          return [];
-        }
-        tuples = tuples.flatMap((t) => opts.map((o) => [...t, o]));
+        seenBuilt.add(vk);
       }
+      if (!addNorm(uniq, v)) {
+        return undefined;
+      }
+    }
+    return [...uniq.values()];
+  };
+  const expandRep = (rep: string): readonly Val[] | undefined => {
+    const done = byRep.get(rep);
+    if (done) {
+      return done;
+    }
+    if (visiting.has(rep)) {
+      hitCycle = true;
+      return undefined;
+    }
+    const members = rawByRep.get(rep);
+    if (!members) {
+      return [];
+    }
+    visiting.add(rep);
+    try {
       const uniq = new Map<string, Val>();
-      return tuples.every((t) => recordBuilt(build(t), uniq))
-        ? [...uniq.values()]
-        : undefined;
-    };
-    const expand = (
-      root: Val,
-      allowGroundConflict: boolean
-    ): readonly Val[] | undefined => {
-      if (root.tag === "unknown") {
-        const rep = repOf(root);
-        const norms = byRep.get(rep) ?? [];
-        return keepSelf
-          ? dedupVals([
-              [root],
-              norms,
-              groundByRep?.get(rep) ?? [],
-              unkByRep.get(rep) ?? [],
-            ])
-          : norms;
+      for (const mv of members) {
+        const part = expand(mv);
+        if (!part?.every((v) => addNorm(uniq, v))) {
+          return undefined;
+        }
       }
-      const rk = allowGroundConflict ? valKey(root) : undefined;
-      if (rk !== undefined && memo.has(rk)) {
-        return memo.get(rk);
-      }
-      const res = hasUnknownVal(root)
-        ? expandCompoundVal(root, combineKids)
-        : [root];
-      if (!(res && allowGroundConflict)) {
-        return res;
-      }
-      const gc = (groundByRep ?? byRep).get(repOf(root));
-      const out = gc?.length ? dedupVals([res, gc]) : res;
-      if (out) {
-        memo.set(rk as string, out);
-      }
+      const out = [...uniq.values()];
+      byRep.set(rep, out);
       return out;
-    };
-    for (const rep of filter
-      ? topoOrder.filter((r) => filter.has(r))
-      : topoOrder) {
-      const parts = (rawByRep.get(rep) ?? []).map((mv) => expand(mv, false));
-      const merged = parts.every((e): e is readonly Val[] => e !== undefined)
-        ? dedupVals(parts)
-        : undefined;
-      if (!merged) {
-        return undefined;
-      }
-      if (merged.length > 0) {
-        byRep.set(rep, merged);
-      }
+    } finally {
+      visiting.delete(rep);
     }
-    const [peersByVal, seenSrc, peers] = [
-      new Map<string, readonly Val[]>(),
-      new Set<string>(),
-      [] as Val[],
-    ];
-    for (const v of srcVals) {
-      if (containsHole(v)) {
-        continue;
-      }
-      const vk = valKey(v);
-      if (seenSrc.has(vk)) {
-        continue;
-      }
-      seenSrc.add(vk);
-      const expanded = expand(v, true);
-      if (!expanded) {
-        return undefined;
-      }
-      const list = expanded.filter((b) => !valEq(b, v));
-      if (list.length > 0) {
-        peersByVal.set(vk, list);
-        peers.push(...list);
-      }
-    }
-    return { byRep, peers, peersByVal };
   };
-  const ground = runMode(false, valList);
-  if (!ground) {
-    return { ...EMPTY_PEERS, overflow: true };
-  }
-  let intMode:
-    | {
-        byRep: Map<string, readonly Val[]>;
-        peers: Val[];
-        peersByVal: Map<string, readonly Val[]>;
-      }
-    | undefined = {
-    byRep: new Map(),
-    peers: [],
-    peersByVal: new Map(),
-  };
-  if (intList.length > 0) {
-    const reachReps = new Set<string>();
-    const addReach = (v: Val) =>
-      !containsHole(v) && hasUnknownVal(v) && reachReps.add(repOf(v));
-    walkUniqueSubVals(intList, addReach);
-    for (const r of reachReps) {
-      walkUniqueSubVals(rawByRep.get(r) ?? [], addReach);
+  const expand = (root: Val): readonly Val[] | undefined => {
+    if (root.tag === "unknown" || !hasUnknownVal(root)) {
+      return root.tag === "unknown" ? expandRep(repOf(root)) : [root];
     }
-    intMode = runMode(true, intList, ground.byRep, reachReps);
+    const rk = valKey(root);
+    const hit = memo.get(rk);
+    if (hit) {
+      return hit;
+    }
+    const res = expandCompoundVal(root, combineKids);
+    if (res) {
+      memo.set(rk, res);
+    }
+    return res;
+  };
+  const groundPeersByVal = new Map<string, readonly Val[]>();
+  const seenSrc = new Set<string>();
+  for (const v of valList) {
+    const vk = valKey(v);
+    if (containsHole(v) || !hasUnknownVal(v) || seenSrc.has(vk)) {
+      continue;
+    }
+    seenSrc.add(vk);
+    const expanded = expand(v);
+    if (!expanded) {
+      return { ...EMPTY_PEERS, hasCycle: hitCycle, overflow: !hitCycle };
+    }
+    const list = expanded.filter((b) => !valEq(b, v));
+    if (list.length > 0) {
+      groundPeersByVal.set(vk, list);
+    }
   }
-  return intMode
-    ? {
-        ...EMPTY_PEERS,
-        groundPeers: ground.peers,
-        groundPeersByVal: ground.peersByVal,
-        intPeers: intMode.peers,
-        intPeersByVal: intMode.peersByVal,
-      }
-    : { ...EMPTY_PEERS, overflow: true };
+  return {
+    ...EMPTY_PEERS,
+    groundPeers: [...groundPeersByVal.values()].flat(),
+    groundPeersByVal,
+  };
 };
 
-/** Returns base-fact-free head relations whose every rule is blocked by a ground negation in `derived`. */
-export const findDeadHeadRels = (
-  rules: readonly DatalogRule[],
-  baseKeys: ReadonlySet<string>,
-  activeAtoms: ReadonlyMap<string, GroundAtom>,
-  derived: ReadonlySet<string>,
-  alreadyKnown: ReadonlySet<string>
-): readonly string[] => {
-  const skip = new Set([
-    ...alreadyKnown,
-    ...[...baseKeys].map((k) => activeAtoms.get(k)?.rel ?? ""),
-  ]);
-  const byHead = new Map<string, DatalogRule[]>();
-  for (const r of rules) {
-    if (r.head && !skip.has(r.head.rel)) {
-      pushMap(byHead, r.head.rel, r);
-    }
-  }
-  return [...byHead]
-    .filter(([, rls]) =>
-      rls.every((r) =>
-        r.body.some(
-          (g) =>
-            g.tag === "neg" &&
-            g.goal.args.every((a) => a.tag === "val") &&
-            derived.has(
-              atomKey(
-                g.goal.rel,
-                g.goal.args.map((a) => (a as { value: Val }).value)
-              )
-            )
-        )
-      )
-    )
-    .map(([rel]) => rel);
-};
+export interface GuardEvalOut {
+  readonly res?: Outcome<boolean | Val, string>;
+  readonly status: "ok" | "conflict" | "fail" | "unresolved";
+  readonly usedEgd: boolean;
+}
 
-/** Sound dead-relation UNSAT closure probe (`StratifiedEgdWfs.dead_rel_empty_in_models`). */
-export const probeDeadRelConflict = (
-  p: {
-    readonly activeAtoms: ReadonlyMap<string, GroundAtom>;
-    readonly baseKeys: ReadonlySet<string>;
-    readonly emptyCong: CongruenceEngine;
-    readonly preHi: ReadonlySet<string>;
-    readonly preRels: ReadonlySet<string>;
-    readonly rules: readonly DatalogRule[];
-    readonly seedStep: PositiveStepResult;
-  },
-  runStep: (
-    neg: ReadonlySet<string>,
-    atoms: Map<string, GroundAtom>,
-    grounded: Map<string, GroundRuleInstance>,
-    oracle: NegOracle
-  ) => PositiveStepResult
-): readonly [PositiveStepResult, Map<string, GroundAtom>] | undefined => {
-  const probeRels = new Set(p.preRels);
-  for (let cur = p.seedStep; ; ) {
-    const dead = findDeadHeadRels(
-      p.rules,
-      p.baseKeys,
-      p.activeAtoms,
-      cur.derived,
-      probeRels
-    );
-    if (dead.length === 0) {
-      return undefined;
-    }
-    for (const rel of dead) {
-      probeRels.add(rel);
-    }
-    const pAtoms = new Map(p.activeAtoms);
-    const pStep = runStep(new Set(), pAtoms, new Map(), {
-      ...buildNegOracle(new Set(), pAtoms, p.emptyCong),
-      safePreNeg: { hiPre: p.preHi, preRels: probeRels },
-    });
-    if (pStep.hasCycle || pStep.egdConflict === "conflict") {
-      return [pStep, pAtoms];
-    }
-    if (pStep.steering || !pStep.converged) {
-      return undefined;
-    }
-    cur = pStep;
+/** Mode-1 unique ground normalization (`StratifiedEgdWfs.groundNormalizeEnv` + `normVal`) for `filter`/`compute` goals. */
+export const createGuardRunner = (
+  g: Extract<BodyGoal, { tag: "filter" | "compute" }>,
+  stateCount: number,
+  cong: CongruenceEngine,
+  egdVals: readonly Val[],
+  valToTerm: (v: Val) => FTerm,
+  useNorm: boolean
+) => {
+  interface NormRes {
+    status: GuardEvalOut["status"];
+    usedEgd?: boolean;
+    val?: Val;
   }
+  const normCache = new Map<string, NormRes>();
+  const memo =
+    g.sourceExpr !== undefined && g.freeVars.length > 0 && stateCount > 1
+      ? new Map<string, GuardEvalOut>()
+      : undefined;
+  const normVal = (v: Val): NormRes => {
+    if (!hasBadVal(v)) {
+      return { status: "ok", val: v };
+    }
+    if (containsHole(v) || cong.eqs.length === 0) {
+      return { status: "unresolved" };
+    }
+    const k = valKey(v);
+    let out = normCache.get(k);
+    if (!out) {
+      const cp = concreteCompoundPeers([v], cong.clone(), egdVals, valToTerm);
+      const peers = cp.groundPeersByVal.get(k);
+      out =
+        cp.overflow || cp.hasCycle
+          ? { status: cp.overflow ? "fail" : "conflict" }
+          : peers?.length === 1
+            ? { status: "ok", usedEgd: true, val: peers[0] as Val }
+            : { status: peers && peers.length > 1 ? "conflict" : "unresolved" };
+      normCache.set(k, out);
+    }
+    return out;
+  };
+  return (env: ReadonlyMap<string, Val>): GuardEvalOut => {
+    let [evalEnv, usedEgd]: [ReadonlyMap<string, Val>, boolean] = [env, false];
+    if (useNorm) {
+      const nextEnv = new Map<string, Val>();
+      for (const k of g.freeVars) {
+        const v = env.get(k);
+        if (v) {
+          const nr = normVal(v);
+          if (nr.status !== "ok") {
+            return { status: nr.status, usedEgd: false };
+          }
+          nextEnv.set(k, nr.val as Val);
+          usedEgd ||= Boolean(nr.usedEgd);
+        }
+      }
+      evalEnv = nextEnv;
+    }
+    const mk = memo
+      ? JSON.stringify(g.freeVars.map((k) => valKey(evalEnv.get(k) as Val)))
+      : "";
+    const hit = memo?.get(mk);
+    if (hit) {
+      return { ...hit, usedEgd: usedEgd || hit.usedEgd };
+    }
+    let [status, rtEgd]: [GuardEvalOut["status"], boolean] = ["ok", false];
+    const abortSentinel = wait("egd-norm");
+    const hook = useNorm
+      ? (v: Val): Outcome<Val, string> => {
+          const nr = normVal(v);
+          if (nr.status === "ok") {
+            rtEgd ||= Boolean(nr.usedEgd);
+            return ok(nr.val as Val);
+          }
+          if (status !== "fail") {
+            status = nr.status;
+          }
+          return abortSentinel;
+        }
+      : undefined;
+    let res = g.evalFn(evalEnv, hook) as Outcome<boolean | Val, string>;
+    if (hook && status === "ok" && res.tag === "ok" && g.tag === "compute") {
+      res = hook(res.value as Val);
+    }
+    const effStatus: GuardEvalOut["status"] =
+      status !== "ok" && (res === abortSentinel || res.tag === "ok")
+        ? status
+        : "ok";
+    const entry: GuardEvalOut = { res, status: effStatus, usedEgd: rtEgd };
+    memo?.set(mk, entry);
+    return { ...entry, usedEgd: usedEgd || rtEgd };
+  };
 };

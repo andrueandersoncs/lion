@@ -15,7 +15,13 @@ import {
   parseSchemaVal,
   type RuntimeVal,
 } from "./eval-context.ts";
-import { type MComp, mBind, mDone, mPure, setOwnProp } from "./eval-match.ts";
+import { type MComp, mBind, mDone, mPure } from "./eval-match.ts";
+import {
+  type CaptureHoist,
+  collectStrings,
+  hoistRef,
+  mapObj,
+} from "./eval-pattern.ts";
 import { decodeWire, encodeWire } from "./format.ts";
 import { schemaIncludes } from "./schema.ts";
 import { sha256Hex } from "./storage.ts";
@@ -32,136 +38,111 @@ import {
   vStr,
 } from "./value.ts";
 
-const done = (o: Outcome<RuntimeVal, string>): EvalComp<RuntimeVal> =>
-  compDone(o);
-const pure = (v: RuntimeVal): EvalComp<RuntimeVal> => compPure(v);
-
-const reqStr = (
-  v: RuntimeVal | undefined,
-  op: string
-): Outcome<string, string> =>
-  v !== undefined && v.tag === "str"
-    ? ok(v.value)
-    : err(`${op}: expected string`);
-
+const reqStr = (v: RuntimeVal | undefined, op: string) =>
+  v?.tag === "str" ? ok(v.value) : err(`${op}: expected string`);
 const withStr = (
   v: RuntimeVal | undefined,
   op: string,
   f: (s: string) => RuntimeVal
 ): EvalComp<RuntimeVal> => {
   const r = reqStr(v, op);
-  return r.tag === "ok" ? pure(f(r.value)) : done(r);
+  return r.tag === "ok" ? compPure(f(r.value)) : compDone(r);
 };
-
-const withStr2 = (
-  args: readonly RuntimeVal[],
-  op: string,
-  f: (a: string, b: string) => RuntimeVal
-): EvalComp<RuntimeVal> => {
-  const a = reqStr(args[0], op);
-  if (a.tag !== "ok") {
-    return done(a);
-  }
-  const b = reqStr(args[1], op);
-  return b.tag === "ok" ? pure(f(a.value, b.value)) : done(b);
+const STR1: Readonly<Record<string, (s: string) => string>> = {
+  sha256: sha256Hex,
+  "str/lower": (s) => s.toLowerCase(),
+  "str/trim": (s) => s.trim(),
 };
+const STR2: Readonly<Record<string, (a: string, b: string) => Val>> = {
+  "str/includes?": (s, sub) => vBool(s.includes(sub)),
+  "str/split": (s, sep) => vArr(s.split(sep).map(vStr)),
+};
+const errDone = (m: string): EvalComp<RuntimeVal> => compDone(err(m));
 
 /** Evaluates extra pure primitives; returns `undefined` if `name` is not handled here. */
 export const applyExtraPrimitive = (
   name: string,
   args: readonly RuntimeVal[]
 ): EvalComp<RuntimeVal> | undefined => {
+  if (Object.hasOwn(STR1, name)) {
+    return withStr(args[0], name, (s) =>
+      vStr((STR1[name] as (x: string) => string)(s))
+    );
+  }
+  if (Object.hasOwn(STR2, name)) {
+    const [a, b] = [reqStr(args[0], name), reqStr(args[1], name)];
+    return a.tag === "ok" && b.tag === "ok"
+      ? compPure(
+          (STR2[name] as (x: string, y: string) => Val)(a.value, b.value)
+        )
+      : compDone(a.tag === "ok" ? (b as Outcome<never, string>) : a);
+  }
   switch (name) {
     case "subschema?": {
-      const subV = expectData(args[0], "subschema?");
-      if (subV.tag !== "ok") {
-        return done(subV);
+      const [a, b] = [expectData(args[0], name), expectData(args[1], name)];
+      if (a.tag !== "ok" || b.tag !== "ok") {
+        return compDone(a.tag === "ok" ? (b as Outcome<never, string>) : a);
       }
-      const supV = expectData(args[1], "subschema?");
-      if (supV.tag !== "ok") {
-        return done(supV);
-      }
-      const subS = parseSchemaVal(subV.value);
-      if (subS.tag !== "ok") {
-        return done(subS);
-      }
-      const supS = parseSchemaVal(supV.value);
-      return supS.tag === "ok"
-        ? pure(vBool(schemaIncludes(subS.value, supS.value)))
-        : done(supS);
+      const [s1, s2] = [parseSchemaVal(a.value), parseSchemaVal(b.value)];
+      return s1.tag !== "ok" || s2.tag !== "ok"
+        ? compDone(s1.tag === "ok" ? (s2 as Outcome<never, string>) : s1)
+        : compPure(vBool(schemaIncludes(s1.value, s2.value)));
     }
     case "vals":
       return args[0]?.tag === "obj"
-        ? pure(vArr(args[0].fields.map(([, v]) => v)))
-        : done(err("vals: expected object"));
-    case "del": {
-      const obj = args[0];
-      return obj?.tag === "obj"
+        ? compPure(vArr(args[0].fields.map(([, v]) => v)))
+        : errDone("vals: expected object");
+    case "del":
+      return args[0]?.tag === "obj"
         ? withStr(args[1], "del", (k) =>
-            vObj(obj.fields.filter(([fk]) => fk !== k))
+            vObj(
+              (args[0] as Extract<Val, { tag: "obj" }>).fields.filter(
+                ([fk]) => fk !== k
+              )
+            )
           )
-        : done(err("del: expected object"));
-    }
+        : errDone("del: expected object");
     case "merge":
       // Right-biased merge: pass b's fields before a's so first-write-wins canonFields prefers b.
       return args[0]?.tag === "obj" && args[1]?.tag === "obj"
-        ? pure(vObj([...args[1].fields, ...args[0].fields]))
-        : done(err("merge: expected 2 objects"));
+        ? compPure(vObj([...args[1].fields, ...args[0].fields]))
+        : errDone("merge: expected 2 objects");
     case "str/join": {
-      const arr = args[0];
-      if (arr?.tag !== "arr") {
-        return done(err("str/join: expected array of strings"));
+      const [arr, sep] = [args[0], reqStr(args[1], "str/join")];
+      if (arr?.tag !== "arr" || sep.tag !== "ok") {
+        return arr?.tag === "arr"
+          ? compDone(sep as Outcome<never, string>)
+          : errDone("str/join: expected array of strings");
       }
-      const sep = reqStr(args[1], "str/join");
-      if (sep.tag !== "ok") {
-        return done(sep);
-      }
-      const parts: string[] = [];
-      for (const item of arr.items) {
-        if (item.tag !== "str") {
-          return done(err("str/join: all elements must be strings"));
-        }
-        parts.push(item.value);
-      }
-      return pure(vStr(parts.join(sep.value)));
+      return arr.items.every(
+        (it): it is Extract<Val, { tag: "str" }> => it.tag === "str"
+      )
+        ? compPure(vStr(arr.items.map((it) => it.value).join(sep.value)))
+        : errDone("str/join: all elements must be strings");
     }
-    case "str/split":
-      return withStr2(args, "str/split", (s, sep) =>
-        vArr(s.split(sep).map(vStr))
-      );
-    case "str/trim":
-      return withStr(args[0], "str/trim", (s) => vStr(s.trim()));
-    case "str/lower":
-      return withStr(args[0], "str/lower", (s) => vStr(s.toLowerCase()));
-    case "str/includes?":
-      return withStr2(args, "str/includes?", (s, sub) =>
-        vBool(s.includes(sub))
-      );
-    case "sha256":
-      return withStr(args[0], "sha256", (s) => vStr(sha256Hex(s)));
     case "json/encode": {
       const d = expectData(args[0], "json/encode");
       return d.tag === "ok"
-        ? pure(vStr(JSON.stringify(encodeWire(d.value))))
-        : done(d);
+        ? compPure(vStr(JSON.stringify(encodeWire(d.value))))
+        : compDone(d);
     }
     case "json/decode": {
       const s = reqStr(args[0], "json/decode");
       if (s.tag !== "ok") {
-        return done(s);
+        return compDone(s);
       }
       try {
-        return pure(decodeWire(JSON.parse(s.value)));
+        return compPure(decodeWire(JSON.parse(s.value)));
       } catch (e) {
-        return done(
-          err(`json/decode: ${e instanceof Error ? e.message : String(e)}`)
+        return errDone(
+          `json/decode: ${e instanceof Error ? e.message : String(e)}`
         );
       }
     }
     case "typeof":
       return args[0] === undefined
-        ? done(err("typeof: missing argument"))
-        : pure(vStr(args[0].tag));
+        ? errDone("typeof: missing argument")
+        : compPure(vStr(args[0].tag));
     default:
       return undefined;
   }
@@ -206,103 +187,50 @@ export const applyHigherOrderPrimitive = (
   if (name === "map" || name === "filter") {
     if (args.length !== 2 || args[1]?.tag !== "arr") {
       return mDone(
-        err(
-          name === "map"
-            ? "map: expected (fn, array)"
-            : "filter: expected (pred, array)"
-        )
+        err(`${name}: expected (${name === "map" ? "fn" : "pred"}, array)`)
       );
     }
-    const fn = args[0] as RuntimeVal;
     return runIter<Val[]>(
       args[1].items,
       0,
       [],
       (acc, item) =>
-        mBind(apply(fn, [item], state), (res) => {
+        mBind(apply(args[0] as RuntimeVal, [item], state), (res) => {
+          const keep = (x: Val) => {
+            acc.push(x);
+            return mPure(acc);
+          };
           if (name === "map") {
             const d = expectData(res, "map");
-            if (d.tag !== "ok") {
-              return mDone(d);
-            }
-            acc.push(d.value);
-          } else {
-            if (res.tag !== "bool") {
-              return mDone(err("filter: predicate must return boolean"));
-            }
-            if (res.value) {
-              acc.push(item);
-            }
+            return d.tag === "ok" ? keep(d.value) : mDone(d);
           }
-          return mPure(acc);
+          return res.tag === "bool"
+            ? res.value
+              ? keep(item)
+              : mPure(acc)
+            : mDone(err("filter: predicate must return boolean"));
         }),
       vArr
     );
   }
-  if (name === "fold") {
-    if (args.length !== 3 || args[2]?.tag !== "arr") {
-      return mDone(err("fold: expected (fn, init, array)"));
-    }
-    const fn = args[0] as RuntimeVal;
-    return runIter<RuntimeVal>(
-      args[2].items,
-      0,
-      args[1] as RuntimeVal,
-      (acc, item) => apply(fn, [acc, item], state),
-      (acc) => acc
-    );
-  }
-  return undefined;
+  return name === "fold"
+    ? args.length === 3 && args[2]?.tag === "arr"
+      ? runIter<RuntimeVal>(
+          args[2].items,
+          0,
+          args[1] as RuntimeVal,
+          (acc, item) => apply(args[0] as RuntimeVal, [acc, item], state),
+          (acc) => acc
+        )
+      : mDone(err("fold: expected (fn, init, array)"))
+    : undefined;
 };
 
-const DEFAULT_BELS: ReadonlyMap<string, Bel> = new Map([
-  ["bel/C", BEL_C],
-  ["bel/F", BEL_F],
-  ["bel/T", BEL_T],
-  ["bel/U", BEL_U],
-]);
-
-interface CaptureHoist {
-  readonly bindings: [string, JsonExpr][];
-  readonly byObj: Map<object, string>;
-  nextId: number;
-  readonly used: Set<string>;
-}
-
-const collectStrings = (expr: JsonExpr, out: Set<string>): void => {
-  if (typeof expr === "string") {
-    out.add(expr);
-    return;
-  }
-  if (Array.isArray(expr)) {
-    for (const item of expr) {
-      collectStrings(item as JsonExpr, out);
-    }
-    return;
-  }
-  if (expr !== null && typeof expr === "object") {
-    for (const [k, v] of Object.entries(expr)) {
-      out.add(k);
-      collectStrings(v, out);
-    }
-  }
-};
-
-const freshCap = (hoist: CaptureHoist): string => {
-  while (true) {
-    const sym = `__cap${hoist.nextId}`;
-    hoist.nextId += 1;
-    if (!hoist.used.has(sym)) {
-      hoist.used.add(sym);
-      return sym;
-    }
-  }
-};
-
-const hoistRef = (hoist: CaptureHoist, rhs: JsonExpr): string => {
-  const sym = freshCap(hoist);
-  hoist.bindings.push([sym, rhs]);
-  return sym;
+const DEFAULT_BELS: Readonly<Record<string, Bel>> = {
+  "bel/C": BEL_C,
+  "bel/F": BEL_F,
+  "bel/T": BEL_T,
+  "bel/U": BEL_U,
 };
 
 const inlineRuntimeVal = (
@@ -328,14 +256,13 @@ const inlineRuntimeVal = (
   if (seen.has(targetObj)) {
     return undefined;
   }
-  const nextSeen = new Set(seen);
-  nextSeen.add(targetObj);
+  const nextSeen = new Set(seen).add(targetObj);
   let rhs: JsonExpr;
   if (val.tag === "closure") {
     const c = val.closure;
-    const mkFn = (cl: typeof c, extraBound: readonly string[]): JsonExpr => {
+    const mkFn = (cl: typeof c, extra: readonly string[]): JsonExpr => {
       collectStrings(cl.body, hoist.used);
-      const b = new Set([...extraBound, ...cl.params]);
+      const b = new Set([...extra, ...cl.params]);
       for (const s of b) {
         hoist.used.add(s);
       }
@@ -370,15 +297,17 @@ const inlineRuntimeVal = (
     }
   } else {
     const t = val.thunk;
-    let bodyExpr: JsonExpr | undefined =
+    const forced =
       t.state.tag === "forced"
         ? inlineRuntimeVal(t.state.value, new Set(), nextSeen, hoist)
         : undefined;
-    if (bodyExpr === undefined) {
+    if (forced === undefined) {
       collectStrings(t.body, hoist.used);
-      bodyExpr = inlineNode(t.body, t.env, new Set(), nextSeen, hoist, false);
     }
-    rhs = ["delay", bodyExpr];
+    rhs = [
+      "delay",
+      forced ?? inlineNode(t.body, t.env, new Set(), nextSeen, hoist, false),
+    ];
   }
   const sym = hoistRef(hoist, rhs);
   hoist.byObj.set(targetObj, sym);
@@ -405,7 +334,9 @@ const inlineNode = (
       return expr;
     }
     if (val.tag === "bel") {
-      const def = DEFAULT_BELS.get(expr);
+      const def = Object.hasOwn(DEFAULT_BELS, expr)
+        ? DEFAULT_BELS[expr]
+        : undefined;
       if (def && val.value.lo === def.lo && val.value.hi === def.hi) {
         return expr;
       }
@@ -423,19 +354,15 @@ const inlineNode = (
       if (head === "quote" || head === "rat" || head === "hole") {
         return expr;
       }
-      if (head === "adt" && typeof expr[1] === "string") {
+      if (
+        (head === "adt" && typeof expr[1] === "string") ||
+        (head === "perform" && typeof expr[1] === "string" && expr.length === 3)
+      ) {
         return [
-          "adt",
+          head,
           expr[1],
           ...expr.slice(2).map((x) => walk(x as JsonExpr)),
         ];
-      }
-      if (
-        head === "perform" &&
-        typeof expr[1] === "string" &&
-        expr.length === 3
-      ) {
-        return ["perform", expr[1], walk(expr[2] as JsonExpr)];
       }
       if (head === "fn" && Array.isArray(expr[1]) && expr.length >= 3) {
         return [
@@ -449,46 +376,36 @@ const inlineNode = (
         Array.isArray(expr[1]) &&
         expr.length >= 3
       ) {
-        const nextBound = new Set(localBound);
+        const nb = new Set(localBound);
         if (head === "letrec") {
           for (const p of expr[1]) {
             if (Array.isArray(p) && typeof p[0] === "string") {
-              nextBound.add(p[0]);
+              nb.add(p[0]);
             }
           }
         }
-        const nextBindings: JsonExpr[] = expr[1].map((pair) => {
+        const binds: JsonExpr[] = expr[1].map((p) => {
           if (
-            !(
-              Array.isArray(pair) &&
-              typeof pair[0] === "string" &&
-              pair.length === 2
-            )
+            !(Array.isArray(p) && typeof p[0] === "string" && p.length === 2)
           ) {
-            return pair as JsonExpr;
+            return p as JsonExpr;
           }
-          const rhs = pair[1];
-          const fnFree = !(
-            (head === "letrec" ? localBound : nextBound).has("fn") ||
-            env.has("fn")
-          );
-          const isFnLit =
-            fnFree &&
-            Array.isArray(rhs) &&
-            rhs[0] === "fn" &&
-            Array.isArray(rhs[1]) &&
-            rhs.length >= 3;
-          const rewritten: JsonExpr = isFnLit
-            ? [
-                "fn",
-                rhs[1],
-                walk(rhs[2] as JsonExpr, addParams(nextBound, rhs[1], pair[0])),
-              ]
-            : walk(rhs as JsonExpr, nextBound);
-          nextBound.add(pair[0]);
-          return [pair[0], rewritten];
+          const r = p[1];
+          const isFn =
+            !(
+              (head === "letrec" ? localBound : nb).has("fn") || env.has("fn")
+            ) &&
+            Array.isArray(r) &&
+            r[0] === "fn" &&
+            Array.isArray(r[1]) &&
+            r.length >= 3;
+          const rw: JsonExpr = isFn
+            ? ["fn", r[1], walk(r[2] as JsonExpr, addParams(nb, r[1], p[0]))]
+            : walk(r as JsonExpr, nb);
+          nb.add(p[0]);
+          return [p[0], rw];
         });
-        return [head, nextBindings, walk(expr[2] as JsonExpr, nextBound)];
+        return [head, binds, walk(expr[2] as JsonExpr, nb)];
       }
       if (
         head === "catch" &&
@@ -510,26 +427,26 @@ const inlineNode = (
             if (!Array.isArray(br)) {
               return br as JsonExpr;
             }
-            const guarded =
+            const g =
               br.length === 3 &&
               Array.isArray(br[1]) &&
               br[1].length === 2 &&
               br[1][0] === "when";
-            if (br.length !== 2 && !guarded) {
+            if (br.length !== 2 && !g) {
               return br as JsonExpr;
             }
-            const bBound = new Set(localBound);
-            collectPatVars(br[0] as JsonExpr, bBound);
-            return guarded
+            const b = new Set(localBound);
+            collectPatVars(br[0] as JsonExpr, b);
+            return g
               ? [
                   br[0] as JsonExpr,
                   [
                     "when",
-                    walk((br[1] as readonly JsonExpr[])[1] as JsonExpr, bBound),
+                    walk((br[1] as readonly JsonExpr[])[1] as JsonExpr, b),
                   ],
-                  walk(br[2] as JsonExpr, bBound),
+                  walk(br[2] as JsonExpr, b),
                 ]
-              : [br[0] as JsonExpr, walk(br[1] as JsonExpr, bBound)];
+              : [br[0] as JsonExpr, walk(br[1] as JsonExpr, b)];
           }),
         ];
       }
@@ -538,7 +455,7 @@ const inlineNode = (
         Array.isArray(expr[2]) &&
         (expr.length === 3 || expr.length === 4)
       ) {
-        const nextClauses = expr[2].map(
+        const cls = expr[2].map(
           (c): JsonExpr =>
             Array.isArray(c) &&
             c.length === 4 &&
@@ -552,35 +469,23 @@ const inlineNode = (
                 ]
               : (c as JsonExpr)
         );
-        const out: JsonExpr[] = [
-          "handle",
-          walk(expr[1] as JsonExpr),
-          nextClauses,
-        ];
-        if (expr.length === 4) {
-          const ret = expr[3];
-          out.push(
-            Array.isArray(ret) && ret.length === 2 && typeof ret[0] === "string"
-              ? [
-                  ret[0],
-                  walk(ret[1] as JsonExpr, addParams(localBound, [ret[0]])),
-                ]
-              : (ret as JsonExpr)
-          );
-        }
-        return out;
+        const r = expr[3];
+        const rwR =
+          Array.isArray(r) && r.length === 2 && typeof r[0] === "string"
+            ? [r[0], walk(r[1] as JsonExpr, addParams(localBound, [r[0]]))]
+            : (r as JsonExpr);
+        const body = walk(expr[1] as JsonExpr);
+        return expr.length === 4
+          ? ["handle", body, cls, rwR]
+          : ["handle", body, cls];
       }
     }
     return expr.map((item) => walk(item as JsonExpr));
   }
-  const out: Record<string, JsonExpr> = {};
-  for (const [k, v] of Object.entries(expr)) {
-    setOwnProp(out, k, walk(v));
-  }
-  return out;
+  return mapObj(Object.entries(expr), walk);
 };
 
-/** Hygienically hoists captured lexical `let` bindings into a root `let` for self-contained snapshots. */
+/** Hygienically hoists captured lexical `let` bindings into a root `let` for snapshot serialization. */
 export const inlineLexicalRefs = (expr: JsonExpr, env: Env): JsonExpr => {
   const hoist: CaptureHoist = {
     bindings: [],

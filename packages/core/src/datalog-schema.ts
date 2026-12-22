@@ -1,35 +1,27 @@
 /** Congruence-aware Datalog relation schema checking (`checkRowFitsCong`, `findPeerSchemaViolation`). */
+
+import type { StepScratch } from "./datalog-cert.ts";
 import {
   compoundHeadArgs,
   createEgdClassIndex,
   type EgdClassIndex,
+  expandCompoundVal,
   hasSkolemVal,
   hasUnknownVal,
   isOpaqueLeaf,
   walkUniqueSubVals,
 } from "./datalog-egd.ts";
-import type { StepScratch } from "./datalog-ir.ts";
-import { createValUnifier } from "./datalog-peers.ts";
+import { createValUnifier, schemaHasVal } from "./datalog-peers.ts";
 import { err } from "./effect.ts";
-import {
-  type CongruenceEngine,
-  canonObjMap,
-  type FTerm,
-  isSkolemVal,
-} from "./euf-chase.ts";
+import { type CongruenceEngine, type FTerm, isSkolemVal } from "./euf-chase.ts";
 import {
   containsHole,
   fits,
   type Schema,
   type Val,
-  vAdt,
-  vArr,
   valEq,
   valKey,
-  vObj,
 } from "./value.ts";
-
-export { assertEgdValEq, compoundHeadArgs } from "./datalog-egd.ts";
 
 const objField = (
   v: Extract<Val, { tag: "obj" }>,
@@ -113,19 +105,13 @@ const mapSchemaVals = (
 };
 
 const walkSchemaVals = (s: Schema, fn: (v: Val) => void): void => {
-  mapSchemaVals(s, (v) => {
+  schemaHasVal(s, (v) => {
     fn(v);
-    return v;
+    return false;
   });
 };
-
-const schemaHasSkolem = (s: Schema, valToTerm: (x: Val) => FTerm): boolean => {
-  let has = false;
-  walkSchemaVals(s, (v) => {
-    has ||= hasSkolemVal(v, valToTerm);
-  });
-  return has;
-};
+const schemaHasSkolem = (s: Schema, valToTerm: (x: Val) => FTerm): boolean =>
+  schemaHasVal(s, (v) => hasSkolemVal(v, valToTerm));
 
 /** Monotone, Leibniz-invariant `T_P` admissibility (`strictPeers = false`) via exact memoized recursion. */
 const admissibleLoose = (
@@ -189,27 +175,22 @@ const admissibleLoose = (
     );
   };
 
-  const checkNeg = (v: Val, inner: Schema, canHop: boolean): boolean => {
-    if (inner.tag === "not") {
-      return go(v, inner.inner, canHop);
-    }
-    if (inner.tag === "and" || inner.tag === "or") {
-      const l = go(v, notS(inner.left), canHop);
-      return inner.tag === "and"
-        ? l || go(v, notS(inner.right), canHop)
-        : l && go(v, notS(inner.right), canHop);
-    }
-    return inner.tag === "enum"
-      ? inner.values.every((ev) => go(v, notS(litS(ev)), canHop))
-      : checkCompound(v, inner, true);
-  };
+  const checkNeg = (v: Val, inner: Schema, canHop: boolean): boolean =>
+    inner.tag === "not"
+      ? go(v, inner.inner, canHop)
+      : inner.tag === "and"
+        ? go(v, notS(inner.left), canHop) || go(v, notS(inner.right), canHop)
+        : inner.tag === "or"
+          ? go(v, notS(inner.left), canHop) && go(v, notS(inner.right), canHop)
+          : inner.tag === "enum"
+            ? inner.values.every((ev) => go(v, notS(litS(ev)), canHop))
+            : checkCompound(v, inner, true);
 
   const evalGo = (v: Val, s: Schema, canHop: boolean): boolean => {
     if (s.tag === "or" || s.tag === "and") {
-      const l = go(v, s.left, canHop);
       return s.tag === "or"
-        ? l || go(v, s.right, canHop)
-        : l && go(v, s.right, canHop);
+        ? go(v, s.left, canHop) || go(v, s.right, canHop)
+        : go(v, s.left, canHop) && go(v, s.right, canHop);
     }
     if (s.tag === "enum") {
       return s.values.some((ev) => go(v, litS(ev), canHop));
@@ -245,13 +226,15 @@ const verifyStrictArg = (
   if (containsHole(arg)) {
     return false;
   }
-  const visitedReps = new Set<string>();
-  const queuedKeys = new Set<string>();
-  const queue: Val[] = [];
+  const [visitedReps, queuedKeys, queue] = [
+    new Set<string>(),
+    new Set<string>(),
+    [] as Val[],
+  ];
   const enqueue = (v: Val): void =>
     walkUniqueSubVals([v], (sub) => queue.push(sub), queuedKeys);
   enqueue(arg);
-  let colHasSk = false;
+  let [colHasSk, sawForeign, steps] = [false, false, 0];
   walkSchemaVals(col, (v) => {
     if (hasUnknownVal(v)) {
       colHasSk ||= hasSkolemVal(v, valToTerm);
@@ -259,10 +242,8 @@ const verifyStrictArg = (
     }
   });
   const u = createValUnifier(valToTerm, 4096, true);
-  let sawForeign = false;
   const isForeign = (v: Val) =>
     v.tag === "unknown" && isOpaqueLeaf(v, valToTerm);
-  let steps = 0;
   for (;;) {
     while (queue.length > 0) {
       const cur = queue.shift() as Val;
@@ -349,33 +330,22 @@ const verifyStrictArg = (
         const combine = (
           children: readonly Val[],
           build: (xs: readonly Val[]) => Val
-        ): boolean => {
+        ): readonly Val[] | undefined => {
           let tuples: Val[][] = [[]];
           for (const ch of children) {
             const opts = expandForeign(ch, true);
-            if (opts === undefined || tuples.length * opts.length > 64) {
-              return false;
+            if (!opts || tuples.length * opts.length > 64) {
+              return undefined;
             }
             tuples = tuples.flatMap((t) => opts.map((o) => [...t, o]));
           }
-          return tuples.every((t) => add(build(t)));
+          return tuples.every((t) => add(build(t)))
+            ? [...out.values()]
+            : undefined;
         };
-        const expandObj = (ov: Extract<Val, { tag: "obj" }>) => {
-          const es = [...canonObjMap(ov.fields)];
-          return combine(
-            es.map(([, mv]) => mv),
-            (xs) => vObj(es.map(([k], i) => [k, xs[i] as Val]))
-          );
-        };
-        const ok =
-          v.tag === "arr"
-            ? combine(v.items, vArr)
-            : v.tag === "adt"
-              ? combine(v.args, (xs) => vAdt(v.ctor, xs))
-              : v.tag === "obj"
-                ? expandObj(v)
-                : add(v);
-        return ok && (!includeSelfPeers || foreignPeersOf(v).every(add))
+        const base = expandCompoundVal(v, combine);
+        return base?.every(add) &&
+          (!includeSelfPeers || foreignPeersOf(v).every(add))
           ? [...out.values()]
           : undefined;
       };
@@ -384,19 +354,17 @@ const verifyStrictArg = (
         v: Extract<Val, { tag: "obj" }>
       ): Map<string, Schema> | undefined => {
         const byKey = new Map<string, Schema>();
-        const put = (k: string, fs: Schema) => {
-          const prev = byKey.get(k);
-          byKey.set(k, prev ? { left: prev, right: fs, tag: "and" } : fs);
-        };
-        for (const [k, fs] of s.fields) {
-          if (objField(v, k) === undefined) {
-            return undefined;
-          }
-          put(k, fs);
-        }
-        for (const [k, fs] of s.optionalFields ?? []) {
-          if (objField(v, k) !== undefined) {
-            put(k, fs);
+        for (const [req, list] of [
+          [true, s.fields],
+          [false, s.optionalFields ?? []],
+        ] as const) {
+          for (const [k, fs] of list) {
+            if (objField(v, k) !== undefined) {
+              const prev = byKey.get(k);
+              byKey.set(k, prev ? { left: prev, right: fs, tag: "and" } : fs);
+            } else if (req) {
+              return undefined;
+            }
           }
         }
         return byKey;
@@ -498,7 +466,7 @@ export const checkRowFitsCong = (
     }
     return egdIndex;
   };
-  let [usedCong, needsDefer] = [false, false];
+  let [uc, nd] = [false, false];
   for (let i = 0; i < args.length; i += 1) {
     const [arg, col] = [args[i] as Val, cols[i] as Schema];
     if (containsHole(arg)) {
@@ -510,20 +478,20 @@ export const checkRowFitsCong = (
       if (idx ? !verifyStrictArg(arg, col, idx, valToTerm) : !baseFits) {
         return "fail";
       }
-      usedCong ||= !baseFits;
+      uc ||= !baseFits;
     } else if (!baseFits) {
       if (!(hasSkolemVal(arg, valToTerm) || schemaHasSkolem(col, valToTerm))) {
         return "fail";
       }
       const idx = getIndex();
       if (idx && admissibleLoose(arg, col, idx, valToTerm)) {
-        usedCong = true;
+        uc = true;
       } else {
-        needsDefer = true;
+        nd = true;
       }
     }
   }
-  return needsDefer ? "defer" : usedCong ? "cong" : "ok";
+  return nd ? "defer" : uc ? "cong" : "ok";
 };
 
 /** Post-fixpoint check for EGD peer schema violations (including under undecided hiStep conflicts). */
@@ -567,13 +535,13 @@ export const checkHeadSchemaFit = (
   mTainted: boolean,
   valToTerm: (v: Val) => FTerm
 ) => {
-  const fit = cols
-    ? checkRowFitsCong(headArgs, cols, s.cong, s.egdVals, valToTerm)
-    : "ok";
-  if (fit === "ok") {
+  if (!cols) {
     return { egd: "none" as const, tag: "ok" as const };
   }
-  if (fit !== "cong") {
+  const check = (c: CongruenceEngine, vs: readonly Val[]) =>
+    checkRowFitsCong(headArgs, cols, c, vs, valToTerm);
+  const fit = check(s.cong, s.egdVals);
+  if (fit !== "ok" && fit !== "cong") {
     return {
       err: err(
         `Rule "${ruleId}" derived row that does not fit schema for relation "${rel}"`
@@ -582,17 +550,11 @@ export const checkHeadSchemaFit = (
       tag: "reject" as const,
     };
   }
-  const posOk =
-    s.posState !== undefined &&
-    checkRowFitsCong(
-      headArgs,
-      cols as readonly Schema[],
-      s.posState.cong,
-      s.posState.vals,
-      valToTerm
-    ) === "cong";
-  return {
-    egd: (posOk ? "pos" : "full") as "pos" | "full",
-    tag: "ok" as const,
-  };
+  const egd =
+    fit === "ok"
+      ? "none"
+      : s.posState && check(s.posState.cong, s.posState.vals) === "cong"
+        ? "pos"
+        : "full";
+  return { egd: egd as "none" | "pos" | "full", tag: "ok" as const };
 };

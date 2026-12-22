@@ -528,25 +528,6 @@ describe("Layer 1: 3-Valued WFS Datalog+-, Deferral & Chase", () => {
         ],
       });
       db.addRule({
-        id: "r_dyn_ts",
-        head: { rel: "alice_boss", args: [{ tag: "var", name: "?u" }] },
-        body: [
-          {
-            tag: "pos",
-            goal: { rel: "seed", args: [{ tag: "val", value: vStr("bob") }] },
-          },
-          {
-            tag: "compute",
-            targetVar: "?u",
-            freeVars: [],
-            evalFn: () => ({
-              tag: "ok",
-              value: { tag: "unknown", id: foreignId },
-            }),
-          },
-        ],
-      });
-      db.addRule({
         id: "r_egd",
         egdEq: [
           { tag: "var", name: "?b" },
@@ -565,9 +546,60 @@ describe("Layer 1: 3-Valued WFS Datalog+-, Deferral & Chase", () => {
           },
         ],
       });
+      // Structural brand isolation before opaque compute: branded `?b = "eve"` never equates foreign `vUnknown(foreignId)`.
+      const snap0 = db.evaluateWFS();
+      expect(snap0.converged).toBe(true);
+      expect(db.truthOf("boss", [vStr("bob"), vStr("eve")], snap0)).toEqual(
+        BEL_T
+      );
+      expect(
+        db.truthOf(
+          "boss",
+          [vStr("bob"), { tag: "unknown", id: foreignId }],
+          snap0
+        )
+      ).toEqual(BEL_F);
+      // Direct-TS opaque compute returning unresolved foreign `vUnknown(foreignId)` fails closed (`BEL_U`, no WfsCert).
+      db.addRule({
+        id: "r_dyn_ts",
+        head: { rel: "alice_boss", args: [{ tag: "var", name: "?u" }] },
+        body: [
+          {
+            tag: "pos",
+            goal: { rel: "seed", args: [{ tag: "val", value: vStr("bob") }] },
+          },
+          {
+            tag: "compute",
+            targetVar: "?u",
+            freeVars: [],
+            evalFn: () => ({
+              tag: "ok",
+              value: { tag: "unknown", id: foreignId },
+            }),
+          },
+        ],
+      });
       const snap = db.evaluateWFS();
-      expect(snap.converged).toBe(true);
-      expect(db.truthOf("alice_boss", [vStr("eve")], snap)).toEqual(BEL_F);
+      expect(snap.converged).toBe(false);
+      expect(db.truthOf("alice_boss", [vStr("eve")], snap)).toEqual(BEL_U);
+      expect(db.emitWfsCert("alice_boss", [vStr("eve")], snap)).toBeUndefined();
+      // Explicitly equating foreign `vUnknown(foreignId) = "eve"` resolves cleanly to `BEL_T`.
+      db.addRule({
+        id: "r_eq_foreign",
+        egdEq: [
+          { tag: "val", value: { tag: "unknown", id: foreignId } },
+          { tag: "val", value: vStr("eve") },
+        ],
+        body: [
+          {
+            tag: "pos",
+            goal: { rel: "seed", args: [{ tag: "val", value: vStr("bob") }] },
+          },
+        ],
+      });
+      const snapEq = db.evaluateWFS();
+      expect(snapEq.converged).toBe(true);
+      expect(db.truthOf("alice_boss", [vStr("eve")], snapEq)).toEqual(BEL_T);
     },
     { arbitrary: { runs: 15 } }
   );
@@ -603,6 +635,26 @@ describe("Layer 1: 3-Valued WFS Datalog+-, Deferral & Chase", () => {
           },
         ],
       });
+      let opaqueSaw: Val | undefined;
+      db.addRule({
+        id: "r_opaque_spy",
+        head: { rel: "opaque_spied", args: [{ tag: "var", name: "?s" }] },
+        body: [
+          {
+            tag: "pos",
+            goal: { rel: "p", args: [{ tag: "var", name: "?u" }] },
+          },
+          {
+            tag: "compute",
+            targetVar: "?s",
+            freeVars: ["?u"],
+            evalFn: (env) => {
+              opaqueSaw = env.get("?u");
+              return { tag: "ok", value: vStr("ok") };
+            },
+          },
+        ],
+      });
       db.addRule({
         id: "r_spy",
         head: { rel: "spied", args: [{ tag: "var", name: "?s" }] },
@@ -613,6 +665,7 @@ describe("Layer 1: 3-Valued WFS Datalog+-, Deferral & Chase", () => {
           },
           {
             tag: "compute",
+            congruenceSafe: true,
             targetVar: "?s",
             freeVars: ["?u"],
             evalFn: (env) => {
@@ -635,6 +688,7 @@ describe("Layer 1: 3-Valued WFS Datalog+-, Deferral & Chase", () => {
           },
           {
             tag: "compute",
+            congruenceSafe: true,
             targetVar: "?f",
             freeVars: [],
             evalFn: () => ({
@@ -646,9 +700,11 @@ describe("Layer 1: 3-Valued WFS Datalog+-, Deferral & Chase", () => {
       });
       const snap = db.evaluateWFS();
       expect(snap.converged).toBe(true);
-      expect(lastSeen).toBe(1);
-      // Even though `q` holds foreign `{ tag: "unknown", id: 1 }` and `p` holds Skolem id=1 equated to "eve",
+      // Mode-1 Leibniz extensionality: opaque compute receives ground-normalized "eve" (never raw Skolem).
+      expect(opaqueSaw).toEqual(vStr("eve"));
+      // Even when a congruenceSafe callback spies Skolem id=1 and forges foreign vUnknown(1),
       // non-forgeable Skolem branding keeps them structurally disjoint!
+      expect(lastSeen).toBe(1);
       expect(db.truthOf("p", [vStr("eve")], snap)).toEqual(BEL_T);
       expect(db.truthOf("p", [{ tag: "unknown", id: 1 }], snap)).toEqual(BEL_F);
       expect(db.truthOf("q", [vStr("eve")], snap)).toEqual(BEL_F);

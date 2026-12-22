@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   mkdirSync,
   mkdtempSync,
@@ -16,11 +17,14 @@ import {
   collectCoreFileLocs,
 } from "../policy/core-budget.ts";
 import {
+  AUDIT_ENV_REL,
   auditCoreLeanMap,
   type CoreLeanMap,
+  type CoreLeanReceipt,
   collectCoreLeanMapAtoms,
-  findLeanProofEscape,
-  stripLeanComments,
+  LEAN_MAP_REL,
+  RECEIPT_REL,
+  VERIFIER_REL,
 } from "../policy/core-lean-map.ts";
 import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { REPOSITORY } from "../sources.ts";
@@ -232,7 +236,7 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
   );
 
   it.prop(
-    "auditCoreLeanMap rejects unmapped modules, missing files/theorems, sorry/admit/axiom, stale entries, and plumbing overflow",
+    "auditCoreLeanMap rejects unmapped/stale modules, missing/unreplayed/forged receipts, stale SHA-256 digests, ungated verifier, non-thm symbols, forbidden axioms, unauthorized Classical.choice, and plumbing overflow",
     {
       mod: modNameArb,
       thm: modNameArb,
@@ -240,20 +244,54 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
     ({ mod, thm }) => {
       const f = `${mod}.ts`;
       const thmName = `thm_${thm}`;
-      const goodLean = `/- /- sorry -/ -/\n-- axiom fake\ntheorem ${thmName} : True := trivial\n`;
-      expect(findLeanProofEscape(stripLeanComments(goodLean))).toBeUndefined();
-
+      const goodLeanRel = ".lion/proofs/kernel-v2/Good.lean";
+      const depLeanRel = ".lion/proofs/unified/Core.lean";
       const validMap: CoreLeanMap = {
         maxPlumbingFiles: 1,
         modules: {
           [f]: { kind: "lean", leanFiles: ["Good.lean"], theorems: [thmName] },
         },
       };
+      const goodHashes = new Map<string, string>([
+        [AUDIT_ENV_REL, "h_audit"],
+        [VERIFIER_REL, "h_verifier"],
+        [LEAN_MAP_REL, "h_map"],
+        [goodLeanRel, "h_good"],
+        [depLeanRel, "h_dep"],
+      ]);
+      const mkReceipt = (
+        overrides: Partial<CoreLeanReceipt> = {}
+      ): CoreLeanReceipt => ({
+        forgeTestRejected: true,
+        formatVersion: 1,
+        inputs: Object.fromEntries(goodHashes),
+        leanVersion: "4.21.0",
+        replayed: true,
+        selfTestVectors: 20,
+        verified: {
+          "Good.lean": {
+            module: "Good",
+            theorems: {
+              [thmName]: {
+                axioms: ["propext", "Quot.sound"],
+                fullName: `Lion.KernelV2.Good.${thmName}`,
+                kind: "thm",
+              },
+            },
+          },
+        },
+        zeroChoiceModules: ["StratifiedEgdWfs.lean"],
+        ...overrides,
+      });
+
+      // Valid receipt passes cleanly
       expect(
         auditCoreLeanMap({
           coreFiles: [f],
-          leanFileText: new Map([["Good.lean", goodLean]]),
+          fileHashes: goodHashes,
           leanMap: validMap,
+          receipt: mkReceipt(),
+          verifierGated: true,
         })
       ).toEqual([]);
 
@@ -261,8 +299,10 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
       expect(
         auditCoreLeanMap({
           coreFiles: [f, `unmapped_${f}`],
-          leanFileText: new Map([["Good.lean", goodLean]]),
+          fileHashes: goodHashes,
           leanMap: validMap,
+          receipt: mkReceipt(),
+          verifierGated: true,
         }).some((v) => v.kind === "core-lean-unmapped")
       ).toBe(true);
 
@@ -270,92 +310,195 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
       expect(
         auditCoreLeanMap({
           coreFiles: [],
-          leanFileText: new Map([["Good.lean", goodLean]]),
+          fileHashes: goodHashes,
           leanMap: validMap,
+          receipt: mkReceipt(),
+          verifierGated: true,
         }).some((v) => v.kind === "core-lean-stale-entry")
       ).toBe(true);
 
-      // Missing theorem name rejected
+      // Ungated verifier rejected
       expect(
         auditCoreLeanMap({
           coreFiles: [f],
-          leanFileText: new Map([
-            ["Good.lean", "theorem other_thm : True := trivial\n"],
-          ]),
+          fileHashes: goodHashes,
           leanMap: validMap,
+          receipt: mkReceipt(),
+          verifierGated: false,
         }).some((v) => v.kind === "core-lean-missing-proof")
       ).toBe(true);
 
-      // sorry, sorryAx, admit, modifier/command-prefixed axioms, native_decide, ofReduceBool,
-      // trustCompiler, unsafe, @[extern|implemented_by], prime+char, raw strings r#"..."#,
-      // guillemets «...», and interpolated strings s!"..." ALL rejected!
-      for (const badBody of [
-        `theorem ${thmName} : True := by sorry\n`,
-        `theorem ${thmName} : False := sorryAx False false\n`,
-        `theorem ${thmName} : True := by admit\n`,
-        `axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
-        `private axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
-        `protected axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
-        `noncomputable axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
-        `unsafe axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
-        `open Nat in axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
-        `set_option pp.all true in axiom bogus : False\ntheorem ${thmName} : True := trivial\n`,
-        `theorem ${thmName} : True := by native_decide\n`,
-        `theorem ${thmName} : Bool := Lean.ofReduceBool true\n`,
-        `theorem ${thmName} : Bool := Lean.trustCompiler true\n`,
-        `unsafe def ${thmName} : Nat := 0\n`,
-        `@[extern "c_bogus"] opaque bogus : Nat\ntheorem ${thmName} : True := trivial\n`,
-        `@[implemented_by bogusImpl] def f : Nat := 0\ntheorem ${thmName} : True := trivial\n`,
-        `theorem ${thmName} : False := let _ := "/-"; sorry -- -/\n`,
-        `theorem ${thmName} : False := let _ := '"'; let _ := "/-"; sorry -- -/\n`,
-        `def x' (_ : Char) : Nat := 0\ntheorem ${thmName} : False := let _ := x' '"'; let _ := "/-"; sorry -- -/\n`,
-        `theorem ${thmName} : False := let _ := r#""/-"#; sorry -- -/\n`,
-        `def «/-» : Nat := 0\ntheorem ${thmName} : False := sorry -- -/\n`,
-        `theorem ${thmName} : String := s!"{sorry}"\n`,
-        `theorem ${thmName} : False := let _ := s!"{let _ := "/-"; 1}"; sorry -- -/\n`,
-        // Blocker 4: char literal `'}'`, line comment `-- }`, block comment `/- } -/`, guillemet `«}»`, raw string `r#"}"#`, and nested `s!"{s!"{sorry}"}"` inside `s!"{...}"` MUST NOT smuggle `sorry`!
-        `theorem ${thmName} : False := by\n  let _ := s!"{let _ := '}'; let _ := "/-"; 1}"\n  sorry -- -/\n`,
-        `theorem ${thmName} : False := by\n  let _ := s!"{\n    -- }\n    let _ := "/-"; 1}"\n  sorry -- -/\n`,
-        `theorem ${thmName} : False := by\n  let _ := s!"{/- } -/ let _ := "/-"; 1}"\n  sorry -- -/\n`,
-        `def «}» : Nat := 1\ntheorem ${thmName} : False := by\n  let _ := s!"{let _ := «}»; let _ := "/-"; 1}"\n  sorry -- -/\n`,
-        `theorem ${thmName} : False := by\n  let _ := s!"{let _ := r#"}"#; let _ := "/-"; 1}"\n  sorry -- -/\n`,
-        `theorem ${thmName} : True := by\n  let _ := s!"{s!"{sorry}"}"\n  trivial\n`,
+      // Missing, unreplayed, non-forge-tested, wrong Lean version, or low-vector receipts rejected
+      for (const badReceipt of [
+        undefined,
+        mkReceipt({ replayed: false }),
+        mkReceipt({ forgeTestRejected: false }),
+        mkReceipt({ formatVersion: 0 }),
+        mkReceipt({ leanVersion: "4.20.0" }),
+        mkReceipt({ selfTestVectors: 19 }),
       ]) {
         expect(
           auditCoreLeanMap({
             coreFiles: [f],
-            leanFileText: new Map([["Good.lean", badBody]]),
+            fileHashes: goodHashes,
             leanMap: validMap,
-            replayedLeanFiles: new Set(["Good.lean"]),
+            receipt: badReceipt,
+            verifierGated: true,
           }).some((v) => v.kind === "core-lean-missing-proof")
         ).toBe(true);
       }
-      // Valid identifiers with primes, raw strings with comments inside, and safe interpolated strings (including `'}'`, `-- }`, `«}»`) still pass!
-      const validTricky = [
-        `def x' : Nat := 0`,
-        "def «}» : Nat := 1",
-        `def s1 : String := r#"/- sorry -/"#`,
-        `def s2 : String := s!"hello {1 + 2} -- axiom"`,
-        `def s3 : String := s!"{let _ := '}'; let _ := «}»; -- }\n 1}"`,
-        `theorem ${thmName} : True := trivial`,
-        "",
-      ].join("\n");
-      expect(
-        auditCoreLeanMap({
-          coreFiles: [f],
-          leanFileText: new Map([["Good.lean", validTricky]]),
-          leanMap: validMap,
-          replayedLeanFiles: new Set(["Good.lean"]),
-        })
-      ).toEqual([]);
 
-      // Unreplayed Lean file rejected
+      // Stale SHA-256 on any tracked input (cited .lean, transitive dep, verifier, audit_env, or map) rejected
+      for (const mutatedPath of [
+        goodLeanRel,
+        depLeanRel,
+        AUDIT_ENV_REL,
+        VERIFIER_REL,
+        LEAN_MAP_REL,
+      ]) {
+        const badHashes = new Map(goodHashes);
+        badHashes.set(mutatedPath, "tampered_sha256");
+        expect(
+          auditCoreLeanMap({
+            coreFiles: [f],
+            fileHashes: badHashes,
+            leanMap: validMap,
+            receipt: mkReceipt(),
+            verifierGated: true,
+          }).some((v) => v.kind === "core-lean-missing-proof")
+        ).toBe(true);
+      }
+
+      // Missing theorem, missing `theorems` map, non-`thm` symbol kind, empty `fullName`, or malformed `axioms` rejected
+      for (const badVerified of [
+        { "Good.lean": { module: "Good", theorems: {} } },
+        {
+          "Good.lean": {
+            module: "Good",
+            theorems: undefined as unknown as Record<
+              string,
+              {
+                readonly axioms: readonly string[];
+                readonly fullName: string;
+                readonly kind: string;
+              }
+            >,
+          },
+        },
+        {
+          "Good.lean": {
+            module: "Good",
+            theorems: {
+              [thmName]: {
+                axioms: [],
+                fullName: `Lion.KernelV2.Good.${thmName}`,
+                kind: "def",
+              },
+            },
+          },
+        },
+        {
+          "Good.lean": {
+            module: "Good",
+            theorems: {
+              [thmName]: {
+                axioms: [],
+                fullName: "",
+                kind: "thm",
+              },
+            },
+          },
+        },
+        {
+          "Good.lean": {
+            module: "Good",
+            theorems: {
+              [thmName]: {
+                axioms: undefined as unknown as readonly string[],
+                fullName: `Lion.KernelV2.Good.${thmName}`,
+                kind: "thm",
+              },
+            },
+          },
+        },
+      ]) {
+        expect(
+          auditCoreLeanMap({
+            coreFiles: [f],
+            fileHashes: goodHashes,
+            leanMap: validMap,
+            receipt: mkReceipt({ verified: badVerified }),
+            verifierGated: true,
+          }).some((v) => v.kind === "core-lean-missing-proof")
+        ).toBe(true);
+      }
+
+      // Forbidden axioms (`sorryAx`, `Lean.ofReduceBool`, `Lean.ofReduceNat`, `Lean.trustCompiler`, custom) rejected
+      for (const badAx of [
+        "sorryAx",
+        "Lean.ofReduceBool",
+        "Lean.ofReduceNat",
+        "Lean.trustCompiler",
+        "secret_bogus",
+      ]) {
+        expect(
+          auditCoreLeanMap({
+            coreFiles: [f],
+            fileHashes: goodHashes,
+            leanMap: validMap,
+            receipt: mkReceipt({
+              verified: {
+                "Good.lean": {
+                  module: "Good",
+                  theorems: {
+                    [thmName]: {
+                      axioms: ["propext", badAx],
+                      fullName: `Lion.KernelV2.Good.${thmName}`,
+                      kind: "thm",
+                    },
+                  },
+                },
+              },
+            }),
+            verifierGated: true,
+          }).some((v) => v.kind === "core-lean-missing-proof")
+        ).toBe(true);
+      }
+
+      // `Classical.choice` strictly forbidden on zero-choice modules (`StratifiedEgdWfs.lean`)
+      const zcRel = ".lion/proofs/kernel-v2/StratifiedEgdWfs.lean";
+      const zcHashes = new Map(goodHashes);
+      zcHashes.set(zcRel, "h_zc");
       expect(
         auditCoreLeanMap({
           coreFiles: [f],
-          leanFileText: new Map([["Good.lean", goodLean]]),
-          leanMap: validMap,
-          replayedLeanFiles: new Set(),
+          fileHashes: zcHashes,
+          leanMap: {
+            maxPlumbingFiles: 0,
+            modules: {
+              [f]: {
+                kind: "lean",
+                leanFiles: ["StratifiedEgdWfs.lean"],
+                theorems: [thmName],
+              },
+            },
+          },
+          receipt: mkReceipt({
+            inputs: Object.fromEntries(zcHashes),
+            verified: {
+              "StratifiedEgdWfs.lean": {
+                module: "StratifiedEgdWfs",
+                theorems: {
+                  [thmName]: {
+                    axioms: ["propext", "Classical.choice"],
+                    fullName: `Lion.KernelV2.StratifiedEgdWfs.${thmName}`,
+                    kind: "thm",
+                  },
+                },
+              },
+            },
+          }),
+          verifierGated: true,
         }).some((v) => v.kind === "core-lean-missing-proof")
       ).toBe(true);
 
@@ -384,47 +527,11 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
         ).toBe(true);
       }
 
-      // Round-2 Blocker 3: zero-hash raw string, non-ASCII/non-BMP ident primes, non-BMP char literal,
-      // macro-quoted `q!"{"`, spaced/commented `s!`, standalone `attribute [extern/implemented_by]`,
-      // `debug.skipKernelTC`, and unclosed block comment MUST all be rejected!
-      const b3Escapes: readonly string[] = [
-        `theorem ${thm} : False :=\n  let _ := r"\\"\n  sorry\ndef y := '"'`,
-        `def α' (_ : Char) : Nat := 0\ntheorem ${thm} : False :=\n  let _ := α' '"'\n  sorry\ndef y := '"'`,
-        `def 𝕏' (_ : Char) : Nat := 0\ntheorem ${thm} : False :=\n  let _ := 𝕏' '"'\n  sorry\ndef y := '"'`,
-        `theorem ${thm} : False :=\n  let _ := ('😀','"')\n  sorry\ndef y := '"'`,
-        `local macro "q!" s:str : term => pure s\ntheorem ${thm} : False :=\n  let _ := q!"{"\n  sorry\ndef y := "}"`,
-        `theorem ${thm} : False :=\n  let _ := s! "{sorry}"\n  trivial`,
-        `theorem ${thm} : False :=\n  let _ := s! /- c -/ "{sorry}"\n  trivial`,
-        `def badImpl : Nat := 1\ndef fn0 : Nat := 0\nattribute [implemented_by badImpl] fn0\ntheorem ${thm} : True := trivial`,
-        `opaque bogusFn : Nat\nattribute [extern "c_bogus"] bogusFn\ntheorem ${thm} : True := trivial`,
-        `set_option debug.skipKernelTC true\ntheorem ${thm} : True := trivial`,
-        `theorem ${thm} : True := trivial\n/- unclosed`,
-      ];
-      for (const src of b3Escapes) {
-        expect(
-          auditCoreLeanMap({
-            coreFiles: [f],
-            leanFileText: new Map([["Spec.lean", src]]),
-            leanMap: {
-              maxPlumbingFiles: 0,
-              modules: {
-                [f]: {
-                  kind: "lean",
-                  leanFiles: ["Spec.lean"],
-                  theorems: [thm],
-                },
-              },
-            },
-            replayedLeanFiles: new Set(["Spec.lean"]),
-          }).some((v) => v.kind === "core-lean-missing-proof")
-        ).toBe(true);
-      }
-
       // Plumbing cap overflow & omitted/non-finite numeric caps rejected
       expect(
         auditCoreLeanMap({
           coreFiles: [f, `p2_${f}`],
-          leanFileText: new Map(),
+          fileHashes: goodHashes,
           leanMap: {
             maxPlumbingFiles: 1,
             modules: {
@@ -432,15 +539,19 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
               [`p2_${f}`]: { kind: "plumbing", reason: "wiring facade two" },
             },
           },
+          receipt: mkReceipt(),
+          verifierGated: true,
         }).some((v) => v.kind === "core-lean-plumbing-exceeded")
       ).toBe(true);
       expect(
         auditCoreLeanMap({
           coreFiles: [f],
-          leanFileText: new Map(),
+          fileHashes: goodHashes,
           leanMap: {
             modules: { [f]: { kind: "plumbing", reason: "wiring facade one" } },
           } as unknown as CoreLeanMap,
+          receipt: mkReceipt(),
+          verifierGated: true,
         }).some((v) => v.kind === "core-lean-plumbing-exceeded")
       ).toBe(true);
       const omittedBudgetViolations = auditCoreBudget({
@@ -542,76 +653,75 @@ describe("core-budget and core-lean-map mechanical safeguards", () => {
         "sub/view.tsx",
       ]);
 
-      // Un-gated or commented-out `.lean` references in `.mjs` MUST NOT count as replayed!
+      // Missing or tampered kernel replay receipt MUST be rejected on disk!
       mkdirSync(join(tmpRoot, ".lion", "proofs", "kernel-v2"), {
         recursive: true,
       });
       mkdirSync(join(tmpRoot, "policy"), { recursive: true });
+      const fakeLeanSrc = "theorem ok_fake : True := trivial\n";
+      const auditStub = "-- stub\n";
+      const verifierStub = "// stub\n";
+      const mapJson = JSON.stringify({
+        maxPlumbingFiles: 4,
+        modules: {
+          "a.ts": {
+            kind: "lean",
+            leanFiles: ["Fake.lean"],
+            theorems: ["ok_fake"],
+          },
+          "linked.ts": { kind: "plumbing", reason: "test symlink stub" },
+          "sub/sneaky.ts": { kind: "plumbing", reason: "test stub" },
+          "sub/tests/hidden.ts": {
+            kind: "plumbing",
+            reason: "test nested tests stub",
+          },
+          "sub/view.tsx": { kind: "plumbing", reason: "test stub 2" },
+        },
+      });
+      const sha = (s: string) => createHash("sha256").update(s).digest("hex");
       writeFileSync(
         join(tmpRoot, ".lion", "proofs", "kernel-v2", "Fake.lean"),
-        "theorem ok_fake : True := trivial\n"
+        fakeLeanSrc
       );
-      writeFileSync(
-        join(tmpRoot, ".lion", "proofs", "kernel-v2", "orphan.mjs"),
-        '// Fake.lean\nconsole.log("Fake.lean");\n'
-      );
-      writeFileSync(
-        join(tmpRoot, ".lion", "proofs", "kernel-v2", "replay.mjs"),
-        '// Fake.lean\n/* Fake.lean */\nconsole.log("no real replay");\n'
-      );
-      writeFileSync(
-        join(tmpRoot, "policy", "core-lean-map.json"),
-        JSON.stringify({
-          maxPlumbingFiles: 4,
-          modules: {
-            "a.ts": {
-              kind: "lean",
-              leanFiles: ["Fake.lean"],
-              theorems: ["ok_fake"],
+      writeFileSync(join(tmpRoot, AUDIT_ENV_REL), auditStub);
+      writeFileSync(join(tmpRoot, VERIFIER_REL), verifierStub);
+      writeFileSync(join(tmpRoot, LEAN_MAP_REL), mapJson);
+      expect(collectCoreLeanMapAtoms(tmpRoot).length).toBeGreaterThan(0);
+
+      // Valid SHA-256 kernel receipt passes; modifying Fake.lean immediately invalidates it
+      const receipt: CoreLeanReceipt = {
+        forgeTestRejected: true,
+        formatVersion: 1,
+        inputs: {
+          [AUDIT_ENV_REL]: sha(auditStub),
+          [LEAN_MAP_REL]: sha(mapJson),
+          [VERIFIER_REL]: sha(verifierStub),
+          ".lion/proofs/kernel-v2/Fake.lean": sha(fakeLeanSrc),
+        },
+        leanVersion: "4.21.0",
+        replayed: true,
+        selfTestVectors: 20,
+        verified: {
+          "Fake.lean": {
+            module: "Fake",
+            theorems: {
+              ok_fake: {
+                axioms: [],
+                fullName: "Fake.ok_fake",
+                kind: "thm",
+              },
             },
-            "linked.ts": { kind: "plumbing", reason: "test symlink stub" },
-            "sub/sneaky.ts": { kind: "plumbing", reason: "test stub" },
-            "sub/tests/hidden.ts": {
-              kind: "plumbing",
-              reason: "test nested tests stub",
-            },
-            "sub/view.tsx": { kind: "plumbing", reason: "test stub 2" },
           },
-        })
-      );
-      const replayAtoms = collectCoreLeanMapAtoms(
-        tmpRoot
-      ) as readonly (readonly [
-        string,
-        readonly [string, string],
-        readonly [string, string],
-        readonly [string, string],
-      ])[];
-      expect(
-        replayAtoms.some(
-          (a) =>
-            a[1]?.[1] === "core-lean-missing-proof" &&
-            String(a[3]?.[1]).includes("not compiled")
-        )
-      ).toBe(true);
-      // Round-2 Blocker 3 JS bypasses: regex with quote, template interpolation comment, and invalid syntax MUST NOT credit Fake.lean
-      for (const badJs of [
-        'const re = /"/;\n// Fake.lean\nconst end = "ok";\n',
-        `const s = \`\${/* Fake.lean */ "ok"}\`;\n`,
-        'const broken = ("Fake.lean";\n',
-      ]) {
-        writeFileSync(
-          join(tmpRoot, ".lion", "proofs", "kernel-v2", "replay.mjs"),
-          badJs
-        );
-        expect(collectCoreLeanMapAtoms(tmpRoot).length).toBeGreaterThan(0);
-      }
-      // Positive control: uncommented reference in a LOCAL_GATES harness (`replay.mjs`) passes
-      writeFileSync(
-        join(tmpRoot, ".lion", "proofs", "kernel-v2", "replay.mjs"),
-        'const file = "Fake.lean";\nconsole.log(file);\n'
-      );
+        },
+        zeroChoiceModules: [],
+      };
+      writeFileSync(join(tmpRoot, RECEIPT_REL), JSON.stringify(receipt));
       expect(collectCoreLeanMapAtoms(tmpRoot)).toEqual([]);
+      writeFileSync(
+        join(tmpRoot, ".lion", "proofs", "kernel-v2", "Fake.lean"),
+        "theorem ok_fake : False := sorry\n"
+      );
+      expect(collectCoreLeanMapAtoms(tmpRoot).length).toBeGreaterThan(0);
     } finally {
       rmSync(tmpRoot, { force: true, recursive: true });
     }

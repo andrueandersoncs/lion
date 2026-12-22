@@ -5,7 +5,6 @@
  */
 import {
   type BodyGoal,
-  type DatalogRule,
   type LogicArg,
   makeDeferredFilter,
   matchBody,
@@ -21,8 +20,9 @@ import {
   PURE_RULE_INTERFACE,
   requireCap,
 } from "./effect.ts";
-import { collectFreeLogicVars } from "./eval-context.ts";
-import { type MComp, mBind, mDone, mPure } from "./eval-match.ts";
+import { collectFreeLogicVars, setStateNormVal } from "./eval-context.ts";
+import { type MComp, mBindCap, mDone, mPure } from "./eval-match.ts";
+import { collectStrings } from "./eval-pattern.ts";
 import {
   type Env,
   expectData,
@@ -32,8 +32,9 @@ import {
   type RuntimeVal,
 } from "./eval-primitives.ts";
 import { inlineLexicalRefs } from "./eval-primitives-extra.ts";
+import { decodeWire } from "./format.ts";
 import {
-  type Schema,
+  containsHole,
   V_TRUE,
   type Val,
   vArr,
@@ -60,36 +61,23 @@ export interface LogicEvalCallbacks {
   ) => Outcome<RuntimeVal, string>;
 }
 
-const whyToVal = (w: WhyExplanation): Val => {
-  switch (w.kind) {
-    case "base":
-      return vObj([
-        ["kind", vStr("base")],
-        ["truth", vBel(w.truth)],
-        ["rel", vStr(w.atom.rel)],
-        ["args", vArr(w.atom.args)],
-      ]);
-    case "derived":
-      return vObj([
-        ["kind", vStr("derived")],
-        ["truth", vBel(w.truth)],
-        ["ruleId", vStr(w.ruleId)],
-        ["premises", vArr(w.premises.map(whyToVal))],
-        ["absentNegs", vArr(w.absentNegs.map(vStr))],
-      ]);
-    case "absent":
-    case "undecided":
-      return vObj([
-        ["kind", vStr(w.kind)],
-        ["truth", vBel(w.truth)],
-        ["reason", vStr(w.reason)],
-      ]);
-    default: {
-      const _exhaustive: never = w;
-      return _exhaustive;
-    }
-  }
-};
+const whyToVal = (w: WhyExplanation): Val =>
+  vObj([
+    ["kind", vStr(w.kind)],
+    ["truth", vBel(w.truth)],
+    ...(w.kind === "base"
+      ? ([
+          ["rel", vStr(w.atom.rel)],
+          ["args", vArr(w.atom.args)],
+        ] as [string, Val][])
+      : w.kind === "derived"
+        ? ([
+            ["ruleId", vStr(w.ruleId)],
+            ["premises", vArr(w.premises.map(whyToVal))],
+            ["absentNegs", vArr(w.absentNegs.map(vStr))],
+          ] as [string, Val][])
+        : ([["reason", vStr(w.reason)]] as [string, Val][])),
+  ]);
 
 interface WildcardCounter {
   next: number;
@@ -99,22 +87,7 @@ interface WildcardCounter {
 
 const makeWildcardCounter = (expr: JsonExpr): WildcardCounter => {
   const usedVars = new Set<string>();
-  const visit = (node: JsonExpr): void => {
-    if (typeof node === "string") {
-      if (node.startsWith("?")) {
-        usedVars.add(node);
-      }
-    } else if (Array.isArray(node)) {
-      for (const item of node) {
-        visit(item as JsonExpr);
-      }
-    } else if (node !== null && typeof node === "object") {
-      for (const v of Object.values(node)) {
-        visit(v);
-      }
-    }
-  };
-  visit(expr);
+  collectStrings(expr, usedVars);
   return { next: 0, usedVars, wildcards: new Set() };
 };
 
@@ -127,29 +100,42 @@ const parseLogicArg = (
   wildcardErr?: string
 ): Outcome<LogicArg, string> => {
   if (typeof expr === "string" && expr.startsWith("?")) {
-    if (expr === "?_") {
-      if (wc === undefined) {
-        return err(
-          wildcardErr ?? 'Anonymous wildcard "?_" is not allowed in rule head'
-        );
-      }
-      let name = `?__w${wc.next}`;
-      wc.next += 1;
-      while (wc.usedVars.has(name) || wc.wildcards.has(name)) {
-        name = `?__w${wc.next}`;
-        wc.next += 1;
-      }
-      wc.wildcards.add(name);
-      return ok({ tag: "var", name });
+    if (expr !== "?_") {
+      return ok({ tag: "var", name: expr });
     }
-    return ok({ tag: "var", name: expr });
+    if (wc === undefined) {
+      return err(
+        wildcardErr ?? 'Anonymous wildcard "?_" is not allowed in rule head'
+      );
+    }
+    let name = `?__w${wc.next++}`;
+    while (wc.usedVars.has(name) || wc.wildcards.has(name)) {
+      name = `?__w${wc.next++}`;
+    }
+    wc.wildcards.add(name);
+    return ok({ tag: "var", name });
   }
-  const evaluated = cb.runEval(expr, env, state);
-  if (evaluated.tag !== "ok") {
-    return evaluated;
+  const ev = cb.runEval(expr, env, state);
+  if (ev.tag !== "ok") {
+    return ev;
   }
-  const d = expectData(evaluated.value, "logic-arg");
+  const d = expectData(ev.value, "logic-arg");
   return d.tag === "ok" ? ok({ tag: "val", value: d.value }) : d;
+};
+
+const mapOutcomes = <A, B>(
+  xs: readonly A[],
+  fn: (x: A) => Outcome<B, string>
+): Outcome<B[], string> => {
+  const out: B[] = [];
+  for (const x of xs) {
+    const r = fn(x);
+    if (r.tag !== "ok") {
+      return r;
+    }
+    out.push(r.value);
+  }
+  return ok(out);
 };
 
 const parseRelGoal = (
@@ -163,22 +149,10 @@ const parseRelGoal = (
   if (!Array.isArray(expr) || typeof expr[0] !== "string") {
     return err("expected relation goal [relName, ...args]");
   }
-  const args: LogicArg[] = [];
-  for (let i = 1; i < expr.length; i++) {
-    const a = parseLogicArg(
-      expr[i] as JsonExpr,
-      env,
-      state,
-      cb,
-      wc,
-      wildcardErr
-    );
-    if (a.tag !== "ok") {
-      return a;
-    }
-    args.push(a.value);
-  }
-  return ok({ rel: expr[0], args });
+  const args = mapOutcomes(expr.slice(1), (raw) =>
+    parseLogicArg(raw as JsonExpr, env, state, cb, wc, wildcardErr)
+  );
+  return args.tag === "ok" ? ok({ rel: expr[0], args: args.value }) : args;
 };
 
 const evalRuleSafeExpr = (
@@ -186,26 +160,30 @@ const evalRuleSafeExpr = (
   baseEnv: Env,
   logicBindings: ReadonlyMap<string, Val>,
   state: KernelState,
-  cb: LogicEvalCallbacks
+  cb: LogicEvalCallbacks,
+  normVal?: (v: Val) => Outcome<Val, string>
 ): Outcome<Val, string> => {
-  const nextEnv = new Map(baseEnv);
-  for (const [k, v] of logicBindings) {
-    nextEnv.set(k, v);
-  }
+  const nextEnv = new Map([...baseEnv, ...logicBindings]);
   // Strictly attenuate to PURE_RULE_INTERFACE on an isolated empty KernelState (shared fuel only).
   const ruleState = new KernelState({
     caps: PURE_RULE_INTERFACE,
     fuel: state.fuel,
     isSpeculative: true,
   });
+  setStateNormVal(ruleState, normVal);
   const res = cb.runEval(expr, nextEnv, ruleState);
-  if (res.tag !== "ok") {
-    return res;
-  }
-  return expectData(res.value, "rule-expr");
+  return res.tag === "ok" ? expectData(res.value, "rule-expr") : res;
 };
 
-/** True iff `expr` only applies free constructors (`list`, `adt`, plain `{}`), `quote`, literals, and `?vars`. */
+const hasQuotedHole = (raw: unknown): boolean => {
+  try {
+    return containsHole(decodeWire(raw));
+  } catch {
+    return true;
+  }
+};
+
+/** True iff `expr` only applies free constructors (`list`, `adt`, plain `{}`), hole-free `quote`, literals, and `?vars`. */
 const isCongruenceSafeExpr = (expr: JsonExpr, env: Env): boolean => {
   if (expr === null || typeof expr === "number" || typeof expr === "boolean") {
     return true;
@@ -220,7 +198,10 @@ const isCongruenceSafeExpr = (expr: JsonExpr, env: Env): boolean => {
   const lf = head === "list" ? env.get("list") : undefined;
   return (
     expr.length === 0 ||
-    (head === "quote" && expr.length === 2 && !env.has("quote")) ||
+    (head === "quote" &&
+      expr.length === 2 &&
+      !env.has("quote") &&
+      !hasQuotedHole(expr[1])) ||
     (head === "adt" &&
       typeof expr[1] === "string" &&
       !env.has("adt") &&
@@ -229,6 +210,24 @@ const isCongruenceSafeExpr = (expr: JsonExpr, env: Env): boolean => {
       lf.name === "list" &&
       expr.slice(1).every((v) => isCongruenceSafeExpr(v as JsonExpr, env)))
   );
+};
+
+const prepareRuleExpr = (
+  expr: JsonExpr,
+  env: Env,
+  state: KernelState,
+  cb: LogicEvalCallbacks
+) => {
+  const vars = new Set<string>();
+  collectFreeLogicVars(expr, vars, env);
+  return {
+    evalFn: (
+      bindings: ReadonlyMap<string, Val>,
+      normVal?: (v: Val) => Outcome<Val, string>
+    ) => evalRuleSafeExpr(expr, env, bindings, state, cb, normVal),
+    freeVars: [...vars],
+    sourceExpr: inlineLexicalRefs(expr, env),
+  };
 };
 
 const parseBodyGoal = (
@@ -255,31 +254,28 @@ const parseBodyGoal = (
   }
   if (op === "=" && spec.length === 3) {
     const l = parseLogicArg(spec[1] as JsonExpr, env, state, cb, wc);
-    const r = parseLogicArg(spec[2] as JsonExpr, env, state, cb, wc);
     if (l.tag !== "ok") {
       return l;
     }
-    if (r.tag !== "ok") {
-      return r;
-    }
-    return ok({ tag: "eq", left: l.value, right: r.value });
+    const r = parseLogicArg(spec[2] as JsonExpr, env, state, cb, wc);
+    return r.tag === "ok"
+      ? ok({ tag: "eq", left: l.value, right: r.value })
+      : r;
   }
   if (op === "when" && spec.length === 2) {
-    const cond = spec[1] as JsonExpr;
-    const vars = new Set<string>();
-    collectFreeLogicVars(cond, vars, env);
+    const p = prepareRuleExpr(spec[1] as JsonExpr, env, state, cb);
     return ok(
       makeDeferredFilter(
-        [...vars],
-        (bindings) => {
-          const out = evalRuleSafeExpr(cond, env, bindings, state, cb);
+        p.freeVars,
+        (b, normVal) => {
+          const out = p.evalFn(b, normVal);
           return out.tag === "ok"
             ? out.value.tag === "bool"
               ? ok(out.value.value)
               : err("rule when predicate must evaluate to boolean")
             : out;
         },
-        ["when", inlineLexicalRefs(cond, env)]
+        ["when", p.sourceExpr]
       )
     );
   }
@@ -287,24 +283,23 @@ const parseBodyGoal = (
     if (typeof spec[1] !== "string" || !spec[1].startsWith("?")) {
       return err('bind: target variable must start with "?"');
     }
-    let targetVar = spec[1];
-    if (targetVar === "?_") {
-      const arg = parseLogicArg("?_", env, state, cb, wc);
-      if (arg.tag !== "ok") {
-        return arg;
-      }
-      targetVar = (arg.value as { readonly name: string }).name;
+    const arg =
+      spec[1] === "?_" ? parseLogicArg("?_", env, state, cb, wc) : undefined;
+    if (arg && arg.tag !== "ok") {
+      return arg;
     }
+    const targetVar = arg
+      ? (arg.value as { readonly name: string }).name
+      : spec[1];
     const rhs = spec[2] as JsonExpr;
-    const vars = new Set<string>();
-    collectFreeLogicVars(rhs, vars, env);
+    const p = prepareRuleExpr(rhs, env, state, cb);
     return ok({
       tag: "compute",
       targetVar,
-      freeVars: [...vars],
+      freeVars: p.freeVars,
       ...(isCongruenceSafeExpr(rhs, env) ? { congruenceSafe: true } : {}),
-      sourceExpr: ["bind", targetVar, inlineLexicalRefs(rhs, env)],
-      evalFn: (bindings) => evalRuleSafeExpr(rhs, env, bindings, state, cb),
+      sourceExpr: ["bind", targetVar, p.sourceExpr],
+      evalFn: p.evalFn,
     });
   }
   const relGoal = parseRelGoal(spec, env, state, cb, wc);
@@ -312,6 +307,9 @@ const parseBodyGoal = (
     ? ok({ tag: "pos", goal: relGoal.value })
     : relGoal;
 };
+
+const expectDataList = (vals: readonly RuntimeVal[], ctx: string) =>
+  mapOutcomes(vals, (v) => expectData(v, ctx));
 
 /** Evaluates Datalog+- special forms (`rel`, `fact`, `retract`, `rule`, `query`, `truth`, `why`, `assuming`). */
 export const evalLogicForm = (
@@ -321,32 +319,59 @@ export const evalLogicForm = (
   state: KernelState,
   cb: LogicEvalCallbacks
 ): MComp<RuntimeVal> | undefined => {
+  const needCap =
+    head === "rel" || head === "fact" || head === "retract" || head === "rule"
+      ? "write-db"
+      : head === "query" ||
+          head === "truth" ||
+          head === "why" ||
+          head === "assuming"
+        ? "read-db"
+        : undefined;
+  if (!needCap) {
+    return undefined;
+  }
+  const capDenied = (): MComp<RuntimeVal> | undefined => {
+    const c = requireCap(state.caps, needCap);
+    return c.tag === "ok" ? undefined : mDone(c);
+  };
+  const denied = capDenied();
+  if (denied !== undefined) {
+    return denied;
+  }
+  const bindDataArgs = (
+    argExprs: readonly JsonExpr[],
+    f: (args: readonly Val[]) => MComp<RuntimeVal>
+  ): MComp<RuntimeVal> =>
+    mBindCap(
+      state,
+      needCap,
+      () => cb.evalList(argExprs, env, state),
+      (vals) => {
+        const d = expectDataList(vals, head);
+        return d.tag === "ok" ? f(d.value) : mDone(d);
+      }
+    );
   switch (head) {
     case "rel": {
-      const cap = requireCap(state.caps, "write-db");
-      if (cap.tag !== "ok") {
-        return mDone(cap);
-      }
       if (typeof expr[1] !== "string") {
         return mDone(err('rel: expected ["rel", name, schemas]'));
       }
       const relName = expr[1];
-      return mBind(
-        cb.evalComp((expr[2] ?? ["quote", []]) as JsonExpr, env, state),
+      return mBindCap(
+        state,
+        needCap,
+        () => cb.evalComp((expr[2] ?? ["quote", []]) as JsonExpr, env, state),
         (sv) => {
           const d = expectData(sv, "rel");
           if (d.tag !== "ok" || d.value.tag !== "arr") {
             return mDone(err("rel: expected schema array"));
           }
-          const cols: Schema[] = [];
-          for (const item of d.value.items) {
-            const p = parseSchemaVal(item);
-            if (p.tag !== "ok") {
-              return mDone(p);
-            }
-            cols.push(p.value);
+          const cols = mapOutcomes(d.value.items, parseSchemaVal);
+          if (cols.tag !== "ok") {
+            return mDone(cols);
           }
-          state.db.declareRelation(relName, cols);
+          state.db.declareRelation(relName, cols.value);
           return mPure(V_TRUE);
         }
       );
@@ -354,42 +379,26 @@ export const evalLogicForm = (
 
     case "fact":
     case "retract": {
-      const cap = requireCap(state.caps, "write-db");
-      if (cap.tag !== "ok") {
-        return mDone(cap);
-      }
       if (typeof expr[1] !== "string") {
         return mDone(err(`${head}: expected relation name`));
       }
       const relName = expr[1];
-      return mBind(cb.evalList(expr.slice(2), env, state), (vals) => {
-        const args: Val[] = [];
-        for (const v of vals) {
-          const d = expectData(v, head);
-          if (d.tag !== "ok") {
-            return mDone(d);
-          }
-          args.push(d.value);
+      return bindDataArgs(expr.slice(2), (args) => {
+        if (head === "retract") {
+          state.db.retractFact(relName, args);
+          return mPure(V_TRUE);
         }
-        if (head === "fact") {
-          const res = state.db.assertFact(relName, args);
-          return mDone(res.tag === "ok" ? ok(V_TRUE) : res);
-        }
-        state.db.retractFact(relName, args);
-        return mPure(V_TRUE);
+        const res = state.db.assertFact(relName, args);
+        return mDone(res.tag === "ok" ? ok(V_TRUE) : res);
       });
     }
 
     case "rule": {
-      const cap = requireCap(state.caps, "write-db");
-      if (cap.tag !== "ok") {
-        return mDone(cap);
-      }
       if (typeof expr[1] !== "string" || expr.length < 3) {
         return mDone(err('rule: expected ["rule", id, head, ...body]'));
       }
       const id = expr[1];
-      if (id === "$egd_cong" || id === "$cong_refl") {
+      if (id === "$egd_cong" || id === "$cong_refl" || id === "$opaque_liar") {
         return mDone(
           err(
             `rule: id "${id}" is reserved for internal EGD congruence bridges`
@@ -400,7 +409,6 @@ export const evalLogicForm = (
       let headGoal: RelGoal | undefined;
       let existsVars: readonly string[] | undefined;
       let egdEq: readonly [LogicArg, LogicArg] | undefined;
-
       if (Array.isArray(headSpec) && headSpec[0] === "exists") {
         const evs = headSpec[1];
         if (!(Array.isArray(evs) && evs.every((s) => typeof s === "string"))) {
@@ -417,13 +425,12 @@ export const evalLogicForm = (
         headSpec[0] === "=" &&
         headSpec.length === 3
       ) {
-        const l = parseLogicArg(headSpec[1] as JsonExpr, env, state, cb);
-        const r = parseLogicArg(headSpec[2] as JsonExpr, env, state, cb);
-        if (l.tag !== "ok") {
-          return mDone(l);
-        }
-        if (r.tag !== "ok") {
-          return mDone(r);
+        const [l, r] = [
+          parseLogicArg(headSpec[1] as JsonExpr, env, state, cb),
+          parseLogicArg(headSpec[2] as JsonExpr, env, state, cb),
+        ];
+        if (l.tag !== "ok" || r.tag !== "ok") {
+          return mDone(l.tag === "ok" ? (r as Outcome<never, string>) : l);
         }
         egdEq = [l.value, r.value];
       } else {
@@ -433,134 +440,112 @@ export const evalLogicForm = (
         }
         headGoal = hg.value;
       }
-
       const wc = makeWildcardCounter(expr);
-      const bodyGoals: BodyGoal[] = [];
-      for (let i = 3; i < expr.length; i++) {
-        const bg = parseBodyGoal(expr[i] as JsonExpr, env, state, cb, wc);
-        if (bg.tag !== "ok") {
-          return mDone(bg);
-        }
-        bodyGoals.push(bg.value);
+      const bodyGoals = mapOutcomes(expr.slice(3), (raw) =>
+        parseBodyGoal(raw as JsonExpr, env, state, cb, wc)
+      );
+      if (bodyGoals.tag !== "ok") {
+        return mDone(bodyGoals);
       }
-      const rule: DatalogRule = {
+      const useDenied = capDenied();
+      if (useDenied !== undefined) {
+        return useDenied;
+      }
+      state.db.addRule({
         id,
-        body: bodyGoals,
+        body: bodyGoals.value,
         ...(headGoal === undefined ? {} : { head: headGoal }),
         ...(existsVars === undefined ? {} : { existsVars }),
         ...(egdEq === undefined ? {} : { egdEq }),
-      };
-      state.db.addRule(rule);
+      });
       return mPure(V_TRUE);
     }
 
     case "query": {
-      const cap = requireCap(state.caps, "read-db");
-      if (cap.tag !== "ok") {
-        return mDone(cap);
-      }
       if (expr.length < 2) {
         return mDone(err('query: expected ["query", goal, ...moreGoals]'));
       }
       const wc = makeWildcardCounter(expr);
+      const isSingleRel =
+        expr.length === 2 &&
+        Array.isArray(expr[1]) &&
+        typeof expr[1][0] === "string" &&
+        !["not", "=", "when", "bind"].includes(expr[1][0]);
+      let goals: BodyGoal[] = [];
+      let singleGoal: RelGoal | undefined;
+      if (isSingleRel) {
+        const g = parseRelGoal(expr[1] as JsonExpr, env, state, cb, wc);
+        if (g.tag !== "ok") {
+          return mDone(g);
+        }
+        singleGoal = g.value;
+      } else {
+        const gs = mapOutcomes(expr.slice(1), (item) =>
+          parseBodyGoal(item, env, state, cb, wc)
+        );
+        if (gs.tag !== "ok") {
+          return mDone(gs);
+        }
+        goals = gs.value;
+      }
+      const useDenied = capDenied();
+      if (useDenied !== undefined) {
+        return useDenied;
+      }
       const snap = state.db.evaluateWFS();
-      if (snap.steering !== undefined) {
-        return mDone(snap.steering);
+      if (snap.steering !== undefined || snap.inconsistent || !snap.converged) {
+        return snap.steering ? mDone(snap.steering) : mPure(vArr([]));
       }
-      if (snap.inconsistent || !snap.converged) {
-        return mPure(vArr([]));
-      }
-      if (expr.length === 2) {
-        const gSpec = expr[1] as JsonExpr;
-        if (
-          Array.isArray(gSpec) &&
-          typeof gSpec[0] === "string" &&
-          gSpec[0] !== "not" &&
-          gSpec[0] !== "=" &&
-          gSpec[0] !== "when" &&
-          gSpec[0] !== "bind"
-        ) {
-          const goal = parseRelGoal(gSpec, env, state, cb, wc);
-          if (goal.tag !== "ok") {
-            return mDone(goal);
-          }
-          const rows = state.db.query(goal.value, snap);
-          return mPure(
-            projectQueryRows(rows, wc.wildcards, snap, state.db.valToTerm)
-          );
-        }
-      }
-      const goals: BodyGoal[] = [];
-      for (let i = 1; i < expr.length; i++) {
-        const bg = parseBodyGoal(expr[i] as JsonExpr, env, state, cb, wc);
-        if (bg.tag !== "ok") {
-          return mDone(bg);
-        }
-        goals.push(bg.value);
-      }
-      const posRes = state.db.expandQueryPosAtoms(goals, snap);
-      if (posRes.tag !== "ok") {
-        return mDone(posRes);
-      }
-      const matches = matchBody(
-        goals,
-        posRes.value,
-        snap.hiKeys,
-        snap.cong,
-        state.db.valToTerm,
-        undefined,
-        buildNegOracle(snap.hiKeys, snap.atomsByKey, snap.hiCong ?? snap.cong)
-      );
-      if (matches.steering !== undefined) {
-        return mDone(matches.steering);
-      }
-      return mPure(
-        projectQueryRows(
-          matches.states.map((m) => m.env),
-          wc.wildcards,
-          snap,
-          state.db.valToTerm
-        )
-      );
+      const rows = singleGoal
+        ? state.db.query(singleGoal, snap)
+        : (() => {
+            const matches = matchBody(
+              goals,
+              [...snap.loKeys].flatMap((k) => {
+                const a = snap.atomsByKey.get(k);
+                return a ? [a] : [];
+              }),
+              snap.hiKeys,
+              snap.cong,
+              state.db.valToTerm,
+              { egdVals: snap.egdVals ?? [], negKeys: [], posKeys: [] },
+              buildNegOracle(
+                snap.hiKeys,
+                snap.atomsByKey,
+                snap.hiCong ?? snap.cong
+              ),
+              state.db.rules.some((r) => r.egdEq !== undefined)
+            );
+            return matches.steering === undefined
+              ? matches.states.map((m) => m.env)
+              : matches.steering;
+          })();
+      return Array.isArray(rows)
+        ? mPure(projectQueryRows(rows, wc.wildcards, snap, state.db.valToTerm))
+        : mDone(rows as Outcome<never, string>);
     }
 
     case "truth":
     case "why": {
-      const cap = requireCap(state.caps, "read-db");
-      if (cap.tag !== "ok") {
-        return mDone(cap);
-      }
       const goalSpec = expr[1];
       if (!Array.isArray(goalSpec) || typeof goalSpec[0] !== "string") {
         return mDone(err(`${head}: expected [rel, ...args]`));
       }
       const rel = goalSpec[0];
-      return mBind(cb.evalList(goalSpec.slice(1), env, state), (vals) => {
-        const args: Val[] = [];
-        for (const v of vals) {
-          const d = expectData(v, head);
-          if (d.tag !== "ok") {
-            return mDone(d);
-          }
-          args.push(d.value);
-        }
+      return bindDataArgs(goalSpec.slice(1), (args) => {
         const snap = state.db.evaluateWFS();
-        if (snap.steering !== undefined) {
-          return mDone(snap.steering);
-        }
-        return head === "truth"
-          ? mPure(vBel(state.db.truthOf(rel, args, snap)))
-          : mPure(whyToVal(state.db.why(rel, args, snap)));
+        return snap.steering === undefined
+          ? mPure(
+              head === "truth"
+                ? vBel(state.db.truthOf(rel, args, snap))
+                : whyToVal(state.db.why(rel, args, snap))
+            )
+          : mDone(snap.steering);
       });
     }
 
     case "assuming": {
-      const cap = requireCap(state.caps, "read-db");
-      if (cap.tag !== "ok") {
-        return mDone(cap);
-      }
-      const tempFacts = expr[1];
-      const body = expr[2];
+      const [tempFacts, body] = [expr[1], expr[2]];
       if (!Array.isArray(tempFacts) || body === undefined) {
         return mDone(
           err('assuming: expected ["assuming", [[rel, ...args], ...], body]')
@@ -571,24 +556,19 @@ export const evalLogicForm = (
         if (!Array.isArray(f) || typeof f[0] !== "string") {
           return mDone(err("assuming: each assumption must be [rel, ...args]"));
         }
-        const args: Val[] = [];
-        for (let i = 1; i < f.length; i++) {
-          const r = cb.runEval(f[i] as JsonExpr, env, forked);
-          if (r.tag !== "ok") {
-            return mDone(r);
-          }
-          const d = expectData(r.value, "assuming");
-          if (d.tag !== "ok") {
-            return mDone(d);
-          }
-          args.push(d.value);
+        const d = mapOutcomes(f.slice(1), (a) => {
+          const r = cb.runEval(a as JsonExpr, env, forked);
+          return r.tag === "ok" ? expectData(r.value, "assuming") : r;
+        });
+        if (d.tag !== "ok") {
+          return mDone(d);
         }
-        const assertRes = forked.db.assertFact(f[0], args);
+        const assertRes = forked.db.assertFact(f[0], d.value);
         if (assertRes.tag !== "ok") {
           return mDone(assertRes);
         }
       }
-      return cb.evalComp(body, env, forked);
+      return mDone(cb.runEval(body, env, forked));
     }
 
     default:

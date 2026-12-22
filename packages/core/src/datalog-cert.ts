@@ -4,25 +4,30 @@
 import {
   addAll,
   assertEgdValEq,
-  findCongruentAtomKey,
-  type PendingEgd,
-} from "./datalog-egd.ts";
-import {
   atomKey,
   type DerivCert,
+  dedup,
+  findCongruentAtomKey,
   type GroundAtom,
   type GroundRuleInstance,
+  type PendingEgd,
+  type WfsCert,
+  type WfsProofRecord,
+} from "./datalog-egd.ts";
+import {
   matchBody,
   type PositiveStepResult,
   type RelGoal,
-  type StepScratch,
-  type WfsCert,
-  type WfsProofRecord,
+  type WfsRoundSnapshot,
   type WfsSnapshot,
 } from "./datalog-ir.ts";
-import { computeNegBridges, congAtomKey } from "./datalog-verify.ts";
-import type { Outcome } from "./effect.ts";
-import type { CongruenceEngine, FTerm } from "./euf-chase.ts";
+import {
+  computeNegBridges,
+  congAtomKey,
+  OPAQUE_ATOM,
+  OPAQUE_LIAR_ID,
+} from "./datalog-verify.ts";
+import { CongruenceEngine, type FTerm } from "./euf-chase.ts";
 import {
   BEL_C,
   BEL_F,
@@ -36,8 +41,6 @@ import {
   vObj,
   vStr,
 } from "./value.ts";
-
-export { verifyWfsWorld } from "./datalog-verify.ts";
 
 export type WhyExplanation = {
   readonly atom: GroundAtom;
@@ -79,18 +82,19 @@ export const projectQueryRows = (
   snap: WfsSnapshot,
   valToTerm: (v: Val) => FTerm
 ): Val => {
-  const [seen, out, hasEq] = [
+  const hasEq = snap.cong.eqs.length > 0;
+  const [seen, out, cong] = [
     new Set<string>(),
     [] as Val[],
-    snap.cong.eqs.length > 0,
+    hasEq ? snap.cong.clone() : snap.cong,
   ];
-  const cong = hasEq ? snap.cong.clone() : snap.cong;
   const wcRep = (v: Val) =>
     hasEq ? vStr(cong.find(cong.register(valToTerm(v)))) : v;
   if (hasEq && wildcards.size > 0) {
     for (const env of envs) {
-      for (const [k, v] of env) {
-        if (wildcards.has(k)) {
+      for (const k of wildcards) {
+        const v = env.get(k);
+        if (v) {
           cong.register(valToTerm(v));
         }
       }
@@ -117,25 +121,22 @@ export const querySnapshotGoal = (
   if (!isSnapReady(snap)) {
     return [];
   }
+  const atoms = [...snap.loKeys]
+    .map((k) => snap.atomsByKey.get(k))
+    .filter((a): a is GroundAtom => a !== undefined);
   const res = matchBody(
     [{ tag: "pos", goal }],
-    [...snap.loKeys].flatMap((k) => {
-      const a = snap.atomsByKey.get(k);
-      return a ? [a] : [];
-    }),
+    atoms,
     snap.hiKeys,
     snap.cong,
     valToTerm
   );
-  const seen = new Set<string>();
-  return res.steering === undefined
-    ? res.states
-        .filter((m) => {
-          const rk = valKey(vObj([...m.env.entries()]));
-          return !seen.has(rk) && Boolean(seen.add(rk));
-        })
-        .map((m) => m.env)
-    : [];
+  const seen = new Map<string, ReadonlyMap<string, Val>>();
+  for (const m of res.steering ? [] : res.states) {
+    const rk = valKey(vObj([...m.env]));
+    seen.set(rk, seen.get(rk) ?? m.env);
+  }
+  return [...seen.values()];
 };
 
 const UNDECIDED_WFS =
@@ -148,12 +149,17 @@ export const buildWhyExplanation = (
   snap: WfsSnapshot,
   valToTerm?: (v: Val) => FTerm
 ): WhyExplanation => {
-  const k = atomKey(rel, args);
-  const atom: GroundAtom = { rel, args };
+  const [k, atom] = [atomKey(rel, args), { args, rel } as GroundAtom];
   const undec = (
     reason = UNDECIDED_WFS,
-    truth: Bel = BEL_U
-  ): WhyExplanation => ({ atom, kind: "undecided", reason, truth });
+    truth: Bel = BEL_U,
+    a = atom
+  ): WhyExplanation => ({
+    atom: a,
+    kind: "undecided",
+    reason,
+    truth,
+  });
   if (!isSnapReady(snap)) {
     return undec(
       snap.inconsistent
@@ -172,12 +178,9 @@ export const buildWhyExplanation = (
     if (hit) {
       return hit;
     }
-    if (snap.baseKeys.has(ak)) {
-      return { atom: ga, kind: "base", truth: BEL_T };
-    }
     if (!snap.loKeys.has(ak)) {
       return snap.hiKeys.has(ak)
-        ? { atom: ga, kind: "undecided", reason: UNDECIDED_WFS, truth: BEL_U }
+        ? undec(UNDECIDED_WFS, BEL_U, ga)
         : {
             atom: ga,
             kind: "absent",
@@ -185,7 +188,8 @@ export const buildWhyExplanation = (
             truth: BEL_F,
           };
     }
-    const p = path.has(ak) ? undefined : snap.proofs.get(ak);
+    const p =
+      snap.baseKeys.has(ak) || path.has(ak) ? undefined : snap.proofs.get(ak);
     if (!p) {
       return { atom: ga, kind: "base", truth: BEL_T };
     }
@@ -212,7 +216,7 @@ export const buildWhyExplanation = (
         absentNegs: [...(snap.egdNeg ?? [])],
         atom,
         kind: "derived",
-        premises: [...new Set([loHit, ...(snap.egdPos ?? [])])].map((pk) =>
+        premises: dedup([loHit, ...(snap.egdPos ?? [])]).map((pk) =>
           build(pk, snap.atomsByKey.get(pk) ?? atom, new Set())
         ),
         ruleId: "$egd_cong",
@@ -248,73 +252,77 @@ export const buildWfsCert = (
     return undefined;
   }
   const target = loHit === undefined ? rawTarget : congAtomKey(rawTarget);
+  const allSnapRules = [
+    ...snap.groundedByKey,
+    ...(snap.hiOverApproxRules ?? []),
+  ];
   const negBridges = computeNegBridges(snap, valToTerm, [
-    ...[...snap.groundedByKey.values()].flatMap((gr) => gr.negBody),
+    ...allSnapRules.flatMap(([, gr]) => gr.negBody),
     ...(loHit === undefined ? [] : (snap.egdNeg ?? [])),
   ]);
   const rwNeg = (k: string): string =>
     negBridges.bridgedNegs.has(k) ? congAtomKey(k) : k;
-  const groundRules: GroundRuleInstance[] = [];
-  const ruleIndex = new Map<string, number>();
+  const [groundRules, ruleIndex] = [
+    [] as GroundRuleInstance[],
+    new Map<string, number>(),
+  ];
   const addRule = (gk: string, gr: GroundRuleInstance): number => {
-    const prev = ruleIndex.get(gk);
-    if (prev !== undefined) {
-      return prev;
+    let idx = ruleIndex.get(gk);
+    if (idx === undefined) {
+      idx = groundRules.push(gr) - 1;
+      ruleIndex.set(gk, idx);
     }
-    const idx = groundRules.length;
-    ruleIndex.set(gk, idx);
-    groundRules.push(gr);
     return idx;
   };
-  for (const [gk, gr] of snap.groundedByKey) {
+  for (const [gk, gr] of allSnapRules) {
     addRule(gk, { ...gr, negBody: gr.negBody.map(rwNeg) });
   }
-  let targetBridge: { idx: number; posBody: string[] } | undefined;
+  let targetBridge: readonly [number, readonly string[]] | undefined;
   if (loHit !== undefined) {
-    const posBody = [...new Set([loHit, ...(snap.egdPos ?? [])])];
+    const posBody = dedup([loHit, ...(snap.egdPos ?? [])]);
     const negBody = (snap.egdNeg ?? []).map(rwNeg);
-    const gKey = JSON.stringify(["$egd_cong", target, posBody, negBody]);
-    targetBridge = {
-      idx: addRule(gKey, {
+    targetBridge = [
+      addRule(JSON.stringify(["$egd_cong", target, posBody, negBody]), {
         head: target,
         negBody,
         posBody,
         ruleId: "$egd_cong",
       }),
       posBody,
-    };
+    ];
   }
   for (const [gk, gr] of negBridges.rulesByKey) {
     addRule(gk, gr);
   }
-  const buildRuleTree = (
-    idx: number,
-    posBody: readonly string[],
+  if (groundRules.some((r) => r.negBody.includes(OPAQUE_ATOM))) {
+    addRule(JSON.stringify([OPAQUE_LIAR_ID, OPAQUE_ATOM]), {
+      head: OPAQUE_ATOM,
+      negBody: [OPAQUE_ATOM],
+      posBody: [],
+      ruleId: OPAQUE_LIAR_ID,
+    });
+  }
+  const buildTree = (
+    ak: string,
     proofs: ReadonlyMap<string, WfsProofRecord>,
-    seen: ReadonlySet<string> = new Set()
+    seen: ReadonlySet<string> = new Set(),
+    ov?: readonly [number, readonly string[]]
   ): DerivCert | undefined => {
-    const subs = posBody.map((pk) => buildTree(pk, proofs, seen));
+    if (!ov && snap.baseKeys.has(ak)) {
+      return { atom: ak, tag: "baseFact" };
+    }
+    const p = ov || seen.has(ak) ? undefined : proofs.get(ak);
+    const [idx, pos] = ov ?? (p ? [ruleIndex.get(p.groundKey), p.posKeys] : []);
+    if (idx === undefined || !pos) {
+      return undefined;
+    }
+    const nextSeen = ov ? seen : new Set(seen).add(ak);
+    const subs = pos.map((pk) => buildTree(pk, proofs, nextSeen));
     return subs.every((s): s is DerivCert => s !== undefined)
       ? { posSub: subs, ruleIdx: idx, tag: "ruleApp" }
       : undefined;
   };
-  const buildTree = (
-    ak: string,
-    proofs: ReadonlyMap<string, WfsProofRecord>,
-    seen: ReadonlySet<string>
-  ): DerivCert | undefined => {
-    if (snap.baseKeys.has(ak)) {
-      return { tag: "baseFact", atom: ak };
-    }
-    const p = seen.has(ak) ? undefined : proofs.get(ak);
-    const idx = p ? ruleIndex.get(p.groundKey) : undefined;
-    return p && idx !== undefined
-      ? buildRuleTree(idx, p.posKeys, proofs, new Set(seen).add(ak))
-      : undefined;
-  };
-  const finalTree = targetBridge
-    ? buildRuleTree(targetBridge.idx, targetBridge.posBody, snap.proofs)
-    : buildTree(target, snap.proofs, new Set());
+  const finalTree = buildTree(target, snap.proofs, new Set(), targetBridge);
   if (!finalTree) {
     return undefined;
   }
@@ -341,18 +349,15 @@ export const buildWfsCert = (
       rdHi.add(target);
     }
     closeHi(rdHi, curLo);
+    const mkW = (a: string, ov?: readonly [number, readonly string[]]) => {
+      const tree = buildTree(a, rd.proofs, new Set(), ov);
+      return tree ? [{ atom: a, tree }] : [];
+    };
     const witnesses = [
-      ...[...rd.lo].flatMap((a) => {
-        const tree = buildTree(a, rd.proofs, new Set());
-        return tree ? [{ atom: a, tree }] : [];
-      }),
+      ...[...rd.lo].flatMap((a) => mkW(a)),
       ...(negBridges.roundLoWitnesses[idx] ?? []).flatMap((w) => {
         const rIdx = ruleIndex.get(w.gKey);
-        const tree =
-          rIdx === undefined
-            ? undefined
-            : buildRuleTree(rIdx, w.posBody, rd.proofs);
-        return tree ? [{ atom: w.atom, tree }] : [];
+        return rIdx === undefined ? [] : mkW(w.atom, [rIdx, w.posBody]);
       }),
     ];
     addAll(
@@ -373,19 +378,41 @@ export const buildWfsCert = (
     finalTree,
     groundRules,
     rounds: roundsOut,
-    universe: [
-      ...new Set([
-        ...snap.baseKeys,
-        ...finalHiSet,
-        target,
-        ...roundsOut.flatMap((rd) => rd.hi),
-        ...groundRules.flatMap((r) => [r.head, ...r.posBody, ...r.negBody]),
-      ]),
-    ],
+    universe: dedup([
+      ...snap.baseKeys,
+      ...finalHiSet,
+      target,
+      ...roundsOut.flatMap((rd) => rd.hi),
+      ...groundRules.flatMap((r) => [r.head, ...r.posBody, ...r.negBody]),
+    ]),
   };
 };
 
-/** Applies buffered EGDs in canonical untainted-first order, recording edges and mirroring into `s.posState`. */
+export interface EgdSlice {
+  readonly cong: CongruenceEngine;
+  readonly keys: Set<string>;
+  readonly negKeys: Set<string>;
+  readonly posKeys: Set<string>;
+  readonly vals: Val[];
+}
+
+export interface StepScratch {
+  readonly atoms: Map<string, GroundAtom>;
+  readonly cong: CongruenceEngine;
+  readonly deferredOnly: Set<string>;
+  readonly derived: Set<string>;
+  readonly egdNeg: Set<string>;
+  readonly egdPos: Set<string>;
+  readonly egdValKeys: Set<string>;
+  readonly egdVals: Val[];
+  readonly grounded: Map<string, GroundRuleInstance>;
+  readonly negTainted: Set<string>;
+  readonly overApproxGrounded: Map<string, GroundRuleInstance>;
+  readonly posState: EgdSlice | undefined;
+  readonly proofs: Map<string, WfsProofRecord>;
+}
+
+/** Applies buffered EGDs in canonical untainted-first order, mirroring into `s.posState`. */
 export const applyPendingEgds = (
   pending: PendingEgd[],
   s: StepScratch,
@@ -395,34 +422,36 @@ export const applyPendingEgds = (
     `${p.tainted ? 1 : 0}\0${p.key}\0${[...p.posKeys].sort().join(",")}\0${[...p.negKeys].sort().join(",")}`;
   pending.sort((a, b) => (wk(a) < wk(b) ? -1 : wk(a) > wk(b) ? 1 : 0));
   let [changed, tainted] = [false, false];
-  const applyOne = (
-    c: CongruenceEngine,
-    vs: Val[],
-    ks: Set<string>,
-    pe: PendingEgd,
-    pDst: Set<string>,
-    nDst?: Set<string>
-  ): boolean => {
-    const r = assertEgdValEq(c, vs, pe.lv, pe.rv, valToTerm, ks);
+  const step = (sl: EgdSlice, pe: PendingEgd, trackNeg = true): boolean => {
+    const r = assertEgdValEq(
+      sl.cong,
+      sl.vals,
+      pe.lv,
+      pe.rv,
+      valToTerm,
+      sl.keys
+    );
     if (r === "changed") {
-      addAll(pDst, pe.posKeys);
-      if (nDst) {
-        addAll(nDst, pe.negKeys);
+      addAll(sl.posKeys, pe.posKeys);
+      if (trackNeg) {
+        addAll(sl.negKeys, pe.negKeys);
         tainted ||= pe.tainted;
       }
       changed = true;
     }
     return r === "overflow";
   };
+  const root: EgdSlice = {
+    cong: s.cong,
+    keys: s.egdValKeys,
+    negKeys: s.egdNeg,
+    posKeys: s.egdPos,
+    vals: s.egdVals,
+  };
   for (const pe of pending) {
-    if (applyOne(s.cong, s.egdVals, s.egdValKeys, pe, s.egdPos, s.egdNeg)) {
-      return { changed, overflow: true, tainted };
-    }
-    const ps = s.posState;
     if (
-      ps &&
-      !pe.tainted &&
-      applyOne(ps.cong, ps.vals, ps.keys, pe, ps.posKeys)
+      step(root, pe) ||
+      (s.posState && !pe.tainted && step(s.posState, pe, false))
     ) {
       return { changed, overflow: true, tainted };
     }
@@ -430,7 +459,7 @@ export const applyPendingEgds = (
   return { changed, overflow: false, tainted };
 };
 
-/** Records a derived ground atom, ground rule, proof, and untainted promotion. */
+/** Records a derived ground atom, ground rule, proof, and deferred/untainted promotion. */
 export const recordDerivedAtom = (
   ruleId: string,
   rel: string,
@@ -440,7 +469,9 @@ export const recordDerivedAtom = (
   mTainted: boolean,
   egdUse: "none" | "pos" | "full",
   egdNegTainted: boolean,
-  s: StepScratch
+  s: StepScratch,
+  overApprox = false,
+  deferredDst?: Map<string, GroundRuleInstance>
 ): "none" | "added" | "promoted" => {
   const hk = atomKey(rel, headArgs);
   s.atoms.set(hk, s.atoms.get(hk) ?? { rel, args: headArgs });
@@ -450,69 +481,89 @@ export const recordDerivedAtom = (
       : egdUse === "pos"
         ? s.posState?.posKeys
         : undefined;
-  const posBody = extraPos ? [...new Set([...basePos, ...extraPos])] : basePos;
+  const extraNeg = egdUse === "full" ? s.egdNeg : undefined;
+  const posBody = extraPos ? dedup([...basePos, ...extraPos]) : basePos;
+  const rawNeg = extraNeg ? dedup([...baseNeg, ...extraNeg]) : baseNeg;
+  const isOA =
+    deferredDst !== undefined || overApprox || rawNeg.includes(OPAQUE_ATOM);
   const negBody =
-    egdUse === "full" ? [...new Set([...baseNeg, ...s.egdNeg])] : baseNeg;
-  const isTainted = mTainted || (egdUse === "full" && egdNegTainted);
+    isOA && !rawNeg.includes(OPAQUE_ATOM) ? [...rawNeg, OPAQUE_ATOM] : rawNeg;
   const gKey = JSON.stringify([ruleId, hk, posBody, negBody]);
-  s.grounded.set(
-    gKey,
-    s.grounded.get(gKey) ?? { head: hk, negBody, posBody, ruleId }
-  );
-  const rec = { groundKey: gKey, negKeys: negBody, posKeys: posBody, ruleId };
+  const gr = { head: hk, negBody, posBody, ruleId };
+  const dst = deferredDst ?? (isOA ? s.overApproxGrounded : s.grounded);
+  dst.set(gKey, dst.get(gKey) ?? gr);
+  const wasDef = deferredDst === undefined && s.deferredOnly.delete(hk);
+  const isTainted = isOA || mTainted || (egdUse === "full" && egdNegTainted);
+  const rec = isOA
+    ? undefined
+    : { groundKey: gKey, negKeys: negBody, posKeys: posBody, ruleId };
   if (!s.derived.has(hk)) {
     s.derived.add(hk);
     if (isTainted) {
       s.negTainted.add(hk);
     }
-    s.proofs.set(hk, rec);
+    if (deferredDst !== undefined) {
+      s.deferredOnly.add(hk);
+    }
+    if (rec) {
+      s.proofs.set(hk, rec);
+    }
     return "added";
   }
-  if (!isTainted && s.negTainted.delete(hk)) {
-    s.proofs.set(hk, rec);
+  if (wasDef || (!isTainted && s.negTainted.delete(hk))) {
+    if (!isTainted) {
+      s.negTainted.delete(hk);
+    }
+    if (rec) {
+      s.proofs.set(hk, rec);
+    }
     return "promoted";
   }
   return "none";
 };
 
-/** Constructs a `WfsSnapshot` from shared pass containers and per-return overrides. */
-export const buildWfsSnapshot = <R extends string>(
-  ctx: Pick<
-    WfsSnapshot,
-    | "atomsByKey"
-    | "baseKeys"
-    | "groundedByKey"
-    | "negAtoms"
-    | "rounds"
-    | "ruleUids"
-  > & { readonly emptyCong: CongruenceEngine },
-  o: {
-    readonly converged?: boolean;
-    readonly hi: ReadonlySet<string>;
-    readonly inconsistent?: boolean;
-    readonly lastHi?: PositiveStepResult | undefined;
-    readonly lastLo?: PositiveStepResult | undefined;
-    readonly lo: ReadonlySet<string>;
-    readonly retry?: R | undefined;
-    readonly steering?: Outcome<never, string> | undefined;
-  }
-): WfsSnapshot & { readonly retry?: R } => {
-  const { emptyCong, ...shared } = ctx;
-  return {
-    ...shared,
-    cong: o.lastLo?.cong ?? emptyCong,
-    converged: o.converged ?? false,
-    egdNeg: o.lastLo?.egdNeg ?? [],
-    egdPos: o.lastLo?.egdPos ?? [],
-    egdVals: o.lastLo?.egdVals ?? [],
-    hiCong: o.lastHi?.cong ?? emptyCong,
-    hiEgdNeg: o.lastHi?.egdNeg ?? [],
-    hiEgdPos: o.lastHi?.egdPos ?? [],
-    hiKeys: o.hi,
-    inconsistent: o.inconsistent ?? false,
-    loKeys: o.lo,
-    proofs: o.lastLo?.proofs ?? new Map(),
-    ...(o.steering === undefined ? {} : { steering: o.steering }),
-    ...(o.retry ? { retry: o.retry } : {}),
-  };
-};
+const mkSlice = (): EgdSlice => ({
+  cong: new CongruenceEngine(),
+  keys: new Set(),
+  negKeys: new Set(),
+  posKeys: new Set(),
+  vals: [],
+});
+
+/** Allocates a fresh per-step scratch workspace for `positiveFixpoint`. */
+export const mkScratch = (
+  atoms: ReadonlyMap<string, GroundAtom>,
+  derived: Iterable<string>,
+  hasNoNeg = true
+): StepScratch => ({
+  atoms: new Map(atoms),
+  cong: new CongruenceEngine(),
+  deferredOnly: new Set(),
+  derived: new Set(derived),
+  egdNeg: new Set(),
+  egdPos: new Set(),
+  egdValKeys: new Set(),
+  egdVals: [],
+  grounded: new Map(),
+  negTainted: new Set(),
+  overApproxGrounded: new Map(),
+  posState: hasNoNeg ? undefined : mkSlice(),
+  proofs: new Map(),
+});
+
+/** Records a single WFS alternation round snapshot from `(hiStep, loStep)`. */
+export const makeWfsRound = (
+  hs: PositiveStepResult,
+  ls: PositiveStepResult,
+  l: ReadonlySet<string> = ls.derived
+): WfsRoundSnapshot => ({
+  egdNeg: ls.egdNeg,
+  egdPos: ls.egdPos,
+  hi: hs.derived,
+  hiCong: hs.cong,
+  hiEgdNeg: hs.egdNeg,
+  hiEgdPos: hs.egdPos,
+  lo: l,
+  loCong: ls.cong,
+  proofs: ls.proofs,
+});

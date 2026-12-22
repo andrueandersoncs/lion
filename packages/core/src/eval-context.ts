@@ -3,6 +3,7 @@
  * shared across the 5-in-1 JSON S-expression evaluator modules.
  */
 import { DatalogEngine } from "./datalog.ts";
+import { addAll, copyMissing } from "./datalog-egd.ts";
 import {
   type Capability,
   type CapInterface,
@@ -78,10 +79,7 @@ export type RuntimeVal =
       readonly requiredCap: Capability;
     }
   | { readonly tag: "thunk"; readonly thunk: LazyThunk }
-  | {
-      readonly tag: "resume";
-      readonly fn: (v: RuntimeVal) => EvalComp<RuntimeVal>;
-    };
+  | { readonly tag: "resume" };
 
 export const makeHostFn = (
   name: string,
@@ -155,37 +153,40 @@ export class KernelState {
       isSpeculative: true,
       scopePrefix: forkTag,
     });
-    for (const [k, c] of this.certs) {
-      forked.certs.set(k, c);
-    }
-    for (const [k, c] of this.claims) {
-      forked.claims.set(k, c);
-    }
-    for (const [k, v] of this.certDbVersions) {
-      forked.certDbVersions.set(k, v);
-    }
+    setStateNormVal(forked, STATE_NORM_VAL.get(this));
+    copyMissing(this.certs, forked.certs);
+    copyMissing(this.claims, forked.claims);
+    copyMissing(this.certDbVersions, forked.certDbVersions);
     return forked;
   }
 }
 
-export const isDataVal = (v: RuntimeVal): v is Val =>
-  v.tag !== "closure" &&
-  v.tag !== "prim" &&
-  v.tag !== "host" &&
-  v.tag !== "thunk" &&
-  v.tag !== "resume";
+const STATE_NORM_VAL = new WeakMap<
+  KernelState,
+  (v: Val) => Outcome<Val, string>
+>();
+export const getStateNormVal = (s: KernelState) => STATE_NORM_VAL.get(s);
+export const setStateNormVal = (
+  s: KernelState,
+  fn?: (v: Val) => Outcome<Val, string>
+): void => {
+  if (fn) {
+    STATE_NORM_VAL.set(s, fn);
+  }
+};
+
+const NON_DATA_TAGS = new Set(["closure", "host", "prim", "resume", "thunk"]);
+export const isDataVal = (v: RuntimeVal): v is Val => !NON_DATA_TAGS.has(v.tag);
 
 export const expectData = (
   v: RuntimeVal | undefined,
   ctx: string
-): Outcome<Val, string> => {
-  if (v === undefined) {
-    return err(`${ctx}: missing argument`);
-  }
-  return isDataVal(v)
-    ? ok(v)
-    : err(`${ctx}: expected canonical data value, got "${v.tag}"`);
-};
+): Outcome<Val, string> =>
+  v === undefined
+    ? err(`${ctx}: missing argument`)
+    : isDataVal(v)
+      ? ok(v)
+      : err(`${ctx}: expected canonical data value, got "${v.tag}"`);
 
 const PRIM_SCHEMA_TAGS = new Set(["any", "null", "bool", "int", "rat", "str"]);
 
@@ -197,9 +198,15 @@ export const parseSchemaVal = (v: Val): Outcome<Schema, string> => {
   }
   if (v.tag === "arr" && v.items.length >= 1 && v.items[0]?.tag === "str") {
     const head = v.items[0].value;
-    if (head === "arr" && v.items.length === 2) {
+    if ((head === "arr" || head === "not") && v.items.length === 2) {
       const inner = parseSchemaVal(v.items[1] as Val);
-      return inner.tag === "ok" ? ok({ tag: "arr", elem: inner.value }) : inner;
+      return inner.tag === "ok"
+        ? ok(
+            head === "arr"
+              ? { tag: "arr", elem: inner.value }
+              : { tag: "not", inner: inner.value }
+          )
+        : inner;
     }
     if (head === "obj" && v.items.length === 2 && v.items[1]?.tag === "obj") {
       const fields: [string, Schema][] = [];
@@ -234,33 +241,21 @@ export const parseSchemaVal = (v: Val): Outcome<Schema, string> => {
       return ok({ tag: "adt", ctor: v.items[1].value, args });
     }
     if (head === "range" && v.items.length === 3) {
-      const lo = v.items[1];
-      const hi = v.items[2];
-      if (lo?.tag === "rat" && hi?.tag === "rat") {
-        return ok({ tag: "range", lo: lo.value, hi: hi.value });
-      }
-      return err("range schema requires two rationals");
+      const [lo, hi] = [v.items[1], v.items[2]];
+      return lo?.tag === "rat" && hi?.tag === "rat"
+        ? ok({ tag: "range", lo: lo.value, hi: hi.value })
+        : err("range schema requires two rationals");
     }
     if ((head === "or" || head === "and") && v.items.length === 3) {
-      const l = parseSchemaVal(v.items[1] as Val);
-      const r = parseSchemaVal(v.items[2] as Val);
-      if (l.tag !== "ok") {
-        return l;
-      }
-      if (r.tag !== "ok") {
-        return r;
-      }
-      return ok(
-        head === "or"
-          ? { tag: "or", left: l.value, right: r.value }
-          : { tag: "and", left: l.value, right: r.value }
-      );
-    }
-    if (head === "not" && v.items.length === 2) {
-      const inner = parseSchemaVal(v.items[1] as Val);
-      return inner.tag === "ok"
-        ? ok({ tag: "not", inner: inner.value })
-        : inner;
+      const [l, r] = [
+        parseSchemaVal(v.items[1] as Val),
+        parseSchemaVal(v.items[2] as Val),
+      ];
+      return l.tag === "ok"
+        ? r.tag === "ok"
+          ? ok({ left: l.value, right: r.value, tag: head })
+          : r
+        : l;
     }
     if (head === "enum") {
       return ok({ tag: "enum", values: v.items.slice(1) });
@@ -368,17 +363,17 @@ export const FIXED_ARITY: Partial<Record<string, number>> = {
   "merge-kv3": 3,
 };
 
-export const defaultEnv = (): Map<string, RuntimeVal> => {
-  const env = new Map<string, RuntimeVal>();
-  for (const name of PRIM_NAMES) {
-    env.set(name, { tag: "prim", name });
-  }
-  env.set("bel/T", vBel(BEL_T));
-  env.set("bel/F", vBel(BEL_F));
-  env.set("bel/U", vBel(BEL_U));
-  env.set("bel/C", vBel(BEL_C));
-  return env;
-};
+export const defaultEnv = (): Map<string, RuntimeVal> =>
+  new Map<string, RuntimeVal>([
+    ...PRIM_NAMES.map((name): [string, RuntimeVal] => [
+      name,
+      { tag: "prim", name },
+    ]),
+    ["bel/T", vBel(BEL_T)],
+    ["bel/F", vBel(BEL_F)],
+    ["bel/U", vBel(BEL_U)],
+    ["bel/C", vBel(BEL_C)],
+  ]);
 
 export const collectPatVars = (pat: JsonExpr, out: Set<string>): void => {
   if (typeof pat === "string") {
@@ -391,38 +386,33 @@ export const collectPatVars = (pat: JsonExpr, out: Set<string>): void => {
     return;
   }
   const tag = pat[0];
-  if (tag === "adt" && pat.length >= 2 && typeof pat[1] === "string") {
-    for (let i = 2; i < pat.length; i += 1) {
-      collectPatVars(pat[i] as JsonExpr, out);
-    }
-  } else if (tag === "list") {
-    for (let i = 1; i < pat.length; i += 1) {
-      collectPatVars(pat[i] as JsonExpr, out);
+  if (
+    tag === "list" ||
+    (tag === "adt" && pat.length >= 2 && typeof pat[1] === "string")
+  ) {
+    for (const sub of pat.slice(tag === "list" ? 1 : 2)) {
+      collectPatVars(sub as JsonExpr, out);
     }
   } else if (tag === "or" && pat.length >= 2) {
     const shared = new Set<string>();
     collectPatVars(pat[1] as JsonExpr, shared);
-    for (let i = 2; i < pat.length; i += 1) {
+    for (const item of pat.slice(2)) {
       const alt = new Set<string>();
-      collectPatVars(pat[i] as JsonExpr, alt);
+      collectPatVars(item as JsonExpr, alt);
       for (const v of shared) {
         if (!alt.has(v)) {
           shared.delete(v);
         }
       }
     }
-    for (const v of shared) {
-      out.add(v);
-    }
+    addAll(out, shared);
   } else if (tag === "as" && pat.length === 3 && typeof pat[1] === "string") {
-    if (pat[1] !== "_") {
-      out.add(pat[1]);
-    }
+    collectPatVars(pat[1], out);
     collectPatVars(pat[2] as JsonExpr, out);
   } else if (
     tag === "obj" &&
     pat.length === 2 &&
-    pat[1] !== null &&
+    pat[1] &&
     typeof pat[1] === "object" &&
     !Array.isArray(pat[1])
   ) {
@@ -459,7 +449,7 @@ export const collectFreeLogicVars = (
   const walk = (sub: JsonExpr, b: ReadonlySet<string> = bound): void =>
     collectFreeLogicVars(sub, out, env, b);
   if (typeof expr === "string") {
-    if (expr.startsWith("?") && !bound.has(expr)) {
+    if (!bound.has(expr) && expr.startsWith("?")) {
       out.add(expr);
     }
     return;
@@ -489,13 +479,9 @@ export const collectFreeLogicVars = (
       expr.length === 3
     ) {
       walk(expr[2] as JsonExpr);
-      return;
-    }
-    if (head === "fn" && Array.isArray(expr[1]) && expr.length >= 3) {
+    } else if (head === "fn" && Array.isArray(expr[1]) && expr.length >= 3) {
       walk(expr[2] as JsonExpr, addParams(bound, expr[1]));
-      return;
-    }
-    if (
+    } else if (
       (head === "let" || head === "letrec") &&
       Array.isArray(expr[1]) &&
       expr.length >= 3
@@ -528,14 +514,14 @@ export const collectFreeLogicVars = (
         }
       }
       walk(expr[2] as JsonExpr, next);
-      return;
-    }
-    if (head === "catch" && expr.length === 4 && typeof expr[2] === "string") {
+    } else if (
+      head === "catch" &&
+      expr.length === 4 &&
+      typeof expr[2] === "string"
+    ) {
       walk(expr[1] as JsonExpr);
       walk(expr[3] as JsonExpr, new Set([...bound, expr[2]]));
-      return;
-    }
-    if (head === "match" && expr.length >= 3) {
+    } else if (head === "match" && expr.length >= 3) {
       walk(expr[1] as JsonExpr);
       for (const br of expr.slice(2)) {
         if (!Array.isArray(br)) {
@@ -557,9 +543,7 @@ export const collectFreeLogicVars = (
           }
         }
       }
-      return;
-    }
-    if (
+    } else if (
       head === "handle" &&
       Array.isArray(expr[2]) &&
       (expr.length === 3 || expr.length === 4)
@@ -583,8 +567,12 @@ export const collectFreeLogicVars = (
       ) {
         walk(expr[3][1] as JsonExpr, new Set([...bound, expr[3][0]]));
       }
-      return;
+    } else {
+      for (const item of expr) {
+        walk(item as JsonExpr);
+      }
     }
+    return;
   }
   for (const item of expr) {
     walk(item as JsonExpr);

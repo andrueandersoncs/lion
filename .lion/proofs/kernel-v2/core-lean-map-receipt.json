@@ -1,0 +1,1123 @@
+{
+  "forgeTestRejected": true,
+  "formatVersion": 1,
+  "inputs": {
+    ".lion/proofs/commit/Commit.lean": "1973964820514cb322ddee91918e1ae3c79343d0411c2b561a0b10e55bec42b4",
+    ".lion/proofs/conflict/Conflict.lean": "49a5bc8d1c8f9837102d5e4cbeb6f535ad5597aad48b862be59a8f31632471b3",
+    ".lion/proofs/cuts/Cuts.lean": "1c4be34f25d2191ab6de0fb378109ad1746e99a618cca9a49421945cd8c4ebb2",
+    ".lion/proofs/dialogue/Dialogue.lean": "0a64cd6c6557775a83ce5cb47bcbf951c11881702010d7345e09e138d50f5d69",
+    ".lion/proofs/disclosure/Teach.lean": "8e63d875b9670f87889c70d6fd914907a1e02a19d25c7198865bdb8f02cf173c",
+    ".lion/proofs/judgment/Judgment.lean": "7850b9ec7cefb669e6313839dfb8963fee890a18d2bb3ba098240c4342ece8e7",
+    ".lion/proofs/kernel-v2/Bilattice.lean": "e58632a822c05d527d0ea86e3f3018717af13e14ba7109be732fbf643ee573af",
+    ".lion/proofs/kernel-v2/BitemporalStorage.lean": "e810773e5825eb1f0c0a402e18f23dc7b7c598872ac091a23f3e73fa99e58e7f",
+    ".lion/proofs/kernel-v2/BridgeRemaining.lean": "ae9993184bc315df9e6b5004732c20cbe97e08941f3a9e815518b02e9b4f0247",
+    ".lion/proofs/kernel-v2/BridgeStorage.lean": "498b752445f2fc3967615549bef1979b3297194c6dc893b87f00e30a5d5657d1",
+    ".lion/proofs/kernel-v2/CalmZSet.lean": "a4cf2fa8a0e238903264d74c255bb00e32ae6139cb0e75e80e86072f586d75c3",
+    ".lion/proofs/kernel-v2/CanonicalData.lean": "7bece3d113250ce8da4b1c1bcc9dd46b670233f676414a566861902075d24390",
+    ".lion/proofs/kernel-v2/CapCek.lean": "35d56806dc1b14bc74c323e532e53dd83a3f0a3a57c96402029d282582c7b65c",
+    ".lion/proofs/kernel-v2/ChaseEUF.lean": "589d92e81dc880fd56671842f5e1cf194ecaaa798cd9f23341878453996d32fa",
+    ".lion/proofs/kernel-v2/CheckerSoundnessV2.lean": "c0fd144eab3f1c8f10a36db717cc21b73e44b079baf45a4bd43aef32298b4b14",
+    ".lion/proofs/kernel-v2/DeBruijnKernel.lean": "10fb72a57afd4f7814ce7dacf5c690735b1bbebf864516b34e1bc3ccaf334aa9",
+    ".lion/proofs/kernel-v2/Effect.lean": "1cf672e7f03a50b2b8654fc6f45c41027b1531a450c993925ae258e28d3e8ef6",
+    ".lion/proofs/kernel-v2/EffectWP.lean": "ee933d5dc025c88460a9d6d311a6671a0186e909995f6a90ada15c8c351faeb0",
+    ".lion/proofs/kernel-v2/Evidence.lean": "428aea048a608498c90862c8deb571f1f9338f2f48977275ecb82e5c8ea93441",
+    ".lion/proofs/kernel-v2/ExtendedCore.lean": "30ccbbd6e9a5690f42fc612f6c6deb2f1a3cce9050e0b0d89e45cf094633a66c",
+    ".lion/proofs/kernel-v2/Fairness.lean": "c329278a7c6fcc5ef726ce5dc7da2997f5b7131d16ed81dab738c97b12eef0c7",
+    ".lion/proofs/kernel-v2/Fiber.lean": "03e1ccf769310698b7e3e9b9d14c5c2600f6dbaa01aa4fbad93ee3df1d67823e",
+    ".lion/proofs/kernel-v2/ProllyMerge.lean": "48c0e8827dee0bcf21a4105682dca0a23840ac1b3ea2725f3b56c07e9eb8408a",
+    ".lion/proofs/kernel-v2/ReferenceCore.lean": "46f6e5ba9de389a1f64746f188d36228d23800b780f39b30eab5a119daa3f48c",
+    ".lion/proofs/kernel-v2/Refinement.lean": "dd5e1ea78ac8efb27f9d105c255790e94786fdab131e799132bec06e6453a602",
+    ".lion/proofs/kernel-v2/StratifiedEgdWfs.lean": "6f7223b2b24ca2f7dad6242b4f2c79a42deeb75c1a5d534279b626196de1e4fc",
+    ".lion/proofs/kernel-v2/Temporal.lean": "54cf2261f4782d83b82d0a4c929c38e696a060cfa1cd062861656420031903dd",
+    ".lion/proofs/kernel-v2/audit_env.lean": "52771d4d7ffc1009eebae32f0690cd19e379c6b284eec3944d86e5a5d9d8f405",
+    ".lion/proofs/kernel-v2/verify-core-lean-map.mjs": "82add6a1e064bbf8edb1b9df8c6376b15e53cefa0b8df3a9c7d63445525095ed",
+    ".lion/proofs/optima/Optima.lean": "c60571c575604b1035b87f77140af374f1447554331336538f00b60a3f939568",
+    ".lion/proofs/orbits/Orbits.lean": "29b4876801424ff7891721907ed287bb1eb2d70aff814c9771405c0a24070b5e",
+    ".lion/proofs/reopen/Reopen.lean": "2108a4678e1db3e121862a8b8bfa91a0610dbc40d5515d63f9a7540e1ec8cc97",
+    ".lion/proofs/seed/Seed.lean": "ee602decf3de5c5dec97c62e8e1362e78c7f8d02dcc3c1d5328131e2c5e9b5f7",
+    ".lion/proofs/signed/Signed.lean": "2c6c47e703c08d94a8a9293b633535f1e9344a06eae3fbcc0b4629549deb4ab7",
+    ".lion/proofs/strategy/Strategy.lean": "4618bb23d70a0daf6e0cbce68492c09968ec13bd33ababeb2585b1ee2127bc10",
+    ".lion/proofs/trace/Trace.lean": "455c7f116835cb1129706c53791e0022c89d1389e3128ca372d3adbf5f677726",
+    ".lion/proofs/unified/Core.lean": "3c99a510bc677ae76ef0eaa50ca708474e0637cfa4dc489b8fbfe5cb7563b0db",
+    "policy/core-lean-map.json": "5246672bb16cf9b7b3938d14741413e3a25738dd4df69e69aea641b49e08cc2a"
+  },
+  "leanVersion": "4.21.0",
+  "replayed": true,
+  "selfTestVectors": 20,
+  "verified": {
+    "Temporal.lean": {
+      "theorems": {
+        "lfp_fixed": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Temporal.lfp_fixed",
+          "axioms": []
+        },
+        "gfp_fixed": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Temporal.gfp_fixed",
+          "axioms": []
+        }
+      },
+      "module": "Temporal"
+    },
+    "StratifiedEgdWfs.lean": {
+      "theorems": {
+        "wfs_cert_opaque_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.wfs_cert_opaque_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "wfs_cert_egd_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.wfs_cert_egd_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "vhole_bypass_unsound_vs_normVal": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.RuntimeNormControls.vhole_bypass_unsound_vs_normVal",
+          "axioms": []
+        },
+        "unresolved_bind_bomb_and_repro2G_control": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.OpaqueControls.unresolved_bind_bomb_and_repro2G_control",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "t8_opaque_world_blocks_forged_bad_cert": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.OpaqueControls.t8_opaque_world_blocks_forged_bad_cert",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "t8_antimonotone_when_control": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.OpaqueControls.t8_antimonotone_when_control",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "skolem_reuse_sound_of_pos_subset": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.skolem_reuse_sound_of_pos_subset",
+          "axioms": []
+        },
+        "schema_optionA_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.schema_optionA_sound",
+          "axioms": [
+            "propext"
+          ]
+        },
+        "schema_drop_hi_unsound_vs_never_drop": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.SchemaControls.schema_drop_hi_unsound_vs_never_drop",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "safe_seed_sound_opaque": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.safe_seed_sound_opaque",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "safe_seed_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.safe_seed_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "safe_seed_conflict_unsat": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.safe_seed_conflict_unsat",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "runtimeWhen_monotone_antitone": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.runtimeWhen_monotone_antitone",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "optionA_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.optionA_sound",
+          "axioms": [
+            "propext"
+          ]
+        },
+        "optionA_opaque_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.optionA_opaque_sound",
+          "axioms": [
+            "propext"
+          ]
+        },
+        "opaqueWhenLo_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.opaqueWhenLo_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "opaqueWhenLo_monotone": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.opaqueWhenLo_monotone",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "opaqueWhenHi_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.opaqueWhenHi_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "opaqueWhenHi_antitone": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.opaqueWhenHi_antitone",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "opaqueBindLo_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.opaqueBindLo_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "opaqueBelModel_wfsModel": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.opaqueBelModel_wfsModel",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "occurs_check_unsat": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.occurs_check_unsat",
+          "axioms": []
+        },
+        "oa_schema_collision_vs_non_oa_schema_error": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.SchemaControls.oa_schema_collision_vs_non_oa_schema_error",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "normVal_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.normVal_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "normVal_monotone": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.normVal_monotone",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "never_drop_hi_preserves_schema_soundness": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.never_drop_hi_preserves_schema_soundness",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "lower_strata_unique_model": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.lower_strata_unique_model",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "hi_step_bounds_model_opaque": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.hi_step_bounds_model_opaque",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "hi_step_bounds_model": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.hi_step_bounds_model",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "hiNoOA_subset_hiFull_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.hiNoOA_subset_hiFull_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "hasCycle_perm_taut_invariant": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.hasCycle_perm_taut_invariant",
+          "axioms": []
+        },
+        "groundNormalizeEnv_unique_of_consistent": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.groundNormalizeEnv_unique_of_consistent",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "groundNormalizeEnv_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.groundNormalizeEnv_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "groundNormalizeEnv_monotone": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.groundNormalizeEnv_monotone",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "groundNormalizeEnv_isGround": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.groundNormalizeEnv_isGround",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "groundNormalizeEnv_functional_consistency": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.groundNormalizeEnv_functional_consistency",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "groundExpand_unique_of_consistent": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.groundExpand_unique_of_consistent",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "groundExpand_monotone": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.groundExpand_monotone",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "evalNorm_sound_in_models": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.evalNorm_sound_in_models",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "evalNorm_monotone": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.evalNorm_monotone",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "evalNorm_ground_result": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.evalNorm_ground_result",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "evalNorm_catch_preserves_abort": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.evalNorm_catch_preserves_abort",
+          "axioms": [
+            "propext"
+          ]
+        },
+        "dynSynth_catch_and_strat_control": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.RuntimeNormControls.dynSynth_catch_and_strat_control",
+          "axioms": []
+        },
+        "deferred_hi_opaque_world_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.deferred_hi_opaque_world_sound",
+          "axioms": []
+        },
+        "dead_rel_empty_in_models": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.dead_rel_empty_in_models",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "conservative_ground_cong": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.conservative_ground_cong",
+          "axioms": [
+            "propext"
+          ]
+        },
+        "cartesian_functional_consistency_broken_vs_groundNormalizeEnv": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.OpaqueControls.cartesian_functional_consistency_broken_vs_groundNormalizeEnv",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "blocker1_ground_capEnv_control": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.OpaqueControls.blocker1_ground_capEnv_control",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "blocker1_capEnv_stratification_control": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.OpaqueControls.blocker1_capEnv_stratification_control",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "alternation_bounds_sound_opaque": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.alternation_bounds_sound_opaque",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "alternation_bounds_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.alternation_bounds_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "all_when_above_egd_stratified": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.StratifiedEgdWfs.all_when_above_egd_stratified",
+          "axioms": []
+        }
+      },
+      "module": "StratifiedEgdWfs"
+    },
+    "Refinement.lean": {
+      "theorems": {
+        "symmetry_preserves_safety": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Refinement.symmetry_preserves_safety",
+          "axioms": []
+        },
+        "preserves_safety": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Refinement.StutterRefinement.preserves_safety",
+          "axioms": []
+        },
+        "preserves_leadsTo": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Refinement.StutterRefinement.preserves_leadsTo",
+          "axioms": []
+        }
+      },
+      "module": "Refinement"
+    },
+    "ReferenceCore.lean": {
+      "theorems": {
+        "evalCore_zero_fuel": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ReferenceCore.evalCore_zero_fuel",
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "evalCore_deterministic": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ReferenceCore.evalCore_deterministic",
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "evalCore_cert_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ReferenceCore.evalCore_cert_sound",
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "evalCore_catch_never_swallows_fuel": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ReferenceCore.evalCore_catch_never_swallows_fuel",
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "evalCore_assuming_isolated": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ReferenceCore.evalCore_assuming_isolated",
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        }
+      },
+      "module": "ReferenceCore"
+    },
+    "ProllyMerge.lean": {
+      "theorems": {
+        "zMerge3_comm": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ProllyMerge.zMerge3_comm",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "prolly_history_independent_swap": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ProllyMerge.prolly_history_independent_swap",
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "merkle_tamper_detection": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ProllyMerge.merkle_tamper_detection",
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        }
+      },
+      "module": "ProllyMerge"
+    },
+    "Fairness.lean": {
+      "theorems": {
+        "symbolic_ranking_liveness": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Fairness.symbolic_ranking_liveness",
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "SF_implies_WF": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Fairness.SF_implies_WF",
+          "axioms": [
+            "propext"
+          ]
+        }
+      },
+      "module": "Fairness"
+    },
+    "ExtendedCore.lean": {
+      "theorems": {
+        "evalValEq_obj_key_order_invariant": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ExtendedCore.evalValEq_obj_key_order_invariant",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "evalExt_zero_fuel": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ExtendedCore.evalExt_zero_fuel",
+          "axioms": []
+        },
+        "evalExt_handle_preserves_steering": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ExtendedCore.evalExt_handle_preserves_steering",
+          "axioms": [
+            "propext"
+          ]
+        },
+        "evalExt_deterministic": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ExtendedCore.evalExt_deterministic",
+          "axioms": []
+        },
+        "evalExt_catch_preserves_steering": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ExtendedCore.evalExt_catch_preserves_steering",
+          "axioms": [
+            "propext"
+          ]
+        }
+      },
+      "module": "ExtendedCore"
+    },
+    "Evidence.lean": {
+      "theorems": {
+        "checkCert_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Evidence.Canonical.checkCert_sound",
+          "axioms": [
+            "propext"
+          ]
+        },
+        "certifiedNonVacuous": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Evidence.certifiedNonVacuous",
+          "axioms": []
+        }
+      },
+      "module": "Evidence"
+    },
+    "EffectWP.lean": {
+      "theorems": {
+        "wpThunk_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.EffectWP.wpThunk_sound",
+          "axioms": []
+        },
+        "wpStateRel_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.EffectWP.wpStateRel_sound",
+          "axioms": []
+        },
+        "wpMix_bind": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.EffectWP.MixComp.wpMix_bind",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "wpComp_mono": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.EffectWP.wpComp_mono",
+          "axioms": []
+        },
+        "wpComp_catch": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.EffectWP.wpComp_catch",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "wpComp_bind": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.EffectWP.wpComp_bind",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "wpAssuming_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.EffectWP.wpAssuming_sound",
+          "axioms": []
+        },
+        "state_law_get_put": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.EffectWP.state_law_get_put",
+          "axioms": []
+        },
+        "rec_total_correct": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.EffectWP.rec_total_correct",
+          "axioms": [
+            "Quot.sound"
+          ]
+        },
+        "rec_petrol_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.EffectWP.rec_petrol_sound",
+          "axioms": []
+        }
+      },
+      "module": "EffectWP"
+    },
+    "Effect.lean": {
+      "theorems": {
+        "pure_bind": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Effect.Comp.pure_bind",
+          "axioms": []
+        },
+        "bind_wait": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Effect.Comp.bind_wait",
+          "axioms": []
+        },
+        "bind_fuel": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Effect.Comp.bind_fuel",
+          "axioms": []
+        },
+        "bind_blocked": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Effect.Comp.bind_blocked",
+          "axioms": []
+        },
+        "bind_assoc": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Effect.Comp.bind_assoc",
+          "axioms": [
+            "Quot.sound"
+          ]
+        }
+      },
+      "module": "Effect"
+    },
+    "DeBruijnKernel.lean": {
+      "theorems": {
+        "checkWFSRounds_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.DeBruijnKernel.checkWFSRounds_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "checkUnified_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.DeBruijnKernel.checkUnified_sound",
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "checkRUP_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.DeBruijnKernel.checkRUP_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "checkFinRefinement_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.DeBruijnKernel.checkFinRefinement_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "checkFinRanking_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.DeBruijnKernel.checkFinRanking_sound",
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "checkFinInvariant_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.DeBruijnKernel.checkFinInvariant_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "checkDerivUnderHi_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.DeBruijnKernel.checkDerivUnderHi_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        }
+      },
+      "module": "DeBruijnKernel"
+    },
+    "CheckerSoundnessV2.lean": {
+      "theorems": {
+        "sos_multivariate_rat_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CheckerSoundnessV2.Controls.sos_multivariate_rat_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "checkSosMultiRat_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CheckerSoundnessV2.checkSosMultiRat_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "checkFinKInduction_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CheckerSoundnessV2.checkFinKInduction_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "checkFarkasSplitRat_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CheckerSoundnessV2.checkFarkasSplitRat_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "checkFarkasRat_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CheckerSoundnessV2.checkFarkasRat_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "checkDpllT_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CheckerSoundnessV2.checkDpllT_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        }
+      },
+      "module": "CheckerSoundnessV2"
+    },
+    "ChaseEUF.lean": {
+      "theorems": {
+        "skolem_step_depth_bound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ChaseEUF.skolem_step_depth_bound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "cong_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ChaseEUF.cong_sound",
+          "axioms": []
+        },
+        "checkCong_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ChaseEUF.checkCong_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "checkCong_semantic_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ChaseEUF.checkCong_semantic_sound",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "checkCongConflict_unsat": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.ChaseEUF.checkCongConflict_unsat",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        }
+      },
+      "module": "ChaseEUF"
+    },
+    "CapCek.lean": {
+      "theorems": {
+        "round4_toctou_check_before_eval_escalates_vs_check_at_use": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CapCek.Controls.round4_toctou_check_before_eval_escalates_vs_check_at_use",
+          "axioms": []
+        },
+        "round3_undelimited_assuming_escalates_vs_delimited": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CapCek.Controls.round3_undelimited_assuming_escalates_vs_delimited",
+          "axioms": []
+        },
+        "round2_unguarded_handle_escalates_vs_guarded": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CapCek.Controls.round2_unguarded_handle_escalates_vs_guarded",
+          "axioms": []
+        },
+        "round1_missing_owner_check_escapes_vs_blocked": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CapCek.Controls.round1_missing_owner_check_escapes_vs_blocked",
+          "axioms": []
+        },
+        "cek_unwind_restores_caps_and_thunks": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CapCek.cek_unwind_restores_caps_and_thunks",
+          "axioms": [
+            "propext"
+          ]
+        },
+        "cek_reinstall_narrows_handle_caps": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CapCek.cek_reinstall_narrows_handle_caps",
+          "axioms": [
+            "propext"
+          ]
+        },
+        "cek_no_cap_escalation": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CapCek.cek_no_cap_escalation",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "cek_guarded_cont_no_escalation": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CapCek.cek_guarded_cont_no_escalation",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "cek_external_perform_cap_guarded": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CapCek.cek_external_perform_cap_guarded",
+          "axioms": [
+            "propext"
+          ]
+        },
+        "cek_cross_state_resume_blocked": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CapCek.cek_cross_state_resume_blocked",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "cek_assuming_delimited_no_escape": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CapCek.cek_assuming_delimited_no_escape",
+          "axioms": [
+            "propext"
+          ]
+        }
+      },
+      "module": "CapCek"
+    },
+    "CanonicalData.lean": {
+      "theorems": {
+        "schema_consistent_everywhere": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CanonicalData.schema_consistent_everywhere",
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "leB_iff": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CanonicalData.QRat.leB_iff",
+          "axioms": [
+            "propext"
+          ]
+        },
+        "fits_range_sound": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CanonicalData.fits_range_sound",
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "fits_obj_key_order_invariant": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CanonicalData.fits_obj_key_order_invariant",
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "evalLogic_order_independent": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CanonicalData.evalLogic_order_independent",
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "eqB_iff": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CanonicalData.QRat.eqB_iff",
+          "axioms": [
+            "propext"
+          ]
+        },
+        "add_comm": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CanonicalData.QRat.add_comm",
+          "axioms": [
+            "propext"
+          ]
+        }
+      },
+      "module": "CanonicalData"
+    },
+    "CalmZSet.lean": {
+      "theorems": {
+        "zSub_add_cancel": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CalmZSet.zSub_add_cancel",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "zAdd_comm": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CalmZSet.zAdd_comm",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "zAdd_assoc": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.CalmZSet.zAdd_assoc",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        }
+      },
+      "module": "CalmZSet"
+    },
+    "BridgeStorage.lean": {
+      "theorems": {
+        "bridge3_teach_active_disambig": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.BridgeStorage.bridge3_teach_active_disambig",
+          "axioms": [
+            "Quot.sound",
+            "propext"
+          ]
+        }
+      },
+      "module": "BridgeStorage"
+    },
+    "BridgeRemaining.lean": {
+      "theorems": {
+        "bridge2_dialogue_comp_equiv": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.BridgeRemaining.bridge2_dialogue_comp_equiv",
+          "axioms": [
+            "propext"
+          ]
+        }
+      },
+      "module": "BridgeRemaining"
+    },
+    "BitemporalStorage.lean": {
+      "theorems": {
+        "excise_erases_all_views": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.BitemporalStorage.excise_erases_all_views",
+          "axioms": [
+            "propext"
+          ]
+        },
+        "bitemporal_slice_commute": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.BitemporalStorage.bitemporal_slice_commute",
+          "axioms": []
+        }
+      },
+      "module": "BitemporalStorage"
+    },
+    "Bilattice.lean": {
+      "theorems": {
+        "not_consistent_C": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Bilattice.Bel.not_consistent_C",
+          "axioms": []
+        },
+        "consistent_T": {
+          "kind": "thm",
+          "fullName": "Lion.KernelV2.Bilattice.Bel.consistent_T",
+          "axioms": []
+        }
+      },
+      "module": "Bilattice"
+    }
+  },
+  "zeroChoiceModules": [
+    "BridgeRemaining.lean",
+    "CapCek.lean",
+    "EffectWP.lean",
+    "ExtendedCore.lean",
+    "StratifiedEgdWfs.lean"
+  ]
+}

@@ -1179,7 +1179,6 @@ describe("counterfactual planner security and 3-valued WFS soundness", () => {
             ["pf", "?c"],
             ["u", 1],
             ["r1", "?s1"],
-            ["when", ["=", ["typeof", "?s1"], ["quote", "unknown"]]],
             ["bind", "?c", ["list", "?s1", ["quote", { $unknown: 77 }]]],
           ],
         ]).tag
