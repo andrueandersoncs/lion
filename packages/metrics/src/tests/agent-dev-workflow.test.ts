@@ -25,6 +25,7 @@ import {
   collectAgentsDocCommandAtoms,
   collectDeadHandwrittenExportAtoms,
   collectFileSizeBudgetAtoms,
+  collectForeignPackageScriptAtoms,
 } from "../policy/agent-hygiene.ts";
 import { evaluateRepoPolicy } from "../policy.ts";
 import { REPOSITORY } from "../sources.ts";
@@ -316,4 +317,70 @@ describe("AI-agent development guardrails and workflow tools", () => {
     ).toBe(true);
     expect(formatTaskContext(policyCtx).split("\n").length).toBeLessThan(80);
   });
+
+  it.prop(
+    "foreign-package-script policy rejects non-TS/JS scripts under packages/ while allowing TS/JS in packages/ and Python in clients/python/",
+    {
+      ext: Arbitrary.schema(
+        Schema.Literals([".py", ".sh", ".rb", ".go", ".rs"])
+      ),
+      name: identArb,
+    },
+    ({ ext, name }) => {
+      const tempRepo = mkdtempSync(join(tmpdir(), "lion-tech-consistency-"));
+      try {
+        mkdirSync(join(tempRepo, "packages", "demo", "src"), {
+          recursive: true,
+        });
+        mkdirSync(join(tempRepo, "packages", "demo", "dist"), {
+          recursive: true,
+        });
+        mkdirSync(join(tempRepo, "clients", "python"), { recursive: true });
+
+        writeFileSync(
+          join(tempRepo, "packages", "demo", `${name}${ext}`),
+          "# foreign script\n"
+        );
+        writeFileSync(
+          join(tempRepo, "packages", "demo", "src", `${name}.ts`),
+          "export const ok = 1;\n"
+        );
+        writeFileSync(
+          join(tempRepo, "packages", "demo", `${name}.mjs`),
+          "export const ok = 1;\n"
+        );
+        writeFileSync(
+          join(tempRepo, "packages", "demo", "dist", `ignored${ext}`),
+          "# dist ignored\n"
+        );
+        writeFileSync(
+          join(tempRepo, "clients", "python", `${name}.py`),
+          "# standalone python SDK outside packages/\n"
+        );
+
+        const atoms = collectForeignPackageScriptAtoms(tempRepo);
+        expect(atoms).toEqual([
+          [
+            "foreign_package_script",
+            ["quote", `packages/demo/${name}${ext}`],
+            ["quote", ext],
+          ],
+        ]);
+        const report = evaluateRepoPolicy(
+          policyProgram,
+          emptyFacts({ extraAtoms: atoms })
+        );
+        const hit = report.violations.find(
+          (v) => v.kind === "foreign-package-script"
+        );
+        expect(hit?.subject).toBe(`packages/demo/${name}${ext}`);
+        expect(hit?.detail).toBe(ext);
+        expect(hit?.proofValid).toBe(true);
+        expect(collectForeignPackageScriptAtoms(REPOSITORY)).toEqual([]);
+      } finally {
+        rmSync(tempRepo, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 10 } }
+  );
 });

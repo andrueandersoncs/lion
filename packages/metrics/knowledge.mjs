@@ -222,6 +222,7 @@ const fingerprints = () =>
       ...new Set([
         "packages/metrics/discrimination.mjs",
         "packages/metrics/knowledge.mjs",
+        "packages/metrics/knowledge-sources.ts",
         "packages/metrics/src/tests/knowledge.test.ts",
         "packages/metrics/src/decision-schema.ts",
         "packages/metrics/src/decision-validators.ts",
@@ -254,7 +255,7 @@ const fingerprints = () =>
 async function replaySources() {
   const { rawDiffCount } = await import("./src/git-env.ts");
   const actual = JSON.parse(
-    execFileSync("python3", ["packages/metrics/knowledge_sources.py"], {
+    execFileSync("bun", ["run", "packages/metrics/knowledge-sources.ts"], {
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
     })
@@ -457,7 +458,7 @@ async function prove() {
     "Coverage proof rejected"
   );
   const bytes = `${JSON.stringify(proof)}\n`;
-  if (command === "--seal") {
+  if (command === "--seal" || command === "--seal-app") {
     writeFileSync(receipt, bytes);
   } else {
     equal(digest(read(receipt)), digest(bytes), "Stale receipt");
@@ -515,16 +516,43 @@ if (command === "--challenge") {
   );
 } else if (command) {
   ok(
-    ["--check", "--seal", "--local", "--landed"].includes(command),
+    ["--check", "--seal", "--seal-app", "--local", "--landed"].includes(
+      command
+    ),
     "Unknown knowledge command"
   );
+  const sealing = command === "--seal" || command === "--seal-app";
+  const replayingSources = command !== "--check" && command !== "--seal-app";
   verifyRows();
   inventory();
   await delivery();
-  if (command !== "--check") {
+  if (replayingSources) {
     await replaySources();
   }
   const inputs = fingerprints();
+  const transcriptPath = `${root}/transcript.jsonl`;
+  if (sealing && existsSync(transcriptPath)) {
+    const old = JSON.parse(read(transcriptPath).trim().split("\n").at(-1));
+    const next = new Map(inputs);
+    const prev = new Map(old.inventory);
+    const localSourcePrefix =
+      /^knowledge_(?:session|message|annotation|tree|trace|archive)\//u;
+    for (const [id, hash] of old.inventory) {
+      if (/^knowledge_(?:message|annotation)\//u.test(id)) {
+        equal(next.get(id), hash, id);
+      }
+      if (command === "--seal-app" && localSourcePrefix.test(id)) {
+        equal(next.get(id), hash, `--seal-app cannot alter ${id}`);
+      }
+    }
+    if (command === "--seal-app") {
+      for (const [id] of inputs) {
+        if (localSourcePrefix.test(id)) {
+          ok(prev.has(id), `--seal-app cannot add ${id} without --seal`);
+        }
+      }
+    }
+  }
   const { auditApplication } = await import("./application.mjs");
   const application = auditApplication(rules, JSON.parse(sourceText));
   equal(read(project), sourceText, "Project changed during verification");
@@ -533,24 +561,14 @@ if (command === "--challenge") {
     inputs,
     "Application inputs changed during verification"
   );
-  if (command === "--seal") {
+  if (sealing) {
     mkdirSync(root, { recursive: true });
-    const path = `${root}/transcript.jsonl`;
     const line = {
       revision: git("rev-parse", "HEAD"),
       log: `${root}/evidence.log`,
       inventory: inputs,
     };
-    if (existsSync(path)) {
-      const old = JSON.parse(read(path).trim().split("\n").at(-1));
-      const next = new Map(line.inventory);
-      for (const [id, hash] of old.inventory) {
-        if (/^knowledge_(?:message|annotation)\//u.test(id)) {
-          equal(next.get(id), hash, id);
-        }
-      }
-    }
-    writeFileSync(path, `${JSON.stringify(line)}\n`, { flag: "a" });
+    writeFileSync(transcriptPath, `${JSON.stringify(line)}\n`, { flag: "a" });
   }
   await prove();
   const report = {
@@ -564,9 +582,9 @@ if (command === "--challenge") {
     delivered: rules.length,
     application,
     open: trees.filter((t) => t[4] === "historical-open").map((t) => t[0]),
-    sourceReplay: command !== "--check",
+    sourceReplay: replayingSources,
   };
-  if (command === "--seal") {
+  if (sealing) {
     writeFileSync(`${root}/evidence.log`, `${JSON.stringify(report)}\n`, {
       flag: "a",
     });

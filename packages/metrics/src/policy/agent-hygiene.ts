@@ -6,7 +6,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, extname, join, relative, resolve } from "node:path";
 import {
   canHaveModifiers,
   createSourceFile,
@@ -359,12 +359,69 @@ export const collectAgentsDocCommandAtoms = (
   return atoms;
 };
 
+const FOREIGN_SCRIPT_EXTS = new Set([
+  ".bash",
+  ".c",
+  ".cc",
+  ".cpp",
+  ".cs",
+  ".fish",
+  ".go",
+  ".java",
+  ".kt",
+  ".lua",
+  ".php",
+  ".pl",
+  ".py",
+  ".rb",
+  ".rs",
+  ".sh",
+  ".swift",
+  ".zsh",
+]);
+
+/** Collects non-JS/TS source or helper scripts under `packages/` to keep workspace packages strictly Bun/TypeScript. */
+export const collectForeignPackageScriptAtoms = (
+  repoRoot: string
+): readonly unknown[] => {
+  const atoms: unknown[] = [];
+  const pkgRoot = join(repoRoot, "packages");
+  const visit = (dir: string): void => {
+    if (!existsSync(dir)) {
+      return;
+    }
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    )) {
+      const abs = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!SKIP_DIRS.has(entry.name)) {
+          visit(abs);
+        }
+      } else if (entry.isFile()) {
+        const ext = extname(entry.name).toLowerCase();
+        if (FOREIGN_SCRIPT_EXTS.has(ext)) {
+          const rel = relative(repoRoot, abs).replaceAll("\\", "/");
+          atoms.push([
+            "foreign_package_script",
+            ["quote", rel],
+            ["quote", ext],
+          ]);
+        }
+      }
+    }
+  };
+  visit(pkgRoot);
+  return atoms;
+};
+
 export const collectAgentHygieneAtoms = (
   repoRoot: string
 ): readonly unknown[] => [
   ...collectFileSizeBudgetAtoms(repoRoot),
   ...collectDeadHandwrittenExportAtoms(repoRoot),
   ...collectAgentsDocCommandAtoms(repoRoot),
+  ...collectForeignPackageScriptAtoms(repoRoot),
 ];
 
 export const agentHygieneExtension: PolicyExtensionSpec = {

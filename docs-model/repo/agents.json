@@ -95,7 +95,7 @@
         "",
         "## Commit Guidelines & Development Workflow",
         "",
-        "- Use Bun or Turbo from the repository root. Never use npm or npx. See [Project workflow](guidelines/workflow.md) for commands, planning and the Factory health scout.",
+        "- Use Bun or Turbo from the repository root. Never use npm or npx. Keep workspace code and tooling in `packages/` strictly Bun/TypeScript (no Python, shell, or other foreign-language scripts; enforced by `bun run policy`). See [Project workflow](guidelines/workflow.md) for commands, planning and the Factory health scout.",
         "- Every exported verified kernel function maps to its Lean 4.21.0 foundation in `.lion/proofs/kernel-v2/` and property tests that reject mutations. Verify evidence against the current revision and report gaps explicitly.",
         "- Use conventional commits; for `@lionlang/core` changes, include measured complexity & speed deltas vs the prior commit.",
         "- Keep project goals, research, decisions, tasks, methodologies and definitions in `factory/project.json`. Write each record to stand alone. Define every object with a meaning, a positive example, a counterexample and its vocabulary before using it. Give each lowercased name its own definition. Review other spellings against actual usage and both examples before updating the vocabulary approvals. Query `project_item` and `project_link` with Lion. Use `openProjectDatabase` from `@lionlang/factory` to include private task transactions. Never commit the private journal or a snapshot taken from a live worker session.",

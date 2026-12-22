@@ -5,11 +5,13 @@
   ["rel", "dead_handwritten_export", ["quote", ["str", "str"]]],
   ["rel", "stale_dead_export_baseline", ["quote", ["str", "str"]]],
   ["rel", "missing_agents_doc_command", ["quote", ["str", "str"]]],
+  ["rel", "foreign_package_script", ["quote", ["str", "str"]]],
   ["fact", "policy_hint", ["quote", "file-size-budget-exceeded"], ["quote", "split `{subject}` ({detail}) into cohesive modules <= 600 lines instead of growing mega-files"]],
   ["fact", "policy_hint", ["quote", "stale-file-size-baseline"], ["quote", "tighten or remove `{subject}` ({detail}) in `policy/file-size-baseline.json` to lock in the shrink"]],
   ["fact", "policy_hint", ["quote", "dead-handwritten-export"], ["quote", "remove unused export `{detail}` from `{subject}` (or make it non-exported)"]],
   ["fact", "policy_hint", ["quote", "stale-dead-export-baseline"], ["quote", "remove `{detail}` for `{subject}` from `policy/dead-handwritten-exports-baseline.json` to lock in the cleanup"]],
   ["fact", "policy_hint", ["quote", "missing-agents-doc-command"], ["quote", "fix or remove stale command `{subject}` (missing `{detail}`) in `docs-model/repo/agents.json` and run `bun run docs`"]],
+  ["fact", "policy_hint", ["quote", "foreign-package-script"], ["quote", "convert non-TypeScript script `{subject}` ({detail}) to a Bun/TypeScript module so `packages/` stays on one consistent runtime"]],
   [
     "rule",
     "pv_file_size_budget_exceeded",
@@ -41,5 +43,11 @@
     "pv_missing_agents_doc_command",
     ["policy_violation", ["quote", "missing-agents-doc-command"], "?cmd", "?target"],
     ["missing_agents_doc_command", "?cmd", "?target"]
+  ],
+  [
+    "rule",
+    "pv_foreign_package_script",
+    ["policy_violation", ["quote", "foreign-package-script"], "?path", "?ext"],
+    ["foreign_package_script", "?path", "?ext"]
   ]
 ]
