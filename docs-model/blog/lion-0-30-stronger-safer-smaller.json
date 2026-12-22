@@ -1,0 +1,184 @@
+[
+  "begin",
+  [
+    "fact",
+    "blog_post",
+    ["quote", "lion-0-30-stronger-safer-smaller"],
+    ["quote", "Lion 0.30: Stronger Guarantees, Airtight Permissions, and a Leaner Core"],
+    ["quote", "2026-12-22"],
+    [
+      "quote",
+      "Lion 0.30 expands what the engine can mathematically prove, locks down permission walls around hypothetical what-if runs, adds multi-team server isolation, and trims hundreds of lines of complexity — all with zero runtime dependencies."
+    ],
+    [
+      "quote",
+      [
+        "release",
+        "v0.30.0",
+        "safety",
+        "proofs",
+        "permissions",
+        "multi-tenant"
+      ]
+    ],
+    [
+      "quote",
+      [
+        {
+          "kind": "prose",
+          "text": [
+            "Usually, when software gains big new capabilities and closes dozens of subtle edge cases, it gets heavier and harder to trust. Lion 0.30 did the opposite: we expanded what Lion can prove, locked down its security boundaries, hardened it for shared multi-team servers, and **trimmed the core engine along the way**.",
+            "Here is what changed since `0.29.1` in plain English — and why it matters if you are building workflows, rules, AI agents, or data systems where being quietly wrong is expensive."
+          ]
+        },
+        {
+          "kind": "metrics",
+          "items": [
+            {
+              "label": "Verified Math Theorems",
+              "note": "Checked directly by Lean 4.21.0 C++ kernel (35 modules)",
+              "value": "176"
+            },
+            {
+              "label": "Tampering Self-Tests",
+              "note": "Live proof-forgery attempts rejected automatically",
+              "value": "20 / 20"
+            },
+            {
+              "label": "Runtime Dependencies",
+              "note": "Zero external runtime packages in @lionlang/core",
+              "value": "0"
+            },
+            {
+              "label": "Core Engine Budget",
+              "note": "19,596 / 19,600 LOC across 44 files (<= 600 LOC/file)",
+              "value": "102.2 KiB"
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "1. Stronger Guarantees You Do Not Have to Take on Faith"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Lion is not just a programming language that runs rules — it is designed to **prove** that answers, policies, and system behaviors actually follow from your facts, without hidden loopholes.",
+            "In Lion 0.30, we upgraded the mathematical foundation behind the engine across three fronts:"
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**End-to-end verification of real programs:** Lion can now verify not only static facts, but also step-by-step programs with side effects, recursion, and incomplete fill-in-the-blank specifications before they run.",
+            "**Honesty when information is missing:** When facts are genuinely uncertain or conflicting, Lion refuses to guess or fabricate certainty. Uncertain conclusions stay clearly marked as *unknown* and never receive a forged proof certificate.",
+            "**Independently double-checked math:** Every core module now maps to machine-checked Lean 4 proofs verified directly by Lean's own C++ kernel — backed by an automated 20-attack self-test that verifies fake proofs can never slip past."
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "2. Airtight Permission Walls (\"What-If\" Stays \"What-If\")"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "One of Lion's signature features is letting you ask **\"what if?\"** questions — testing hypothetical changes without touching your live data — and running restricted read-only logic alongside privileged host actions.",
+            "We redesigned how Lion tracks permissions across paused and resumed computations so there are no side doors:"
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Hypothetical runs cannot escape:** Code running inside a \"what-if\" sandbox (`assuming`) can no longer sneak actions out to the live environment, even via paused/resumed effect handlers.",
+            "**No permission-check timing loopholes:** Previously, a clever program could pass a permission check, pause in the middle, and resume later under fewer permissions while finishing a privileged action. Lion now checks permissions *both* when a step begins and at the exact moment it acts.",
+            "**Safe delayed work:** Lazy computations remember the exact permissions they were created with and can never borrow higher privileges from whatever triggers them later."
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "3. Better Reasoning Over Time, Recursion, and Safety"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Lion 0.30 makes everyday modeling cleaner without sacrificing strict verification:"
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Open-ended timelines:** Lion's time-aware database now natively represents facts that stay valid \"from this date onward, with no end date yet\" (`validTo: null`) — matching real-world contracts, memberships, and policies.",
+            "**Stronger automated checkers:** Built-in verifiers now combine equality, arithmetic, logic, and multi-step `k-induction` safety checks, while safely refusing to rubber-stamp specs that still contain unfilled blanks.",
+            "**First-class mutual recursion:** Writing mutually recursive helpers and rules is now built directly into the language via `letrec`."
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "4. Ready for Shared Multi-Team Servers"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "If you host `@lionlang/server` for multiple teams, customers, or workspaces on shared infrastructure, Lion 0.30 adds built-in guardrails:"
+          ]
+        },
+        {
+          "kind": "table",
+          "columns": ["Guardrail", "What It Does in Plain Terms"],
+          "rows": [
+            [
+              "**Workspace isolation (`scopeDomain`)**",
+              "Separates data, receipts, checkpoints, and cleanup jobs per tenant so one workspace can never read or interfere with another's history."
+            ],
+            [
+              "**Cooperative time limits (`maxDurationMs`)**",
+              "Stops runaway queries cleanly before a single heavy request can stall everyone else on the server."
+            ],
+            [
+              "**Fact budgets (`maxFacts`)**",
+              "Caps database growth per session with clear rate-limit errors instead of silent memory spikes."
+            ]
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "5. Smaller Core, One Consistent Stack"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Alongside the new capabilities, we deleted hundreds of lines of brittle legacy workarounds from `@lionlang/core`, locked in strict shrink-only complexity budgets, and removed the last stray Python helper script from our workspace packages — replacing it with TypeScript/Bun and adding an automated policy rule so the entire workspace stays on one consistent technology stack."
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "See Lion 0.30 in One Live Example"
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "This small self-contained Lion program shows four of the new capabilities working together: an open-ended membership timeline (no expiration date), a mutually recursive `letrec` check, an isolated \"what-if\" sandbox that leaves live data untouched, and a machine-checked `k-induction` safety proof:"
+          ]
+        },
+        {
+          "code": "[\n  \"begin\",\n  [\"rel\", \"vip\", [\"quote\", [\"str\"]]],\n  [\"bitemp/append\", [\"quote\", \"plan:ana\"], [\"quote\", \"pro\"], 1, 20260101, null],\n  [\n    \"letrec\",\n    [\n      [\"even?\", [\"fn\", [\"n\"], [\"if\", [\"=\", \"n\", 0], true, [\"odd?\", [\"-\", \"n\", 1]]]]],\n      [\"odd?\", [\"fn\", [\"n\"], [\"if\", [\"=\", \"n\", 0], false, [\"even?\", [\"-\", \"n\", 1]]]]]\n    ],\n    [\n      \"let\",\n      [\n        [\"activeIn2030\", [\"bitemp/query\", [\"quote\", \"plan:ana\"], 1, 20300101]],\n        [\"whatIf\", [\"assuming\", [[\"vip\", [\"quote\", \"ana\"]]], [\"truth\", [\"vip\", [\"quote\", \"ana\"]]]]],\n        [\"realWorld\", [\"truth\", [\"vip\", [\"quote\", \"ana\"]]]],\n        [\"safety\", [\"check-system\", {\"kind\": [\"quote\", \"k-induction\"], \"k\": 1, \"prop\": [\"quote\", [\"safe\"]], \"sys\": [\"quote\", {\"states\": [\"safe\"], \"init\": [\"safe\"], \"step\": {\"safe\": [\"safe\"]}}]}]]\n      ],\n      {\n        \"sixIsEven\": [\"even?\", 6],\n        \"openEndedPlan\": \"activeIn2030\",\n        \"sandboxSawVip\": \"whatIf\",\n        \"liveDataUntouched\": \"realWorld\",\n        \"kInductionVerified\": [\"get\", [\"verify\", [\"get\", \"safety\", [\"quote\", \"certId\"]]], [\"quote\", \"ok\"]]\n      }\n    ]\n  ]\n]",
+          "kind": "code",
+          "label": "Runnable Lion 0.30 example (executed automatically on every docs build)",
+          "lang": "json"
+        },
+        {
+          "kind": "callout",
+          "text": "Lion 0.30 ships across all 8 public npm packages (`@lionlang/core@0.30.0`, `@lionlang/cli@0.30.0`, `@lionlang/ui@0.7.0`, `@lionlang/typesafe-ai@0.4.0`, and `@lionlang/{store,contracts,server,factory}@0.3.0`). Every example on this page is live-verified automatically on every build.",
+          "title": "Available Across All 8 Packages",
+          "tone": "emerald"
+        }
+      ]
+    ]
+  ]
+]

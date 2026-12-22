@@ -9,7 +9,7 @@
     ["quote", "Release examples by version"],
     [
       "quote",
-      "Unified 5-in-1 kernel releases 0.29.0–0.29.1 and runnable archive covering every shipped version of @lionlang/core and @lionlang/cli (0.1.0–0.29.1)."
+      "Unified 5-in-1 kernel releases 0.29.0–0.30.0 and runnable archive covering every shipped version of @lionlang/core and @lionlang/cli (0.1.0–0.30.0)."
     ]
   ],
   [
@@ -17,6 +17,63 @@
     "doc_block",
     ["quote", "releases"],
     1,
+    ["quote", "ui"],
+    [
+      "quote",
+      {
+        "name": "releases-0-30-0",
+        "program": [
+          "ui/prose",
+          ["quote", {}],
+          [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "data": {
+                  "cliRelease": "0.30.0",
+                  "release": "0.30.0"
+                },
+                "id": "release-0-30-0",
+                "level": 2,
+                "text": "0.30.0 — Verified Proofs, Airtight Permissions, Multi-Tenant Hosting & Leaner Core"
+              }
+            ]
+          ],
+          [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`@lionlang/core@0.30.0` (shipping alongside `@lionlang/cli@0.30.0`, `@lionlang/ui@0.7.0`, `@lionlang/typesafe-ai@0.4.0`, and `@lionlang/{store,contracts,server,factory}@0.3.0`) completes Lean 4.21.0 Phases 5–6 (`EffectWP`, `CheckerSoundnessV2`, `ExtendedCore`), Option A stratified WFS+EGD with runtime `Val`-entry normalization (`StratifiedEgdWfs`, 57 zero-choice theorems), Single-State CEK capability monotonicity (`CapCek`, 14 zero-choice theorems) with delimited `assuming`, `mBindCap` time-of-use checks, and opaque `resume` values, C++ `Kernel.Environment.addDecl` TCB verification (35 modules, 176 verified theorems, 20/20 exploit self-tests rejected), first-class `letrec`, `prove` `wp`/`refine`/`euf`/`smt`/`combine`, `check-system` `k-induction` (refusing specs with holes), open-ended `BiRecord.validTo: bigint | null`, and multi-tenant `scopeDomain`/`maxDurationMs`/`maxFacts` in `@lionlang/server`."
+                ]
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "releases"],
+    2,
+    ["quote", "example"],
+    [
+      "quote",
+      {
+        "name": "Release 0.30.0: open-ended bitemporal timelines, letrec, delimited assuming, and k-induction",
+        "source": "[\n  \"begin\",\n  [\"rel\", \"vip\", [\"quote\", [\"str\"]]],\n  [\"bitemp/append\", [\"quote\", \"plan:ana\"], [\"quote\", \"pro\"], 1, 20260101, null],\n  [\n    \"letrec\",\n    [\n      [\"even?\", [\"fn\", [\"n\"], [\"if\", [\"=\", \"n\", 0], true, [\"odd?\", [\"-\", \"n\", 1]]]]],\n      [\"odd?\", [\"fn\", [\"n\"], [\"if\", [\"=\", \"n\", 0], false, [\"even?\", [\"-\", \"n\", 1]]]]]\n    ],\n    [\n      \"let\",\n      [\n        [\"activeIn2030\", [\"bitemp/query\", [\"quote\", \"plan:ana\"], 1, 20300101]],\n        [\"whatIf\", [\"assuming\", [[\"vip\", [\"quote\", \"ana\"]]], [\"truth\", [\"vip\", [\"quote\", \"ana\"]]]]],\n        [\"realWorld\", [\"truth\", [\"vip\", [\"quote\", \"ana\"]]]],\n        [\"safety\", [\"check-system\", {\"kind\": [\"quote\", \"k-induction\"], \"k\": 1, \"prop\": [\"quote\", [\"safe\"]], \"sys\": [\"quote\", {\"states\": [\"safe\"], \"init\": [\"safe\"], \"step\": {\"safe\": [\"safe\"]}}]}]]\n      ],\n      {\n        \"sixIsEven\": [\"even?\", 6],\n        \"openEndedPlan\": \"activeIn2030\",\n        \"sandboxSawVip\": \"whatIf\",\n        \"liveDataUntouched\": \"realWorld\",\n        \"kInductionVerified\": [\"get\", [\"verify\", [\"get\", \"safety\", [\"quote\", \"certId\"]]], [\"quote\", \"ok\"]]\n      }\n    ]\n  ]\n]"
+      }
+    ]
+  ],
+  [
+    "fact",
+    "doc_block",
+    ["quote", "releases"],
+    3,
     ["quote", "ui"],
     [
       "quote",
@@ -59,7 +116,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    2,
+    4,
     ["quote", "example"],
     [
       "quote",
@@ -73,7 +130,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    3,
+    5,
     ["quote", "ui"],
     [
       "quote",
@@ -116,7 +173,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    4,
+    6,
     ["quote", "example"],
     [
       "quote",
@@ -130,7 +187,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    5,
+    7,
     ["quote", "ui"],
     [
       "quote",
@@ -195,7 +252,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    6,
+    8,
     ["quote", "example"],
     [
       "quote",
@@ -209,7 +266,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    7,
+    9,
     ["quote", "ui"],
     [
       "quote",
@@ -252,7 +309,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    8,
+    10,
     ["quote", "example"],
     [
       "quote",
@@ -266,7 +323,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    9,
+    11,
     ["quote", "ui"],
     [
       "quote",
@@ -309,7 +366,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    10,
+    12,
     ["quote", "example"],
     [
       "quote",
@@ -323,7 +380,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    11,
+    13,
     ["quote", "ui"],
     [
       "quote",
@@ -366,7 +423,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    12,
+    14,
     ["quote", "example"],
     [
       "quote",
@@ -380,7 +437,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    13,
+    15,
     ["quote", "ui"],
     [
       "quote",
@@ -423,7 +480,7 @@
     "fact",
     "doc_block",
     ["quote", "releases"],
-    14,
+    16,
     ["quote", "example"],
     [
       "quote",

@@ -1,6 +1,6 @@
 {
   "name": "@lionlang/factory",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "description": "Lion-first Open Factory Spec (v0.1) compiler, non-vacuous formal prover, semantic PR diff engine, durable journaled reconciler, and agent-session intent database.",
   "license": "MIT",

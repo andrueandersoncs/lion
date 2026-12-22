@@ -1,6 +1,6 @@
 {
   "name": "@lionlang/core",
-  "version": "0.29.1",
+  "version": "0.30.0",
   "type": "module",
   "description": "First-principles 5-in-1 TypeScript kernel for Lion (Lisp, WFS Datalog+-, De Bruijn Proof Kernel, TLA+/Fairness State Machines, and SMT Solvers) derived directly from the Lean 4.21.0 KERNEL.V2 mathematical model.",
   "license": "MIT",

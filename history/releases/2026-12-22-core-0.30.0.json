@@ -1,0 +1,37 @@
+{
+  "ships": [
+    {
+      "name": "@lionlang/core",
+      "version": "0.30.0"
+    },
+    {
+      "name": "@lionlang/cli",
+      "version": "0.30.0"
+    },
+    {
+      "name": "@lionlang/ui",
+      "version": "0.7.0"
+    },
+    {
+      "name": "@lionlang/typesafe-ai",
+      "version": "0.4.0"
+    },
+    {
+      "name": "@lionlang/store",
+      "version": "0.3.0"
+    },
+    {
+      "name": "@lionlang/contracts",
+      "version": "0.3.0"
+    },
+    {
+      "name": "@lionlang/server",
+      "version": "0.3.0"
+    },
+    {
+      "name": "@lionlang/factory",
+      "version": "0.3.0"
+    }
+  ],
+  "summary": "Ships `@lionlang/core` 0.30.0, `@lionlang/cli` 0.30.0, `@lionlang/ui` 0.7.0, `@lionlang/typesafe-ai` 0.4.0, and `@lionlang/{store,contracts,server,factory}` 0.3.0: adds Lean 4.21.0 Phases 5-6 (`EffectWP`, `CheckerSoundnessV2`, `ExtendedCore`), Option A stratified WFS+EGD with runtime Val-entry normalization (`StratifiedEgdWfs`, 57 zero-choice theorems), Single-State CEK capability monotonicity (`CapCek`, 14 zero-choice theorems) with delimited `assuming`, `mBindCap` TOCTOU elimination, and opaque `resume` values, C++ `Kernel.Environment.addDecl` TCB verification (35 modules, 176 theorems, 20/20 exploit self-tests rejected), `letrec`, `prove` `wp`/`refine`/`euf`/`smt`/`combine`, `check-system` `k-induction` (with hole refusal), open-ended `BiRecord.validTo: bigint | null`, multi-tenant `scopeDomain`/`maxDurationMs`/`maxFacts` in `@lionlang/server`, and Bun/TypeScript workspace consistency enforcement."
+}
