@@ -933,7 +933,7 @@ describe("docs-model render-repo.json", () => {
   );
 
   it.prop(
-    "enforces blog_post Datalog invariants (non-empty summary and non-empty blocks)",
+    "enforces blog_post Datalog invariants (ISO date, non-empty title, non-empty summary, and non-empty blocks)",
     {
       slug: Arbitrary.map(
         Arbitrary.all([word, int(1, 99)]),
@@ -944,6 +944,46 @@ describe("docs-model render-repo.json", () => {
       whitespace: element(["", "   ", "\t\n"]),
     },
     ({ slug, title, validSummary, whitespace }) => {
+      const dbSwappedDate = newSchemaDb();
+      evalInDocsDb(
+        [
+          "fact",
+          "blog_post",
+          ["quote", slug],
+          ["quote", `Lion Release: ${title}`],
+          ["quote", "2026-12-04"],
+          ["quote", validSummary],
+          ["quote", ["agents"]],
+          ["quote", [{ kind: "prose", text: "Hello" }]],
+        ],
+        dbSwappedDate
+      );
+      expect(
+        checkDocsModelViolations(dbSwappedDate).some(
+          (v) => v.kind === "blog-post-invalid-date" && v.subject === slug
+        )
+      ).toBe(true);
+
+      const dbEmptyTitle = newSchemaDb();
+      evalInDocsDb(
+        [
+          "fact",
+          "blog_post",
+          ["quote", slug],
+          ["quote", "2026-12-04"],
+          ["quote", whitespace],
+          ["quote", validSummary],
+          ["quote", ["agents"]],
+          ["quote", [{ kind: "prose", text: "Hello" }]],
+        ],
+        dbEmptyTitle
+      );
+      expect(
+        checkDocsModelViolations(dbEmptyTitle).some(
+          (v) => v.kind === "blog-post-empty-title" && v.subject === slug
+        )
+      ).toBe(true);
+
       const dbEmptySummary = newSchemaDb();
       evalInDocsDb(
         [
@@ -1369,6 +1409,11 @@ describe("blog code snippets verification", () => {
     const database = newSchemaDb();
     const posts = loadBlogPosts(join(REPOSITORY, "docs-model"), database);
     expect(posts.length).toBe(blogFiles.length);
+    expect(
+      checkDocsModelViolations(database).filter((v) =>
+        v.kind.startsWith("blog-post-")
+      )
+    ).toEqual([]);
 
     const tsSnippets: { readonly code: string; readonly name: string }[] = [];
     let jsonProgramsEvaluated = 0;
@@ -1376,6 +1421,9 @@ describe("blog code snippets verification", () => {
     const allowedBlogKinds = new Set(extractSchemaBlogBlockKinds());
     const allowedBlogTones = new Set(extractSchemaBlogCalloutTones());
     for (const post of posts) {
+      expect(post.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(post.title.trim().length).toBeGreaterThan(0);
+      expect(post.title).not.toMatch(/^\d{4}-\d{2}-\d{2}$/);
       for (const [idx, block] of post.blocks.entries()) {
         expect(allowedBlogKinds.has(block.kind)).toBe(true);
         expect(block.kind).not.toBe("html");

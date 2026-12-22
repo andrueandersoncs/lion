@@ -4,8 +4,11 @@
     "fact",
     "blog_post",
     ["quote", "lion-0-30-stronger-safer-smaller"],
-    ["quote", "Lion 0.30: Stronger Guarantees, Airtight Permissions, and a Leaner Core"],
     ["quote", "2026-12-22"],
+    [
+      "quote",
+      "Lion 0.30: Stronger Guarantees, Airtight Permissions, and a Leaner Core"
+    ],
     [
       "quote",
       "Lion 0.30 expands what the engine can mathematically prove, locks down permission walls around hypothetical what-if runs, adds multi-team server isolation, and trims hundreds of lines of complexity — all with zero runtime dependencies."

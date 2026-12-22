@@ -4,8 +4,11 @@
     "fact",
     "blog_post",
     ["quote", "unified-five-in-one-kernel"],
-    ["quote", "Lion 0.29: Five Mathematical Engines in One Zero-Dependency Kernel"],
     ["quote", "2026-12-17"],
+    [
+      "quote",
+      "Lion 0.29: Five Mathematical Engines in One Zero-Dependency Kernel"
+    ],
     [
       "quote",
       "We rewrote @lionlang/core from first principles: 230 files and 97,848 LOC down to 31 files and 11,839 LOC (-87.9%), zero runtime dependencies, zero self-hosting, and a 1:1 Lean 4.21.0 proof foundation."

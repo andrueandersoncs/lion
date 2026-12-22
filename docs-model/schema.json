@@ -300,6 +300,50 @@
   ],
   [
     "rule",
+    "r-blog-post-invalid-date",
+    [
+      "doc_violation",
+      ["quote", "blog-post-invalid-date"],
+      "?slug",
+      [
+        "quote",
+        "Blog post column 1 must be an ISO YYYY-MM-DD date (not swapped with title)"
+      ]
+    ],
+    ["blog_post", "?slug", "?date", "?_", "?_", "?_", "?_"],
+    [
+      "when",
+      [
+        "not",
+        [
+          "let",
+          [["parts", ["str/split", "?date", ["quote", "-"]]]],
+          [
+            "and",
+            ["=", ["len", "?date"], 10],
+            ["=", ["len", "parts"], 3],
+            ["=", ["len", ["nth", "parts", 0]], 4],
+            ["=", ["len", ["nth", "parts", 1]], 2],
+            ["=", ["len", ["nth", "parts", 2]], 2]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "rule",
+    "r-blog-post-empty-title",
+    [
+      "doc_violation",
+      ["quote", "blog-post-empty-title"],
+      "?slug",
+      ["quote", "Blog post must have a non-empty title"]
+    ],
+    ["blog_post", "?slug", "?_", "?title", "?_", "?_", "?_"],
+    ["when", ["=", ["str/trim", "?title"], ["quote", ""]]]
+  ],
+  [
+    "rule",
     "r-blog-post-empty-summary",
     [
       "doc_violation",
