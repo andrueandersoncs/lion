@@ -1,0 +1,37 @@
+{
+  "ships": [
+    {
+      "name": "@lionlang/core",
+      "version": "0.31.0"
+    },
+    {
+      "name": "@lionlang/cli",
+      "version": "0.31.0"
+    },
+    {
+      "name": "@lionlang/ui",
+      "version": "0.8.0"
+    },
+    {
+      "name": "@lionlang/typesafe-ai",
+      "version": "0.5.0"
+    },
+    {
+      "name": "@lionlang/store",
+      "version": "0.4.0"
+    },
+    {
+      "name": "@lionlang/contracts",
+      "version": "0.4.0"
+    },
+    {
+      "name": "@lionlang/server",
+      "version": "0.4.0"
+    },
+    {
+      "name": "@lionlang/factory",
+      "version": "0.4.0"
+    }
+  ],
+  "summary": "Ships `@lionlang/core` 0.31.0, `@lionlang/cli` 0.31.0, `@lionlang/ui` 0.8.0, `@lionlang/typesafe-ai` 0.5.0, and `@lionlang/{store,contracts,server,factory}` 0.4.0: delivers all 10 verified workstreams (W1-W10) backed by 650 new Lean 4.21.0 theorems (125/125 semantic mutations rejected, 0 sorry, 0 Classical.choice) — live incremental WFS/DBSP views & cone caches (W1), Dual Simplex LRA + 2WL/1-UIP/VSIDS/Luby CDCL + undo-trail EUF chase + worst-case-optimal Free Join (W2), deterministic fault-injection simulation & HMAC-SHA256 MCP receipts (W3), static capability/linearity/refinement/CALM monotonicity checking with a trap-free canonical parser algebra (W4), symbolic LIA CEGIS + relational 2-safety + k-induction + Clover code-spec-doc consistency (W5), global multi-objective Pareto branch-and-bound planning & Farkas-certified OMT (W6), sealed non-forgeable CanonRec + Cambria VWB lenses + F1 4-stage online schema evolution (W7), split conformal prediction + e-value drift monitors + TrueTime intervals + semiring K-relations (W8), CALM coordination elision + RAMP-Fast + Anvil recovery traces (W9), and cross-tier choreographic EPP + Viaduct placement (W10 in internal @lionlang/arch), plus all 10 launch blog posts in docs-model/blog/."
+}

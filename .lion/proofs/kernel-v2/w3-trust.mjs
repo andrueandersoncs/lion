@@ -420,9 +420,7 @@ try {
       from:
         "  capSetSubB receipt.capMask allowedCaps &&\n" +
         "  decide (receipt.hmacTag = mac secretKey expectedPayload)",
-      to:
-        "  capSetSubB receipt.capMask allowedCaps &&\n" +
-        "  true",
+      to: "  capSetSubB receipt.capMask allowedCaps &&\n  true",
     },
     {
       name: "receipt-kernel-drop-issued-log-check",

@@ -20,7 +20,7 @@ const run = (cmd, args, extraEnv = env) =>
     encoding: "utf8",
     env: extraEnv,
     maxBuffer: 32 * 1024 * 1024,
-    timeout: 60000,
+    timeout: 60_000,
   });
 
 const leanVer = run("lean", ["--version"]);
@@ -273,7 +273,7 @@ try {
       env: leanEnv,
       input: parts.join(mut.to),
       maxBuffer: 32 * 1024 * 1024,
-      timeout: 30000,
+      timeout: 30_000,
     });
     equal(
       r.error,

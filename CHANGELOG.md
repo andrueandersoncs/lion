@@ -2,6 +2,22 @@
 
 All notable changes to Lion are documented here. (Pre-rewrite `0.1.0`–`0.28.0` release records live in Git history and `history/releases/`.)
 
+## [0.31.0] — Ten Machine-Verified Workstreams (W1–W10)
+
+Ships `@lionlang/core@0.31.0`, `@lionlang/cli@0.31.0`, `@lionlang/ui@0.8.0`, `@lionlang/typesafe-ai@0.5.0`, `@lionlang/store@0.4.0`, `@lionlang/contracts@0.4.0`, `@lionlang/server@0.4.0`, and `@lionlang/factory@0.4.0`.
+
+### Added
+- **650 new Lean 4.21.0 theorems across 10 formal modules** (`.lion/proofs/kernel-v2/{IncrementalWfs,QueryAndSolverOpt,TrustClosure,StaticAnalysis,SymbolicSynth,ParetoPlan,SchemaEvolution,Uncertainty,CoordinationElision,Choreography}.lean`, 125/125 live semantic mutations rejected, 0 `sorry`, 0 custom axioms, 0 `Classical.choice`, 0 warnings).
+- **`@lionlang/core@0.31.0`** (44 modules, 19,598/19,600 LOC, 103.7/106.0 KiB gzip, 0 runtime deps, 214/214 `api_spec/v2` exports, 8/8 `kernel-v2` Lean replays):
+  - **W1 (Incremental Z-Sets & Datalog Cone Caching)**: Incremental Z-set differential primitives (`zset.ts`) and cached WFS relation cone propagation (`datalog.ts`).
+  - **W2 (Solver & Query Scaling)**: Exact-Q Dual Simplex LRA (`solvers-arith.ts`), 2WL + 1-UIP + VSIDS + Luby restarts CDCL SAT (`solvers-sat.ts`), selectivity-guided Datalog IR join planner (`datalog-ir.ts`), undo-trail `checkpoint`/`rollback` EUF chase (`euf-chase.ts`), and rollback-safe `createEgdClassIndex` (`datalog-egd.ts`).
+- **`@lionlang/store@0.4.0`**: Incremental Datalog & DBSP join views (`incremental.ts`, `incremental-match.ts`), worst-case-optimal Free Join (`free-join.ts`), deterministic fault-injection simulation harness (`dst-harness.ts`), non-forgeable sealed `CanonRec` + Cambria VWB lenses + F1 4-stage online schema evolution (`schema-evolution.ts`), and CALM coordination elision + epoch lattices + RAMP-Fast + Anvil recovery traces (`coordination-elision.ts`).
+- **`@lionlang/server@0.4.0`**: Incremental WAL/replica delta projections (`projections-wal.ts`, `remote-replica-state.ts`) and cryptographically attested HMAC-SHA256 MCP tool receipts (`mcp-receipt.ts`).
+- **`@lionlang/contracts@0.4.0`**: Static capability attenuation, one-shot handler linearity, refinement schema subtyping, and Datafun-style CALM monotonicity analysis behind a closed, trap-free JS canonical parser algebra (`static-analysis.ts`, `static-analysis-parse.ts`).
+- **`@lionlang/factory@0.4.0`**: Incremental cone caching (`lion-cone.ts`, `lion-db.ts`), symbolic LIA CEGIS + relational 2-safety + k-induction + Clover code–spec–doc consistency over one canonical spec form (`symbolic-synth.ts`, `symbolic-synth-core.ts`, `clover.ts`), and global multi-objective Pareto branch-and-bound planning & Farkas-certified OMT (`pareto-planner.ts`).
+- **`@lionlang/typesafe-ai@0.5.0`**: Split conformal prediction sets, anytime-valid e-value drift monitors, TrueTime clock-uncertainty intervals, Bayesian bilattice thresholds, and commutative semiring K-relations (`uncertainty.ts`).
+- **`@lionlang/cli@0.31.0` & `@lionlang/ui@0.8.0`**: Synchronized onto `@lionlang/core@0.31.0` with incremental UI cone tests (`w1-cone.test.ts`), alongside W10 cross-tier choreographic EPP & Viaduct placement in `@lionlang/arch` (`choreography.ts`) and 10 launch blog posts in `docs-model/blog/w01-*.json`–`w10-*.json`.
+
 ## [0.30.0] — Verified Proofs, Airtight Permissions, Multi-Tenant Hosting & Leaner Core
 
 Ships `@lionlang/core@0.30.0`, `@lionlang/cli@0.30.0`, `@lionlang/ui@0.7.0`, `@lionlang/typesafe-ai@0.4.0`, `@lionlang/store@0.3.0`, `@lionlang/contracts@0.3.0`, `@lionlang/server@0.3.0`, and `@lionlang/factory@0.3.0`.
