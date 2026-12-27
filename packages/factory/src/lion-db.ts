@@ -25,6 +25,7 @@ import {
 } from "@lionlang/core";
 import { liftHostBindings, valToJs } from "./lion-bindings.ts";
 import {
+  computeAffectedRels,
   deriveSpecDeps,
   evaluateConeStratified,
   evaluateConeWithProvenance,
@@ -142,9 +143,16 @@ export class FactoryDatabase {
   readonly derives = new Map<string, DeriveSpec>();
   private readonly deriveByRel = new Map<string, DeriveSpec[]>();
   private readonly depsByRel = new Map<string, Set<string>>();
+  private readonly revDepsByRel = new Map<string, Set<string>>();
   private readonly coneCache = new Map<
     string,
-    { readonly engine: DatalogEngine; readonly snap: WfsSnapshot }
+    {
+      readonly cone: ReadonlySet<string>;
+      readonly result: {
+        readonly engine: DatalogEngine;
+        readonly snap: WfsSnapshot;
+      };
+    }
   >();
   private readonly relCache = new Map<
     string,
@@ -165,32 +173,34 @@ export class FactoryDatabase {
   }
 
   private invalidateCache(changedRel?: string): void {
-    this.coneCache.clear();
     if (
       changedRel === undefined ||
       changedRel === "$derive" ||
-      changedRel === "$rel_key"
+      changedRel === "$rel_key" ||
+      this.engine.rules.some((r) => r.egdEq !== undefined)
     ) {
+      this.coneCache.clear();
       this.relCache.clear();
       return;
     }
-    for (const cachedRel of [...this.relCache.keys()]) {
-      if (
-        cachedRel === changedRel ||
-        this.computeCone(new Set([cachedRel])).has(changedRel)
-      ) {
-        this.relCache.delete(cachedRel);
+    for (const rel of computeAffectedRels(changedRel, this.revDepsByRel)) {
+      this.relCache.delete(rel);
+    }
+    for (const [k, entry] of [...this.coneCache.entries()]) {
+      if (entry.cone.has(changedRel)) {
+        this.coneCache.delete(k);
       }
     }
   }
 
   private addDep(headRel: string, depRel: string): void {
-    let set = this.depsByRel.get(headRel);
-    if (set === undefined) {
-      set = new Set();
-      this.depsByRel.set(headRel, set);
-    }
-    set.add(depRel);
+    const addEdge = (m: Map<string, Set<string>>, k: string, v: string) => {
+      const s = m.get(k) ?? new Set<string>();
+      s.add(v);
+      m.set(k, s);
+    };
+    addEdge(this.depsByRel, headRel, depRel);
+    addEdge(this.revDepsByRel, depRel, headRel);
   }
 
   private computeKeySig(rel: string, args: readonly Val[]): string | undefined {
@@ -391,7 +401,10 @@ export class FactoryDatabase {
     const cacheKey = `${withProvenance ? "P:" : "S:"}${[...targets].sort(keyCmp).join(",")}|${[...cone].sort(keyCmp).join(",")}`;
     const cached = useRelCache ? this.coneCache.get(cacheKey) : undefined;
     if (cached !== undefined) {
-      return cached;
+      return {
+        engine: cached.result.engine.clone(),
+        snap: cached.result.snap,
+      };
     }
     const baseAtomsByRel = new Map<string, readonly GroundAtom[]>();
     for (const rel of cone) {
@@ -412,7 +425,8 @@ export class FactoryDatabase {
         targetRels: targets,
       });
       if (useRelCache) {
-        this.coneCache.set(cacheKey, res);
+        this.coneCache.set(cacheKey, { cone, result: res });
+        return { engine: res.engine.clone(), snap: res.snap };
       }
       return res;
     }
@@ -427,15 +441,17 @@ export class FactoryDatabase {
       schemas: this.engine.schemas,
       targetRels: targets,
     });
+    const result = { engine, snap };
     if (useRelCache) {
       for (const [rel, bucket] of buckets) {
         if (rel !== "__inv_violation") {
           this.relCache.set(rel, bucket);
         }
       }
-      this.coneCache.set(cacheKey, { engine, snap });
+      this.coneCache.set(cacheKey, { cone, result });
+      return { engine: engine.clone(), snap };
     }
-    return { engine, snap };
+    return result;
   }
 
   checkInvariants(
@@ -547,6 +563,9 @@ export class FactoryDatabase {
     for (const [k, ds] of this.depsByRel) {
       copy.depsByRel.set(k, new Set(ds));
     }
+    for (const [k, rs] of this.revDepsByRel) {
+      copy.revDepsByRel.set(k, new Set(rs));
+    }
     for (const [k, cached] of this.coneCache) {
       copy.coneCache.set(k, cached);
     }
@@ -558,13 +577,11 @@ export class FactoryDatabase {
 
   snapshot(): JsonExpr {
     const stmts: JsonExpr[] = [];
-    const relNames = [...this.engine.schemas.keys()].sort(keyCmp);
-    for (const name of relNames) {
+    for (const name of [...this.engine.schemas.keys()].sort(keyCmp)) {
       const cols = this.engine.schemas.get(name) ?? [];
       stmts.push(["rel", name, ["quote", cols.map(schemaToJson)]]);
     }
-    const factRelNames = [...this.baseByRel.keys()].sort(keyCmp);
-    for (const rel of factRelNames) {
+    for (const rel of [...this.baseByRel.keys()].sort(keyCmp)) {
       const bucket = this.baseByRel.get(rel);
       if (bucket === undefined) {
         continue;
@@ -572,17 +589,11 @@ export class FactoryDatabase {
       for (const k of [...bucket.keys()].sort(keyCmp)) {
         const atom = bucket.get(k);
         if (atom !== undefined) {
-          stmts.push([
-            "fact",
-            atom.rel,
-            ...atom.args.map((a) => quoteValExpr(a)),
-          ]);
+          stmts.push(["fact", atom.rel, ...atom.args.map(quoteValExpr)]);
         }
       }
     }
-    for (const r of this.ruleExprs) {
-      stmts.push(r);
-    }
+    stmts.push(...this.ruleExprs);
     return ["begin", ...stmts];
   }
 }

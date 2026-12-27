@@ -4,6 +4,7 @@
  * `S3ObjectStore`) and unified content-addressed `DistributedStore` for Lion databases.
  */
 
+export * from "./coordination-elision.ts";
 export {
   type BranchRef,
   type CommitAuditIssue,
@@ -23,11 +24,26 @@ export {
   type MergeResult,
   openDistributedStore,
 } from "./distributed-store.ts";
+export * from "./dst-harness.ts";
+export {
+  type AtomTrie,
+  buildAtomTrie,
+  evalFreeJoin,
+  type FreeJoinMatch,
+  selectFreeJoinVarOrder,
+  type TrieNode,
+} from "./free-join.ts";
 export { FsObjectStore } from "./fs-object-store.ts";
 export {
   HttpObjectStore,
   type HttpObjectStoreOptions,
 } from "./http-object-store.ts";
+export {
+  computeWfsRelationCone,
+  DbspJoinView,
+  IncrementalDatalogView,
+  type IncrementalMaintenanceStats,
+} from "./incremental.ts";
 export {
   type IdbCursorLike,
   type IdbDatabaseLike,
@@ -61,6 +77,7 @@ export {
   type S3ObjectStoreOptions,
   signAwsV4Request,
 } from "./s3-object-store.ts";
+export * from "./schema-evolution.ts";
 export {
   SqlObjectStore,
   type SqlStorageDriver,

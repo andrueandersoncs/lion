@@ -74,50 +74,42 @@ export const checkCongCert = (
   lhs: FTerm,
   rhs: FTerm
 ): boolean => {
-  switch (cert.tag) {
-    case "refl":
-      return ftermEq(lhs, rhs);
-    case "ax": {
-      const pair = eqs[cert.idx];
-      return (
-        pair !== undefined && ftermEq(lhs, pair[0]) && ftermEq(rhs, pair[1])
-      );
-    }
-    case "symm":
-      return checkCongCert(eqs, cert.inner, rhs, lhs);
-    case "trans":
-      return (
-        checkCongCert(eqs, cert.left, lhs, cert.mid) &&
-        checkCongCert(eqs, cert.right, cert.mid, rhs)
-      );
-    case "congApp":
-    case "congSkolem": {
-      const okHead =
-        cert.tag === "congApp"
-          ? lhs.tag === "app" &&
-            rhs.tag === "app" &&
-            lhs.fn === cert.fn &&
-            rhs.fn === cert.fn
-          : lhs.tag === "skolem" &&
-            rhs.tag === "skolem" &&
-            lhs.ruleId === cert.ruleId &&
-            rhs.ruleId === cert.ruleId;
-      return (
-        okHead &&
-        lhs.tag !== "const" &&
-        rhs.tag !== "const" &&
-        lhs.args.length === rhs.args.length &&
-        lhs.args.length === cert.args.length &&
-        cert.args.every((sub, i) =>
-          checkCongCert(eqs, sub, lhs.args[i] as FTerm, rhs.args[i] as FTerm)
-        )
-      );
-    }
-    default: {
-      const _exhaustive: never = cert;
-      return _exhaustive;
-    }
+  if (cert.tag === "refl") {
+    return ftermEq(lhs, rhs);
   }
+  if (cert.tag === "ax") {
+    const p = eqs[cert.idx];
+    return p !== undefined && ftermEq(lhs, p[0]) && ftermEq(rhs, p[1]);
+  }
+  if (cert.tag === "symm") {
+    return checkCongCert(eqs, cert.inner, rhs, lhs);
+  }
+  if (cert.tag === "trans") {
+    return (
+      checkCongCert(eqs, cert.left, lhs, cert.mid) &&
+      checkCongCert(eqs, cert.right, cert.mid, rhs)
+    );
+  }
+  const okHead =
+    cert.tag === "congApp"
+      ? lhs.tag === "app" &&
+        rhs.tag === "app" &&
+        lhs.fn === cert.fn &&
+        rhs.fn === cert.fn
+      : lhs.tag === "skolem" &&
+        rhs.tag === "skolem" &&
+        lhs.ruleId === cert.ruleId &&
+        rhs.ruleId === cert.ruleId;
+  return (
+    okHead &&
+    lhs.tag !== "const" &&
+    rhs.tag !== "const" &&
+    lhs.args.length === rhs.args.length &&
+    lhs.args.length === cert.args.length &&
+    cert.args.every((s, i) =>
+      checkCongCert(eqs, s, lhs.args[i] as FTerm, rhs.args[i] as FTerm)
+    )
+  );
 };
 
 /** Non-rigid chase nulls (`unknown`) and typed `hole`s (at any depth) are NOT rigid constants and cannot trigger rigid conflicts. */
@@ -185,36 +177,32 @@ const buildKboCache = (
   const kboMap = new Map<string, KboEntry>();
   let maxInputNodes = 0;
   for (const t of terms.values()) {
-    const r = find(ftermKey(t));
-    const meta = mkKboMeta(t);
+    const [r, meta] = [find(ftermKey(t)), mkKboMeta(t)];
     maxInputNodes = Math.max(maxInputNodes, meta[1]);
-    byRep.set(r, [...(byRep.get(r) ?? []), t]);
+    const list = byRep.get(r);
+    list ? list.push(t) : byRep.set(r, [t]);
     const ck = kboMap.get(r);
-    if (ck === undefined || cmpKbo(meta, ck[1])) {
+    if (!ck || cmpKbo(meta, ck[1])) {
       kboMap.set(r, [t, meta]);
     }
   }
   const maxRebuild = Math.max(4096, maxInputNodes * 4);
   for (let round = 0; round < byRep.size; round++) {
-    const kboUp: [string, KboEntry][] = [];
+    let changed = false;
+    const snap = new Map(kboMap);
     for (const [rep, members] of byRep) {
-      let cur = kboMap.get(rep) as KboEntry;
-      let kChg = false;
+      let cur = snap.get(rep) as KboEntry;
       for (const m of members) {
         if (m.tag === "const") {
           continue;
         }
-        const add = m.tag === "skolem" ? 1 : 0;
         let [estD, estN] = [0, 1];
-        const kids: FTerm[] = [];
-        for (const c of m.args) {
-          const cr = find(ftermKey(c));
-          const [bc, bm] = kboMap.get(cr) ?? [c, mkKboMeta(c)];
-          estD = Math.max(estD, bm[0]);
-          estN += bm[1];
-          kids.push(bc);
-        }
-        const candD = add + estD;
+        const kids = m.args.map((c) => {
+          const [bc, bm] = snap.get(find(ftermKey(c))) ?? [c, mkKboMeta(c)];
+          [estD, estN] = [Math.max(estD, bm[0]), estN + bm[1]];
+          return bc;
+        });
+        const candD = (m.tag === "skolem" ? 1 : 0) + estD;
         if (
           (candD < cur[1][0] && estN <= maxRebuild) ||
           (candD === cur[1][0] && estN <= cur[1][1])
@@ -222,24 +210,24 @@ const buildKboCache = (
           const cand = rebuildFTerm(m, kids);
           const cm: KboMeta = [candD, estN, ftermKey(cand)];
           if (cmpKbo(cm, cur[1])) {
-            [cur, kChg] = [[cand, cm], true];
+            [cur, changed] = [[cand, cm], true];
+            kboMap.set(rep, cur);
           }
         }
       }
-      if (kChg) {
-        kboUp.push([rep, cur]);
-      }
     }
-    if (kboUp.length === 0) {
+    if (!changed) {
       break;
-    }
-    for (const [rep, entry] of kboUp) {
-      kboMap.set(rep, entry);
     }
   }
   return { kboMap, size: terms.size, ver };
 };
 type KboCache = ReturnType<typeof buildKboCache>;
+
+export type CongruenceCheckpoint = number;
+type UndoEntry = readonly [0 | 1 | 2, string]; // 0=term, 1=root-parent, 2=adj
+type CpMark = readonly [number, number, number, number, boolean];
+let nextCpId = 1;
 
 export class CongruenceEngine {
   readonly eqs: (readonly [FTerm, FTerm])[] = [];
@@ -249,11 +237,56 @@ export class CongruenceEngine {
   private readonly proofAdj = new Map<string, ProofEdge[]>();
   private readonly compoundKeys: string[] = [];
   private readonly kboCache: KboCache[] = [];
+  private readonly undo: UndoEntry[] = [];
+  private readonly cps: CpMark[] = [];
   private pendingCongruence = false;
+
+  checkpoint(): CongruenceCheckpoint {
+    const id = nextCpId++;
+    this.cps.push([
+      id,
+      this.eqs.length,
+      this.compoundKeys.length,
+      this.undo.length,
+      this.pendingCongruence,
+    ]);
+    return id;
+  }
+
+  rollback(cp: CongruenceCheckpoint): void {
+    const idx = this.cps.findIndex((c) => c[0] === cp);
+    if (idx === -1) {
+      throw new Error("CongruenceEngine.rollback: invalid or stale checkpoint");
+    }
+    const [, eqL, compL, undoL, pend] = this.cps[idx] as CpMark;
+    [this.cps.length, this.eqs.length, this.compoundKeys.length] = [
+      idx,
+      eqL,
+      compL,
+    ];
+    while (this.undo.length > undoL) {
+      const [tag, k] = this.undo.pop() as UndoEntry;
+      if (tag === 0) {
+        this.terms.delete(k);
+        this.parent.delete(k);
+        this.proofAdj.delete(k);
+      } else {
+        tag === 2 ? this.proofAdj.get(k)?.pop() : this.parent.set(k, k);
+      }
+    }
+    [this.mergeVersion, this.pendingCongruence, this.kboCache.length] = [
+      this.mergeVersion + 1,
+      pend,
+      0,
+    ];
+  }
 
   register(t: FTerm, propagate = true): string {
     const k = ftermKey(t);
     if (!this.terms.has(k)) {
+      if (this.cps.length > 0) {
+        this.undo.push([0, k]);
+      }
       this.terms.set(k, t);
       this.parent.set(k, k);
       this.proofAdj.set(k, []);
@@ -271,37 +304,36 @@ export class CongruenceEngine {
     return k;
   }
 
-  flushCongruence(): void {
-    if (this.pendingCongruence && this.eqs.length > 0) {
-      this.propagateCongruence();
-    }
-  }
-
   registerAll(ts: readonly FTerm[]): void {
     for (const t of ts) {
       this.register(t, false);
     }
     this.flushCongruence();
   }
+  flushCongruence(): void {
+    if (this.pendingCongruence && this.eqs.length > 0) {
+      this.propagateCongruence();
+    }
+  }
 
   find(k: string): string {
     this.flushCongruence();
     let cur = k;
     for (let p = this.parent.get(cur); p !== undefined && p !== cur; ) {
-      cur = p;
-      p = this.parent.get(cur);
+      [cur, p] = [p, this.parent.get(p)];
     }
-    for (let node = k; node !== cur; ) {
-      const p = this.parent.get(node) as string;
-      this.parent.set(node, cur);
-      node = p;
+    if (this.cps.length === 0) {
+      for (let node = k; node !== cur; ) {
+        const p = this.parent.get(node) as string;
+        this.parent.set(node, cur);
+        node = p;
+      }
     }
     return cur;
   }
 
   areEqual(a: FTerm, b: FTerm): boolean {
     const [ka, kb] = [this.register(a, false), this.register(b, false)];
-    this.flushCongruence();
     return this.find(ka) === this.find(kb);
   }
 
@@ -310,6 +342,9 @@ export class CongruenceEngine {
     if (ra === rb) {
       return false;
     }
+    if (this.cps.length > 0) {
+      this.undo.push([1, ra], [2, ka], [2, kb]);
+    }
     this.parent.set(ra, rb);
     this.mergeVersion += 1;
     this.proofAdj.get(ka)?.push({ to: kb, cert });
@@ -317,11 +352,9 @@ export class CongruenceEngine {
     return true;
   }
 
-  /** Assert equality `a = b` and close under congruence (used by both SMT EUF and Datalog EGDs). */
   assertEq(a: FTerm, b: FTerm): number {
     const [ka, kb] = [this.register(a, false), this.register(b, false)];
-    const idx = this.eqs.length;
-    this.eqs.push([a, b]);
+    const idx = this.eqs.push([a, b]) - 1;
     if (
       this.mergeWithCert(ka, kb, { tag: "ax", idx }) ||
       this.pendingCongruence
@@ -338,7 +371,7 @@ export class CongruenceEngine {
       const sigMap = new Map<string, string>();
       for (const k of this.compoundKeys) {
         const t = this.terms.get(k);
-        if (t === undefined || (t.tag !== "app" && t.tag !== "skolem")) {
+        if (!t || t.tag === "const") {
           continue;
         }
         const sig = JSON.stringify([
@@ -350,28 +383,27 @@ export class CongruenceEngine {
         if (prevKey === undefined) {
           sigMap.set(sig, k);
         } else if (this.find(prevKey) !== this.find(k)) {
-          const prevTerm = this.terms.get(prevKey) as Extract<
+          const prev = this.terms.get(prevKey) as Extract<
             FTerm,
             { tag: "app" | "skolem" }
           >;
-          const argCerts = prevTerm.args.map((pa, i) => {
+          const args = prev.args.map((pa, i) => {
             const sub = this.explain(pa, t.args[i] as FTerm);
-            if (sub === undefined) {
+            if (!sub) {
               throw new Error("Congruence proof reconstruction failed");
             }
             return sub;
           });
           const cert: CongCert =
             t.tag === "app"
-              ? { tag: "congApp", fn: t.fn, args: argCerts }
-              : { tag: "congSkolem", ruleId: t.ruleId, args: argCerts };
+              ? { tag: "congApp", fn: t.fn, args }
+              : { tag: "congSkolem", ruleId: t.ruleId, args };
           changed = this.mergeWithCert(prevKey, k, cert) || changed;
         }
       }
     }
   }
 
-  /** Reconstruct a verified `CongCert` proving `a = b` if congruent, else `undefined`. */
   explain(a: FTerm, b: FTerm): CongCert | undefined {
     const [ka, kb] = [this.register(a, false), this.register(b, false)];
     this.flushCongruence();
@@ -382,26 +414,22 @@ export class CongruenceEngine {
       return undefined;
     }
     const prev = new Map<string, { from: string; cert: CongCert }>();
-    const [queue, visited] = [[ka], new Set<string>([ka])];
+    const queue = [ka];
     for (const cur of queue) {
       if (cur === kb) {
         break;
       }
-      for (const edge of this.proofAdj.get(cur) ?? []) {
-        if (!visited.has(edge.to)) {
-          visited.add(edge.to);
-          prev.set(edge.to, { from: cur, cert: edge.cert });
-          queue.push(edge.to);
+      for (const e of this.proofAdj.get(cur) ?? []) {
+        if (e.to !== ka && !prev.has(e.to)) {
+          prev.set(e.to, { from: cur, cert: e.cert });
+          queue.push(e.to);
         }
       }
-    }
-    if (!visited.has(kb)) {
-      return undefined;
     }
     let acc: CongCert | undefined;
     for (let node = kb; node !== ka; ) {
       const step = prev.get(node);
-      if (step === undefined) {
+      if (!step) {
         return undefined;
       }
       acc = acc
@@ -417,7 +445,6 @@ export class CongruenceEngine {
     return acc ?? { tag: "refl" };
   }
 
-  /** Detect any hard rigid-constant merge contradiction with a verified `CongCert`. */
   findRigidConflict(): RigidConflict | undefined {
     this.flushCongruence();
     const byRep = new Map<string, Val>();
@@ -431,7 +458,7 @@ export class CongruenceEngine {
         byRep.set(rep, t.value);
       } else if (!valEq(prev, t.value)) {
         const cert = this.explain(ftConst(prev), ftConst(t.value));
-        if (cert !== undefined) {
+        if (cert) {
           return { c1: prev, c2: t.value, cert };
         }
       }
@@ -439,7 +466,6 @@ export class CongruenceEngine {
     return undefined;
   }
 
-  /** Deterministic Skolem witness invention with canonical minimal-depth congruence reuse and weak-acyclicity depth guard. */
   inventSkolem(
     ruleId: string,
     args: readonly FTerm[],
@@ -464,112 +490,105 @@ export class CongruenceEngine {
       }
       return t;
     };
-    if (rc !== undefined && rc.eqs.length > 0) {
-      const repMemo = new Map<string, string | null>();
-      const findRep = (term: FTerm): string | undefined => {
-        const tk = ftermKey(term);
-        if (rc.terms.has(tk)) {
-          return rc.find(tk);
-        }
-        const cached = repMemo.get(tk);
-        if (cached !== undefined) {
-          return cached ?? undefined;
-        }
-        let rep: string | null = null;
-        if (term.tag !== "const") {
-          const reps = term.args.map(findRep);
-          if (!reps.some((r) => r === undefined)) {
-            for (const ck of rc.compoundKeys) {
+    if (!rc || rc.eqs.length === 0) {
+      const term = ftSkolem(ruleId, args);
+      return skolemDepth(term) > maxDepth ? undefined : emit(term, true);
+    }
+    const repMemo = new Map<string, string | null>();
+    const findRep = (term: FTerm): string | undefined => {
+      const tk = ftermKey(term);
+      if (rc.terms.has(tk)) {
+        return rc.find(tk);
+      }
+      const cached = repMemo.get(tk);
+      if (cached !== undefined) {
+        return cached ?? undefined;
+      }
+      let rep: string | null = null;
+      if (term.tag !== "const") {
+        const reps = term.args.map(findRep);
+        const match = reps.includes(undefined)
+          ? undefined
+          : rc.compoundKeys.find((ck) => {
               const ct = rc.terms.get(ck);
-              if (
+              return (
                 ct?.tag === term.tag &&
                 (ct.tag === "app"
                   ? ct.fn === (term as typeof ct).fn
                   : ct.ruleId === (term as typeof ct).ruleId) &&
                 ct.args.length === term.args.length &&
                 ct.args.every((ca, i) => rc.find(ftermKey(ca)) === reps[i])
-              ) {
-                rep = rc.find(ck);
-                break;
-              }
-            }
-          }
-        }
-        repMemo.set(tk, rep);
-        return rep ?? undefined;
-      };
-      let cache = rc.kboCache[0];
-      if (cache?.ver !== rc.mergeVersion || cache.size !== rc.terms.size) {
-        cache = buildKboCache((k) => rc.find(k), rc.terms, rc.mergeVersion);
-        rc.kboCache[0] = cache;
+              );
+            });
+        rep = match === undefined ? null : rc.find(match);
       }
-      const { kboMap } = cache;
-      const memo = new Map<string, FTerm>();
-      const canon = (t: FTerm): FTerm => {
-        const tk = ftermKey(t);
-        const hit = memo.get(tk);
-        if (hit !== undefined) {
-          return hit;
-        }
-        const rep = findRep(t);
-        const res =
-          rep === undefined
-            ? t.tag === "const"
-              ? t
-              : rebuildFTerm(t, t.args.map(canon))
-            : (kboMap.get(rep)?.[0] ?? t);
-        memo.set(tk, res);
-        return res;
-      };
-      const useArgs = args.map(canon);
-      const newDepth =
-        1 + useArgs.reduce((m, a) => Math.max(m, skolemDepth(a)), 0);
-      if (newDepth > maxDepth) {
-        return undefined;
-      }
-      const argReps = useArgs.map(
-        (a, i) => findRep(a) ?? findRep(args[i] as FTerm)
-      );
-      let bestEx: FTerm | undefined;
-      for (const k of rc.compoundKeys) {
-        const ex = rc.terms.get(k);
-        if (
-          ex?.tag === "skolem" &&
-          ex.ruleId === ruleId &&
-          ex.args.length === args.length &&
-          skolemDepth(ex) <= maxDepth &&
-          ex.args.every((ea, i) =>
-            argReps[i] === undefined
-              ? ftermEq(ea, useArgs[i] as FTerm)
-              : rc.find(ftermKey(ea)) === argReps[i]
-          ) &&
-          (bestEx === undefined || cmpKbo(mkKboMeta(ex), mkKboMeta(bestEx)))
-        ) {
-          bestEx = ex;
-        }
-      }
-      return bestEx ? emit(bestEx) : emit(ftSkolem(ruleId, useArgs), true);
+      repMemo.set(tk, rep);
+      return rep ?? undefined;
+    };
+    let cache = rc.kboCache[0];
+    if (cache?.ver !== rc.mergeVersion || cache.size !== rc.terms.size) {
+      cache = buildKboCache((k) => rc.find(k), rc.terms, rc.mergeVersion);
+      rc.kboCache[0] = cache;
     }
-    const term = ftSkolem(ruleId, args);
-    return skolemDepth(term) > maxDepth ? undefined : emit(term, true);
+    const memo = new Map<string, FTerm>();
+    const canon = (t: FTerm): FTerm => {
+      const tk = ftermKey(t);
+      const hit = memo.get(tk);
+      if (hit) {
+        return hit;
+      }
+      const rep = findRep(t);
+      const res =
+        rep === undefined
+          ? t.tag === "const"
+            ? t
+            : rebuildFTerm(t, t.args.map(canon))
+          : (cache.kboMap.get(rep)?.[0] ?? t);
+      memo.set(tk, res);
+      return res;
+    };
+    const useArgs = args.map(canon);
+    if (1 + Math.max(0, ...useArgs.map(skolemDepth)) > maxDepth) {
+      return undefined;
+    }
+    const argReps = useArgs.map(
+      (a, i) => findRep(a) ?? findRep(args[i] as FTerm)
+    );
+    let bestEx: FTerm | undefined;
+    for (const k of rc.compoundKeys) {
+      const ex = rc.terms.get(k);
+      if (
+        ex?.tag === "skolem" &&
+        ex.ruleId === ruleId &&
+        ex.args.length === args.length &&
+        skolemDepth(ex) <= maxDepth &&
+        ex.args.every((ea, i) =>
+          argReps[i] === undefined
+            ? ftermEq(ea, useArgs[i] as FTerm)
+            : rc.find(ftermKey(ea)) === argReps[i]
+        ) &&
+        (!bestEx || cmpKbo(mkKboMeta(ex), mkKboMeta(bestEx)))
+      ) {
+        bestEx = ex;
+      }
+    }
+    return bestEx ? emit(bestEx) : emit(ftSkolem(ruleId, useArgs), true);
   }
 
   clone(): CongruenceEngine {
-    const copy = new CongruenceEngine();
-    copy.eqs.push(...this.eqs);
-    copy.compoundKeys.push(...this.compoundKeys);
-    copy.mergeVersion = this.mergeVersion;
-    copy.pendingCongruence = this.pendingCongruence;
+    const c = new CongruenceEngine();
+    c.eqs.push(...this.eqs);
+    c.compoundKeys.push(...this.compoundKeys);
+    c.mergeVersion = this.mergeVersion;
+    c.pendingCongruence = this.pendingCongruence;
     for (const [k, v] of this.terms) {
-      copy.terms.set(k, v);
-      copy.parent.set(k, this.parent.get(k) as string);
-      copy.proofAdj.set(k, [...(this.proofAdj.get(k) ?? [])]);
+      c.terms.set(k, v);
+      c.parent.set(k, this.parent.get(k) as string);
+      c.proofAdj.set(k, [...(this.proofAdj.get(k) ?? [])]);
     }
-    return copy;
+    return c;
   }
 }
-
 export { canonObjMap, valChildren } from "./value.ts";
-
 export const isSkolemVal = (v: Val, valToTerm: (x: Val) => FTerm): boolean =>
   v.tag === "unknown" && valToTerm(v).tag === "skolem";

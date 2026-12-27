@@ -182,13 +182,15 @@ export const createEgdClassIndex = (
     }
     cong.flushCongruence();
     if (!classes || cachedVersion !== cong.mergeVersion) {
+      for (const [, v] of regKeys) {
+        cong.register(valToTerm(v), false);
+      }
+      cong.flushCongruence();
       classes = new Map();
       for (const [rk, v] of regKeys) {
         const r = cong.find(rk);
-        classes.set(
-          r,
-          (classes.get(r) ?? new Map<string, Val>()).set(valKey(v), v)
-        );
+        const b = classes.get(r) ?? new Map<string, Val>();
+        classes.set(r, b.set(valKey(v), v));
       }
       cachedVersion = cong.mergeVersion;
     }

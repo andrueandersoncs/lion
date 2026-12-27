@@ -8,15 +8,81 @@ import {
   createFuel,
   createKernel,
   type DatalogEngine,
+  decodeWire,
   HOST_INTERFACE,
   KernelState,
   type RuntimeVal,
   runEval,
+  type Val,
+  valFromJson,
 } from "@lionlang/core";
 import type { DisCommitEvent } from "./distributed-context.ts";
-import { liftWireExpr } from "./wire.ts";
+import { encodeWirePayload, liftWireExpr } from "./wire.ts";
 
 export const DEFAULT_REPLICA_FUEL_BUDGET = 100_000;
+const PURE_OP_FORMS = ["begin", "fact", "retract", "quote"] as const;
+
+type PureBaseFactOp =
+  | {
+      readonly args: readonly Val[];
+      readonly kind: "fact";
+      readonly rel: string;
+    }
+  | {
+      readonly args: readonly Val[];
+      readonly kind: "retract";
+      readonly rel: string;
+    };
+
+const parseGroundLiteralVal = (expr: unknown): Val | undefined => {
+  if (
+    expr === null ||
+    typeof expr === "boolean" ||
+    (typeof expr === "number" && Number.isFinite(expr))
+  ) {
+    return valFromJson(expr);
+  }
+  if (Array.isArray(expr) && expr.length === 2 && expr[0] === "quote") {
+    try {
+      return decodeWire(encodeWirePayload(expr[1]));
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+};
+
+const parsePureBaseFactOps = (
+  expr: unknown
+): readonly PureBaseFactOp[] | undefined => {
+  if (!Array.isArray(expr) || typeof expr[0] !== "string") {
+    return undefined;
+  }
+  const head = expr[0];
+  if (head === "begin") {
+    const out: PureBaseFactOp[] = [];
+    for (let i = 1; i < expr.length; i += 1) {
+      const sub = parsePureBaseFactOps(expr[i]);
+      if (sub === undefined) {
+        return undefined;
+      }
+      out.push(...sub);
+    }
+    return out;
+  }
+  if ((head === "fact" || head === "retract") && typeof expr[1] === "string") {
+    const args: Val[] = [];
+    for (let i = 2; i < expr.length; i += 1) {
+      const v = parseGroundLiteralVal(expr[i]);
+      if (v === undefined) {
+        return undefined;
+      }
+      args.push(v);
+    }
+    return [{ args, kind: head, rel: expr[1] }];
+  }
+  return undefined;
+};
 
 /** Epoch-fenced deduplicating controller for DIS commit broadcast events. */
 export class EpochSyncController {
@@ -60,6 +126,7 @@ export class EpochSyncController {
 
 export interface PendingOptimisticMutation {
   readonly program: unknown;
+  readonly pureOps?: readonly PureBaseFactOp[] | undefined;
   readonly requestId: string;
 }
 
@@ -99,7 +166,31 @@ export class OptimisticOverlay {
     return this.pendingList;
   }
 
-  private applyProgram(db: DatalogEngine, program: unknown): void {
+  private applyPureOps(
+    db: DatalogEngine,
+    ops: readonly PureBaseFactOp[]
+  ): void {
+    for (const op of ops) {
+      if (op.kind === "fact") {
+        const res = db.assertFact(op.rel, op.args);
+        if (res.tag !== "ok") {
+          throw new Error(res.tag === "err" ? res.error : "fact failed");
+        }
+      } else {
+        db.retractFact(op.rel, op.args);
+      }
+    }
+  }
+
+  private applyProgram(
+    db: DatalogEngine,
+    program: unknown,
+    pureOps?: readonly PureBaseFactOp[]
+  ): void {
+    if (pureOps !== undefined) {
+      this.applyPureOps(db, pureOps);
+      return;
+    }
     const seed = createKernel(
       this.bindings === undefined ? undefined : { bindings: this.bindings }
     );
@@ -126,7 +217,7 @@ export class OptimisticOverlay {
     const next = this.confirmed.clone();
     for (const item of this.pendingList) {
       try {
-        this.applyProgram(next, item.program);
+        this.applyProgram(next, item.program, item.pureOps);
       } catch {
         // Ignore speculative conflict during rebase; remote confirmation is authoritative.
       }
@@ -138,9 +229,18 @@ export class OptimisticOverlay {
     if (this.pendingList.length >= this.maxPending) {
       throw new Error("Optimistic overlay pending mutation limit reached.");
     }
+    const bindingsShadowPure =
+      this.bindings !== undefined &&
+      PURE_OP_FORMS.some((k) =>
+        Object.hasOwn(this.bindings as Record<string, unknown>, k)
+      );
+    const pureOps =
+      this.fuelBudget >= 1000 && !bindingsShadowPure
+        ? parsePureBaseFactOps(program)
+        : undefined;
     const staged = this.predicted.clone();
     this.applyProgram(staged, program);
-    this.pendingList.push({ program, requestId });
+    this.pendingList.push({ program, pureOps, requestId });
     this.predicted = staged;
   }
 

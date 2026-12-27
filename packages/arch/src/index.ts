@@ -53,6 +53,7 @@ export {
   type StaticEdge,
   scrubCredentialSnippet,
 } from "./arch-scan.ts";
+export * from "./choreography.ts";
 
 /** Verifies `.lion/model.json` and `.lion/evidence.json` anchors and workspace Reflexion for a repository root. */
 export const verifyLionArchitecture = (root: string): AnchorCheckSummary => {

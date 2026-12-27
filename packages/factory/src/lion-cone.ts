@@ -553,3 +553,25 @@ export const evaluateConeWithProvenance = (
   }
   return { engine: sub, snap: sub.evaluateWFS() };
 };
+
+/** Computes transitive reverse-dependency closure of `changedRel` over `revDepsByRel`. */
+export const computeAffectedRels = (
+  changedRel: string,
+  revDepsByRel: ReadonlyMap<string, ReadonlySet<string>>
+): Set<string> => {
+  const affected = new Set<string>();
+  const queue = [changedRel];
+  while (queue.length > 0) {
+    const rel = queue.pop() as string;
+    if (affected.has(rel)) {
+      continue;
+    }
+    affected.add(rel);
+    for (const dep of revDepsByRel.get(rel) ?? []) {
+      if (!affected.has(dep)) {
+        queue.push(dep);
+      }
+    }
+  }
+  return affected;
+};

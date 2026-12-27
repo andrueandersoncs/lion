@@ -59,4 +59,5 @@ export {
   convertAvroToLionSchema,
   convertJsonSchemaToLionSchema,
 } from "./schema-convert.ts";
+export * from "./static-analysis.ts";
 export { parseContractSourceText } from "./yaml-parser.ts";

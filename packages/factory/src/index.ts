@@ -29,6 +29,20 @@ export {
   runFactoryBenchmarkSuite,
 } from "./bench-runner.ts";
 export {
+  type CloverCounterexample,
+  type CloverDocSpecDirection,
+  type CloverDocSpecResult,
+  type CloverEdgeName,
+  type CloverReport,
+  type CloverSpecFunctionalResult,
+  checkCloverPoint,
+  type SynthesizeCloverResult,
+  synthesizeCloverClosed,
+  verifyCloverTriangle,
+  verifyDocSpecEquivalence,
+  verifySpecFunctional,
+} from "./clover.ts";
+export {
   answerIntent,
   discoverIntent,
   type IntentAnswer,
@@ -109,6 +123,7 @@ export {
   verifyFactoryEnvelope,
   verifyFactoryTree,
 } from "./ofs-verifier.ts";
+export * from "./pareto-planner.ts";
 export {
   type HoleProblem,
   type LionImports,
@@ -209,6 +224,7 @@ export {
   type RunQueueFilter,
   verifyFactoryUiTree,
 } from "./studio-ui.ts";
+export * from "./symbolic-synth.ts";
 export type { WorkerLimits, WorkerTiming } from "./worker-clock.ts";
 export {
   type FrontmatterDocument,

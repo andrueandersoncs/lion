@@ -540,14 +540,18 @@ export class DatalogEngine {
     return ret(false);
   }
 
-  /** Computes the exact 3-valued Well-Founded Semantics `(lo, hi)` via Option A stratified alternation. */
-  evaluateWFS(maxAlternations = 128): WfsSnapshot {
-    const active = new Map(
+  /** Active positive-weight base atoms in O(|baseFacts|) without running WFS. */
+  activeBaseAtoms = (): Map<string, GroundAtom> =>
+    new Map(
       [...this.baseFacts].flatMap(([k, w]) => {
         const a = w > 0n ? this.atomTable.get(k) : undefined;
         return a ? [[k, a] as const] : [];
       })
     );
+
+  /** Computes the exact 3-valued Well-Founded Semantics `(lo, hi)` via Option A stratified alternation. */
+  evaluateWFS(maxAlternations = 128): WfsSnapshot {
+    const active = this.activeBaseAtoms();
     const baseKeys = new Set(active.keys());
     return runWfsAlternation(
       baseKeys,

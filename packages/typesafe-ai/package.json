@@ -23,6 +23,7 @@
     "./shadow-kernel": "./dist/shadow-kernel.mjs",
     "./shadow-proxy": "./dist/shadow-proxy.mjs",
     "./shadow-student": "./dist/shadow-student.mjs",
+    "./uncertainty": "./dist/uncertainty.mjs",
     "./package.json": "./package.json"
   },
   "files": [

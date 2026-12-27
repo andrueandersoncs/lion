@@ -61,6 +61,8 @@ export {
   wilsonLowerBound,
 } from "./shadow-proxy.ts";
 
+export * from "./uncertainty.ts";
+
 export const exportShadowLionRules = exportGraduatedLionRules;
 
 export const predictShadowStudent = predictStudent;

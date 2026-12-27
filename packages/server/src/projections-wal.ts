@@ -181,7 +181,7 @@ export const readWalWindowUpToWatermark = async (
   return { entries, nextCursor: { lastChunkKey, lastSeq } };
 };
 
-/** Diffs active base facts across consecutive epochs in `entries` to emit `ProjectionDatom` deltas. */
+/** Diffs active base facts across consecutive epochs in `entries` using exact Z-set base atoms (zero WFS evaluations). */
 export const computeWindowDatoms = async (
   store: DistributedStore,
   branch: string,
@@ -202,6 +202,7 @@ export const computeWindowDatoms = async (
     liveRevision,
     scopeDomain
   );
+  let prevAtoms = prevDb.activeBaseAtoms();
   const changedDatoms: ProjectionDatom[] = [];
 
   for (const entry of entries) {
@@ -212,47 +213,29 @@ export const computeWindowDatoms = async (
       entry.commitId === null
         ? new DatalogEngine()
         : await store.loadSnapshot(entry.commitId);
-    const prevSnap = prevDb.evaluateWFS();
-    const nextSnap = nextDb.evaluateWFS();
-    const prevKeys = new Set<string>();
-    for (const [k, w] of prevDb.baseFacts) {
-      if (w > 0n) {
-        prevKeys.add(k);
+    const nextAtoms = nextDb.activeBaseAtoms();
+    for (const [k, atom] of nextAtoms) {
+      if (!prevAtoms.has(k)) {
+        changedDatoms.push({
+          added: true,
+          relation: atom.rel,
+          tuple: atom.args,
+          tx: entry.revision,
+        });
       }
     }
-    const nextKeys = new Set<string>();
-    for (const [k, w] of nextDb.baseFacts) {
-      if (w > 0n) {
-        nextKeys.add(k);
-      }
-    }
-    for (const k of nextKeys) {
-      if (!prevKeys.has(k)) {
-        const atom = nextSnap.atomsByKey.get(k);
-        if (atom !== undefined) {
-          changedDatoms.push({
-            added: true,
-            relation: atom.rel,
-            tuple: atom.args,
-            tx: entry.revision,
-          });
-        }
-      }
-    }
-    for (const k of prevKeys) {
-      if (!nextKeys.has(k)) {
-        const atom = prevSnap.atomsByKey.get(k);
-        if (atom !== undefined) {
-          changedDatoms.push({
-            added: false,
-            relation: atom.rel,
-            tuple: atom.args,
-            tx: entry.revision,
-          });
-        }
+    for (const [k, atom] of prevAtoms) {
+      if (!nextAtoms.has(k)) {
+        changedDatoms.push({
+          added: false,
+          relation: atom.rel,
+          tuple: atom.args,
+          tx: entry.revision,
+        });
       }
     }
     prevDb = nextDb;
+    prevAtoms = nextAtoms;
   }
 
   return { changedDatoms, dbAtWatermark: prevDb };

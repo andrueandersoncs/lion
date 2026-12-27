@@ -1,9 +1,7 @@
 /**
- * UNTRUSTED CDCL-style SAT Solver emitting LRAT-hinted `RupStep[]` UNSAT proofs
- * (or exact satisfying Boolean assignments).
- *
- * Every UNSAT result is verified mechanically by `checkRupCert` in `proof-kernel.ts`
- * before being reported as proved.
+ * UNTRUSTED CDCL SAT Solver with 2-Watched Literals, 1-UIP Conflict Learning,
+ * VSIDS Activity Branching, and Luby Restarts emitting exact LRAT-hinted
+ * `RupStep[]` UNSAT proofs (`QueryAndSolverOpt.lean`).
  */
 import {
   type Clause,
@@ -21,47 +19,44 @@ export type SatResult =
 interface TrailEntry {
   readonly level: number;
   readonly lit: Lit;
-  readonly reasonIdx: number | undefined; // undefined for decision literals
+  readonly reasonIdx: number | undefined;
 }
 
+const litId = (l: Lit): string => `${l.pos ? "+" : "-"}${l.v}`;
 const litEval = (
-  assign: ReadonlyMap<number, boolean>,
+  a: ReadonlyMap<number, boolean>,
   l: Lit
 ): boolean | undefined => {
-  const v = assign.get(l.v);
-  if (v === undefined) {
-    return undefined;
+  const v = a.get(l.v);
+  return v === undefined ? undefined : l.pos ? v : !v;
+};
+const luby = (i: number): number => {
+  let k = 1;
+  while ((1 << k) - 1 < i) {
+    k += 1;
   }
-  return l.pos ? v : !v;
+  return i === (1 << k) - 1 ? 1 << (k - 1) : luby(i - (1 << (k - 1)) + 1);
 };
 
-/**
- * Solves CNF with unit propagation, conflict-driven clause learning,
- * and exact LRAT hint replay verified against `checkRupCert`.
- */
 export const solveSat = (cnf: CNF, maxConflicts = 20_000): SatResult => {
   if (cnf.length === 0) {
     return { status: "sat", model: new Map() };
   }
-  const clauses: Clause[] = [...cnf];
+  const wClauses: (Lit[] | undefined)[] = Array.from({ length: cnf.length });
   const steps: RupStep[] = [];
+  const watches = new Map<string, number[]>();
   const vars = new Set<number>();
-  for (let i = 0; i < clauses.length; i++) {
-    const cl = clauses[i] as Clause;
-    if (cl.length === 0) {
-      return { status: "unsat", steps: [{ clause: [], hints: [i] }] };
-    }
-    for (const l of cl) {
-      vars.add(l.v);
-    }
-  }
-  const varList = [...vars].sort((a, b) => a - b);
-
   const assign = new Map<number, boolean>();
   const levelOf = new Map<number, number>();
+  const activity = new Map<number, number>();
   const trail: TrailEntry[] = [];
-  let level = 0;
+  let [qHead, level, actInc] = [0, 0, 1];
 
+  const addWatch = (l: Lit, ci: number): void => {
+    const k = litId(l);
+    const ws = watches.get(k);
+    ws ? ws.push(ci) : watches.set(k, [ci]);
+  };
   const enqueue = (lit: Lit, reasonIdx: number | undefined): boolean => {
     const cur = litEval(assign, lit);
     if (cur !== undefined) {
@@ -69,140 +64,236 @@ export const solveSat = (cnf: CNF, maxConflicts = 20_000): SatResult => {
     }
     assign.set(lit.v, lit.pos);
     levelOf.set(lit.v, level);
-    trail.push({ lit, level, reasonIdx });
+    trail.push({ level, lit, reasonIdx });
     return true;
   };
-
-  const backtrack = (targetLevel: number): void => {
-    while (trail.length > 0) {
-      const top = trail.at(-1) as TrailEntry;
-      if (top.level <= targetLevel) {
-        break;
-      }
-      trail.pop();
-      assign.delete(top.lit.v);
-      levelOf.delete(top.lit.v);
+  const finishUnsat = (): SatResult => {
+    if (!checkRupCert(cnf, steps)) {
+      throw new Error("Internal SAT solver RUP verification failure");
     }
-    level = targetLevel;
+    return { status: "unsat", steps };
   };
-
-  /** Runs unit propagation; returns conflicting clause index or undefined. */
-  const propagate = (): number | undefined => {
-    let changed = true;
-    while (changed) {
-      changed = false;
-      for (let i = 0; i < clauses.length; i++) {
-        const cl = clauses[i] as Clause;
-        let sat = false;
-        let unassignedCount = 0;
-        let lastUnassigned: Lit | undefined;
-        for (const l of cl) {
-          const ev = litEval(assign, l);
-          if (ev === true) {
-            sat = true;
-            break;
-          }
-          if (ev === undefined) {
-            unassignedCount += 1;
-            lastUnassigned = l;
-          }
-        }
-        if (sat) {
+  const analyze = (conflictIdx: number) => {
+    const [seen, resolved, learned]: [Set<number>, Set<number>, Lit[]] = [
+      new Set(),
+      new Set(),
+      [],
+    ];
+    let countAtLevel = 0;
+    const touch = (cl: readonly Lit[]): void => {
+      for (const l of cl) {
+        if (seen.has(l.v)) {
           continue;
         }
-        if (unassignedCount === 0) {
-          return i;
+        seen.add(l.v);
+        const nextAct = (activity.get(l.v) ?? 0) + actInc;
+        activity.set(l.v, nextAct);
+        if (nextAct > 1e100) {
+          for (const [k, a] of activity) {
+            activity.set(k, a * 1e-100);
+          }
+          actInc *= 1e-100;
         }
-        if (unassignedCount === 1 && lastUnassigned !== undefined) {
-          enqueue(lastUnassigned, i);
-          changed = true;
+        const lv = levelOf.get(l.v) ?? 0;
+        if (level > 0 && lv === level) {
+          countAtLevel += 1;
+        } else if (lv > 0) {
+          learned.push(l);
         }
+      }
+    };
+    touch(wClauses[conflictIdx] ?? (cnf[conflictIdx] as Clause));
+    let uipLit: Lit | undefined;
+    let i = trail.length - 1;
+    for (; level > 0 && i >= 0; i--) {
+      const e = trail[i] as TrailEntry;
+      if (!seen.has(e.lit.v) || e.level !== level) {
+        continue;
+      }
+      if (countAtLevel === 1) {
+        uipLit = negLit(e.lit);
+        i -= 1;
+        break;
+      }
+      countAtLevel -= 1;
+      if (e.reasonIdx !== undefined) {
+        resolved.add(i);
+        touch(wClauses[e.reasonIdx] ?? (cnf[e.reasonIdx] as Clause));
+      }
+    }
+    for (; i >= 0; i--) {
+      const e = trail[i] as TrailEntry;
+      if (e.level === 0 && seen.has(e.lit.v) && e.reasonIdx !== undefined) {
+        resolved.add(i);
+        for (const l of wClauses[e.reasonIdx] ?? (cnf[e.reasonIdx] as Clause)) {
+          if (l.v !== e.lit.v) {
+            seen.add(l.v);
+          }
+        }
+      }
+    }
+    const hints = trail
+      .flatMap((e, t) =>
+        resolved.has(t) && e.reasonIdx !== undefined ? [e.reasonIdx] : []
+      )
+      .concat(conflictIdx);
+    const clause = uipLit ? [uipLit, ...learned] : learned;
+    let [backLevel, bestPos] = [0, 1];
+    for (let k = 1; k < clause.length; k++) {
+      const lv = levelOf.get((clause[k] as Lit).v) ?? 0;
+      if (lv > backLevel) {
+        [backLevel, bestPos] = [lv, k];
+      }
+    }
+    if (clause.length >= 2 && bestPos !== 1) {
+      [clause[1], clause[bestPos]] = [clause[bestPos] as Lit, clause[1] as Lit];
+    }
+    actInc /= 0.95;
+    return { backLevel, hints, learned: clause };
+  };
+  const install = (
+    cl: Lit[],
+    ci: number,
+    assertFirst: boolean
+  ): SatResult | undefined => {
+    if (cl.length === 1) {
+      if (!enqueue(cl[0] as Lit, ci)) {
+        steps.push({ clause: [], hints: analyze(ci).hints });
+        return finishUnsat();
+      }
+    } else {
+      addWatch(cl[0] as Lit, ci);
+      addWatch(cl[1] as Lit, ci);
+      if (assertFirst) {
+        enqueue(cl[0] as Lit, ci);
       }
     }
     return undefined;
   };
 
-  /**
-   * Builds a learned clause (negation of active decision literals involved in the conflict)
-   * and exact topological LRAT hints that replay from `¬learned` to `conflictIdx`.
-   */
-  const analyzeConflict = (
-    conflictIdx: number
-  ): { learned: Clause; hints: number[]; backLevel: number } => {
-    const neededVars = new Set<number>();
-    const reasonSet = new Set<number>();
-    const decisions = new Map<number, Lit>();
-    const trailPosByVar = new Map<number, number>();
-    for (let i = 0; i < trail.length; i++) {
-      const e = trail[i] as TrailEntry;
-      trailPosByVar.set(e.lit.v, i);
+  for (let i = 0; i < cnf.length; i++) {
+    const raw = cnf[i] as Clause;
+    if (raw.length === 0) {
+      steps.push({ clause: [], hints: [i] });
+      return finishUnsat();
     }
-    for (const l of clauses[conflictIdx] as Clause) {
-      neededVars.add(l.v);
+    const [seen, dedup]: [Set<string>, Lit[]] = [new Set(), []];
+    let taut = false;
+    for (const l of raw) {
+      vars.add(l.v);
+      const k = litId(l);
+      if (seen.has(litId(negLit(l)))) {
+        taut = true;
+      }
+      if (!seen.has(k)) {
+        seen.add(k);
+        dedup.push(l);
+      }
     }
-    for (let i = trail.length - 1; i >= 0; i--) {
-      const e = trail[i] as TrailEntry;
-      if (!neededVars.has(e.lit.v)) {
+    if (taut) {
+      continue;
+    }
+    const ci = dedup.length < raw.length ? wClauses.length : i;
+    if (dedup.length < raw.length) {
+      steps.push({ clause: [...dedup], hints: [i] });
+      wClauses.push(dedup);
+    } else {
+      wClauses[i] = dedup;
+    }
+    const stop = install(dedup, ci, false);
+    if (stop) {
+      return stop;
+    }
+  }
+
+  const varList = [...vars].sort((a, b) => a - b);
+  const backtrack = (target: number): void => {
+    while (trail.length > 0 && (trail.at(-1) as TrailEntry).level > target) {
+      const v = (trail.pop() as TrailEntry).lit.v;
+      assign.delete(v);
+      levelOf.delete(v);
+    }
+    [qHead, level] = [Math.min(qHead, trail.length), target];
+  };
+  const propagate = (): number | undefined => {
+    while (qHead < trail.length) {
+      const fLit = negLit((trail[qHead++] as TrailEntry).lit);
+      const list = watches.get(litId(fLit));
+      if (!list?.length) {
         continue;
       }
-      if (e.reasonIdx === undefined) {
-        decisions.set(e.lit.v, e.lit);
-      } else {
-        reasonSet.add(i);
-        for (const l of clauses[e.reasonIdx] as Clause) {
-          if (l.v !== e.lit.v) {
-            neededVars.add(l.v);
-          }
+      let [w, conflict]: [number, number | undefined] = [0, undefined];
+      for (const ci of list) {
+        if (conflict !== undefined) {
+          list[w++] = ci;
+          continue;
+        }
+        const cl = wClauses[ci] as Lit[];
+        if ((cl[0] as Lit).v === fLit.v && (cl[0] as Lit).pos === fLit.pos) {
+          [cl[0], cl[1]] = [cl[1] as Lit, cl[0] as Lit];
+        }
+        const first = cl[0] as Lit;
+        if (litEval(assign, first) === true) {
+          list[w++] = ci;
+          continue;
+        }
+        const k = cl.findIndex(
+          (c, j) => j >= 2 && litEval(assign, c) !== false
+        );
+        if (k !== -1) {
+          const cand = cl[k] as Lit;
+          [cl[1], cl[k]] = [cand, cl[1] as Lit];
+          addWatch(cand, ci);
+          continue;
+        }
+        list[w++] = ci;
+        if (litEval(assign, first) === false) {
+          conflict = ci;
+        } else {
+          enqueue(first, ci);
         }
       }
-    }
-    // Topological forward order of propagation hints, ending with conflictIdx
-    const hints: number[] = [];
-    for (let i = 0; i < trail.length; i++) {
-      if (reasonSet.has(i)) {
-        const rIdx = (trail[i] as TrailEntry).reasonIdx;
-        if (rIdx !== undefined) {
-          hints.push(rIdx);
-        }
+      list.length = w;
+      if (conflict !== undefined) {
+        qHead = trail.length;
+        return conflict;
       }
     }
-    hints.push(conflictIdx);
-
-    const learned: Lit[] = [];
-    const levels: number[] = [];
-    for (const [v, dLit] of decisions) {
-      learned.push(negLit(dLit));
-      levels.push(levelOf.get(v) ?? 0);
-    }
-    levels.sort((a, b) => b - a);
-    const backLevel = levels.length <= 1 ? 0 : (levels[1] as number);
-    return { learned, hints, backLevel };
+    return undefined;
   };
 
-  let conflicts = 0;
-  while (conflicts < maxConflicts) {
+  let [conflicts, restartNum, nextRestart] = [0, 1, 64];
+  while (conflicts <= maxConflicts) {
     const conflictIdx = propagate();
     if (conflictIdx !== undefined) {
       conflicts += 1;
-      const { learned, hints, backLevel } = analyzeConflict(conflictIdx);
-      const step: RupStep = { clause: learned, hints };
-      steps.push(step);
-      clauses.push(learned);
+      if (conflicts > maxConflicts) {
+        break;
+      }
+      const { backLevel, hints, learned } = analyze(conflictIdx);
+      const newIdx = wClauses.length;
+      steps.push({ clause: [...learned], hints });
+      wClauses.push(learned);
       if (learned.length === 0) {
-        if (!checkRupCert(cnf, steps)) {
-          throw new Error("Internal SAT solver RUP verification failure");
-        }
-        return { status: "unsat", steps };
+        return finishUnsat();
       }
       backtrack(backLevel);
+      const stop = install(learned, newIdx, true);
+      if (stop) {
+        return stop;
+      }
+      if (backLevel > 0 && conflicts >= nextRestart) {
+        restartNum += 1;
+        nextRestart = conflicts + luby(restartNum) * 64;
+        backtrack(0);
+      }
       continue;
     }
-    // Pick next unassigned variable
-    let nextVar: number | undefined;
+    let [nextVar, bestAct]: [number | undefined, number] = [undefined, -1];
     for (const v of varList) {
-      if (!assign.has(v)) {
-        nextVar = v;
-        break;
+      const a = assign.has(v) ? -2 : (activity.get(v) ?? 0);
+      if (a > bestAct) {
+        [nextVar, bestAct] = [v, a];
       }
     }
     if (nextVar === undefined) {

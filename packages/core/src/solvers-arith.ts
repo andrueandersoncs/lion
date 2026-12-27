@@ -1,26 +1,20 @@
 /**
  * UNTRUSTED Exact-Rational Arithmetic & Polynomial Solvers:
- *  - `solveLRA`: Exact Q Fourier-Motzkin elimination emitting verified `FarkasSplitCert`
- *  - `solveLIA`: Branch-and-bound integer dichotomy emitting verified `FarkasSplitCert`
- *  - `solveSOS`: Exact Q LDL^T Gram-matrix + quartic parameter search emitting verified `SosTerm[]`
- *
- * Every UNSAT / SOS proof is checked mechanically by `proof-kernel.ts` before return.
+ *  - `solveLRA`: Exact Q Infinitesimal Dual Simplex (Bland's rule, `QueryAndSolverOpt.lean`)
+ *  - `solveLIA`: Branch-and-bound integer dichotomy + GCD cuts emitting `FarkasSplitCert`
+ *  - `solveSOS`: Exact Q LDL^T Gram-matrix + quartic parameter search emitting `SosTerm[]`
  */
 import {
   checkFarkasSplitCert,
   type FarkasSplitCert,
   type LinIneq,
 } from "./proof-kernel.ts";
-
-export { type SosResult, solveSOS } from "./solvers-sos.ts";
-
 import {
   RAT_NEG_ONE,
   RAT_ONE,
   RAT_ZERO,
   type Rational,
   rat,
-  ratAbs,
   ratAdd,
   ratCeil,
   ratCmp,
@@ -31,248 +25,180 @@ import {
   ratMul,
   ratNeg,
   ratSub,
-  ratToString,
 } from "./rational.ts";
 
-/* ── 1. Exact Q Fourier-Motzkin Linear Real Arithmetic (LRA) ───────────── */
+export { type SosResult, solveSOS } from "./solvers-sos.ts";
+
+/* ── 1. Exact Q Infinitesimal Dual Simplex (LRA) ───────────────────────── */
 
 export type LinResult =
   | { readonly status: "sat"; readonly model: readonly Rational[] }
   | { readonly status: "unsat"; readonly cert: FarkasSplitCert }
   | { readonly status: "unknown"; readonly reason: string };
 
-interface FmRow {
-  readonly coeffs: readonly Rational[];
-  readonly prov: readonly Rational[];
-  readonly rhs: Rational;
-  readonly strict: boolean;
-}
+type Inf = readonly [Rational, Rational]; // [q, k] representing q + k*δ
+const INF0: Inf = [RAT_ZERO, RAT_ZERO];
+const RAT_TWO = rat(2n);
+const infCmp = (a: Inf, b: Inf): number =>
+  ratCmp(a[0], b[0]) || ratCmp(a[1], b[1]);
+const infAdd = (a: Inf, b: Inf): Inf => [
+  ratAdd(a[0], b[0]),
+  ratAdd(a[1], b[1]),
+];
+const infSub = (a: Inf, b: Inf): Inf => [
+  ratSub(a[0], b[0]),
+  ratSub(a[1], b[1]),
+];
+const infScale = (c: Rational, a: Inf): Inf => [
+  ratMul(c, a[0]),
+  ratMul(c, a[1]),
+];
 
-const isZeroVec = (v: readonly Rational[]): boolean =>
-  v.every((c) => ratEq(c, RAT_ZERO));
-
-const isUnsatZeroRow = (rhs: Rational, strict: boolean): boolean => {
-  const c = ratCmp(rhs, RAT_ZERO);
-  return c < 0 || (strict && c === 0);
+const farkasUnsat = (
+  sys: readonly LinIneq[],
+  weights: readonly Rational[]
+): LinResult => {
+  const cert: FarkasSplitCert = { tag: "farkas", weights };
+  if (!checkFarkasSplitCert(sys, cert, "real")) {
+    throw new Error("Internal LRA Farkas verification failure");
+  }
+  return { status: "unsat", cert };
 };
-
-const normalizeRow = (
-  coeffs: readonly Rational[],
-  rhs: Rational,
-  prov: readonly Rational[],
-  strict: boolean
-): FmRow => {
-  let maxAbs = RAT_ZERO;
-  for (const c of coeffs) {
-    const a = ratAbs(c);
-    if (ratCmp(a, maxAbs) > 0) {
-      maxAbs = a;
-    }
-  }
-  const absRhs = ratAbs(rhs);
-  if (ratCmp(absRhs, maxAbs) > 0) {
-    maxAbs = absRhs;
-  }
-  if (ratEq(maxAbs, RAT_ZERO)) {
-    return { coeffs, rhs, prov, strict };
-  }
-  return {
-    coeffs: coeffs.map((c) => ratDiv(c, maxAbs)),
-    rhs: ratDiv(rhs, maxAbs),
-    prov: prov.map((p) => ratDiv(p, maxAbs)),
-    strict,
-  };
-};
-
-const rowSig = (
-  coeffs: readonly Rational[],
-  rhs: Rational,
-  strict: boolean
-): string =>
-  `${coeffs.map(ratToString).join(",")}${strict ? "<" : "<="}${ratToString(rhs)}`;
 
 export const solveLRA = (
   sys: readonly LinIneq[],
-  maxRows = 1500
+  maxPivots = 10_000
 ): LinResult => {
-  if (sys.length === 0) {
+  const m = sys.length;
+  if (m === 0) {
     return { status: "sat", model: [] };
   }
-  let nVars = 0;
-  for (const q of sys) {
-    if (q.coeffs.length > nVars) {
-      nVars = q.coeffs.length;
+  const n = sys.reduce((mx, q) => Math.max(mx, q.coeffs.length), 0);
+  const total = n + m;
+  const tab: Map<number, Rational>[] = [];
+  const basic: number[] = [];
+  const upper: (Inf | undefined)[] = Array.from({ length: total });
+  const val: Inf[] = Array.from({ length: total }, () => INF0);
+
+  for (let i = 0; i < m; i++) {
+    const q = sys[i] as LinIneq;
+    const row = new Map<number, Rational>();
+    for (let j = 0; j < q.coeffs.length; j++) {
+      const c = q.coeffs[j] as Rational;
+      if (!ratEq(c, RAT_ZERO)) {
+        row.set(j, c);
+      }
     }
+    const u: Inf = [q.rhs, q.strict ? RAT_NEG_ONE : RAT_ZERO];
+    if (row.size === 0 && infCmp(INF0, u) > 0) {
+      return farkasUnsat(
+        sys,
+        Array.from({ length: m }, (_, j) => (j === i ? RAT_ONE : RAT_ZERO))
+      );
+    }
+    tab.push(row);
+    basic.push(n + i);
+    upper[n + i] = u;
   }
-  const pad = (cs: readonly Rational[]): Rational[] =>
-    Array.from({ length: nVars }, (_, i) => cs[i] ?? RAT_ZERO);
 
-  let rows: FmRow[] = sys.map((q, idx) => {
-    const prov: Rational[] = Array.from({ length: sys.length }, (_, j) =>
-      j === idx ? RAT_ONE : RAT_ZERO
-    );
-    return {
-      coeffs: pad(q.coeffs),
-      rhs: q.rhs,
-      prov,
-      strict: q.strict === true,
-    };
-  });
-
-  for (const r of rows) {
-    if (isZeroVec(r.coeffs) && isUnsatZeroRow(r.rhs, r.strict)) {
-      const cert: FarkasSplitCert = { tag: "farkas", weights: r.prov };
-      return { status: "unsat", cert };
-    }
-  }
-
-  const remainingVars = new Set<number>(
-    Array.from({ length: nVars }, (_, i) => i)
-  );
-  const elimStack: { v: number; pos: FmRow[]; neg: FmRow[] }[] = [];
-
-  while (remainingVars.size > 0) {
-    let bestV = -1;
-    let bestCost = Number.POSITIVE_INFINITY;
-    for (const v of remainingVars) {
-      let p = 0;
-      let n = 0;
-      for (const r of rows) {
-        const c = r.coeffs[v] as Rational;
-        const cmp = ratCmp(c, RAT_ZERO);
-        if (cmp > 0) {
-          p += 1;
-        } else if (cmp < 0) {
-          n += 1;
-        }
-      }
-      const cost = p * n;
-      if (cost < bestCost) {
-        bestCost = cost;
-        bestV = v;
+  for (let pivots = 0; pivots <= maxPivots; pivots++) {
+    let [leaveRow, leaveVar] = [-1, total];
+    for (let r = 0; r < m; r++) {
+      const bv = basic[r] as number;
+      const u = upper[bv];
+      if (u !== undefined && infCmp(val[bv] as Inf, u) > 0 && bv < leaveVar) {
+        [leaveRow, leaveVar] = [r, bv];
       }
     }
-    remainingVars.delete(bestV);
-
-    const pos: FmRow[] = [];
-    const neg: FmRow[] = [];
-    const nextRows: FmRow[] = [];
-    const seen = new Set<string>();
-    for (const r of rows) {
-      const c = r.coeffs[bestV] as Rational;
-      const cmp = ratCmp(c, RAT_ZERO);
-      if (cmp > 0) {
-        pos.push(r);
-      } else if (cmp < 0) {
-        neg.push(r);
-      } else if (!isZeroVec(r.coeffs)) {
-        const sig = rowSig(r.coeffs, r.rhs, r.strict);
-        if (!seen.has(sig)) {
-          seen.add(sig);
-          nextRows.push(r);
-        }
-      }
-    }
-    elimStack.push({ v: bestV, pos, neg });
-
-    for (const p of pos) {
-      const cp = p.coeffs[bestV] as Rational;
-      for (const n of neg) {
-        const cnNeg = ratNeg(n.coeffs[bestV] as Rational);
-        const coeffs = p.coeffs.map((pc, j) =>
-          j === bestV
-            ? RAT_ZERO
-            : ratAdd(ratMul(cnNeg, pc), ratMul(cp, n.coeffs[j] as Rational))
-        );
-        const rhs = ratAdd(ratMul(cnNeg, p.rhs), ratMul(cp, n.rhs));
-        const prov = p.prov.map((pp, j) =>
-          ratAdd(ratMul(cnNeg, pp), ratMul(cp, n.prov[j] as Rational))
-        );
-        const strict = p.strict || n.strict;
-        if (isZeroVec(coeffs)) {
-          if (isUnsatZeroRow(rhs, strict)) {
-            const cert: FarkasSplitCert = { tag: "farkas", weights: prov };
-            if (!checkFarkasSplitCert(sys, cert, "real")) {
-              throw new Error("Internal LRA Farkas verification failure");
+    if (leaveRow === -1) {
+      let delta = RAT_ONE;
+      const hasK = val.slice(0, n).some((v) => !ratEq(v[1], RAT_ZERO));
+      if (hasK) {
+        for (let i = 0; i < m; i++) {
+          const [lhs, rhs] = [val[n + i] as Inf, upper[n + i] as Inf];
+          if (ratCmp(lhs[0], rhs[0]) < 0 && ratCmp(rhs[1], lhs[1]) < 0) {
+            const cand = ratDiv(
+              ratSub(rhs[0], lhs[0]),
+              ratMul(RAT_TWO, ratSub(lhs[1], rhs[1]))
+            );
+            if (ratCmp(cand, delta) < 0) {
+              delta = cand;
             }
-            return { status: "unsat", cert };
-          }
-          continue;
-        }
-        const norm = normalizeRow(coeffs, rhs, prov, strict);
-        const sig = rowSig(norm.coeffs, norm.rhs, norm.strict);
-        if (!seen.has(sig)) {
-          seen.add(sig);
-          nextRows.push(norm);
-          if (nextRows.length > maxRows) {
-            return {
-              status: "unknown",
-              reason: `Fourier-Motzkin row limit (${maxRows}) reached`,
-            };
           }
         }
       }
+      return {
+        status: "sat",
+        model: Array.from({ length: n }, (_, j) => {
+          const [q, k] = val[j] as Inf;
+          return hasK && !ratEq(k, RAT_ZERO) ? ratAdd(q, ratMul(k, delta)) : q;
+        }),
+      };
     }
-    rows = nextRows;
-  }
 
-  const model: Rational[] = Array.from({ length: nVars }, () => RAT_ZERO);
-  for (let i = elimStack.length - 1; i >= 0; i--) {
-    const { v, pos, neg } = elimStack[i] as {
-      v: number;
-      pos: FmRow[];
-      neg: FmRow[];
-    };
-    let lo: Rational | undefined;
-    let loStrict = false;
-    let hi: Rational | undefined;
-    let hiStrict = false;
-    const evalRest = (r: FmRow): Rational => {
-      let acc = RAT_ZERO;
-      for (let j = 0; j < nVars; j++) {
-        if (j !== v) {
-          acc = ratAdd(
-            acc,
-            ratMul(r.coeffs[j] as Rational, model[j] as Rational)
-          );
-        }
+    const lRow = tab[leaveRow] as Map<number, Rational>;
+    let [enterVar, pivotCoeff]: [number, Rational | undefined] = [
+      total,
+      undefined,
+    ];
+    for (const [c, a] of lRow) {
+      if (c >= enterVar) {
+        continue;
       }
-      return acc;
-    };
-    for (const p of pos) {
-      const bound = ratDiv(ratSub(p.rhs, evalRest(p)), p.coeffs[v] as Rational);
-      const cmp = hi === undefined ? -1 : ratCmp(bound, hi);
-      if (cmp < 0 || (cmp === 0 && p.strict)) {
-        hi = bound;
-        hiStrict = cmp < 0 ? p.strict : hiStrict || p.strict;
+      const cmp = ratCmp(a, RAT_ZERO);
+      const uC = upper[c];
+      if (
+        cmp > 0 ||
+        (cmp < 0 && (uC === undefined || infCmp(val[c] as Inf, uC) < 0))
+      ) {
+        [enterVar, pivotCoeff] = [c, a];
       }
     }
-    for (const n of neg) {
-      const bound = ratDiv(ratSub(n.rhs, evalRest(n)), n.coeffs[v] as Rational);
-      const cmp = lo === undefined ? 1 : ratCmp(bound, lo);
-      if (cmp > 0 || (cmp === 0 && n.strict)) {
-        lo = bound;
-        loStrict = cmp > 0 ? n.strict : loStrict || n.strict;
+    if (pivotCoeff === undefined) {
+      const weights: Rational[] = Array.from({ length: m }, () => RAT_ZERO);
+      weights[leaveVar - n] = RAT_ONE;
+      for (const [c, a] of lRow) {
+        weights[c - n] = ratNeg(a);
+      }
+      return farkasUnsat(sys, weights);
+    }
+    if (pivots === maxPivots) {
+      break;
+    }
+
+    const bound = upper[leaveVar] as Inf;
+    const invP = ratDiv(RAT_ONE, pivotCoeff);
+    const dE = infScale(invP, infSub(bound, val[leaveVar] as Inf));
+    val[enterVar] = infAdd(val[enterVar] as Inf, dE);
+    val[leaveVar] = bound;
+    const newRow = new Map<number, Rational>([[leaveVar, invP]]);
+    for (const [c, a] of lRow) {
+      if (c !== enterVar) {
+        newRow.set(c, ratNeg(ratMul(a, invP)));
       }
     }
-    if (lo !== undefined && hi !== undefined) {
-      if (ratCmp(lo, hi) === 0) {
-        model[v] = lo;
-      } else {
-        const minInt = loStrict ? ratFloor(lo) + 1n : ratCeil(lo);
-        const maxInt = hiStrict ? ratCeil(hi) - 1n : ratFloor(hi);
-        model[v] =
-          minInt <= maxInt ? rat(minInt) : ratDiv(ratAdd(lo, hi), rat(2n));
+    tab[leaveRow] = newRow;
+    for (let r = 0; r < m; r++) {
+      const rMap =
+        r === leaveRow ? undefined : (tab[r] as Map<number, Rational>);
+      const f = rMap?.get(enterVar);
+      if (f === undefined || rMap === undefined) {
+        continue;
       }
-    } else if (lo !== undefined) {
-      model[v] = rat(loStrict ? ratFloor(lo) + 1n : ratCeil(lo));
-    } else if (hi === undefined) {
-      model[v] = RAT_ZERO;
-    } else {
-      model[v] = rat(hiStrict ? ratCeil(hi) - 1n : ratFloor(hi));
+      const bv = basic[r] as number;
+      val[bv] = infAdd(val[bv] as Inf, infScale(f, dE));
+      rMap.delete(enterVar);
+      for (const [c, nc] of newRow) {
+        const upd = ratAdd(rMap.get(c) ?? RAT_ZERO, ratMul(f, nc));
+        ratEq(upd, RAT_ZERO) ? rMap.delete(c) : rMap.set(c, upd);
+      }
     }
+    basic[leaveRow] = enterVar;
   }
-  return { status: "sat", model };
+  return {
+    status: "unknown",
+    reason: `Dual Simplex pivot budget (${maxPivots}) reached`,
+  };
 };
 
 /* ── 2. Exact Linear Integer Arithmetic (LIA) Branch-and-Bound + GCD Cuts ─ */
@@ -284,67 +210,49 @@ const unitIneq = (varIdx: number, coeff: Rational, rhs: Rational): LinIneq => {
 };
 
 const bigGcd = (a: bigint, b: bigint): bigint => {
-  let x = a < 0n ? -a : a;
-  let y = b < 0n ? -b : b;
+  let [x, y] = [a < 0n ? -a : a, b < 0n ? -b : b];
   while (y !== 0n) {
-    const t = x % y;
-    x = y;
-    y = t;
+    [x, y] = [y, x % y];
   }
   return x;
 };
 
-const dotModel = (
-  coeffs: readonly bigint[],
-  model: readonly Rational[]
-): Rational => {
-  let sum = RAT_ZERO;
-  for (let i = 0; i < coeffs.length; i++) {
-    const ci = coeffs[i] as bigint;
-    if (ci !== 0n) {
-      sum = ratAdd(sum, ratMul(rat(ci), model[i] ?? RAT_ZERO));
-    }
-  }
-  return sum;
-};
+const dotModel = (cs: readonly bigint[], m: readonly Rational[]): Rational =>
+  cs.reduce(
+    (s, ci, i) =>
+      ci === 0n ? s : ratAdd(s, ratMul(rat(ci), m[i] ?? RAT_ZERO)),
+    RAT_ZERO
+  );
 
 const findGcdCut = (
   curSys: readonly LinIneq[],
   model: readonly Rational[],
   usedCuts: ReadonlySet<string>
-):
-  | {
-      readonly bound: bigint;
-      readonly coeffs: readonly bigint[];
-      readonly key: string;
-    }
-  | undefined => {
+): { bound: bigint; coeffs: bigint[]; key: string } | undefined => {
   for (const ineq of curSys) {
-    let lcm = 1n;
-    for (const c of ineq.coeffs) {
-      lcm = (lcm / (bigGcd(lcm, c.den) || 1n)) * c.den;
-    }
+    const lcm = ineq.coeffs.reduce(
+      (l, c) => (l / (bigGcd(l, c.den) || 1n)) * c.den,
+      1n
+    );
     const intC = ineq.coeffs.map((c) => (c.num * lcm) / c.den);
-    let g = 0n;
-    for (const a of intC) {
-      if (a !== 0n) {
-        g = g === 0n ? (a < 0n ? -a : a) : bigGcd(g, a);
-      }
-    }
+    const g = intC.reduce(
+      (acc, a) =>
+        a === 0n ? acc : acc === 0n ? (a < 0n ? -a : a) : bigGcd(acc, a),
+      0n
+    );
     if (g === 0n) {
       continue;
     }
-    const reduced = intC.map((a) => a / g);
+    const coeffs = intC.map((a) => a / g);
     const rhsDiv = ratDiv(ratMul(ineq.rhs, rat(lcm)), rat(g));
     const bound = ineq.strict ? ratCeil(rhsDiv) - 1n : ratFloor(rhsDiv);
+    const key = `${coeffs.join(",")}<=${bound}`;
     if (
       ratCmp(rhsDiv, rat(bound)) > 0 &&
-      ratCmp(dotModel(reduced, model), rat(bound)) > 0
+      ratCmp(dotModel(coeffs, model), rat(bound)) > 0 &&
+      !usedCuts.has(key)
     ) {
-      const key = `${reduced.join(",")}<=${bound}`;
-      if (!usedCuts.has(key)) {
-        return { bound, coeffs: reduced, key };
-      }
+      return { bound, coeffs, key };
     }
   }
   return undefined;
@@ -367,71 +275,54 @@ export const solveLIA = (
     }
     nodes += 1;
     const lra = solveLRA(curSys);
-    if (lra.status !== "sat") {
+    const fracIdx =
+      lra.status === "sat" ? lra.model.findIndex((v) => !ratIsInt(v)) : -1;
+    if (lra.status !== "sat" || fracIdx === -1) {
       return lra;
     }
-    let fracIdx = -1;
-    for (let i = 0; i < lra.model.length; i++) {
-      if (!ratIsInt(lra.model[i] as Rational)) {
-        fracIdx = i;
-        break;
-      }
-    }
-    if (fracIdx === -1) {
-      return lra;
-    }
-    const cut = findGcdCut(curSys, lra.model, usedCuts);
-    if (cut !== undefined) {
-      const nextUsed = new Set(usedCuts);
-      nextUsed.add(cut.key);
-      const le: LinIneq = {
-        coeffs: cut.coeffs.map((c) => rat(c)),
-        rhs: rat(cut.bound),
-      };
-      const left = search([le, ...curSys], nextUsed);
+    const split = (
+      le: LinIneq,
+      ge: LinIneq,
+      used: ReadonlySet<string>,
+      mk: (l: FarkasSplitCert, r: FarkasSplitCert) => FarkasSplitCert
+    ): LinResult => {
+      const left = search([le, ...curSys], used);
       if (left.status !== "unsat") {
         return left;
       }
-      const ge: LinIneq = {
-        coeffs: cut.coeffs.map((c) => rat(-c)),
-        rhs: rat(-(cut.bound + 1n)),
-      };
-      const right = search([ge, ...curSys], nextUsed);
-      if (right.status !== "unsat") {
-        return right;
-      }
-      return {
-        status: "unsat",
-        cert: {
-          tag: "linSplit",
-          coeffs: cut.coeffs,
+      const right = search([ge, ...curSys], used);
+      return right.status === "unsat"
+        ? { status: "unsat", cert: mk(left.cert, right.cert) }
+        : right;
+    };
+    const cut = findGcdCut(curSys, lra.model, usedCuts);
+    if (cut !== undefined) {
+      return split(
+        { coeffs: cut.coeffs.map((c) => rat(c)), rhs: rat(cut.bound) },
+        { coeffs: cut.coeffs.map((c) => rat(-c)), rhs: rat(-(cut.bound + 1n)) },
+        new Set(usedCuts).add(cut.key),
+        (left, right) => ({
           bound: cut.bound,
-          left: left.cert,
-          right: right.cert,
-        },
-      };
+          coeffs: cut.coeffs,
+          left,
+          right,
+          tag: "linSplit",
+        })
+      );
     }
     const k = ratFloor(lra.model[fracIdx] as Rational);
-    const le = unitIneq(fracIdx, RAT_ONE, rat(k));
-    const left = search([le, ...curSys], usedCuts);
-    if (left.status !== "unsat") {
-      return left;
-    }
-    const ge = unitIneq(fracIdx, RAT_NEG_ONE, rat(-(k + 1n)));
-    const right = search([ge, ...curSys], usedCuts);
-    if (right.status !== "unsat") {
-      return right;
-    }
-    return {
-      status: "unsat",
-      cert: {
+    return split(
+      unitIneq(fracIdx, RAT_ONE, rat(k)),
+      unitIneq(fracIdx, RAT_NEG_ONE, rat(-(k + 1n))),
+      usedCuts,
+      (left, right) => ({
+        bound: k,
+        left,
+        right,
         tag: "split",
         varIdx: fracIdx,
-        bound: k,
-        left: left.cert,
-        right: right.cert,
-      },
-    };
+      })
+    );
   };
   const res = search(sys, new Set());
   if (res.status === "unsat" && !checkFarkasSplitCert(sys, res.cert, "int")) {

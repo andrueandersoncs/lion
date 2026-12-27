@@ -36,6 +36,12 @@
     { "name": "zJoin", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Bilinear Z-set join." },
     { "name": "zJoinDelta", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Exact incremental bilinear delta join over Z-sets." },
     { "name": "zMerge3", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Exact 3-way abelian group merge: base + (left - base) + (right - base)." },
-    { "name": "zTotal", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Returns the total sum of weights in a Z-set." }
+    { "name": "zTotal", "subpath": ".", "kind": "function", "since": "0.29.0", "lifecycle": "stable", "notes": "Returns the total sum of weights in a Z-set." },
+    { "name": "zDistinctDelta", "subpath": ".", "kind": "function", "since": "0.30.0", "lifecycle": "stable", "notes": "O(|delta|) incremental DBSP distinct-positive delta over Z-sets." },
+    { "name": "zDelayStream", "subpath": ".", "kind": "function", "since": "0.30.0", "lifecycle": "stable", "notes": "DBSP discrete-time stream delay operator z^-1 over Z-set streams." },
+    { "name": "zIntegrateStream", "subpath": ".", "kind": "function", "since": "0.30.0", "lifecycle": "stable", "notes": "DBSP discrete-time stream integration operator I over Z-set streams." },
+    { "name": "zDifferentiateStream", "subpath": ".", "kind": "function", "since": "0.30.0", "lifecycle": "stable", "notes": "DBSP discrete-time stream differentiation operator D over Z-set streams." },
+    { "name": "zJoinDeltaStream", "subpath": ".", "kind": "function", "since": "0.30.0", "lifecycle": "stable", "notes": "Exact DBSP incremental bilinear join stream operator over Z-set delta streams." },
+    { "name": "zDredOverDelete", "subpath": ".", "kind": "function", "since": "0.30.0", "lifecycle": "stable", "notes": "Proof-guided DRed over-deletion closure over positive derivation premise edges." }
   ]
 }
