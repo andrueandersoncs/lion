@@ -1,0 +1,93 @@
+[
+  "begin",
+  [
+    "fact",
+    "blog_post",
+    ["quote", "w01-live-incremental-differential-execution"],
+    ["quote", "2026-12-26"],
+    [
+      "quote",
+      "Stop Rebuilding the World Every Time One Thing Changes"
+    ],
+    [
+      "quote",
+      "With Live Incremental Lion (W1), Datalog rules, what-if plans, live projections, and UI panels propagate only the exact delta caused by an edit—backed by 34 Lean 4.21.0 theorems."
+    ],
+    [
+      "quote",
+      [
+        "workstream-w1",
+        "incremental",
+        "dbsp",
+        "datalog",
+        "z-sets",
+        "lean-4"
+      ]
+    ],
+    [
+      "quote",
+      [
+        {
+          "kind": "prose",
+          "text": [
+            "Think about why people still love spreadsheets after forty years. When you change one cell on row 412, Excel doesn't close your workbook, re-read every sheet from scratch, and make you stare at a spinner. Only the cells that actually depend on row 412 blink—and they update before your finger leaves the Enter key.",
+            "Now look at how almost all modern software actually works. Change one permission rule, edit one line of a policy, or save one customer record—and behind the scenes, systems re-scan entire databases, re-run entire validation pipelines, re-render entire screens, and re-diff entire snapshots just to figure out what shifted. When your project is small, you barely notice. The moment your company grows—more rules, more history, more users—everything slows to a crawl, and teams start turning off safety checks just to stay responsive.",
+            "**With Live Incremental Lion, your entire system behaves like a spreadsheet—with mathematical guarantees.**",
+            "Instead of recalculating everything from zero every time a fact arrives, changes, or gets retracted, Lion tracks only the *difference*—the exact ripple caused by that edit—and propagates just that tiny delta through your business logic, your live projections, your speculative \"what-if\" previews, and your user interface."
+          ]
+        },
+        {
+          "kind": "metrics",
+          "items": [
+            {
+              "label": "Lean 4.21.0 Theorems",
+              "note": "IncrementalWfs.lean (0 sorry, 0 Classical.choice)",
+              "value": "34"
+            },
+            {
+              "label": "Live Semantic Mutations",
+              "note": "Rejected automatically by w1-incremental.mjs",
+              "value": "8 / 8"
+            },
+            {
+              "label": "Packages Upgraded",
+              "note": "@lionlang/core, store, server, factory, ui",
+              "value": "5"
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "What Changes for You on Day One"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Instant \"what-if\" exploration at real scale:** Previewing a complex permission change, workflow fix, or policy edit no longer clones and re-runs your whole world; Lion tests dozens of alternatives in the time it used to take to check one.",
+            "**Snappy local interfaces without stale caches:** Your browser UI updates only the exact panels affected by an event, eliminating both full-page lag and hand-written cache-invalidation bugs.",
+            "**Always-fresh live feeds:** Background projections stop comparing giant before-and-after snapshots and stream clean, exact updates as facts happen."
+          ]
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "You get the safety of evaluating every rule in full, at the speed of only touching what actually moved."
+          ]
+        },
+        {
+          "kind": "callout",
+          "text": "Incremental engines hold extra intermediate state in memory to avoid recomputing from scratch, and recursive rules with deletions require careful termination handling—so W1 trades modest memory overhead and slight first-run setup cost for fast repeated responsiveness across edit-driven, stateful parts of Lion (live Datalog/rule edits, speculative \"what-if\" planning, Studio/UI updates, live server projections, and incremental repo/policy/docs checks). It does not speed up cold initial loads, one-shot SMT/SAT proof solving (that's W2), pure one-off Lisp evaluation, Lean compilation, or network/AI model latency.",
+          "title": "Behind the Pitch (Honest Tradeoff)",
+          "tone": "amber"
+        },
+        {
+          "kind": "callout",
+          "text": "Formalized in `.lion/proofs/kernel-v2/IncrementalWfs.lean` (34 theorems, 8/8 mutations rejected) and implemented across `@lionlang/core` (`zset.ts`, `datalog.ts`), `@lionlang/store` (`IncrementalDatalogView`, `DbspJoinView`, `computeWfsRelationCone`), `@lionlang/server` (`projections-wal.ts`, `remote-replica-state.ts`), `@lionlang/factory` (`lion-cone.ts`, `lion-db.ts`), and `@lionlang/ui`.",
+          "title": "Shipped & Machine-Verified",
+          "tone": "emerald"
+        }
+      ]
+    ]
+  ]
+]

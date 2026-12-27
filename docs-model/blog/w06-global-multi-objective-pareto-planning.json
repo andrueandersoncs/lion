@@ -1,0 +1,107 @@
+[
+  "begin",
+  [
+    "fact",
+    "blog_post",
+    ["quote", "w06-global-multi-objective-pareto-planning"],
+    ["quote", "2026-12-26"],
+    [
+      "quote",
+      "Stop Guessing Tradeoffs—See Every Unbeatable Option on One Map"
+    ],
+    [
+      "quote",
+      "Global Multi-Objective Pareto Planning (W6) replaces opaque magic scores with exact branch-and-bound Pareto frontiers and Farkas-certified Optimization Modulo Theories—backed by 90 Lean 4.21.0 theorems."
+    ],
+    [
+      "quote",
+      [
+        "workstream-w6",
+        "pareto",
+        "omt",
+        "planning",
+        "optimization",
+        "lean-4"
+      ]
+    ],
+    [
+      "quote",
+      [
+        {
+          "kind": "prose",
+          "text": [
+            "Ask any engineering leader what the \"best\" architecture or fix is, and they'll immediately ask back: *\"Best for what?\"*"
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            "The fastest plan costs three times as much.",
+            "The cheapest plan adds latency and touches twelve services.",
+            "The safest AI workflow uses expensive deep reasoning models and takes ten minutes; a leaner workflow finishes in thirty seconds with slightly lower coverage."
+          ]
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Most planning tools hide those real-world tensions inside an arbitrary magic formula (`score = benefit - cost`) that silently picks a winner without showing you what you gave up. Worse, changing your mind about budget versus speed means starting over from scratch.",
+            "**Global Multi-Objective Planning replaces fake single-number scores with a crystal-clear map of every genuinely unbeatable choice.**",
+            "Instead of returning just one \"cheapest\" plan, Lion explores the entire space of valid, verified solutions and eliminates every strictly inferior option—leaving you with the exact **Pareto frontier**: the small, crisp menu of best-in-class tradeoffs across dollar cost, speed, reliability, blast radius, and human review effort.",
+            "Want to see the fastest plan under $50/month? Or the smallest possible change that still repairs a broken permission policy? Or the ideal blend of cheap fast AI models and heavyweight teacher models that guarantees your accuracy target? Lion puts the verified options side by side so *humans* make the value judgment and *Lion* guarantees every option on the table actually works."
+          ]
+        },
+        {
+          "kind": "metrics",
+          "items": [
+            {
+              "label": "Lean 4.21.0 Theorems",
+              "note": "ParetoPlan.lean (0 sorry, 0 Classical.choice)",
+              "value": "90"
+            },
+            {
+              "label": "Live Semantic Mutations",
+              "note": "Rejected automatically by w6-pareto.mjs",
+              "value": "13 / 13"
+            },
+            {
+              "label": "Module Footprint",
+              "note": "@lionlang/factory pareto-planner.ts",
+              "value": "498 LOC"
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "What Changes for You on Day One"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Transparent human decisions:** No more black-box optimization weights—see exactly what extra speed costs in dollars or complexity before approving a change.",
+            "**Smarter AI & cloud spend:** Automatically route routine work to fast, inexpensive local models while escalating hard edge cases to flagship models—with mathematical budget and quality guarantees.",
+            "**Better repairs in Studio:** When fixing a failing policy or workflow, compare minimal-touch repairs against cleaner structural refactors side by side."
+          ]
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Machines should eliminate bad options and prove the valid ones; humans should choose the tradeoff that matches their values."
+          ]
+        },
+        {
+          "kind": "callout",
+          "text": "Searching for a full frontier of tradeoffs takes more compute than finding a single cheapest path, and showing too many options can overwhelm reviewers unless paired with clean filtering—so W6 pairs best with strong pruning (W2) and crisp Studio UX.",
+          "title": "Behind the Pitch (Honest Tradeoff)",
+          "tone": "amber"
+        },
+        {
+          "kind": "callout",
+          "text": "Formalized in `.lion/proofs/kernel-v2/ParetoPlan.lean` (90 theorems, 13/13 mutations rejected) and shipped in `@lionlang/factory` (`pareto-planner.ts`: `paretoBranchBound`, `budgetLexSelect`, `solveCertifiedOMT`, `solveCertifiedWeightedPareto`, `certifyParetoOMT`).",
+          "title": "Shipped & Machine-Verified",
+          "tone": "emerald"
+        }
+      ]
+    ]
+  ]
+]

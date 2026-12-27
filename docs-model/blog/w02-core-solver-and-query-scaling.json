@@ -1,0 +1,95 @@
+[
+  "begin",
+  [
+    "fact",
+    "blog_post",
+    ["quote", "w02-core-solver-and-query-scaling"],
+    ["quote", "2026-12-26"],
+    [
+      "quote",
+      "Math-Grade Guarantees Without the Waiting Room"
+    ],
+    [
+      "quote",
+      "Lion W2 upgrades SAT, Dual Simplex arithmetic, rollback-safe EUF chase, and worst-case-optimal Free Join execution while keeping the trusted proof checker tiny and incorruptible—backed by 50 Lean 4.21.0 theorems."
+    ],
+    [
+      "quote",
+      [
+        "workstream-w2",
+        "solvers",
+        "cdcl",
+        "dual-simplex",
+        "free-join",
+        "lean-4"
+      ]
+    ],
+    [
+      "quote",
+      [
+        {
+          "kind": "prose",
+          "text": [
+            "For decades, software teams have been forced into an ugly bargain. On one side: normal databases and compilers—fast and scalable, but happy to let subtle bugs, broken assumptions, and silent contradictions slip straight into production. On the other side: formal verification and logic engines—capable of mathematical certainty, but notorious for choking, timing out, or exploding in memory the moment you hand them a real-world workload instead of a textbook example.",
+            "People don't reject formal guarantees because they enjoy production outages. They reject them because tools that stall on real data aren't usable.",
+            "**This upgrade removes the glass ceiling on Lion's brain—without compromising a single ounce of trust.**",
+            "Under the hood, Lion replaces naive step-by-step search and slow brute-force arithmetic with industrial-grade reasoning engines: modern join algorithms that avoid intermediate data explosions on tangled graphs, smart arithmetic solvers that handle dozens of interacting constraints smoothly instead of blowing up in size, and algebraic simplification that discovers cleaner execution plans automatically.",
+            "And here is Lion's secret weapon: **you never have to trust the fast new engines.**",
+            "No matter how clever or aggressive Lion's solver or query planner gets, it must hand its answer to Lion's tiny, independently proved mathematical referee before anything is accepted. If a fast heuristic ever makes a mistake, the referee catches it immediately and rejects the result. Speed scales up; the trusted core stays tiny and incorruptible."
+          ]
+        },
+        {
+          "kind": "metrics",
+          "items": [
+            {
+              "label": "Lean 4.21.0 Theorems",
+              "note": "QueryAndSolverOpt.lean (0 sorry, 0 Classical.choice)",
+              "value": "50"
+            },
+            {
+              "label": "Live Semantic Mutations",
+              "note": "Rejected automatically by w2-solver-opt.mjs",
+              "value": "11 / 11"
+            },
+            {
+              "label": "Core Budget Preserved",
+              "note": "44/44 files, 19,598/19,600 LOC, 103.7 KiB gzip",
+              "value": "0 deps"
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "What Changes for You on Day One"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Real enterprise graphs, not toy demos:** Architecture audits, contract impact checks, and complex multi-hop rules finish smoothly even on huge, densely connected codebases.",
+            "**Complex numeric & layout proofs stop hitting walls:** Multi-variable pricing rules, resource budgets, and responsive UI layout proofs solve cleanly instead of hitting internal row limits.",
+            "**Zero-trust extensibility:** Lion can plug in world-class external solvers and optimizers tomorrow without asking you to trust a single line of their code."
+          ]
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "You no longer have to choose between \"fast enough to ship\" and \"proved enough to trust.\""
+          ]
+        },
+        {
+          "kind": "callout",
+          "text": "Faster solvers and query planners don't add flashy new user-facing features on their own—they are pure infrastructure leverage that unlocks scale for W1, W4, W5, W6, and W10 while keeping Lion's trusted proof checker unchanged.",
+          "title": "Behind the Pitch (Honest Tradeoff)",
+          "tone": "amber"
+        },
+        {
+          "kind": "callout",
+          "text": "Formalized in `.lion/proofs/kernel-v2/QueryAndSolverOpt.lean` (50 theorems, 11/11 mutations rejected) and implemented in `@lionlang/core` (Dual Simplex in `solvers-arith.ts`, 2WL+1-UIP+VSIDS+Luby CDCL in `solvers-sat.ts`, selectivity planner in `datalog-ir.ts`, undo-trail `euf-chase.ts`, rollback-safe `datalog-egd.ts`) and `@lionlang/store` (`evalFreeJoin`, `buildAtomTrie`).",
+          "title": "Shipped & Machine-Verified",
+          "tone": "emerald"
+        }
+      ]
+    ]
+  ]
+]

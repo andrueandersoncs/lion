@@ -1,0 +1,94 @@
+[
+  "begin",
+  [
+    "fact",
+    "blog_post",
+    ["quote", "w08-calibrated-uncertainty-conformal-sets-truetime"],
+    ["quote", "2026-12-26"],
+    [
+      "quote",
+      "Software Honest Enough to Say \"I Don't Know Yet\""
+    ],
+    [
+      "quote",
+      "Calibrated Uncertainty (W8) pairs split conformal prediction sets, anytime-valid e-value drift monitors, TrueTime clock-uncertainty intervals, and semiring K-relations—backed by 77 Lean 4.21.0 theorems."
+    ],
+    [
+      "quote",
+      [
+        "workstream-w8",
+        "uncertainty",
+        "conformal-prediction",
+        "truetime",
+        "k-relations",
+        "lean-4"
+      ]
+    ],
+    [
+      "quote",
+      [
+        {
+          "kind": "prose",
+          "text": [
+            "Two silent liars quietly break modern software every day: **overconfident AI** and **disagreeing clocks**.",
+            "An AI classifier gives a wrong answer with a cheerful 94% score—and downstream code acts on it as hard fact. Meanwhile, two servers in different regions timestamp events a few milliseconds apart—and a historical query confidently gives the wrong answer about which happened first, hiding the fact that the clocks weren't accurate enough to tell.",
+            "False certainty is far more dangerous than admitted uncertainty. When software pretends to know something it doesn't, humans can't intervene and automated systems cascade straight into bad actions.",
+            "**This workstream makes honesty a first-class guarantee across both AI decisions and distributed time.**",
+            "For AI-powered rules, Lion replaces rough guesswork with distribution-free statistical coverage guarantees: when an AI model isn't sure enough to meet your accuracy bar, Lion automatically narrows the answer to a certified set of candidates, abstains cleanly, or routes the case to a stronger model or human reviewer—and continuously checks live drift so degrading models get demoted automatically. For distributed timestamps, Lion tracks explicit clock-uncertainty windows instead of pretending every server shares a magic wall clock; when two events fall inside the ambiguity window, Lion returns an explicit **\"Unknown — needs resolution\"** instead of flipping a hidden coin."
+          ]
+        },
+        {
+          "kind": "metrics",
+          "items": [
+            {
+              "label": "Lean 4.21.0 Theorems",
+              "note": "Uncertainty.lean (0 sorry, 0 Classical.choice)",
+              "value": "77"
+            },
+            {
+              "label": "Live Semantic Mutations",
+              "note": "Rejected automatically by w8-uncertainty.mjs",
+              "value": "13 / 13"
+            },
+            {
+              "label": "Module Footprint",
+              "note": "@lionlang/typesafe-ai uncertainty.ts",
+              "value": "448 LOC"
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "What Changes for You on Day One"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**AI you can actually put in critical workflows:** Put hard, auditable reliability bounds on AI-assisted routing, moderation, or extraction—with automatic safety fallback the moment real-world data shifts.",
+            "**No more phantom race-condition answers:** Historical and time-sensitive queries never invent a fake ordering when clock skew makes the truth genuinely ambiguous.",
+            "**Principled human-in-the-loop escalations:** Instead of flooding people with every decision or hiding errors silently, Lion asks humans *only* the exact questions that actually resolve uncertainty."
+          ]
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Software you can trust isn't software that claims to know everything—it's software that never bluffs."
+          ]
+        },
+        {
+          "kind": "callout",
+          "text": "Calibrated abstention and clock-skew uncertainty intervals mean systems will explicitly surface \"Unknown\" or defer to a human/fallback more often when evidence is thin—which can feel less frictionless than a system that always guesses, until the first time a confident wrong guess would have cost you real money.",
+          "title": "Behind the Pitch (Honest Tradeoff)",
+          "tone": "amber"
+        },
+        {
+          "kind": "callout",
+          "text": "Formalized in `.lion/proofs/kernel-v2/Uncertainty.lean` (77 theorems, 13/13 mutations rejected) and shipped in `@lionlang/typesafe-ai` (`uncertainty.ts`: split conformal sets, e-value sequential drift monitoring, TrueTime interval ordering, Bayesian bilattice thresholds, and commutative semiring K-relations).",
+          "title": "Shipped & Machine-Verified",
+          "tone": "emerald"
+        }
+      ]
+    ]
+  ]
+]

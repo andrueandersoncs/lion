@@ -1,0 +1,94 @@
+[
+  "begin",
+  [
+    "fact",
+    "blog_post",
+    ["quote", "w03-spec-implementation-trust-closure"],
+    ["quote", "2026-12-26"],
+    [
+      "quote",
+      "No More \"Works on the Whiteboard, Breaks in Production\""
+    ],
+    [
+      "quote",
+      "Trust Closure (W3) connects Lean 4 specifications, deterministic fault-injection simulation, and cryptographically attested MCP tool receipts into one unbroken verification chain—backed by 60 Lean 4.21.0 theorems."
+    ],
+    [
+      "quote",
+      [
+        "workstream-w3",
+        "trust-closure",
+        "deterministic-simulation",
+        "mcp",
+        "receipts",
+        "lean-4"
+      ]
+    ],
+    [
+      "quote",
+      [
+        {
+          "kind": "prose",
+          "text": [
+            "Every engineering organization knows the painful gap between *what we proved on paper* and *what actually happened at 3 AM*.",
+            "Your design doc says a transaction can never corrupt data—but a subtle mismatch crept into the production TypeScript code. Your unit tests all pass—but nobody simulated a packet drop during a server restart. Your AI coding agent confidently reports *\"All checks passed and the migration succeeded\"*—but how do you *know* it ran the real check against the current code and didn't hallucinate or skip a step?",
+            "Formal specs lose their magic if the running software can quietly drift away from them.",
+            "**Trust Closure turns Lion's guarantees into an unbroken chain from mathematical spec to running production system.**",
+            "Instead of hoping the production runtime matches the formal proofs, Lion continuously pits them head-to-head on thousands of generated edge cases—catching any behavioral divergence automatically. Instead of waiting for customers to discover crash bugs, Lion runs deterministic time-travel simulations that replay network partitions, out-of-order messages, and sudden crashes inside a controllable lab before code ever ships. And instead of taking an AI agent's word for what it did, Lion places an independent receipt verifier outside the agent's control so every claim must link back to cryptographically attested tool outputs."
+          ]
+        },
+        {
+          "kind": "metrics",
+          "items": [
+            {
+              "label": "Lean 4.21.0 Theorems",
+              "note": "TrustClosure.lean (0 sorry, 0 Classical.choice)",
+              "value": "60"
+            },
+            {
+              "label": "Live Semantic Mutations",
+              "note": "Rejected automatically by w3-trust.mjs",
+              "value": "14 / 14"
+            },
+            {
+              "label": "Three Trust Pillars",
+              "note": "Lean conformance, DST harness, HMAC-SHA256 receipts",
+              "value": "3 / 3"
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "What Changes for You on Day One"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Proofs that actually govern production:** Continuous conformance checking catches silent drift between Lion's mathematical specification and its TypeScript runtime.",
+            "**Reproducible chaos on demand:** When a distributed edge case fails in simulation, you get a single deterministic seed that replays the exact bug every single time until it is fixed.",
+            "**Unforgeable AI accountability:** Autonomous agents can't talk their way past verification—claims without signed execution receipts are rejected automatically."
+          ]
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Trust stops being a leap of faith at deployment time and becomes something continuously enforced in the real world."
+          ]
+        },
+        {
+          "kind": "callout",
+          "text": "Simulation harnesses, differential fuzzing, and receipt proxies require ongoing CI compute and disciplined test maintenance, and they detect more real bugs early (which can feel slower before launch)—in exchange for radically higher confidence that production matches what was proved.",
+          "title": "Behind the Pitch (Honest Tradeoff)",
+          "tone": "amber"
+        },
+        {
+          "kind": "callout",
+          "text": "Formalized in `.lion/proofs/kernel-v2/TrustClosure.lean` (60 theorems, 14/14 mutations rejected) and shipped in `@lionlang/store` (`dst-harness.ts`), `@lionlang/server` (`mcp-receipt.ts`), and `@lionlang/core` (`w3-lean-conformance.test.ts`).",
+          "title": "Shipped & Machine-Verified",
+          "tone": "emerald"
+        }
+      ]
+    ]
+  ]
+]

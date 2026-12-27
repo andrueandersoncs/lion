@@ -1,0 +1,93 @@
+[
+  "begin",
+  [
+    "fact",
+    "blog_post",
+    ["quote", "w07-live-schema-evolution-and-upgrade-safety"],
+    ["quote", "2026-12-26"],
+    [
+      "quote",
+      "Upgrade Your Running Business Without Stopping the Clock—or Breaking Old Data"
+    ],
+    [
+      "quote",
+      "Live Schema Evolution (W7) brings sealed canonical records, bidirectional Cambria lenses with Z-set delta transport, and F1 4-stage online schema rollouts—backed by 70 Lean 4.21.0 theorems."
+    ],
+    [
+      "quote",
+      [
+        "workstream-w7",
+        "schema-evolution",
+        "lenses",
+        "cambria",
+        "f1-protocol",
+        "lean-4"
+      ]
+    ],
+    [
+      "quote",
+      [
+        {
+          "kind": "prose",
+          "text": [
+            "Launching version 1.0 of a software system is the easy part. Living with versions 2 through 47 is where engineering teams lose years of their lives.",
+            "You rename a field, split a single customer address into structured shipping records, or tighten a compliance rule—and suddenly half your mobile clients crash, an old background job corrupts a record, a rolling server deployment reads a format it doesn't recognize, or rolling back an upgrade becomes impossible without losing customer data. Every schema change turns into a white-knuckle midnight maintenance window.",
+            "**With Live Evolution & Upgrade Safety, changing a running system becomes as calm and reversible as editing a document.**",
+            "Lion introduces two-way \"translation lenses\" between old and new data shapes. When you evolve a schema, old clients and new servers don't have to upgrade at the exact same second—edits made in the old format translate cleanly into the new format, and vice versa, with round-tripping safety proved upfront. Before any upgrade touches production, Lion checks the multi-step rollout sequence for mixed-version hazards, fuzz-tests old saved snapshots against the new code to catch hidden format incompatibilities, and maps out every downstream rule, query, and API caller affected by the change."
+          ]
+        },
+        {
+          "kind": "metrics",
+          "items": [
+            {
+              "label": "Lean 4.21.0 Theorems",
+              "note": "SchemaEvolution.lean (0 sorry, 0 Classical.choice)",
+              "value": "70"
+            },
+            {
+              "label": "Live Semantic Mutations",
+              "note": "Rejected automatically by w7-evolution.mjs",
+              "value": "13 / 13"
+            },
+            {
+              "label": "Exhaustive F1 BFS",
+              "note": "163 reachable 2-node states, 0 invariant violations",
+              "value": "100%"
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "What Changes for You on Day One"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Zero-downtime, drama-free upgrades:** Roll out schema and business-rule changes gradually across live servers and offline devices without forcing synchronized restarts.",
+            "**No more surprise upgrade crashes:** Automated cross-version fuzzing catches data-format bugs between yesterday's saved state and today's code before deployment.",
+            "**Instant blast-radius visibility:** Before renaming or changing a single field, see every rule, query, and external contract that depends on it—and why."
+          ]
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Your software stops freezing in fear of its own history and stays effortless to evolve years after launch."
+          ]
+        },
+        {
+          "kind": "callout",
+          "text": "Not every real-world data migration is cleanly invertible (for example, permanently deleting or collapsing fields loses information), so bidirectional lenses require explicit policies for lossy migrations and disciplined version hygiene—still far safer than ad-hoc one-off migration scripts.",
+          "title": "Behind the Pitch (Honest Tradeoff)",
+          "tone": "amber"
+        },
+        {
+          "kind": "callout",
+          "text": "Formalized in `.lion/proofs/kernel-v2/SchemaEvolution.lean` (70 theorems, 13/13 mutations rejected) and shipped in `@lionlang/store` (`schema-evolution.ts`: sealed non-forgeable `CanonRec`, Cambria very-well-behaved lenses, Z-set lifting, and 4-stage F1 cluster evolution).",
+          "title": "Shipped & Machine-Verified",
+          "tone": "emerald"
+        }
+      ]
+    ]
+  ]
+]

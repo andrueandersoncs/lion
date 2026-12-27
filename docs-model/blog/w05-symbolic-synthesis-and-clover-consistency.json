@@ -1,0 +1,94 @@
+[
+  "begin",
+  [
+    "fact",
+    "blog_post",
+    ["quote", "w05-symbolic-synthesis-and-clover-consistency"],
+    ["quote", "2026-12-26"],
+    [
+      "quote",
+      "Leave a Blank, State the Rules, and Get a Solution Proved for Every Case"
+    ],
+    [
+      "quote",
+      "Symbolic Synthesis & Clover Consistency (W5) pair counterexample-guided synthesis, relational 2-safety, k-induction, and a closed code–spec–doc triangle so AI-generated solutions are proved over unbounded inputs—backed by 58 Lean 4.21.0 theorems."
+    ],
+    [
+      "quote",
+      [
+        "workstream-w5",
+        "synthesis",
+        "cegis",
+        "clover",
+        "k-induction",
+        "lean-4"
+      ]
+    ],
+    [
+      "quote",
+      [
+        {
+          "kind": "prose",
+          "text": [
+            "Right now, AI coding tools feel magical—and terrifying. You describe what you want, an AI writes fifty lines of code in three seconds, and it passes five example tests. Then three weeks later, an unusual input hits production and everything breaks, while your documentation still describes how the system worked two months ago.",
+            "Testing a handful of sample inputs can prove a bug is *present*, never that bugs are *absent*.",
+            "**With Symbolic Synthesis & Closed-Loop Consistency, you stop guessing whether generated code works—Lion proves it works for *every* possible input, and keeps your docs, specs, and code permanently locked in sync.**",
+            "Leave a typed blank (\"hole\") in a Lion program, describe the exact outcome that must hold, and let Lion—optionally guided by an AI—propose implementations. Instead of only trying a small grid of sample inputs and hoping for the best, Lion checks each candidate symbolically across *all* possible inputs at once. If a hidden corner case breaks your rule, Lion automatically extracts that exact counterexample, feeds it straight back into the search, and refuses to accept any solution until the math clears completely.",
+            "And it doesn't stop at code. Every time code, formal specifications, or user-facing documentation changes, Lion checks all three against each other in a closed triangle—catching silent doc-and-spec drift before a change ever merges."
+          ]
+        },
+        {
+          "kind": "metrics",
+          "items": [
+            {
+              "label": "Lean 4.21.0 Theorems",
+              "note": "SymbolicSynth.lean (0 sorry, 0 Classical.choice)",
+              "value": "58"
+            },
+            {
+              "label": "Live Semantic Mutations",
+              "note": "Rejected automatically by w5-synth.mjs",
+              "value": "13 / 13"
+            },
+            {
+              "label": "Verification Pillars",
+              "note": "LIA CEGIS, 2-safety, k-induction, Clover triangle",
+              "value": "4 / 4"
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "What Changes for You on Day One"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Fearless AI-assisted development:** Let fast AI models draft creative implementations, loops, and repairs—because Lion acts as an uncompromising mathematical gatekeeper that only admits proved solutions.",
+            "**No more \"sample-test blind spots\":** Move from checking 256 sample inputs to certifying behavior across unbounded inputs and recursive loops.",
+            "**Documentation you can actually trust:** Your human-readable explanations, formal rules, and running code stay synchronized automatically instead of quietly rotting apart."
+          ]
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "You describe *what* must be true; AI explores *how* to build it; Lion proves it's right for every case."
+          ]
+        },
+        {
+          "kind": "callout",
+          "text": "Symbolic synthesis works brilliantly for well-scoped business rules, transformations, and repairs, but arbitrary open-ended software still hits undecidability limits—so W5 shines as a high-precision verified co-pilot inside clear specs rather than magic one-click app generation.",
+          "title": "Behind the Pitch (Honest Tradeoff)",
+          "tone": "amber"
+        },
+        {
+          "kind": "callout",
+          "text": "Formalized in `.lion/proofs/kernel-v2/SymbolicSynth.lean` (58 theorems, 13/13 mutations rejected) and shipped in `@lionlang/factory` (`symbolic-synth.ts`, `symbolic-synth-core.ts`, and `clover.ts`—997 non-test LOC behind one canonical spec form).",
+          "title": "Shipped & Machine-Verified",
+          "tone": "emerald"
+        }
+      ]
+    ]
+  ]
+]

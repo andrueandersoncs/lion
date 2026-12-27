@@ -1,0 +1,93 @@
+[
+  "begin",
+  [
+    "fact",
+    "blog_post",
+    ["quote", "w10-cross-tier-choreographic-synthesis"],
+    ["quote", "2026-12-26"],
+    [
+      "quote",
+      "Write the Whole System Once—Let Lion Wire Browser, Server, and Cloud"
+    ],
+    [
+      "quote",
+      "Cross-Tier Choreographic Synthesis (W10) compiles one global specification into deadlock-free projected endpoints with Viaduct information-flow placement and capability-tree synthesis—backed by 76 Lean 4.21.0 theorems."
+    ],
+    [
+      "quote",
+      [
+        "workstream-w10",
+        "choreography",
+        "epp",
+        "viaduct",
+        "information-flow",
+        "lean-4"
+      ]
+    ],
+    [
+      "quote",
+      [
+        {
+          "kind": "prose",
+          "text": [
+            "Think about how absurdly fragmented building a single modern web or cloud product has become.",
+            "To ship one simple feature—say, an approval workflow—a team writes React/TypeScript for the browser, JSON payloads for the network, REST or WebSocket handlers for the server, database tables and migrations for storage, queue workers for background jobs, IAM policies for security, and YAML files for cloud deployment. That's **six different languages and config formats** all trying to describe *one* business process. Every boundary between them is a place where types drift, security checks get forgotten, deadlocks hide, and half your engineering week disappears into plumbing.",
+            "**Whole-System Compilation lets you describe the entire product conversation once—and lets Lion generate the verified wiring everywhere it runs.**",
+            "Write a single, clear Lion specification describing your users, rules, data, and trust boundaries. Lion automatically decides what runs safely in the browser versus what must stay inside the trusted server, projects deadlock-free communication protocols across browser workers, API servers, and background agents, verifies that every boundary preserves your security and schema guarantees, and outputs clean, reconfigurable deployment artifacts—whether you run everything on one laptop for testing or split across edge workers and cloud stores in production."
+          ]
+        },
+        {
+          "kind": "metrics",
+          "items": [
+            {
+              "label": "Lean 4.21.0 Theorems",
+              "note": "Choreography.lean (0 sorry, 0 Classical.choice)",
+              "value": "76"
+            },
+            {
+              "label": "Live Semantic Mutations",
+              "note": "Rejected automatically by w10-choreography.mjs",
+              "value": "16 / 16"
+            },
+            {
+              "label": "Module Footprint",
+              "note": "@lionlang/arch choreography.ts",
+              "value": "590 LOC"
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "What Changes for You on Day One"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Eliminate glue code by construction:** No more hand-maintaining matching client fetch calls, server routes, worker message envelopes, and schema validators across separate folders.",
+            "**Security boundaries enforced automatically:** Sensitive logic and secrets physically cannot leak into untrusted browser bundles because Lion's trust-boundary compiler places them server-side automatically.",
+            "**One codebase, any deployment shape:** Develop and debug the whole system locally as one logical unit, then re-wire how it splits across processes, edge nodes, and cloud services without rewriting business logic."
+          ]
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "You focus on what your product *means*; Lion handles the plumbing of where and how it runs."
+          ]
+        },
+        {
+          "kind": "callout",
+          "text": "This is the boldest, broadest expansion of Lion's mission—closest to Leo Gorodinski's @eulerfx whole-system compiler vision and furthest beyond Lion's original minimalist in-memory kernel scope. It delivers transformative product leverage if your goal is for Lion to compile full cloud applications, and depends heavily on W1, W2, W4, and W9 to shine at production scale.",
+          "title": "Behind the Pitch (Honest Tradeoff)",
+          "tone": "amber"
+        },
+        {
+          "kind": "callout",
+          "text": "Formalized in `.lion/proofs/kernel-v2/Choreography.lean` (76 theorems, 16/16 mutations rejected) and shipped in `@lionlang/arch` (`choreography.ts`: deadlock-free Endpoint Projection, mergeable branching, Viaduct confidentiality/integrity placement, and capability-tree compilation).",
+          "title": "Shipped & Machine-Verified",
+          "tone": "emerald"
+        }
+      ]
+    ]
+  ]
+]

@@ -1,0 +1,106 @@
+[
+  "begin",
+  [
+    "fact",
+    "blog_post",
+    ["quote", "w09-calm-coordination-elision-ramp-anvil"],
+    ["quote", "2026-12-26"],
+    [
+      "quote",
+      "Global Speed Without the Global Traffic Jam"
+    ],
+    [
+      "quote",
+      "CALM Coordination Elision (W9) classifies monotone strata for lock-free local execution, guarantees Read-Atomic Multi-Partition (RAMP-Fast) isolation, and verifies Anvil crash-recovery traces—backed by 63 Lean 4.21.0 theorems."
+    ],
+    [
+      "quote",
+      [
+        "workstream-w9",
+        "calm",
+        "ramp-fast",
+        "distributed-systems",
+        "recovery",
+        "lean-4"
+      ]
+    ],
+    [
+      "quote",
+      [
+        {
+          "kind": "prose",
+          "text": [
+            "Building software that runs across laptops, phones, edge nodes, and multiple cloud regions usually forces an impossible choice:"
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Coordinate everything globally** (locks, central servers, strict consensus) → your app is safe, but feels sluggish, breaks offline, and grinds to a halt whenever one region hiccups.",
+            "**Skip coordination and pray** → your app feels instant and works offline, until two users edit at once, a network cable blips, or a flaky server stalls half-way—leaving you with corrupted state, lost updates, or cascading retry storms."
+          ]
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Why does distributed systems engineering feel like black magic? Because today, developers have to guess *by hand* which operations need global locks and which ones don't—and one wrong guess corrupts production months later.",
+            "**Lion automates the hardest decision in distributed computing: coordinating *only* when the math says you have to.**",
+            "Lion analyzes your business rules piece by piece. Everything that safely merges regardless of message order—collecting facts, appending activity, updating monotone views—runs at full local speed on edge and offline devices with zero global waiting and mathematically guaranteed convergence. Only the narrow, specific steps that genuinely require global agreement (like spending the last item in stock) automatically get strict coordination barriers.",
+            "Better yet, Lion checks your system against the messy reality of the internet: proving your retry loops won't trigger self-inflicted outage storms, detecting \"gray\" half-broken slow servers before they drag everyone down, and systematically hunting for the exact combination of two or three small failures that could violate a core safety promise."
+          ]
+        },
+        {
+          "kind": "metrics",
+          "items": [
+            {
+              "label": "Lean 4.21.0 Theorems",
+              "note": "CoordinationElision.lean (0 sorry, 0 Classical.choice)",
+              "value": "63"
+            },
+            {
+              "label": "Live Semantic Mutations",
+              "note": "Rejected automatically by w9-coordination.mjs",
+              "value": "13 / 13"
+            },
+            {
+              "label": "Module Footprint",
+              "note": "@lionlang/store coordination-elision.ts",
+              "value": "480 LOC"
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "What Changes for You on Day One"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Local-first speed with strong safety:** Users get instant offline-capable responsiveness everywhere coordination isn't strictly required, without gambling with data integrity.",
+            "**No more manual lock roulette:** Lion tells you *exactly* which rule forces global coordination—and shows you how to keep fast paths lock-free.",
+            "**Resilience proved before the outage:** Catch retry storms, fractured multi-branch reads, and partial-failure traps automatically before real traffic hits."
+          ]
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "Fast where math allows; strict where safety demands—never by guesswork."
+          ]
+        },
+        {
+          "kind": "callout",
+          "text": "True distributed coordination analysis and multi-replica sync add real architectural surface area in Layers B/C, and only pay off massively if Lion applications actually run across multiple regions, offline clients, or high-concurrency writers (rather than single-node local workflows).",
+          "title": "Behind the Pitch (Honest Tradeoff)",
+          "tone": "amber"
+        },
+        {
+          "kind": "callout",
+          "text": "Formalized in `.lion/proofs/kernel-v2/CoordinationElision.lean` (63 theorems, 13/13 mutations rejected) and shipped in `@lionlang/store` (`coordination-elision.ts`: CALM stratum classifier, epoch-lattice coordination elision, RAMP-Fast read-atomic transactions, and Anvil crash-recovery trace verification).",
+          "title": "Shipped & Machine-Verified",
+          "tone": "emerald"
+        }
+      ]
+    ]
+  ]
+]

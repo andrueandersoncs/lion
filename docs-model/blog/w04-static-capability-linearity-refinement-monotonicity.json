@@ -1,0 +1,102 @@
+[
+  "begin",
+  [
+    "fact",
+    "blog_post",
+    ["quote", "w04-static-capability-linearity-refinement-monotonicity"],
+    ["quote", "2026-12-26"],
+    [
+      "quote",
+      "The Bugs That Never Make It Past Save"
+    ],
+    [
+      "quote",
+      "Static Checking (W4) moves capability attenuation, one-shot handler linearity, refinement schema subtyping, and CALM monotonicity verification from runtime crashes to millisecond edit-time checks—backed by 72 Lean 4.21.0 theorems."
+    ],
+    [
+      "quote",
+      [
+        "workstream-w4",
+        "static-analysis",
+        "capabilities",
+        "refinements",
+        "monotonicity",
+        "lean-4"
+      ]
+    ],
+    [
+      "quote",
+      [
+        {
+          "kind": "prose",
+          "text": [
+            "Why do we wait until a customer clicks a button—or until a background job crashes in production—to discover that a function tried to read a secret it wasn't allowed to touch, resumed a one-time workflow twice, passed a negative price into a billing rule, or snuck a hidden global-lock requirement into an offline feature?",
+            "Runtime guardrails are essential, like seatbelts in a car. They save you when something goes wrong. **Static guarantees are like designing the road so oncoming lanes can never collide in the first place.**",
+            "Right now, Lion already blocks dangerous behavior at runtime—preventing privilege escalation, double-resumes, and invalid data. **With Static Checking, Lion moves those exact guarantees forward to the moment you write or generate code.**",
+            "Before a single line executes, Lion's analyzer verifies three things automatically:"
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Who is allowed to do what (Permissions & Single-Use Safety):** A pure business rule can *never* accidentally call unsafe dynamic code or run a one-time workflow action twice—you find out immediately while editing, not when a rare error branch triggers next month.",
+            "**Data constraints that actually mean what you say (Refinement Schemas):** Instead of merely checking *\"is this a number?\"*, you can state *\"is this discount strictly between 0% and 50%, and never larger than the order total?\"*—and Lion mathematically checks it across every code path.",
+            "**Hidden distributed traps caught upfront (Monotonicity):** When a rule is supposed to work smoothly across offline devices without global coordination, Lion catches subtle expressions that would break offline merging before you ever deploy."
+          ],
+          "ordered": true
+        },
+        {
+          "kind": "metrics",
+          "items": [
+            {
+              "label": "Lean 4.21.0 Theorems",
+              "note": "StaticAnalysis.lean (0 sorry, 0 Classical.choice)",
+              "value": "72"
+            },
+            {
+              "label": "Live Semantic Mutations",
+              "note": "Rejected automatically by w4-static.mjs",
+              "value": "11 / 11"
+            },
+            {
+              "label": "30-Deep DAG Check Time",
+              "note": "Memoized polynomial static passes",
+              "value": "< 10 ms"
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "text": "What Changes for You on Day One"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Instant feedback for humans and AI agents alike:** Bad code gets rejected in milliseconds at edit time with a precise reason—no slow test-and-pray cycles.",
+            "**Fewer defensive boilerplate checks:** When the language proves a number is valid or a permission was already narrowed, teams stop littering every function with paranoid redundant `if` checks.",
+            "**Cleaner, smaller codebases:** Entire categories of runtime error handling simply vanish because those broken states become impossible to express."
+          ]
+        },
+        {
+          "kind": "prose",
+          "text": [
+            "The cheapest production incident is the one that couldn't even pass Save."
+          ]
+        },
+        {
+          "kind": "callout",
+          "text": "Richer static checks can occasionally reject clever code that is valid in practice until the author adds a clearer constraint or annotation—trading a bit of upfront explicitness for eliminating entire classes of runtime surprises.",
+          "title": "Behind the Pitch (Honest Tradeoff)",
+          "tone": "amber"
+        },
+        {
+          "kind": "callout",
+          "text": "Formalized in `.lion/proofs/kernel-v2/StaticAnalysis.lean` (72 theorems, 11/11 mutations rejected) and shipped in `@lionlang/contracts` (`static-analysis.ts` & closed canonical parser `static-analysis-parse.ts`).",
+          "title": "Shipped & Machine-Verified",
+          "tone": "emerald"
+        }
+      ]
+    ]
+  ]
+]
